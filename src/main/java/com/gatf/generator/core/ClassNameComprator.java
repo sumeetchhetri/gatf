@@ -1,4 +1,4 @@
-package com.gatf.core;
+package com.gatf.generator.core;
 
 /*
 	Copyright 2013-2014, Sumeet Chhetri

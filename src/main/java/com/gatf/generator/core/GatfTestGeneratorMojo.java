@@ -1,4 +1,4 @@
-package com.gatf.core;
+package com.gatf.generator.core;
 /*
 	Copyright 2013-2014, Sumeet Chhetri
 	
@@ -31,13 +31,14 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.channels.FileChannel;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Date;
-import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -87,9 +88,9 @@ import org.reficio.ws.builder.core.Wsdl;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import com.gatf.test.PostmanCollection;
-import com.gatf.test.TestCase;
-import com.gatf.view.ViewField;
+import com.gatf.executor.core.GatfTestCaseExecutorMojo;
+import com.gatf.executor.core.TestCase;
+import com.gatf.generator.postman.PostmanCollection;
 import com.thoughtworks.xstream.XStream;
 import com.thoughtworks.xstream.core.util.QuickWriter;
 import com.thoughtworks.xstream.io.HierarchicalStreamWriter;
@@ -142,7 +143,7 @@ import edu.emory.mathcs.backport.java.util.Arrays;
  *   }
  * </pre>
  */
-@Mojo(name = "gatf", aggregator = false, executionStrategy = "always", inheritByDefault = true, instantiationStrategy = InstantiationStrategy.PER_LOOKUP, defaultPhase = LifecyclePhase.GENERATE_TEST_RESOURCES, requiresDependencyResolution = ResolutionScope.TEST, requiresDirectInvocation = false, requiresOnline = false, requiresProject = true, threadSafe = true)
+@Mojo(name = "gatf-generator", aggregator = false, executionStrategy = "always", inheritByDefault = true, instantiationStrategy = InstantiationStrategy.PER_LOOKUP, defaultPhase = LifecyclePhase.GENERATE_TEST_RESOURCES, requiresDependencyResolution = ResolutionScope.TEST, requiresDirectInvocation = false, requiresOnline = false, requiresProject = true, threadSafe = true)
 public class GatfTestGeneratorMojo extends AbstractMojo
 {
 
@@ -556,7 +557,7 @@ public class GatfTestGeneratorMojo extends AbstractMojo
 	                            else if(("JSON".equalsIgnoreCase(getInDataType()) || consumes.equals(MediaType.APPLICATION_JSON))
 	                            		&& contentvf!=null && contentvf.getValue()!=null)
 	                            {
-	                            	content = new ObjectMapper().defaultPrettyPrintingWriter().writeValueAsString(contentvf.getValue());
+	                            	content = new ObjectMapper().writerWithDefaultPrettyPrinter().writeValueAsString(contentvf.getValue());
 	                            	consumes = MediaType.APPLICATION_JSON;
 	                            }
 	                            else if (("XML".equalsIgnoreCase(getInDataType()) || consumes.equals(MediaType.APPLICATION_XML))
@@ -753,77 +754,6 @@ public class GatfTestGeneratorMojo extends AbstractMojo
     }
 
     /**
-     * Scans all classes accessible from the context class loader which belong to the given package and subpackages.
-     * 
-     * @param packageName The base package
-     * @return The classes
-     * @throws ClassNotFoundException
-     * @throws IOException
-     */
-    @SuppressWarnings({ "rawtypes" })
-    private static List<Class> getClasses(String packageName) throws ClassNotFoundException, IOException
-    {
-        ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
-        assert classLoader != null;
-        String path = packageName.replace('.', '/');
-        Enumeration<URL> resources = classLoader.getResources(path);
-        List<File> dirs = new ArrayList<File>();
-        while (resources.hasMoreElements())
-        {
-            URL resource = resources.nextElement();
-            dirs.add(new File(resource.getFile()));
-        }
-        ArrayList<Class> classes = new ArrayList<Class>();
-        for (File directory : dirs)
-        {
-            classes.addAll(findClasses(directory, packageName));
-        }
-        return classes;
-    }
-
-    /**
-     * Recursive method used to find all classes in a given directory and subdirs.
-     * 
-     * @param directory The base directory
-     * @param packageName The package name for classes found inside the base directory
-     * @return The classes
-     * @throws ClassNotFoundException
-     */
-    @SuppressWarnings({ "rawtypes" })
-    private static List<Class> findClasses(File directory, String packageName) throws ClassNotFoundException
-    {
-        List<Class> classes = new ArrayList<Class>();
-        if (!directory.exists())
-        {
-            return classes;
-        }
-        File[] files = directory.listFiles();
-        for (File file : files)
-        {
-            if (file.isDirectory())
-            {
-                assert !file.getName().contains(".");
-                classes.addAll(findClasses(file, packageName + "." + file.getName()));
-            }
-            else if (file.getName().endsWith(".class"))
-            {
-                Class claz = Thread.currentThread().getContextClassLoader()
-                        .loadClass(packageName + '.' + file.getName().substring(0, file.getName().length() - 6));
-                if (claz != null)
-                {
-                    classes.add(claz);
-                }
-                else
-                {
-                    classes.add(Class.forName(packageName + '.'
-                            + file.getName().substring(0, file.getName().length() - 6)));
-                }
-            }
-        }
-        return classes;
-    }
-
-    /**
      * @param claz
      * @param parameters
      * @param naming
@@ -1014,7 +944,6 @@ public class GatfTestGeneratorMojo extends AbstractMojo
     	return null;
     }
     
-    
     private Object getPrimitiveValue(Type claz) {
     	 if (isPrimitive(claz))
     	 {
@@ -1037,6 +966,12 @@ public class GatfTestGeneratorMojo extends AbstractMojo
     		 } else if(claz.equals(Integer.class) || claz.equals(int.class)) {
     			 Random rand = new Random();
     			 return new Integer(rand.nextInt(123));
+    		 } else if(claz.equals(BigInteger.class)) {
+    			 Random rand = new Random();
+    			 return new BigInteger(new BigInteger("123456").bitLength(), rand);
+    		 } else if(claz.equals(BigDecimal.class)) {
+    			 Random rand = new Random();
+    			 return new BigDecimal(rand.nextInt(123));
     		 } else if(claz.equals(Short.class) || claz.equals(short.class)) {
     			 Random rand = new Random();
     			 return new Short((short)rand.nextInt(123));
@@ -1050,7 +985,8 @@ public class GatfTestGeneratorMojo extends AbstractMojo
                 || claz.equals(Long.class) || claz.equals(Double.class) || claz.equals(Float.class)
                 || claz.equals(Boolean.class) || claz.equals(int.class) || claz.equals(short.class)
                 || claz.equals(long.class) || claz.equals(double.class) || claz.equals(float.class)
-                || claz.equals(boolean.class) || claz.equals(Number.class) || claz.equals(Date.class));
+                || claz.equals(boolean.class) || claz.equals(Number.class) || claz.equals(Date.class)
+                || claz.equals(BigInteger.class) || claz.equals(BigDecimal.class));
     }
     
     private boolean isCollection(Type claz) {
@@ -1256,27 +1192,40 @@ public class GatfTestGeneratorMojo extends AbstractMojo
 
     public static void main(String[] args) throws Exception
     {
-    	if(args.length>0) {
+    	if(args.length>1) {
     		
-    		InputStream io = new FileInputStream(args[0]);
-    		XStream xstream = new XStream(new XppDriver());
-    		xstream.processAnnotations(new Class[]{GatfConfiguration.class});
-    		xstream.alias("testPaths", String[].class);
-    		xstream.alias("testPath", String.class);
-    		xstream.alias("soapWsdlKeyPairs", String[].class);
-    		xstream.alias("soapWsdlKeyPair", String.class);
-    		
-    		GatfConfiguration config = (GatfConfiguration)xstream.fromXML(io);
-    		
-    		GatfTestGeneratorMojo testGenerator = new GatfTestGeneratorMojo();
-    		testGenerator.setDebugEnabled(false);
-    		testGenerator.setEnabled(config.isEnabled());
-    		testGenerator.setInDataType(config.getRequestDataType());
-    		testGenerator.setTestPaths(config.getTestPaths());
-    		testGenerator.setSoapWsdlKeyPairs(config.getSoapWsdlKeyPairs());
-    		testGenerator.setUrlPrefix(config.getUrlPrefix());
-    		testGenerator.setResourcepath(config.getResourcepath());
-    		testGenerator.execute();
+    		if(args[0].equals("-generator") && !args[1].trim().isEmpty())
+    		{
+	    		InputStream io = new FileInputStream(args[1]);
+	    		XStream xstream = new XStream(new XppDriver());
+	    		xstream.processAnnotations(new Class[]{GatfConfiguration.class});
+	    		xstream.alias("testPaths", String[].class);
+	    		xstream.alias("testPath", String.class);
+	    		xstream.alias("soapWsdlKeyPairs", String[].class);
+	    		xstream.alias("soapWsdlKeyPair", String.class);
+	    		
+	    		GatfConfiguration config = (GatfConfiguration)xstream.fromXML(io);
+	    		
+	    		GatfTestGeneratorMojo testGenerator = new GatfTestGeneratorMojo();
+	    		testGenerator.setDebugEnabled(false);
+	    		testGenerator.setEnabled(config.isEnabled());
+	    		testGenerator.setInDataType(config.getRequestDataType());
+	    		testGenerator.setTestPaths(config.getTestPaths());
+	    		testGenerator.setSoapWsdlKeyPairs(config.getSoapWsdlKeyPairs());
+	    		testGenerator.setUrlPrefix(config.getUrlPrefix());
+	    		testGenerator.setResourcepath(config.getResourcepath());
+	    		testGenerator.execute();
+    		}
+    		else if(args[0].equals("-executor") && !args[1].trim().isEmpty())
+    		{
+    			GatfTestCaseExecutorMojo.main(new String[]{args[1]});
+    		}
+    		else
+    		{
+    			System.out.println("Please specify proper arguments to the program - valid invocations are, \n" +
+    					"gatf-plugin-{version}.jar -generator {generator-config-file}.xml\n" +
+    					"gatf-plugin-{version}.jar -executor {executor-config-file}.xml");
+    		}
     	}
     }
 
@@ -1318,7 +1267,7 @@ public class GatfTestGeneratorMojo extends AbstractMojo
                 {
                     if (item.endsWith(".*"))
                     {
-                        List<Class> classes = getClasses(item.substring(0, item.indexOf(".*")));
+                        List<Class> classes = ClassLoaderUtils.getClasses(item.substring(0, item.indexOf(".*")));
                         if (classes != null && classes.size() > 0)
                         {
                             allClasses.addAll(classes);
