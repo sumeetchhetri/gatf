@@ -23,45 +23,44 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.apache.commons.lang3.RandomStringUtils;
 import org.junit.Assert;
+
 import com.gatf.executor.core.AcceptanceTestContext;
-import com.jayway.jsonpath.JsonPath;
 
 /**
  * @author Sumeet Chhetri
  * The randome value test case data provider implementation
  */
-public class RandomValueTestCaseDataProvider implements TestDataProvider {
+public class RandomValueTestDataProvider implements TestDataProvider {
 
-	public List<Map<String, String>> provide(String[] args, AcceptanceTestContext context) {
+	public List<Map<String, String>> provide(GatfTestDataProvider provider, AcceptanceTestContext context) {
 		
 		List<Map<String, String>> result = new ArrayList<Map<String,String>>();
 		
-		if(args==null || args.length==0) {
+		if(provider.getArgs()==null || provider.getArgs().length==0) {
 			throw new AssertionError("No arguments passed to the RandomValueTestCaseDataProvider");
 		}
 		
-		if(args.length!=3) {
+		if(provider.getArgs().length!=2) {
 			throw new AssertionError("Insufficient arguments passed, need all parameters namely," +
-					" variableNames, variableTypes and variable count");
+					" variableTypes and count");
 		}
 		
-		Assert.assertNotNull("variableNames cannot be empty", args[0]);
-		Assert.assertNotNull("variableTypes cannot be empty", args[1]);
+		Assert.assertNotNull("variableNames cannot be empty", provider.getProviderProperties());
+		Assert.assertNotNull("variableTypes cannot be empty", provider.getArgs()[0]);
 		
-		String variableNames = args[0].trim();
-		String variableTypes = args[1].trim();
+		String variableNames = provider.getProviderProperties().trim();
+		String variableTypes = provider.getArgs()[0].trim();
 		
-		Assert.assertTrue("variable count not defined", args[2]==null || args[2].trim().isEmpty());
+		Assert.assertFalse("count not defined", provider.getArgs()[1]==null || provider.getArgs()[1].trim().isEmpty());
 		
 		int varCount = 0;
 		try {
-			varCount = Integer.valueOf(args[2].trim());
+			varCount = Integer.valueOf(provider.getArgs()[1].trim());
 		} catch (Exception e) {
-			throw new AssertionError("variable count is not valid, should be a number");
+			throw new AssertionError("count is not valid, should be a number");
 		}
 		
 		List<String> variableNamesArr = new ArrayList<String>();
@@ -101,8 +100,8 @@ public class RandomValueTestCaseDataProvider implements TestDataProvider {
 		for (int j = 0; j < varCount; j++) {
 			Map<String, String> row = new HashMap<String, String>();
 			for (int i = 0; i < variableNamesArr.size(); i++) {
-				String varName = variableNamesArr.get(j);
-				String varType = variableTypesArr.get(j);
+				String varName = variableNamesArr.get(i);
+				String varType = variableTypesArr.get(i);
 				
 				String value = getPrimitiveValue(varType);
 				row.put(varName, value);
@@ -140,24 +139,5 @@ public class RandomValueTestCaseDataProvider implements TestDataProvider {
 			return bool?String.valueOf(rand.nextInt(1234567)):String.valueOf(-rand.nextInt(1234567));
 		}
 		return null;
-	}
-	
-	public static void main(String[] args) {
-		System.out.println("date(mm/dd/yyyy hh:mm:ss )".matches("^date\\([a-zA-Z\\-:/\\s]*\\)"));
-		
-		final Map<String, Integer> finalTestReportsDups = new ConcurrentHashMap<String, Integer>();
-		finalTestReportsDups.put("asdasd", 1);
-		finalTestReportsDups.put("asdasd1", 1);
-		System.out.println(finalTestReportsDups);
-		finalTestReportsDups.clear();
-		System.out.println(finalTestReportsDups);
-		System.out.println(finalTestReportsDups.containsKey("asdasd1"));
-		
-		Integer valeu = JsonPath.read("[{\"id\":1336,\"createdAt\":\"2012-08-31T13:36:58.000+0000\",\"updatedAt\":\"2012-08-31T13:36:58.000+0000\",\"address\":\"william.park@direct.development.wellogic.com\",\"folders\":[{\"id\":1339,\"createdAt\":\"2012-08-31T13:36:58.000+0000\",\"updatedAt\":\"2012-08-31T13:36:58.000+0000\",\"name\":\"Trash\",\"inboxFolder\":false,\"draftFolder\":false,\"defaultFolder\":true,\"sentFolder\":false,\"mailbox_id\":\"1336\",\"trashFolder\":true},{\"id\":1337,\"createdAt\":\"2012-08-31T13:36:58.000+0000\",\"updatedAt\":\"2012-08-31T13:36:58.000+0000\",\"name\":\"Inbox\",\"inboxFolder\":true,\"draftFolder\":false,\"defaultFolder\":true,\"sentFolder\":false,\"mailbox_id\":\"1336\",\"trashFolder\":false},{\"id\":1338,\"createdAt\":\"2012-08-31T13:36:58.000+0000\",\"updatedAt\":\"2012-08-31T13:36:58.000+0000\",\"name\":\"Sent\",\"inboxFolder\":false,\"draftFolder\":false,\"defaultFolder\":true,\"sentFolder\":true,\"mailbox_id\":\"1336\",\"trashFolder\":false},{\"id\":1340,\"createdAt\":\"2012-08-31T13:36:58.000+0000\",\"updatedAt\":\"2012-08-31T13:36:58.000+0000\",\"name\":\"Drafts\",\"inboxFolder\":false,\"draftFolder\":true,\"defaultFolder\":true,\"sentFolder\":false,\"mailbox_id\":\"1336\",\"trashFolder\":false}],\"person_id\":\"cedc6356-5c32-42be-9ec3-60107952cc12\"}]", 
-				"[0].folders[?(@.name == 'Inbox')].[0].id");
-		System.out.println(valeu);
-		
-		System.out.println(new SimpleDateFormat("X").format(new Date()));
-		System.out.println(Runtime.getRuntime().availableProcessors());
 	}
 }

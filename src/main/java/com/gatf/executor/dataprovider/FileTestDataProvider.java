@@ -24,11 +24,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
 import java.util.logging.Logger;
+
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathFactory;
+
 import org.junit.Assert;
 import org.w3c.dom.Document;
 import org.w3c.dom.NodeList;
@@ -40,29 +42,29 @@ import com.jayway.jsonpath.JsonPath;
  * @author Sumeet Chhetri
  * The file test case data provider implementation
  */
-public class FileTestCaseDataProvider implements TestDataProvider {
+public class FileTestDataProvider implements TestDataProvider {
 
-	private Logger logger = Logger.getLogger(DatabaseTestCaseDataProvider.class.getSimpleName());
+	private Logger logger = Logger.getLogger(DatabaseTestDataSource.class.getSimpleName());
 	
-	public List<Map<String, String>> provide(String[] args, AcceptanceTestContext context) {
+	public List<Map<String, String>> provide(GatfTestDataProvider provider, AcceptanceTestContext context) {
 		
 		List<Map<String, String>> result = new ArrayList<Map<String,String>>();
 		
-		if(args==null || args.length==0) {
+		if(provider.getArgs()==null || provider.getArgs().length==0) {
 			throw new AssertionError("No arguments passed to the FileProvider");
 		}
 		
-		if(args.length<3) {
-			throw new AssertionError("FileProvider needs 3 arguments, namely filePath, fileType and variableNames");
+		if(provider.getArgs().length<2) {
+			throw new AssertionError("FileProvider needs 2 arguments, namely filePath and fileType");
 		}
 		
-		Assert.assertNotNull("filePath cannot be empty", args[0]);
-		Assert.assertNotNull("fileType cannot be empty", args[1]);
-		Assert.assertNotNull("variableNames cannot be empty", args[2]);
+		Assert.assertNotNull("filePath cannot be empty", provider.getArgs()[0]);
+		Assert.assertNotNull("fileType cannot be empty", provider.getArgs()[1]);
+		Assert.assertNotNull("variableNames cannot be empty", provider.getProviderProperties());
 		
-		String filePath = args[0].trim();
-		String fileType = args[1].trim();
-		String variableNames = args[2].trim();
+		String filePath = provider.getArgs()[0].trim();
+		String fileType = provider.getArgs()[1].trim();
+		String variableNames = provider.getProviderProperties().trim();
 		
 		Assert.assertFalse("filePath cannot be empty", filePath.isEmpty());
 		Assert.assertFalse("fileType cannot be empty", fileType.isEmpty());
@@ -77,7 +79,7 @@ public class FileTestCaseDataProvider implements TestDataProvider {
 				!variableNames.isEmpty() && variableNames.split(",").length>0 && variableNamesArr.size()>0);
 		
 		StringBuilder build = new StringBuilder();
-		build.append("FileProvider configuration [\n");
+		build.append("Provider configuration [\n");
 		build.append(String.format("filePath is %s\n", filePath));
 		build.append(String.format("fileType is %s\n", fileType));
 		build.append(String.format("variableNames is %s]", variableNames));
