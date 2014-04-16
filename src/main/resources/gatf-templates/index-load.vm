@@ -3,7 +3,7 @@
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1.0">
-		<title>GATF - Test Reports</title>
+		<title>GATF - Load Test Reports</title>
 		<link href="css/bootstrap.min.css" rel="stylesheet">		
 		<style>
 			#wrapper {
@@ -37,7 +37,7 @@
 						<br/>
 						<div class="panel panel-default" style="width:500px">
 							<div class="panel-heading">
-								Final Reports
+								Final Load Test Reports
 							</div>
 							<!-- /.panel-heading -->
 							<div class="panel-body">
@@ -117,7 +117,10 @@
 				 
 				 for(var i=0;i<loadTestResources.length;i++) {
 					var timems = loadTestResources[i].url;
-					timems = timems.substring(0, timems.indexOf("."));
+					if(timems.indexOf("-")==-1)
+						timems = timems.substring(0, timems.indexOf("."));
+					else
+						timems = timems.substring(timems.lastIndexOf("-")+1, timems.indexOf("."));
 					var date = new Date(parseInt(timems));
 					var dtstr = fmt.format(date,"%d-%n-%y %H:%M:%S")
 					html += '<li><a href="'+loadTestResources[i].url+'">'+loadTestResources[i].title+' ('+dtstr+')</a></li>';
