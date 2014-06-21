@@ -151,6 +151,8 @@
 			var compareEnabled = $compareEnabled;
 
 			var isShowTable = true;
+			
+			var isShowTableTA = false;
 
 			var isShowOthers = false;
 			
