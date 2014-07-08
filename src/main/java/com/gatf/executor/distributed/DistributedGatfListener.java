@@ -1,4 +1,4 @@
-package com.gatf.distributed;
+package com.gatf.executor.distributed;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -15,8 +15,8 @@ import java.util.logging.Logger;
 
 import org.apache.commons.io.IOUtils;
 
-import com.gatf.distributed.DistributedAcceptanceContext.Command;
 import com.gatf.executor.core.GatfTestCaseExecutorMojo;
+import com.gatf.executor.distributed.DistributedAcceptanceContext.Command;
 import com.gatf.executor.report.ReportHandler;
 
 public class DistributedGatfListener {

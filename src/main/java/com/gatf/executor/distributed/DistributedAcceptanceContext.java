@@ -1,4 +1,4 @@
-package com.gatf.distributed;
+package com.gatf.executor.distributed;
 
 import java.io.Serializable;
 import java.util.HashMap;
