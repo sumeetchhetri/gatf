@@ -37,9 +37,9 @@ import com.gatf.executor.core.AcceptanceTestContext;
  * @author Sumeet Chhetri
  * The database test case data provider implementation
  */
-public class DatabaseTestDataSource extends TestDataSource {
+public class SQLDatabaseTestDataSource extends TestDataSource {
 
-	private Logger logger = Logger.getLogger(DatabaseTestDataSource.class.getSimpleName());
+	private Logger logger = Logger.getLogger(SQLDatabaseTestDataSource.class.getSimpleName());
 	
 	private String jdbcUrl, dbUserName, dbPassword;
 	
