@@ -6,6 +6,9 @@ import java.net.URLClassLoader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import javax.tools.Diagnostic;
 import javax.tools.DiagnosticCollector;
@@ -15,9 +18,15 @@ import javax.tools.StandardJavaFileManager;
 import javax.tools.ToolProvider;
 
 import org.apache.commons.io.FileUtils;
-import com.gatf.executor.core.AcceptanceTestContext;
+import org.apache.commons.lang3.StringUtils;
+import org.openqa.selenium.logging.LogType;
+import org.openqa.selenium.logging.LoggingPreferences;
 
-public class CodeGenerator {
+import com.gatf.executor.core.AcceptanceTestContext;
+import com.gatf.executor.core.GatfExecutorConfig;
+import com.gatf.executor.report.ReportHandler;
+
+public class SeleniumCodeGeneratorAndUtil {
 	
 	static URLClassLoader classLoader = null;
 	
@@ -79,5 +88,64 @@ public class CodeGenerator {
             }
             return null;
         }
+	}
+	
+	public static File zipSeleniumTests() {
+		File gcdir = new File(FileUtils.getTempDirectory(), "gatf-code");
+		String fileName = UUID.randomUUID().toString()+".zip";
+		ReportHandler.zipDirectory(gcdir, new String[]{".class"}, fileName, true);
+		File zipFile = new File(gcdir, fileName);
+		return zipFile;
+	}
+	
+	public static LoggingPreferences getLp(GatfExecutorConfig configuration) {
+		LoggingPreferences lp = new LoggingPreferences();
+		if(StringUtils.isNotEmpty(configuration.getSeleniumLoggerPreferences()))
+		{
+			String slp = configuration.getSeleniumLoggerPreferences().toLowerCase();
+			if(slp.matches(".*browser\\(([a-zA-Z]+)\\).*")) {
+				Matcher m = Pattern.compile(".*browser\\(([a-zA-Z]+)\\).*").matcher(slp);
+				m.find();
+				if(SeleniumTest.LOG_LEVEL_BY_NAME_MAP.containsKey(m.group(1))) {
+					lp.enable(LogType.BROWSER, SeleniumTest.LOG_LEVEL_BY_NAME_MAP.get(m.group(1)));
+				}
+			}
+			if(slp.matches(".*client\\(([a-zA-Z]+)\\).*")) {
+				Matcher m = Pattern.compile(".*client\\(([a-zA-Z]+)\\).*").matcher(slp);
+				m.find();
+				if(SeleniumTest.LOG_LEVEL_BY_NAME_MAP.containsKey(m.group(1))) {
+					lp.enable(LogType.CLIENT, SeleniumTest.LOG_LEVEL_BY_NAME_MAP.get(m.group(1)));
+				}
+			}
+			if(slp.matches(".*driver\\(([a-zA-Z]+)\\).*")) {
+				Matcher m = Pattern.compile(".*driver\\(([a-zA-Z]+)\\).*").matcher(slp);
+				m.find();
+				if(SeleniumTest.LOG_LEVEL_BY_NAME_MAP.containsKey(m.group(1))) {
+					lp.enable(LogType.DRIVER, SeleniumTest.LOG_LEVEL_BY_NAME_MAP.get(m.group(1)));
+				}
+			}
+			if(slp.matches(".*performance\\(([a-zA-Z]+)\\).*")) {
+				Matcher m = Pattern.compile(".*performance\\(([a-zA-Z]+)\\).*").matcher(slp);
+				m.find();
+				if(SeleniumTest.LOG_LEVEL_BY_NAME_MAP.containsKey(m.group(1))) {
+					lp.enable(LogType.PERFORMANCE, SeleniumTest.LOG_LEVEL_BY_NAME_MAP.get(m.group(1)));
+				}
+			}
+			if(slp.matches(".*profiler\\(([a-zA-Z]+)\\).*")) {
+				Matcher m = Pattern.compile(".*profiler\\(([a-zA-Z]+)\\).*").matcher(slp);
+				m.find();
+				if(SeleniumTest.LOG_LEVEL_BY_NAME_MAP.containsKey(m.group(1))) {
+					lp.enable(LogType.PROFILER, SeleniumTest.LOG_LEVEL_BY_NAME_MAP.get(m.group(1)));
+				}
+			}
+			if(slp.matches(".*server\\(([a-zA-Z]+)\\).*")) {
+				Matcher m = Pattern.compile(".*server\\(([a-zA-Z]+)\\).*").matcher(slp);
+				m.find();
+				if(SeleniumTest.LOG_LEVEL_BY_NAME_MAP.containsKey(m.group(1))) {
+					lp.enable(LogType.SERVER, SeleniumTest.LOG_LEVEL_BY_NAME_MAP.get(m.group(1)));
+				}
+			}
+		}
+		return lp;
 	}
 }
