@@ -33,6 +33,7 @@ import javax.tools.StandardJavaFileManager;
 import javax.tools.ToolProvider;
 
 import org.apache.commons.io.FileUtils;
+import org.apache.commons.lang.SystemUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.openqa.selenium.logging.LogType;
 import org.openqa.selenium.logging.LoggingPreferences;
@@ -77,7 +78,7 @@ public class SeleniumCodeGeneratorAndUtil {
         	URL[] urls = ((URLClassLoader)loader).getURLs();
         	String cp = "";
         	for (URL url : urls) {
-        		cp += url.getPath() + ";";
+        		cp += url.getPath() + SystemUtils.PATH_SEPARATOR;
 			}
         	optionList.add(cp);
         }

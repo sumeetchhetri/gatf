@@ -599,7 +599,8 @@ public class GatfTestCaseExecutorMojo extends AbstractMojo implements GatfPlugin
 		}
 	}
 	
-	public Map<String, List<Map<String, Map<String, List<Object[]>>>>> doSeleniumTest(GatfExecutorConfig configuration, List<String> files) {
+	@SuppressWarnings("unchecked")
+    public Map<String, List<Map<String, Map<String, List<Object[]>>>>> doSeleniumTest(GatfExecutorConfig configuration, List<String> files) {
 
 	    List<DistributedConnection> distConnections = null;
 	    
@@ -676,6 +677,8 @@ public class GatfTestCaseExecutorMojo extends AbstractMojo implements GatfPlugin
             
             threadPool = Executors.newFixedThreadPool(numberOfRuns);
         }
+        
+        context.getWorkflowContextHandler().initializeSuiteContext(numberOfRuns);
         
         summLstMap.put("local", new ArrayList<Map<String, Map<String, List<Object[]>>>>());
         if(threadPool!=null) {
@@ -2059,6 +2062,7 @@ public class GatfTestCaseExecutorMojo extends AbstractMojo implements GatfPlugin
 	            
 	            threadPool = Executors.newFixedThreadPool(numberOfRuns);
 	        }
+	        context.getWorkflowContextHandler().initializeSuiteContext(numberOfRuns);
 			
 	        if(threadPool!=null) {
 	            List<FutureTask<List<Map<String, SeleniumResult>>>> ltasks = new ArrayList<FutureTask<List<Map<String, SeleniumResult>>>>();

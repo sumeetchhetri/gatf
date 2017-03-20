@@ -184,30 +184,43 @@ public class WorkflowContextHandler {
 		}
 	}
 	
-	private Map<String, String> getGlobalSuiteAndTestLevelParameters(TestCase testCase, Map<String, String> variableMap) {
-		Map<String, String> nmap = new HashMap<String, String>(globalworkflowContext);
-		if(testCase.isServerApiAuth() || testCase.isServerApiTarget()) {
-			nmap.putAll(suiteWorkflowContext.get(-1));
-		} else if(testCase.isExternalApi()) {
-			nmap.putAll(suiteWorkflowContext.get(-2));
-		} else if(testCase.getSimulationNumber()==null) {
-			nmap.putAll(suiteWorkflowContext.get(0));
-		} else {
-			nmap.putAll(suiteWorkflowContext.get(testCase.getSimulationNumber()));
-		}
-		if(variableMap!=null && !variableMap.isEmpty()) {
-			nmap.putAll(variableMap);
-		}
-		if(testCase.getCarriedOverVariables()!=null && !testCase.getCarriedOverVariables().isEmpty()) {
-			nmap.putAll(testCase.getCarriedOverVariables());
-		}
+	public Map<String, String> getGlobalSuiteAndTestLevelParameters(TestCase testCase, Map<String, String> variableMap, int index) {
+	    Map<String, String> nmap = new HashMap<String, String>(globalworkflowContext);
+	    if(testCase!=null) {
+	        index = testCase.getSimulationNumber();
+	        if(testCase.isServerApiAuth() || testCase.isServerApiTarget()) {
+	            index = -1;
+	        } else if(testCase.isExternalApi()) {
+	            index = -2;
+	        } else if(testCase.getSimulationNumber()==null) {
+	            index = 0;
+	        }
+	        nmap.putAll(suiteWorkflowContext.get(index));
+	        if(variableMap!=null && !variableMap.isEmpty()) {
+	            nmap.putAll(variableMap);
+	        }
+	        if(testCase.getCarriedOverVariables()!=null && !testCase.getCarriedOverVariables().isEmpty()) {
+	            nmap.putAll(testCase.getCarriedOverVariables());
+	        }
+	    } else {
+	        nmap.putAll(suiteWorkflowContext.get(index));
+	        if(variableMap!=null && !variableMap.isEmpty()) {
+                nmap.putAll(variableMap);
+            }
+	    }
 		return nmap;
+	}
+	
+	public void addSuiteLevelParameter(int index, String name, String value) {
+	    if(suiteWorkflowContext.containsKey(index)) {
+	        suiteWorkflowContext.get(index).put(name, value);
+	    }
 	}
 	
 	public String evaluateTemplate(TestCase testCase, String template, AcceptanceTestContext acontext) {
 		StringWriter writer = new StringWriter();
 		try {
-			Map<String, String> nmap = getGlobalSuiteAndTestLevelParameters(testCase, null);
+			Map<String, String> nmap = getGlobalSuiteAndTestLevelParameters(testCase, null, -3);
 			if(testCase!=null && !nmap.isEmpty()) {
 				if(template!=null) {
 					VelocityContext context = new VelocityContext(nmap);
@@ -239,7 +252,7 @@ public class WorkflowContextHandler {
 	public void handleContextVariables(TestCase testCase, Map<String, String> variableMap, AcceptanceTestContext acontext) 
 			throws Exception {
 		
-		Map<String, String> nmap = getGlobalSuiteAndTestLevelParameters(testCase, variableMap);
+		Map<String, String> nmap = getGlobalSuiteAndTestLevelParameters(testCase, variableMap, -3);
 		
 		//initialize cookies
 		if(testCase != null) {
@@ -294,7 +307,7 @@ public class WorkflowContextHandler {
 	public boolean velocityValidate(TestCase testCase, String template, Map<String, String> smap, 
 			AcceptanceTestContext acontext) {
 		if(testCase!=null && template!=null) {
-			Map<String, String> nmap = getGlobalSuiteAndTestLevelParameters(testCase, null);
+			Map<String, String> nmap = getGlobalSuiteAndTestLevelParameters(testCase, null, -3);
 			if(smap!=null) {
 				nmap.putAll(smap);
 			}

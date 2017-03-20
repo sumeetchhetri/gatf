@@ -72,7 +72,6 @@ public abstract class SeleniumTest {
 	private transient List<WebDriver> ___d___ = new ArrayList<WebDriver>();
 	private transient int __wpos__ = 0;
 	private transient Map<String, SeleniumResult> __result__ = new LinkedHashMap<String, SeleniumResult>();
-	private transient Map<String, String> properties = null;
 	
 	public void addTest(String name) {
         if(!__result__.containsKey(name)) {
@@ -162,10 +161,12 @@ public abstract class SeleniumTest {
 	                String pn = keys.get(i);
 	                Integer pp = __provdetails__.get(pn);
 	                List<Map<String, String>> _t = ___cxt___.getProviderTestDataMap().get(pn);
-	                tmpl = ___cxt___.getWorkflowContextHandler().templatize(_t.get(pp), tmpl);
+	                Map<String, String> _mt = ___cxt___.getWorkflowContextHandler().getGlobalSuiteAndTestLevelParameters(null, _t.get(pp), index);
+	                tmpl = ___cxt___.getWorkflowContextHandler().templatize(_mt, tmpl);
                 }
 	        } else {
-	            tmpl = ___cxt___.getWorkflowContextHandler().templatize(tmpl);
+	            Map<String, String> _mt = ___cxt___.getWorkflowContextHandler().getGlobalSuiteAndTestLevelParameters(null, null, index);
+                tmpl = ___cxt___.getWorkflowContextHandler().templatize(_mt, tmpl);
 	        }
         }
         catch (Exception e)
@@ -183,12 +184,16 @@ public abstract class SeleniumTest {
                 String pn = keys.get(i);
                 Integer pp = __provdetails__.get(pn);
                 List<Map<String, String>> _t = ___cxt___.getProviderTestDataMap().get(pn);
-                if(_t!=null && _t.get(pp)!=null && _t.get(pp).containsKey(key)) {
-                    return _t.get(pp).get(key);
+                if(_t!=null && _t.get(pp)!=null) {
+                    Map<String, String> _mt = ___cxt___.getWorkflowContextHandler().getGlobalSuiteAndTestLevelParameters(null, _t.get(pp), index);
+                    return _mt.get(key);
                 }
             }
+            return null;
+        } else {
+            Map<String, String> _mt = ___cxt___.getWorkflowContextHandler().getGlobalSuiteAndTestLevelParameters(null, null, index);
+            return _mt.get(key);
         }
-	    return null;
 	}
 	
     public WebDriver get___d___()
@@ -235,6 +240,11 @@ public abstract class SeleniumTest {
         return pn;
     }
 
+    public void ___cxt___add_param__(String name, String value)
+    {
+        ___cxt___.getWorkflowContextHandler().addSuiteLevelParameter(index, name, value);
+    }
+    
     public void ___cxt___print_provider__(String name)
     {
         System.out.println(___cxt___.getProviderTestDataMap().get(getPn(name)));
@@ -314,13 +324,15 @@ public abstract class SeleniumTest {
         return ___d___.get(__wpos__);
     }
 	
-	protected AndroidDriver getAndroidDriver() {
+	@SuppressWarnings("rawtypes")
+    protected AndroidDriver getAndroidDriver() {
 	    if(___d___ instanceof AndroidDriver) {
 	        return (AndroidDriver)___d___;
 	    }
 	    return null;
 	}
     
+	@SuppressWarnings("rawtypes")
     protected IOSDriver getIOSDriver() {
         if(___d___ instanceof IOSDriver) {
             return (IOSDriver)___d___;
@@ -345,6 +357,10 @@ public abstract class SeleniumTest {
 	public static interface Functor<I, O> {
 	    O f(I i, I j);
 	}
+	
+	public static interface CondFunc {
+        Integer f(Object[] args);
+    }
 	
 	protected final Map<String, Object[]> internalTestRs = new HashMap<String,Object[]>();
 	

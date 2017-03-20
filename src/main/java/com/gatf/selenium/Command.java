@@ -31,6 +31,7 @@ import java.util.regex.Pattern;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang.StringUtils;
 import org.openqa.selenium.Keys;
+import org.openqa.selenium.WebElement;
 
 import com.google.googlejavaformat.java.Formatter;
 
@@ -51,6 +52,7 @@ public class Command {
         int NUMBER_ST = 1;
         int NUMBER_IF = 1;
         int NUMBER_AL = 1;
+        int NUMBER_RD = 1;
         int loopCounter = 0;
         
         int NUMBER_SC = 1;
@@ -65,8 +67,16 @@ public class Command {
         Stack<String> stckIter = new Stack<String>();
         String itr = null, pitr = null;
         
+        int NUMBER_ICNTXT = 1;
+        Stack<String> stckifcnt = new Stack<String>();
+        String ifcnt = null, pifcnt = null;
+        
         List<Command> allSubTests = new ArrayList<Command>();
         Map<String, String> qss = new HashMap<String, String>();
+        
+        String varnamerandom() {
+            return "___vd___" + NUMBER_RD++;
+        }
         
         String ifvarname() {
             return "___i___" + NUMBER_IF++;
@@ -144,6 +154,30 @@ public class Command {
             stckPar.push(parc);
         }
         
+        String currvarnameifcnt() {
+            return ifcnt;
+        }
+        
+        String prevvarnameifcnt() {
+            stckifcnt.pop();
+            ifcnt = stckifcnt.size()==1?stckifcnt.peek():pifcnt;
+            return pifcnt;
+        }
+        
+        void pushifcnt() {
+            pifcnt = ifcnt;
+            ifcnt = "___ifcnt___" + NUMBER_ICNTXT++;
+            stckifcnt.push(ifcnt);
+        }
+        
+        String condvarname() {
+            return "___c___" + NUMBER_COND++;
+        }
+        
+        String currcondvarname() {
+            return "___c___" + (NUMBER_COND-1);
+        }
+        
         String currvarnameitr() {
             return itr;
         }
@@ -158,14 +192,6 @@ public class Command {
             pitr = itr;
             itr = "___itr___" + NUMBER_ITER++;
             stckIter.push(itr);
-        }
-        
-        String condvarname() {
-            return "___c___" + NUMBER_COND++;
-        }
-        
-        String currcondvarname() {
-            return "___c___" + (NUMBER_COND-1);
         }
         
         String unsanitize(String val) {
@@ -447,7 +473,11 @@ public class Command {
 			comd = new ScreenshotCommand(cmd.substring(11), cmdDetails, state);
 		} else if (cmd.toLowerCase().startsWith("ele-screenshot ")) {
 			comd = new EleScreenshotCommand(cmd.substring(15), cmdDetails, state);
-		} else if (cmd.toLowerCase().startsWith("zoom ") || cmd.toLowerCase().startsWith("pinch ") 
+		} else if(cmd.toLowerCase().equals("alert") || cmd.toLowerCase().startsWith("alert ")) {
+            comd = new AlertCommand(cmd.substring((cmd.toLowerCase().equals("alert")?5:6)), cmdDetails, state);
+        } else if(cmd.toLowerCase().equals("confirm") || cmd.toLowerCase().startsWith("confirm ")) {
+            comd = new ConfirmCommand(cmd.substring((cmd.toLowerCase().equals("confirm")?7:8)), cmdDetails, state);
+        } else if (cmd.toLowerCase().startsWith("zoom ") || cmd.toLowerCase().startsWith("pinch ") 
                 || cmd.toLowerCase().startsWith("tap ") || cmd.toLowerCase().equals("rotate")
                 || cmd.toLowerCase().equals("hidekeypad") || cmd.toLowerCase().startsWith("touch ")
                 || cmd.toLowerCase().startsWith("swipe ") || cmd.toLowerCase().equals("shake")) {
@@ -794,9 +824,11 @@ public class Command {
 		b.append("}\n");
 		b.append("@SuppressWarnings(\"unchecked\")\npublic void _execute(LoggingPreferences ___lp___) throws Exception {\n");
 		b.append("try {\n");
+		state.pushSc();
 		b.append("SearchContext "+state.currvarnamesc()+" = get___d___();\n");
         b.append("WebDriver ___cw___ = get___d___();\n");
         b.append("WebDriver ___ocw___ = ___cw___;\n");
+        b.append("List<WebElement> ___ce___ = null;\n");
 		for (Command c : children) {
 			if((c instanceof RequireCommand) || (c instanceof BrowserCommand)) {
 				continue;
@@ -835,7 +867,7 @@ public class Command {
 		String javacode() {
 			code = code.replace("@driver", "___cw___");
 			code = code.replace("@window", "___ocw___");
-			code = code.replace("@element", state.currvarname());
+			code = code.replace("@element", "___ce___.get(0)");
 			code = code.replace("@sc", state.currvarnamesc());
 			code = code.replace("@index", state.currvarnameitr()!=null?state.currvarnameitr():"@index");
 			code = code.replace("@printProvJson", "___cxt___print_provider__json");
@@ -876,6 +908,7 @@ public class Command {
     
     public static class CodeCommand extends Command {
         static Pattern p = Pattern.compile("\\$\\{([a-zA-Z0-9_]+)\\}");
+        static Pattern p1 = Pattern.compile("@cntxtParam\\([a-zA-Z0-9_]+\\)");
         StringBuilder b = new StringBuilder();
         String lang = "java";
         String[] arglist = new String[]{};
@@ -901,12 +934,13 @@ public class Command {
             if(lang.equals("java")) {
                 code = code.replace("@driver", "___cw___");
                 code = code.replace("@window", "___ocw___");
-                code = code.replace("@element", state.currvarname());
+                code = code.replace("@element", "___ce___.get(0)");
                 code = code.replace("@sc", state.currvarnamesc());
                 code = code.replace("@index", state.currvarnameitr()!=null?state.currvarnameitr():"@index");
                 code = code.replace("@printProvJson", "___cxt___print_provider__json");
                 code = code.replace("@printProv", "___cxt___print_provider__");
                 code = code.replace("@print", "System.out.println");
+                code = code.replaceAll("@cntxtParam\\(([a-zA-Z0-9_]+)\\)", "___cxt___add_param__(\"$1\", $1);");
                 String args = "";
                 for (String arg : arglist)
                 {
@@ -927,6 +961,15 @@ public class Command {
                 return state.unsanitize(code);
             } else if(lang.equals("groovy")) {
                 String gcode = "";
+                Matcher m = p1.matcher(code);
+                List<String> ms = new ArrayList<String>();
+                while(m.find()) {
+                    ms.add(m.group());
+                }
+                for (String s : ms)
+                {
+                    code = code.replace(s, "");
+                }
                 gcode += "Binding __b = new Binding();\n";
                 for (String arg : arglist)
                 {
@@ -935,7 +978,7 @@ public class Command {
                         vn = arg.substring(0, arg.indexOf("="));
                         arg = arg.substring(arg.indexOf("=")+1);
                     }
-                    Matcher m = p.matcher(arg);
+                    m = p.matcher(arg);
                     if(m.find()) {
                         if(vn.trim().isEmpty()) {
                             vn = m.group(1);
@@ -947,6 +990,10 @@ public class Command {
                 }
                 gcode += "GroovyShell __gs = new GroovyShell(__b);\n";
                 gcode += "__gs.evaluate(\""+esc(state.unsanitize(code.replaceAll("\n", "\\\\n")))+"\");\n";
+                for (String s : ms)
+                {
+                    gcode += s.replaceAll("@cntxtParam\\(([a-zA-Z0-9_]+)\\)", "___cxt___add_param__(\"$1\", __gs.getVariable(\"$1\").toString());\n");
+                }
                 return gcode;
             } else if(lang.equals("js")) {
                 String jscode = "";
@@ -957,7 +1004,7 @@ public class Command {
                     if(m.find()) {
                         args += "getProviderDataValue(\""+esc(m.group(1))+"\"),";
                     } else {
-                        arg = arg.replace("@element", state.currvarname());
+                        arg = arg.replace("@element", "___ce___.get(0)");
                         arg = arg.replace("@index", state.currvarnameitr()!=null?state.currvarnameitr():"@index");
                         if(!arg.trim().isEmpty()) {
                             args += arg +",";
@@ -974,6 +1021,15 @@ public class Command {
                 return jscode;
             } else if(lang.equals("ruby")) {
                 String rcode = "";
+                Matcher m = p1.matcher(code);
+                List<String> ms = new ArrayList<String>();
+                while(m.find()) {
+                    ms.add(m.group());
+                }
+                for (String s : ms)
+                {
+                    code = code.replace(s, "");
+                }
                 rcode += "ScriptingContainer __rs = new ScriptingContainer(LocalVariableBehavior.PERSISTENT);\n";
                 for (String arg : arglist)
                 {
@@ -982,7 +1038,7 @@ public class Command {
                         vn = arg.substring(0, arg.indexOf("="));
                         arg = arg.substring(arg.indexOf("=")+1);
                     }
-                    Matcher m = p.matcher(arg);
+                    m = p.matcher(arg);
                     if(m.find()) {
                         if(vn.trim().isEmpty()) {
                             vn = m.group(1);
@@ -993,9 +1049,22 @@ public class Command {
                     }
                 }
                 rcode += "__rs.runScriptlet(\""+esc(state.unsanitize(code.replaceAll("\n", "\\\\n")))+"\");\n";
+                for (String s : ms)
+                {
+                    rcode += s.replaceAll("@cntxtParam\\(([a-zA-Z0-9_]+)\\)", "___cxt___add_param__(\"$1\", __rs.get(\"$1\").toString());\n");
+                }
                 return rcode;
             } else if(lang.equals("python")) {
                 String pcode = "";
+                Matcher m = p1.matcher(code);
+                List<String> ms = new ArrayList<String>();
+                while(m.find()) {
+                    ms.add(m.group());
+                }
+                for (String s : ms)
+                {
+                    code = code.replace(s, "");
+                }
                 pcode += "PythonInterpreter pi = new PythonInterpreter();\n";
                 for (String arg : arglist)
                 {
@@ -1004,17 +1073,21 @@ public class Command {
                         vn = arg.substring(0, arg.indexOf("="));
                         arg = arg.substring(arg.indexOf("=")+1);
                     }
-                    Matcher m = p.matcher(arg);
+                    m = p.matcher(arg);
                     if(m.find()) {
                         if(vn.trim().isEmpty()) {
                             vn = m.group(1);
                         }
-                        pcode += "__rs.set(\""+vn+"\", getProviderDataValue(\""+esc(m.group(1))+"\"));\n";
+                        pcode += "pi.set(\""+vn+"\", getProviderDataValue(\""+esc(m.group(1))+"\"));\n";
                     } else {
-                        pcode += "__rs.set(\""+vn+"\", "+arg+");\n";
+                        pcode += "pi.set(\""+vn+"\", "+arg+");\n";
                     }
                 }
-                pcode += "__rs.exec(\""+esc(state.unsanitize(code.replaceAll("\n", "\\\\n")))+"\");\n";
+                pcode += "pi.exec(\""+esc(state.unsanitize(code.replaceAll("\n", "\\\\n")))+"\");\n";
+                for (String s : ms)
+                {
+                    pcode += s.replaceAll("@cntxtParam\\(([a-zA-Z0-9_]+)\\)", "___cxt___add_param__(\"$1\", __rs.get(\"$1\").toString());\n");
+                }
                 return pcode;
             }
             return "";
@@ -1074,11 +1147,12 @@ public class Command {
             return b.toString();
         }
         String javacode() {
-            return fName+"(___cw___, ___ocw___, "+state.currvarnamesc()+", ___lp___);\n";
+            return "___ce___ = " + fName+"(___cw___, ___ocw___, "+state.currvarnamesc()+", ___lp___);\n";
         }
         String javacodeint() {
             StringBuilder b = new StringBuilder();
-            b.append("void " + fName + "(WebDriver ___cw___, WebDriver ___ocw___, SearchContext "+state.currvarnamesc()+", LoggingPreferences ___lp___) {\n");
+            b.append("List<WebElement> " + fName + "(WebDriver ___cw___, WebDriver ___ocw___, SearchContext "+state.currvarnamesc()+", LoggingPreferences ___lp___) {\n");
+            b.append("List<WebElement> ___ce___ = null;\n");
             if(!children.isEmpty())
             {
                 b.append("\nset__subtestname__(\""+esc(name)+"\");");
@@ -1092,7 +1166,7 @@ public class Command {
                 b.append("\n}\ncatch(Throwable "+ex+")\n{\npushResult(new SeleniumTestResult(get___d___(), this, "+ex+", ___lp___));");
                 b.append("\n}\nfinally {\nset__subtestname__(null);\n}");
             }
-            b.append("}\n");
+            b.append("return ___ce___;\n}\n");
             return b.toString();
         }
         public String toSampleSelCmd() {
@@ -1401,28 +1475,15 @@ public class Command {
 			}
 			return b.toString();
 		}
-		static String getFp(FindCommand cond, List<Command> children, boolean negation, CommandState state) {
-		    StringBuilder b = new StringBuilder();
-		    b.append("new Functor<SearchContext, Integer>() {@Override\n");
-		    String cparc = state.currvarnameparc()!=null?state.currvarnameparc():"__1__";
-		    b.append("public Integer f(SearchContext "+state.currvarnamesc()+", SearchContext "+cparc+")\n{\ntry{\n");
-            b.append(cond.javacodeonly(children));
-            //if(!negation)
-            {
-                if(!children.isEmpty())
-                {
-                    b.append("\n");
-                    for (Command c : children) {
-                        b.append(c.javacode());
-                        b.append("\n");
-                    }
-                }
-                String ex = state.evarname();
-                b.append("\nreturn "+(negation?"!":"")+cond.condition()+"?1:2;\n}\ncatch(AssertionError "+state.evarname()+"){}\ncatch(Exception "+ex+"){\nSystem.out.println("+ex+".getMessage());}\n");
+		static String getFp(FindCommand cond, List<Command> children, boolean negation, CommandState state, String vrd) {
+            StringBuilder b = new StringBuilder();
+            String ex = state.evarname();
+            b.append("try{\n");
+            if(cond!=null) {
+                b.append(cond.javacodeonly(children));
             }
-            /*else
+            if(!negation)
             {
-                b.append("\nreturn "+cond.condition()+"?1:2;\n}\ncatch(AssertionError "+state.evarname()+"){");
                 if(!children.isEmpty())
                 {
                     b.append("\n");
@@ -1431,44 +1492,48 @@ public class Command {
                         b.append("\n");
                     }
                 }
-                String ex = state.evarname();
-                b.append("}\ncatch(Exception "+ex+"){\nSystem.out.println("+ex+".getMessage());}\n");
-            }*/
-		    b.append("\nreturn 2;}\n}.f("+state.currvarnamesc()+", "+state.currvarnameparc()+")");
-		    return b.toString();
-		}
+            }
+            b.append("\n"+vrd+"=true;\n");
+            b.append("\n}\ncatch(AssertionError "+state.evarname()+"){");
+            if(negation)
+            {
+                if(!children.isEmpty())
+                {
+                    b.append("\n");
+                    for (Command c : children) {
+                        b.append(c.javacode());
+                        b.append("\n");
+                    }
+                }
+                b.append("\n"+vrd+"=true;\n");
+            }
+            else
+            {
+                b.append("\n"+vrd+"=false;\n");
+            }
+            b.append("}\ncatch(Exception "+ex+"){\nSystem.out.println("+ex+".getMessage());}\n");
+            return b.toString();
+        }
 		String javacode() {
 			StringBuilder b = new StringBuilder();
-			String ifvn = state.ifvarname();
-			b.append("\nInteger "+ifvn+" = "+getFp(cond, children, negation, state)+";\n");
-			if(state.loopCounter>0) {
-			    b.append("if("+ifvn+"!=2){if("+ifvn+"==3)break;if("+ifvn+"==4)continue;}");
-			} else {
-			    b.append("if("+ifvn+"!=2){}");
-			}
-			
+			state.pushifcnt();
+			String vrd = state.currvarnameifcnt();
+			b.append("boolean "+vrd+" = false;");
+			b.append(getFp(cond, children, negation, state, vrd));
 			if(elseifs.size()>0)
 			{
-    			b.append("else {");
     			for (int i=0;i<elseifs.size();i++) {
+    			    b.append("if(!"+vrd+"){");
     				b.append(elseifs.get(i).javacode());
-    				if(i!=elseifs.size()-1) {
-    				    b.append("else{");
-    				}
+    				b.append("}");
     			}
 			}
-			
 			if(elsecmd!=null) {
+			    b.append("if(!"+vrd+"){");
 				b.append(elsecmd.javacode()+"\n");
+				b.append("}");
 			}
-			
-			if(elseifs.size()>0)
-            {
-			    for (int i=0;i<elseifs.size();i++) {
-			        b.append("}");
-			    }
-			}
-			
+			state.prevvarnameifcnt();
 			return b.toString();
 		}
         public String toSampleSelCmd() {
@@ -1500,14 +1565,8 @@ public class Command {
 		}
 		String javacode() {
 			StringBuilder b = new StringBuilder();
-			String ifvn = state.ifvarname();
-			//b.append("\nelse if("+IfCommand.getFp(cond, children, negation, state)+"){}");
-			b.append("\nInteger "+ifvn+" = "+IfCommand.getFp(cond, children, negation, state)+";\n");
-            if(state.loopCounter>0) {
-                b.append("if("+ifvn+"!=2){if("+ifvn+"==3)break;if("+ifvn+"==4)continue;}");
-            } else {
-                b.append("if("+ifvn+"!=2){}");
-            }
+			String vrd = state.currvarnameifcnt();
+			b.append(IfCommand.getFp(cond, children, negation, state, vrd));
 			return b.toString();
 		}
         public String toSampleSelCmd() {
@@ -1535,8 +1594,6 @@ public class Command {
 		}
 		String javacode() {
 			StringBuilder b = new StringBuilder();
-			b.append("else");
-			b.append("\n{");
 			if(!children.isEmpty())
 			{
 				b.append("\n");
@@ -1544,11 +1601,6 @@ public class Command {
 					b.append(c.javacode());
 					b.append("\n");
 				}
-				b.append("}");
-			}
-			else
-			{
-				b.append("\n}");
 			}
 			return b.toString();
 		}
@@ -1802,7 +1854,6 @@ public class Command {
 			return "";
 		}
 		String javacode() {
-		    state.pushSc();
 			StringBuilder b = new StringBuilder();
 			if(config.getName().equalsIgnoreCase("chrome")) {
 				b.append("DesiredCapabilities ___dc___ = DesiredCapabilities."+config.getName().toLowerCase()+"();\n");
@@ -1898,7 +1949,7 @@ public class Command {
                 }
                 b.append("set___d___(new io.appium.java_client.android.AndroidDriver(new java.net.URL(\"http://127.0.0.1:4723/wd/hub\"), ___dc___));\n");
             } else if(config.getName().equalsIgnoreCase("appium-ios")) {
-                b.append("DesiredCapabilities ___dc___ = new DesiredCapabilities(\"ios\", \""+config.getVersion()+"\", \"MAC\");\n");
+                b.append("DesiredCapabilities ___dc___ = new DesiredCapabilities(\"ios\", \""+config.getVersion()+"\", org.openqa.selenium.Platform.MAC);\n");
                 b.append("___dc___.setCapability(CapabilityType.LOGGING_PREFS, ___lp___);\n");
                 if(config.getCapabilities()!=null)
                 {
@@ -2071,7 +2122,7 @@ public class Command {
         }
         String javacode() {
             if(name.trim().isEmpty() || name.equalsIgnoreCase("main") || name.equalsIgnoreCase("0")) {
-                return "___cw___ = ___ocw___;\n___sc___1 = ___cw___;";
+                return "___ocw___.switchTo().window(___ocw___.getWindowHandles().iterator().next());\n___cw___ = ___ocw___;\n___sc___1 = ___cw___;";
             } else {
                 try {
                     int index = Integer.parseInt(name);
@@ -2422,6 +2473,7 @@ public class Command {
     			} else {
     			    b.append("\nAssert.assertTrue(\"Element not found by selector " + by + "@'" + esc(classifier) 
     			            + "' at line number "+fileLineDetails[1]+" \", "+topele+"!=null && !"+topele+".isEmpty());");
+    			    b.append("___ce___ = "+topele+";");
     			}
     			
     			if(this.children!=null && this.children.size()>0) {
@@ -2644,18 +2696,21 @@ public class Command {
 			state.pushSc();
 			String wfte = state.varname();
 			String ex = state.evarname();
-			String v = "final Object[]  " + wfte + " = new Object[1];\n"
+			String v = "final Object[]  " + wfte + " = new Object[2];\n"
 			        + "final WebDriver "+state.currvarnamesc()+" = (WebDriver)"+tsc+";\ntry{\n(new WebDriverWait("+state.currvarnamesc()+", "+waitfor+")).until(" +
 				"\nnew Function<WebDriver, Boolean>(){"+
 					"\npublic Boolean apply(WebDriver input) {\n"+
+					    "\nList<WebElement> ___ce___ = null;\n" +
 						super.javacodeonly(children) +
 						"\n" + wfte + "[0] = " + topele() + ";\n" +
+						"\n" + wfte + "[1] = ___ce___;\n" +
 						"\nreturn "+super.condition()+";" +
 					"\n}"+
 					"\npublic String toString() {"+
 					"\nreturn \"\";" +
 					"\n}"+
-				"\n});\n} catch(org.openqa.selenium.TimeoutException "+ex+") {\nthrow new RuntimeException("+getErr()+", "+ex+");\n}";
+				"\n});\n} catch(org.openqa.selenium.TimeoutException "+ex+") {\nthrow new RuntimeException("+getErr()+", "+ex+");\n}" +
+					"\n___ce___ = (List<WebElement>)" + wfte + "[1];\n";
 			state.prevvarnamesc();
 			topele = wfte;
 			return v;
@@ -3347,7 +3402,7 @@ public class Command {
             if(state.loopCounter==0) {
                 throwParseError(null, new RuntimeException("Break is allowed only within a loop block"));
             }
-            return "\nif(true)return 3;";
+            return "\nbreak;";
         }
         public String toSampleSelCmd() {
             return "break";
@@ -3365,7 +3420,7 @@ public class Command {
             if(state.loopCounter==0) {
                 throwParseError(null, new RuntimeException("Break is allowed only within a loop block"));
             }
-            return "\nif(true)return 4;";
+            return "\ncontinue;";
         }
         public String toSampleSelCmd() {
             return "continue";
@@ -3462,7 +3517,7 @@ public class Command {
             if(value!=null && !value.isEmpty()) {
                 String avn = state.alvarname();
                 String c = "Alert "+avn+" = get___d___().switchTo().alert();\n";
-                c += "\nAssert.assertEquals(\""+esc(value)+"\", avn.getText());\n"+avn+".accept();\n";
+                c += "\nAssert.assertEquals(\""+esc(value)+"\", "+avn+".getText());\n"+avn+".accept();\n";
                 return c;
             } else {
                 return "get___d___().switchTo().alert().accept();";
@@ -3492,7 +3547,7 @@ public class Command {
             if(value!=null && !value.isEmpty()) {
                 String avn = state.alvarname();
                 String c = "Alert "+avn+" = get___d___().switchTo().alert();\n";
-                c += "\nAssert.assertEquals(\""+esc(value)+"\", avn.getText());\n"+avn+"."+(isOk?"accept":"dismiss")+"();\n";
+                c += "\nAssert.assertEquals(\""+esc(value)+"\", "+avn+".getText());\n"+avn+"."+(isOk?"accept":"dismiss")+"();\n";
                 return c;
             } else {
                 return "get___d___().switchTo().alert()."+(isOk?"accept":"dismiss")+"();";
@@ -4012,7 +4067,11 @@ public class Command {
         dc.setName("chrome");
         dc.setDriverName("webdriver.chrome.driver");
         dc.setPath("F:\\Laptop_Backup\\Development\\selenium-drivers\\chromedriver.exe");
-        mp.put("chrome", dc);
+        mp.put("chrome", dc);dc = new SeleniumDriverConfig();
+        dc.setName("appium-ios");
+        dc.setDriverName("webdriver.chrome.driver");
+        dc.setPath("F:\\Laptop_Backup\\Development\\selenium-drivers\\chromedriver.exe");
+        mp.put("appium-ios", dc);
         List<String> commands = new ArrayList<String>();
         Command cmd = Command.read(new File("F:\\Laptop_Backup\\sumeetc\\workspace\\sampleApp\\src\\test\\resources\\test.sel"), commands, mp);
         String jc = cmd.javacode();
