@@ -114,7 +114,7 @@ public abstract class SeleniumTest {
 	}
     
     public List<Map<String, String>> getProviderTestDataMap(String name) {
-        return ___cxt___.getProviderTestDataMap().get(getPn(name));
+        return ___cxt___.getAnyProviderData(getPn(name), null);
     }
 	
 	//private transient String __provname__ = null;
@@ -160,7 +160,7 @@ public abstract class SeleniumTest {
                 {
 	                String pn = keys.get(i);
 	                Integer pp = __provdetails__.get(pn);
-	                List<Map<String, String>> _t = ___cxt___.getProviderTestDataMap().get(pn);
+	                List<Map<String, String>> _t = ___cxt___.getAnyProviderData(pn, null);
 	                Map<String, String> _mt = ___cxt___.getWorkflowContextHandler().getGlobalSuiteAndTestLevelParameters(null, _t.get(pp), index);
 	                tmpl = ___cxt___.getWorkflowContextHandler().templatize(_mt, tmpl);
                 }
@@ -183,7 +183,7 @@ public abstract class SeleniumTest {
             {
                 String pn = keys.get(i);
                 Integer pp = __provdetails__.get(pn);
-                List<Map<String, String>> _t = ___cxt___.getProviderTestDataMap().get(pn);
+                List<Map<String, String>> _t = ___cxt___.getAnyProviderData(pn, null);
                 if(_t!=null && _t.get(pp)!=null) {
                     Map<String, String> _mt = ___cxt___.getWorkflowContextHandler().getGlobalSuiteAndTestLevelParameters(null, _t.get(pp), index);
                     return _mt.get(key);
@@ -247,14 +247,14 @@ public abstract class SeleniumTest {
     
     public void ___cxt___print_provider__(String name)
     {
-        System.out.println(___cxt___.getProviderTestDataMap().get(getPn(name)));
+        System.out.println(___cxt___.getAnyProviderData(getPn(name), null));
     }
 
     public void ___cxt___print_provider__json(String name)
     {
         try
         {
-            System.out.println(new ObjectMapper().writerWithDefaultPrettyPrinter().writeValueAsString(___cxt___.getProviderTestDataMap().get(getPn(name))));
+            System.out.println(new ObjectMapper().writerWithDefaultPrettyPrinter().writeValueAsString(___cxt___.getAnyProviderData(getPn(name), null)));
         }
         catch (Exception e)
         {
