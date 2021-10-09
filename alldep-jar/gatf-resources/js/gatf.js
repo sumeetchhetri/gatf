@@ -90,14 +90,14 @@ function showTable(reportType, type, perfType)
 {
 	if(dtdatatable)
 	{
-		dtdatatable.fnDestroy();
+		dtdatatable.destroy();
 	}
 	if(reportType==null)
 	{
 		reportType = "Performance";
 	}
 	var reports = getTableVals(reportType, type, perfType);
-	$('#dataTables-example tbody').html('');
+	$('#dataTables-example tbody').html(' ');
 	$.each(reports, function(i, item) {
 		var actualRequest = {actualUrl: reports[i].actualUrl, requestContent: reports[i].requestContent, requestHeaders: reports[i].requestHeaders, aexpectedNodes: reports[i].aexpectedNodes};
 		var reqhdrsVal = getData(reports[i].requestHeaders, 'text/plain');
@@ -192,27 +192,27 @@ function showTable(reportType, type, perfType)
 			else
 				reasonCd = "<br/>Test Skipped";
 		}	
-		
-		$(tr).html(
-		"<td>" + identi + "</td><td><p><a href=\"#\" onclick=\"replayTest('"+trid+"',"+i+")\">Replay</a></p>"+reports[i].method+"</td><td><span class=\""+glyph+"\"></span>"+reasonCd+"</td><td>" + execTimedis + "</td><td data-id=\"tddata-"+i+"\" data-hid=\"tddatah-"+i+"\" style=\"cursor:pointer;cursor:hand;\" onclick=\"openTestCaseDetails(event, this);return false;\">"+content+"</td>").appendTo('#dataTables-example');
+		$('#dataTables-example tbody').append($(tr));
+		$('#tr_report_'+i).html(
+		"<td>" + identi + "</td><td><p><a href=\"#\" onclick=\"replayTest('"+trid+"',"+i+")\">Replay</a></p>"+reports[i].method+"</td><td><span class=\""+glyph+"\"></span>"+reasonCd+"</td><td>" + execTimedis + "</td><td data-id=\"tddata-"+i+"\" data-hid=\"tddatah-"+i+"\" style=\"cursor:pointer;cursor:hand;\" onclick=\"openTestCaseDetails(event, this);return false;\">"+content+"</td>");
 		$(trid).data('tcf', tcf);
 		$(trid).data('tc', tc);
 		$(trid).data('actualRequest', actualRequest);
 	});
-	dtdatatable = $('#dataTables-example').dataTable({
-		"aoColumns": [
-						{"sWidth" : "20%","sType": "alphanum"},
-						{"sWidth" : "6%"},
-						{"sWidth" : "12%"},
-						{"sWidth" : "8%"},
-						{"sWidth" : "50%"}
+	dtdatatable = $('#dataTables-example').DataTable({
+		"columns": [
+						{"width" : "20%","sType": "alphanum"},
+						{"width" : "6%"},
+						{"width" : "12%"},
+						{"width" : "8%"},
+						{"width" : "50%"}
 					 ],
-		"aaSorting" : [],
-		"bPaginate": true,
-		"bFilter": true,
-		"bSort": true,
+		"order" : [],
+		"paging": true,
+		"searching": true,
+		"ordering": true,
 		"bJQueryUI": true,
-		"fnRowCallback": function( nRow, aData, iDisplayIndex, iDisplayIndexFull ) {
+		"rowCallback": function( nRow, aData, iDisplayIndex, iDisplayIndexFull ) {
 			if('Skipped' == $(nRow).attr('stat'))
 			{
 				$(nRow).css("color", "orange");
@@ -226,12 +226,12 @@ function showTable(reportType, type, perfType)
 				$(nRow).css("color", "green");
 			}
 		},
-		"dom": 'Tlfrtip',
-		"tableTools": {
-			"sSwfPath": "resources/copy_csv_xls_pdf.swf"
-		}
+		"dom": 'Blfrtip',
+        "buttons": [
+            'copy', 'csv', 'excel', 'pdf', 'print'
+        ]
 	});
-	dtdatatable.fnSort([[ 0, "asc" ]]);
+	dtdatatable.column(0).order('asc').draw();
 	shortHandTableHeaders('dataTables-example', 20, 'td');
 }
 
@@ -260,7 +260,7 @@ function shortHandTableHeaders(tableID, limit, wh) {
 	
 	ths.each (function () {
 		var $this = $(this);
-		$this.click (
+		$this.off("click").click (
 		   function() {
 				var id = $(this).attr('data-id');
 				var hid = $(this).attr('data-hid');
@@ -318,6 +318,12 @@ function shortHandHeaderTxt(txt, limit) {
 var flotpiechart = null;
 var flotpiechart2 = null;
 function showPieChart(reportType, isTests) {
+	if(flotpiechart) {
+		flotpiechart.destroy();
+	}
+	if(flotpiechart2) {
+		flotpiechart2.destroy();
+	}
 	var sin = getPieVals(reportType, isTests);
 	var succv = 0;
 	if(sin.hasOwnProperty('skipped')) {
@@ -376,16 +382,29 @@ function showPieChart(reportType, isTests) {
 	
 	if(isTests)
 	{
-		$(pieId).bind("plotclick", function(event, pos, obj) {
+		$(pieId).off("plotclick").bind("plotclick", function(event, pos, obj) {
 			if(!obj)return;
 			document.getElementById('dtiframe').contentWindow.postMessage(["filterTestReport", reportType+","+obj.series.label], "*");
-			showLineGraph(reportType,obj.series.label);
+			//showLineGraph(reportType, obj.series.label);
 			showTable(reportType,obj.series.label,null);
+			var currv = $('#groupFilesSelect').val();
+			if((userSimulation || compareEnabled) && currv=='All')
+			{
+				if(multlinegrpwid)
+					$("#flot-line-chart").width(multlinegrpwid);
+				showMultiLineGraph();
+			}
+			else
+			{
+				if(linegrpwid)
+					$("#flot-line-chart").width(linegrpwid);
+				showLineGraph(reportType, obj.series.label);
+			}
 		});
 	}
 	else
 	{
-		$(pieId).bind("plotclick", function(event, pos, obj) {
+		$(pieId).off("plotclick").bind("plotclick", function(event, pos, obj) {
 			if(!obj)return;
 			document.getElementById('dtiframe').contentWindow.postMessage(["filterOtherReport", reportType+","+obj.series.label], "*");
 			showTable(null,obj.series.label,reportType);
@@ -521,6 +540,10 @@ function showLineGraph(reportType, type) {
             }, test]];
 	}
 
+	if(flotlinchart) {
+		flotlinchart.destroy();
+	}
+
 	if(isLineChart)
 	{
 		flotlinchart = $.plot("#flot-line-chart", alldat, {
@@ -538,10 +561,11 @@ function showLineGraph(reportType, type) {
 				backgroundColor: { colors: ["#fff", "#eee"]}
             },
 			xaxis: {
+				min: 0,
 				mode: "categories"
 			}
 		});
-		$("#flot-line-chart").bind("plothover", function(event, pos, item) {
+		$("#flot-line-chart").off("plothover").bind("plothover", function(event, pos, item) {
 			if (item) {
 				if ((previousLabel != item.series.label) || (previousPoint != item.dataIndex)) {
 					previousPoint = item.dataIndex;
@@ -577,11 +601,12 @@ function showLineGraph(reportType, type) {
 				backgroundColor: { colors: ["#fff", "#eee"]},
             },
 			xaxis: {
+				min: 0,
 				mode: "categories",
 				tickLength: 0
 			}
 		});
-		$("#flot-line-chart").bind("plothover", function(event, pos, item) {
+		$("#flot-line-chart").off("plothover").bind("plothover", function(event, pos, item) {
 			if (item) {
 				if ((previousLabel != item.series.label) || (previousPoint != item.dataIndex)) {
 					previousPoint = item.dataIndex;
@@ -698,6 +723,10 @@ function showMultiLineGraph() {
 		}
 	}
 
+	if(flotlinmultichart) {
+		flotlinmultichart.destroy();
+	}
+
 	if(isLineChart)
 	{
 		flotlinmultichart = $.plot("#flot-line-chart", alldat, {
@@ -714,12 +743,13 @@ function showMultiLineGraph() {
 				canvasText: {show: true, font: "sans 8px", series: sers}
             },
 			xaxis: {
+				min: 0,
 				mode: "categories",
 				tickLength: 0
 
 			}
 		});
-		$("#flot-line-chart").bind("plothover", function(event, pos, item) {
+		$("#flot-line-chart").off("plothover").bind("plothover", function(event, pos, item) {
 			if (item) {
 				if ((previousLabel != item.series.label) || (previousPoint != item.dataIndex)) {
 					previousPoint = item.dataIndex;
@@ -760,11 +790,12 @@ function showMultiLineGraph() {
 				canvasText: {show: true, font: "sans 8px", series: sers}
             },
 			xaxis: {
+				min: 0,
 				mode: "categories",
 				tickLength: 0
 			}
 		});
-		$("#flot-line-chart").bind("plothover", function(event, pos, item) {
+		$("#flot-line-chart").off("plothover").bind("plothover", function(event, pos, item) {
 			if (item) {
 				if ((previousLabel != item.series.label) || (previousPoint != item.dataIndex)) {
 					previousPoint = item.dataIndex;
@@ -858,6 +889,10 @@ function showTestcaseReportMultiLineGraph() {
 			if(is50)alldat.push({label:'50% ('+tcStats[type][1]+' ms)', data: hsinf});
 		}
 	}
+	
+	if(flotlinchart) {
+		flotlinchart.destroy();
+	}
 
 	if(isLineChart)
 	{
@@ -875,6 +910,7 @@ function showTestcaseReportMultiLineGraph() {
 				canvasText: {show: true, font: "sans 8px"}
             },
 			xaxis: {
+				min: 0,
 				mode: "categories",
 				tickLength: 0
 
@@ -897,6 +933,7 @@ function showTestcaseReportMultiLineGraph() {
 				canvasText: {show: true, font: "sans 8px"}
             },
 			xaxis: {
+				min: 0,
 				mode: "categories",
 				tickLength: 0
 			}
@@ -913,7 +950,7 @@ function showTestcaseReportMultiLineGraph() {
 }
 
 function loadStats(value)
-{	
+{
 	if(isShowTableTA)
 	{
 		return;
@@ -924,7 +961,9 @@ function loadStats(value)
 		showPieChart(value,true);
 		if(undefined!=suiteStats.totalRuns && suiteStats.totalRuns>0)
 			showPieChart(value,false);
-		if((userSimulation && value=='All') || compareEnabled)
+			
+		var currv = $('#groupFilesSelect').val();
+		if((userSimulation || compareEnabled) && currv=='All')
 		{
 			if(multlinegrpwid)
 				$("#flot-line-chart").width(multlinegrpwid);
@@ -1131,7 +1170,7 @@ $(document).ready(function() {
 	loadStats('All');	
 });
 
-jQuery.fn.dataTableExt.oSort["alphanum-desc"] = function (a, b) {
+$.fn.dataTable.ext.type.order["alphanum-desc"] = function (a, b) {
 	if(a.indexOf('</b>'))
 		a = a.substring(0, a.indexOf('</b>'));
 	if(b.indexOf('</b>'))
@@ -1180,7 +1219,7 @@ function showCompareTable(type)
 	if(dtdatatablechart)
 	{
 		isExists = true;
-		dtdatatablechart.fnDestroy();		
+		dtdatatablechart.destroy();		
 	}
 
 	$('#dataTables-compare tbody').html('');
@@ -1251,11 +1290,11 @@ function showCompareTable(type)
 		jjj++;
 	}
 	compareData('dataTables-compare', 'td');
-	dtdatatablechart = $('#dataTables-compare').dataTable({
-		"dom": 'Tlfrtip',
-		"tableTools": {
-			"sSwfPath": "resources/copy_csv_xls_pdf.swf"
-		}});
+	dtdatatablechart = $('#dataTables-compare').DataTable({
+		"dom": 'Blfrtip',
+		"buttons": [
+            'copy', 'csv', 'excel', 'pdf', 'print'
+        ]});
 	compdt[0] = total;
 	compdt[1] = failed;
 	return compdt;
@@ -1268,7 +1307,7 @@ function compareData(tableID, wh) {
 	
 	ths.each (function () {
 		var $this = $(this);
-		$this.click (
+		$this.off("click").click (
 		   function() {
 				var id = $(this).attr('idenId');
 				var hid = $(this).attr('contId');
@@ -1453,6 +1492,9 @@ function showComparePieChart(total, failed) {
 		color : 'red'
 	}];
 
+	if(flotpiechartcomp) {
+		flotpiechartcomp.destroy();
+	}
 	var pieId = "#flot-pie-chart-comp";
 	flotpiechartcomp = $.plot($(pieId), data, {
 		series: {
@@ -1483,7 +1525,7 @@ function showComparePieChart(total, failed) {
 			defaultTheme: false
 		}
 	});
-	$(pieId).bind("plotclick", function(event, pos, obj) {
+	$(pieId).off("plotclick").bind("plotclick", function(event, pos, obj) {
 		if(!obj)return;
 		showCompareTable(obj.series.label);
 	});
@@ -1537,7 +1579,7 @@ var is90 = true, is50 = true;
 function saveSingleMultiLineGraphs()
 {
 	var currv = $('#groupFilesSelect').val();
-	if((userSimulation && currv=='All') || compareEnabled)
+	if((userSimulation || compareEnabled) && currv=='All')
 	{
 		Canvas2Image.saveAsPNG(flotlinmultichart.getCanvas(), $('#flot-line-chart').width(), $('#flot-line-chart').height());
 	}
@@ -1559,7 +1601,7 @@ function showOnlyLineMultiGraph()
 	}
 	else if(isShowOthers)
 	{
-		if((userSimulation && currv=='All') || compareEnabled)
+		if((userSimulation || compareEnabled) && currv=='All')
 		{
 			if(multlinegrpwid)
 				$("#flot-line-chart").width(multlinegrpwid);
@@ -1585,11 +1627,12 @@ function showTATable()
 			$('<tr/>').html(tds).appendTo('#dataTables-ta');
 		}
 	}
-	$('#dataTables-ta').dataTable({
-		"dom": 'Tlfrtip',
-		"tableTools": {
-			"sSwfPath": "resources/copy_csv_xls_pdf.swf"
-		}});
+	$('#dataTables-ta').DataTable({
+		"dom": 'Blfrtip',
+        "buttons": [
+            'copy', 'csv', 'excel', 'pdf', 'print'
+        ]
+	});
 }
 
 function replayTest(trid, index)
