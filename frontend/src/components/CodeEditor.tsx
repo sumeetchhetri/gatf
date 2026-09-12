@@ -91,6 +91,7 @@ export default function CodeEditor({
       <textarea
         ref={taRef}
         className="ce-ta mono"
+        aria-label="File contents"
         spellCheck={false}
         wrap="off"
         readOnly={readOnly}

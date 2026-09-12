@@ -526,6 +526,17 @@ public class Command {
         public List<GatfSelCodeParseError> getAllErrors() {
         	return multiple;
         }
+        /** Δ163p: details[4] = 1-based column (or null), details[5] = compiler text for the editor's "details" toggle (or null). */
+        public GatfSelCodeParseError at(Integer column, String more) {
+            if(details != null && details.length >= 4) details = new Object[] {details[0], details[1], details[2], details[3], column, more};
+            return this;
+        }
+    }
+
+    /** Δ163p (bug 6): a lexical error (SelLexer) as one parse error on its line, with the column. */
+    static GatfSelCodeParseError lexError(Object[] o, SelLexer.LexError lx) {
+        return new GatfSelCodeParseError("Error parsing command at line "+o[1]+" in file "+o[2]+" ("+o[0].toString().trim()+")", o,
+                new RuntimeException(lx.message)).at(lx.column, null);
     }
 
     /** Δ163o: one line per parse error ("<message>: <cause>"), for -validate-sel's error text. */
@@ -648,6 +659,13 @@ public class Command {
                 cmd = nw;
                 noWait = true;
             }
+        }
+        // Δ163p (bug 6): an unbalanced " is one seleasy error with its column, not javac errors on the generated Java.
+        // Not in block comments, code blocks, value lists, // comments or exec/execjs (Java/JS text, checked by javac).
+        if(!state.commentStart && !state.codeStart && !(parent instanceof ValueListCommand) && !cmd.startsWith("//")
+                && !cmd.startsWith("/*") && !cmd.toLowerCase().startsWith("exec")) {
+            SelLexer.LexError lx = SelLexer.check(cmdDetails[0].toString());
+            if(lx != null) throw lexError(cmdDetails, lx);
         }
         if(parent instanceof ValueListCommand && !cmd.trim().equals("]")) {
     		comd = new ValueCommand(cmdDetails, state);
@@ -1766,6 +1784,8 @@ public class Command {
         	//allSynErrs.get(0).getCause().printStackTrace();
         	throw new GatfSelCodeParseError(allSynErrs);
         }
+        // Δ163p: forward @calls register their subtest now, so an unreached one is reported as not run
+        ExecSubTestCommand.resolveForward(tcmd);
 
         if(allSynErrs.size()>0) {
             Collections.sort(tcmd.children, new Comparator<Command>() {
@@ -2113,7 +2133,19 @@ public class Command {
         for (Object[] st : state.subtestDetails)
         {
         	if(!(Boolean)st[6]) {
-        		b.append("addSubTest(\""+esc((String)st[0])+"\");\n\n");
+        		// Δ163p: a session-bound call registers its subtest only in the session(s) it can run in (same match as the call)
+        		String rsn = StringUtils.isNotBlank((String)st[1])?(String)st[1]:null;
+        		int rsi = -1;
+        		try {
+        			int v = Integer.parseInt((String)st[2]);
+        			if(v>0) rsi = state.modeExecType==2 ? v-1 : v;
+        		} catch (Exception e) {
+        		}
+        		if(rsn==null && rsi==-1) {
+        			b.append("addSubTest(\""+esc((String)st[0])+"\");\n\n");
+        		} else {
+        			b.append("addSubTest(\""+esc((String)st[0])+"\", "+(rsn!=null?"\""+esc(rsn)+"\"":"null")+", "+rsi+");\n\n");
+        		}
         	}
         }
         b.append("\n\n");

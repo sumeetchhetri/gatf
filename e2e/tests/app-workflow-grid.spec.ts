@@ -43,7 +43,7 @@ test.describe('GATF /app full workflows (Selenium Grid)', () => {
     await page.keyboard.press('Control+End');
     await page.keyboard.type('\n// e2e edit');
 
-    const save = page.getByRole('button', { name: 'Save' });
+    const save = page.getByRole('button', { name: 'Save', exact: true });
     await expect(save).toBeEnabled();
     await save.click();
     // a successful save clears the dirty flag -> the Debug action re-enables (dirty gate)

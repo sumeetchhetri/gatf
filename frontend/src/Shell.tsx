@@ -46,9 +46,10 @@ export type ViewKey =
   | 'report';
 
 const HASH: Record<string, ViewKey> = {
-  '': 'reports',
-  '#': 'reports',
-  '#/': 'reports',
+  // Δ163p: the console opens on Test Files (it opened on Reports); #/reports still opens Reports
+  '': 'testfiles',
+  '#': 'testfiles',
+  '#/': 'testfiles',
   '#/reports': 'reports',
   '#/viewer': 'viewer',
   '#/config': 'config',
@@ -77,7 +78,7 @@ const TO_HASH: Record<ViewKey, string> = {
 // Δ163n (bug 7): a view's hash may carry state after '?' (#/testfiles?path=ui/a.sel); route on the part before it
 export function viewOfHash(hash: string): ViewKey {
   const q = hash.indexOf('?');
-  return HASH[q === -1 ? hash : hash.slice(0, q)] ?? 'reports';
+  return HASH[q === -1 ? hash : hash.slice(0, q)] ?? 'testfiles';
 }
 function currentView(): ViewKey {
   return viewOfHash(window.location.hash);
@@ -153,7 +154,7 @@ export default function Shell() {
         configValue={cfg}
         onConfigChange={changeCfg}
       />
-      <div className="shell-body">
+      <main className="shell-body">
         {/* Viewer stays mounted so a loaded trace survives tab switches. */}
         <div className="view-viewer" style={{ display: view === 'viewer' ? 'flex' : 'none' }}>
           {view === 'viewer' && (
@@ -202,7 +203,7 @@ export default function Shell() {
         {view === 'import' && <ImportView key={cfg} onOpenTestFiles={() => navigate('testfiles')} />}
         {view === 'record' && <RecordView key={cfg} onOpenInEditor={openTestFile} />}
         {view === 'crawl' && <CrawlView key={cfg} onOpenInEditor={openTestFile} />}
-      </div>
+      </main>
     </div>
   );
 }

@@ -128,11 +128,51 @@ public final class HealRun {
         List<Integer> hits = new ArrayList<Integer>();
         for (int i = 0; i < script.lines.size(); i++) {
             StepLocator sl = StepLocator.find(script.lines.get(i));
-            if (sl != null && containsToken(f.failure, sl.token())) hits.add(i + 1);
+            if (sl != null && (containsToken(f.failure, sl.token()) || containsToken(unquoteLocators(f.failure), unquoteLocators(sl.token())))) hits.add(i + 1);
+        }
+        // Δ163p: the runtime names the line too ("... at line number 3"): it settles a locator used on several lines
+        java.util.regex.Matcher ln = AT_LINE.matcher(f.failure);
+        Integer named = null;
+        while (ln.find()) named = Integer.valueOf(ln.group(1));
+        if (hits.size() > 1 && named != null && hits.contains(named)) hits = java.util.Collections.singletonList(named);
+        // verifier rounds: the runtime writes the value raw inside '…' (xpath@'//a[text()='Log in']'), which no unquoting
+        // can split; the named line counts only when the failing locator ("selector <by>@'<value>' at line number N")
+        // is exactly that line's locator: same kind, same value
+        if (hits.isEmpty() && named != null && named >= 1 && named <= script.lines.size()) {
+            StepLocator sl = StepLocator.find(script.lines.get(named - 1));
+            java.util.regex.Matcher fm = FAILED_LOCATOR.matcher(f.failure);
+            if (sl != null && fm.find()) {
+                String tok = sl.token();
+                int at = tok.indexOf('@');
+                if (at > 0 && tok.substring(0, at).equalsIgnoreCase(fm.group(1)) && fm.group(2).equals(locatorValue(tok)))
+                    hits = java.util.Collections.singletonList(named);
+            }
         }
         if (hits.isEmpty()) throw new BadInput("no line of " + script.display + " matches the recorded failure: pass step");
         if (hits.size() > 1) throw new BadInput("the recorded failure matches lines " + hits + " of " + script.display + ": pass step");
         return new Step(hits.get(0), script.lines.get(hits.get(0) - 1), "recorded-failure");
+    }
+
+    static final java.util.regex.Pattern AT_LINE = java.util.regex.Pattern.compile("at line number (\\d{1,9})");
+    /** The runtime's "Element not found by selector <by>@'<value>' at line number N": by, and the raw value (greedy to the last quote). */
+    static final java.util.regex.Pattern FAILED_LOCATOR = java.util.regex.Pattern.compile("selector ([\\w$]+)@'(.*)' at line number \\d{1,9}");
+    private static final java.util.regex.Pattern QUOTED_VALUE = java.util.regex.Pattern.compile("@(['\"])((?:\\\\.|(?!\\1).)*?)\\1");
+
+    /**
+     * Δ163p: the runtime quotes a locator's value in its failure message ({@code id@'place-order'}) while the script
+     * may not ({@code id@place-order}), or quotes it the other way ({@code css@"h1"}): both sides compare unquoted.
+     */
+    static String unquoteLocators(String s) {
+        return s == null ? null : QUOTED_VALUE.matcher(s).replaceAll("@$2");
+    }
+
+    /** The value of a locator token without its quotes: {@code xpath@"//a[text()='x']"} gives {@code //a[text()='x']}. */
+    static String locatorValue(String token) {
+        if (token == null) return null;
+        int at = token.indexOf('@');
+        String v = at < 0 ? token : token.substring(at + 1);
+        if (v.length() >= 2 && (v.charAt(0) == '"' || v.charAt(0) == '\'') && v.charAt(v.length() - 1) == v.charAt(0)) v = v.substring(1, v.length() - 1);
+        return v;
     }
 
     /** {@code token} in {@code text} as a whole token: not glued to a locator character on either side. */

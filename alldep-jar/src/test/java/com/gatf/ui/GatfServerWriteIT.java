@@ -121,7 +121,17 @@ class GatfServerWriteIT {
     private Resp send(String method, String path, String body) throws Exception {
         HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(base + path)).timeout(Duration.ofSeconds(30));
         b.method(method, body == null ? BodyPublishers.noBody() : BodyPublishers.ofString(body));
-        HttpResponse<String> r = CLIENT.send(b.build(), BodyHandlers.ofString());
+        var req = b.build();
+        HttpResponse<String> r;
+        try {
+            r = CLIENT.send(req, BodyHandlers.ofString());
+        } catch (java.io.IOException e) {
+            // Δ163p: the server can close an idle keep-alive connection just as the client reuses it; "received no
+            // bytes" means nothing was answered on it, so the request goes once more on a fresh connection (this
+            // flaked on 5.0.1 too: 3 of 3 runs with the JaCoCo agent on)
+            if (e.getMessage() == null || !e.getMessage().contains("received no bytes")) throw e;
+            r = CLIENT.send(req, BodyHandlers.ofString());
+        }
         return new Resp(r.statusCode(), r.body());
     }
 

@@ -11,6 +11,7 @@
     "typecheck:export": "node export/typecheck.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.10.2",
     "@playwright/test": "^1.48.0",
     "@types/node": "^22.20.5",
     "typescript": "^5.9.3"

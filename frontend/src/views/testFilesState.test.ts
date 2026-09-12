@@ -64,8 +64,10 @@ describe('URL state (Δ163n bug 7)', () => {
     expect(viewOfHash('#/testfiles?path=ui/a.sel')).toBe('testfiles');
     expect(viewOfHash('#/testfiles')).toBe('testfiles');
     expect(viewOfHash('#/execute')).toBe('execute');
-    expect(viewOfHash('#/nope?x')).toBe('reports');
-    expect(viewOfHash('')).toBe('reports');
+    expect(viewOfHash('#/nope?x')).toBe('testfiles'); // Δ163p: the console opens on Test Files
+    expect(viewOfHash('')).toBe('testfiles');
+    expect(viewOfHash('#/')).toBe('testfiles');
+    expect(viewOfHash('#/reports')).toBe('reports');
   });
 });
 

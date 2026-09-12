@@ -536,7 +536,7 @@ export default function ExecuteView({
                 <thead>
                   <tr>
                     <th className="exec-cb">
-                      <input type="checkbox" checked={allVisibleSelected} onChange={toggleAll} disabled={busy} />
+                      <input type="checkbox" checked={allVisibleSelected} onChange={toggleAll} disabled={busy} aria-label="Select all shown files" />
                     </th>
                     <th>File</th>
                     <th className="exec-st">Status</th>
@@ -558,6 +558,7 @@ export default function ExecuteView({
                                 if (el) el.indeterminate = ds === 'some';
                               }}
                               onChange={() => toggleDir(r.files)}
+                              aria-label={'Select every file in ' + r.path}
                               disabled={busy}
                               title={`Select all ${r.files.length} file(s) in ${r.path}`}
                             />
@@ -581,6 +582,7 @@ export default function ExecuteView({
                             checked={selected.has(r.path)}
                             onChange={() => toggle(r.path)}
                             disabled={busy}
+                            aria-label={'Select ' + r.path}
                           />
                         </td>
                         <td className="mono ellipsis" style={{ maxWidth: 420, paddingLeft: 8 + r.depth * 16 }} title={r.path}>

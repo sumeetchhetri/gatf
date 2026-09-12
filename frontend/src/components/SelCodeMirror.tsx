@@ -14,6 +14,7 @@
     limitations under the License.
 */
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { EditorState, StateEffect, StateField } from '@codemirror/state';
 import {
   EditorView,
@@ -42,6 +43,7 @@ import { selThemeSpec } from './selTheme';
 export interface EditorDiag {
   line: number; // 1-based
   message: string;
+  column?: number; // Δ163p: 1-based; the squiggle starts there (whole line when absent)
 }
 
 const cmTheme = EditorView.theme(selThemeSpec); // Δ163n: spec + rationale in selTheme.ts
@@ -77,6 +79,7 @@ export default function SelCodeMirror({
   markLine,
   initialScroll,
   onScrollTop,
+  toolbarHost,
 }: {
   value: string;
   onChange?: (v: string) => void;
@@ -91,6 +94,8 @@ export default function SelCodeMirror({
   /** Δ163n (bug 7): scrollTop to restore when the editor is created, and a report of later scrolls. */
   initialScroll?: number;
   onScrollTop?: (y: number) => void;
+  /** Δ163p (bug 2): where the "Pick" button goes (the editor's one toolbar row); inline above the editor when absent. */
+  toolbarHost?: HTMLElement | null;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -146,6 +151,8 @@ export default function SelCodeMirror({
         }),
         cmTheme,
         healMarkField,
+        // Δ163p (a11y): the editable area has a name
+        EditorView.contentAttributes.of({ 'aria-label': 'seleasy script' + (filePath ? ' ' + filePath : '') }),
       ],
     });
     const view = new EditorView({ state, parent: hostRef.current });
@@ -182,7 +189,8 @@ export default function SelCodeMirror({
       .filter((d) => Number.isFinite(d.line) && d.line >= 1 && d.line <= lines)
       .map((d) => {
         const line = view.state.doc.line(d.line);
-        return { from: line.from, to: line.to, severity: 'error', message: d.message };
+        const col = d.column != null && d.column >= 1 && d.column <= line.length ? d.column - 1 : 0;
+        return { from: line.from + col, to: line.to, severity: 'error', message: d.message };
       });
     view.dispatch(setDiagnostics(view.state, diags));
   }, [diagnostics]);
@@ -208,7 +216,7 @@ export default function SelCodeMirror({
 
   return (
     <>
-      <PickBar viewRef={viewRef} />
+      <PickBar viewRef={viewRef} toolbarHost={toolbarHost} />
       <div className="scm" ref={hostRef} />
     </>
   );
@@ -219,7 +227,7 @@ export default function SelCodeMirror({
  * line below the cursor. Sources: the Trace Viewer's snapshot picker (pickStore), or the live browser of a recording
  * session (opt-in, one pick per click of the button).
  */
-function PickBar({ viewRef }: { viewRef: MutableRefObject<EditorView | null> }) {
+function PickBar({ viewRef, toolbarHost }: { viewRef: MutableRefObject<EditorView | null>; toolbarHost?: HTMLElement | null }) {
   const picked = usePicked();
   const [live, setLive] = useState<LiveState>({ phase: 'idle' });
   const liveRef = useRef<LivePicker | null>(null);
@@ -236,7 +244,18 @@ function PickBar({ viewRef }: { viewRef: MutableRefObject<EditorView | null> }) 
     if (picked && viewRef.current && insertPickedLine(viewRef.current, picked.line)) pickStore.set(null);
   };
   const lastPick = live.phase === 'idle' ? live.pick : undefined;
+  const pickBtn = (
+    <button className="btn ghost small" disabled={live.phase === 'arming' || live.phase === 'armed'} onClick={() => void liveRef.current?.start()}
+      title="Pick in live browser: pick an element in the browser of an active recording session">
+      ⌖ Pick
+    </button>
+  );
+  // Δ163p (bug 2): with a toolbar host the button lives in the toolbar row and this row shows only when it has news
+  const hasStatus = live.phase === 'armed' || (live.phase === 'idle' && !!live.message) || !!picked;
+  if (toolbarHost && !hasStatus) return createPortal(pickBtn, toolbarHost);
   return (
+    <>
+    {toolbarHost && createPortal(pickBtn, toolbarHost)}
     <div className="pick-bar small">
       {live.phase === 'armed' ? (
         <>
@@ -244,10 +263,7 @@ function PickBar({ viewRef }: { viewRef: MutableRefObject<EditorView | null> }) 
           <button className="btn ghost small" onClick={() => liveRef.current?.cancel()}>Cancel</button>
         </>
       ) : (
-        <button className="btn ghost small" disabled={live.phase === 'arming'} onClick={() => void liveRef.current?.start()}
-          title="Pick an element in the browser of an active recording session">
-          ⌖ Pick in live browser
-        </button>
+        !toolbarHost && pickBtn
       )}
       {live.phase === 'idle' && live.message && <span className="muted">{live.message}</span>}
       {lastPick && !lastPick.cancelled && live.phase === 'idle' && live.message && (
@@ -265,5 +281,6 @@ function PickBar({ viewRef }: { viewRef: MutableRefObject<EditorView | null> }) 
         </>
       )}
     </div>
+    </>
   );
 }

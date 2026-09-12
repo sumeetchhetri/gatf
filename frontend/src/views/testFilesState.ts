@@ -129,6 +129,33 @@ export function saveCollapsed(cfg: string, s: Set<string>) {
   lsSet('gatf.tf.collapsed:' + cfg, JSON.stringify([...s]));
 }
 
+/**
+ * Δ163p (bug 3): folders are collapsed by default, so the tree remembers the OPEN set (null: never stored for this
+ * config). The Δ163n collapsed set is read once for the migration in {@link initialOpen}.
+ */
+export function loadOpenDirs(cfg: string): Set<string> | null {
+  const raw = lsGet('gatf.tf.open:' + cfg);
+  if (raw == null) return null;
+  try {
+    const v = JSON.parse(raw);
+    return new Set(Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+export function saveOpenDirs(cfg: string, s: Set<string>) {
+  lsSet('gatf.tf.open:' + cfg, JSON.stringify([...s]));
+}
+/** Δ163n stored the collapsed set; its folders that were open (every other one) stay open after the upgrade. */
+export function initialOpen(stored: Set<string> | null, legacyCollapsed: Set<string> | null, dirs: string[]): Set<string> {
+  if (stored) return stored;
+  if (legacyCollapsed && legacyCollapsed.size > 0) return new Set(dirs.filter((d) => !legacyCollapsed.has(d)));
+  return new Set();
+}
+export function hasLegacyCollapsed(cfg: string): boolean {
+  return lsGet('gatf.tf.collapsed:' + cfg) != null;
+}
+
 /** The file list column hidden (bug 1: the editor takes the width). */
 export function loadListHidden(): boolean {
   return lsGet('gatf.tf.listHidden') === '1';

@@ -358,10 +358,11 @@ public abstract class SeleniumTest {
 			__restart_target__ = null;
 			throw new RestartsubtestException(rt);
 		}
-		try {
-			state.cfileName = line_.split(":")[0];
-			state.line = Integer.valueOf(line_.split(":")[1]);
-		} catch (Exception e) {
+		// Δ163p: split at the LAST colon (a Windows path has a drive colon: the file was "D" and the line 0)
+		Object[] fl = SelFileLine.parse(line_);
+		if (fl != null) {
+			state.cfileName = (String) fl[0];
+			state.line = (Integer) fl[1];
 		}
 	}
 	
@@ -415,6 +416,16 @@ public abstract class SeleniumTest {
 		}
 	}
 
+	/** Δ163p: a session-bound call's subtest is registered only in the session(s) the call matches (see matchesSessionId). */
+	protected void addSubTest(String stname, String sname, int sessionId) {
+		int sn = 0;
+		for (SeleniumTestSession s : state.sessions) {
+			boolean m = StringUtils.isBlank(sname) ? (sessionId==-1 || sn==sessionId) : sname.equalsIgnoreCase(s.sessionName);
+			if(m) s.__result__.get(s.browserName).__cresult_or__.put(stname, null);
+			sn++;
+		}
+	}
+
 	protected void startTest() {
 		if(getSession().__teststarttime__==0) {
 			getSession().__teststarttime__ = System.nanoTime();
@@ -424,7 +435,8 @@ public abstract class SeleniumTest {
 	public void pushResult(SeleniumTestResult result)
 	{
 		if(result.cause!=null && (result.cause instanceof PassSubTestException || result.cause instanceof WarnSubTestException)) {
-			result.executionTime = System.nanoTime() - getSession().__subtestexecutiontime__;
+			// Δ163p: a pass/warn outside any subtest measured from the script's start (the subtest clock is unset there)
+			result.executionTime = System.nanoTime() - (getSession().__subtestname__ == null ? getSession().__teststarttime__ : getSession().__subtestexecutiontime__);
 			getSession().__result__.get(getSession().browserName).__cresult__.put(getSession().__subtestname__ + " ["+result.cause.getMessage()+"]", result);
 		} else if(getSession().__subtestname__==null) {
 			result.executionTime = System.nanoTime() - getSession().__teststarttime__;
@@ -437,13 +449,11 @@ public abstract class SeleniumTest {
 		if(result!=null && ((!result.isStatus() && !result.isContinue) || result.cause instanceof WarnSubTestException)) {
 			FailureException fe = new FailureException(result.getCause());
 			if(state.cfileName!=null) {
-				String relName = state.cfileName.replace(state.basePath, "");
-			    if(relName.startsWith(File.separator)) {
-			    	relName = relName.substring(1);
-	        	}
+				String relName = SelFileLine.relative(state.cfileName, state.basePath);   // Δ163p: Windows-safe
 			    String cmd = "";
 				try {
-					cmd = Files.readAllLines(Paths.get(state.name)).get(state.line-1);
+					// Δ163p: the failing line's text comes from the file it is in (an imported library), not the main script
+					cmd = Files.readAllLines(Paths.get(state.cfileName)).get(state.line-1);
 				} catch (Exception e) {
 				}
 				fe.details = new Object[] {cmd, state.line, relName, result.getCause().getMessage()};
@@ -1402,7 +1412,7 @@ public abstract class SeleniumTest {
 					if(cause instanceof XPathException && ((XPathException)cause).details!=null && ((XPathException)cause).details.length>0) {
 						//System.out.println("Invalid xpath expression provided, check if your xpath expression contains spaces and use single quotes(') instead of double quotes(\") for your xpath expressions");
 					} else {
-						String relName = test.state.cfileName.replace(test.state.basePath, "");
+						String relName = SelFileLine.relative(test.state.cfileName, test.state.basePath);   // Δ163p: Windows-safe
 					    if(relName.startsWith(File.separator)) {
 					    	relName = relName.substring(1);
 			        	}
@@ -1574,7 +1584,7 @@ public abstract class SeleniumTest {
 			this.line = test.state.line;
 			this.internalTestRes = test.getSession().internalTestRs;
 			if(cause instanceof GatfRunTimeError) {
-				String relName = test.state.cfileName.replace(test.state.basePath, "");
+				String relName = SelFileLine.relative(test.state.cfileName, test.state.basePath);   // Δ163p: Windows-safe
 			    if(relName.startsWith(File.separator)) {
 			    	relName = relName.substring(1);
 	        	}
@@ -1704,7 +1714,7 @@ public abstract class SeleniumTest {
 	/** The current statement as file:line (relative to the project), for step errors. */
 	protected String __mwhere__() {
 		if(state == null || state.cfileName == null) return "";
-		String where = state.cfileName.replace(state.basePath == null ? "" : state.basePath, "");
+		String where = SelFileLine.relative(state.cfileName, state.basePath);   // Δ163p: Windows-safe
 		if(where.startsWith(File.separator) || where.startsWith("/")) where = where.substring(1);
 		return where + ":" + state.line;
 	}
@@ -2793,7 +2803,7 @@ public abstract class SeleniumTest {
 		if("Stopped Execution".equals(e.getMessage())) throw e;
 		String where = "";
 		if(state != null && state.cfileName != null) {
-			where = state.cfileName.replace(state.basePath == null ? "" : state.basePath, "");
+			where = SelFileLine.relative(state.cfileName, state.basePath);   // Δ163p: Windows-safe
 			if(where.startsWith(File.separator)) where = where.substring(1);
 			where += ":" + state.line;
 		}
@@ -4435,6 +4445,11 @@ public abstract class SeleniumTest {
 	protected void navigateTo(WebDriver d, String url) {
 		d.navigate().to(url);
 		waitForReady(d);
+		// Δ163p (Heal): goto is a traced action, so a step that fails right after it (its element never found) still has
+		// the page captured at the failure, which is the snapshot the healer works from. Runtime only: no codegen change.
+		// The URL is evaluated (${pass}, ?token=${secret}): the action event carries it redacted (the network and snapshot
+		// recorders keep the page URL as before; see TraceRedact).
+		__traceAction__("navigate", com.gatf.selenium.trace.TraceRedact.url(url));
 	}
 	
 	protected void refresh(WebDriver d) {

@@ -83,8 +83,14 @@ test.describe('Δ163n reported bugs', () => {
     await page.goto('/app/');
     await page.getByRole('button', { name: 'Test Files' }).click();
     await expect(dirRow(page, 'ui')).toBeVisible();
+    // Δ163p (bug 3): folders start collapsed; opening one shows its sub-folders and is remembered across a reload
+    await expect(dirRow(page, 'lib')).toHaveCount(0);
+    await dirRow(page, 'ui').click();
     await expect(dirRow(page, 'lib')).toBeVisible();
-    // collapse one folder: its files go; remembered across a reload
+    await page.reload();
+    await page.getByRole('button', { name: 'Test Files' }).click();
+    await expect(dirRow(page, 'ui').locator('.tf-caret')).toHaveText('▾');
+    // collapse it again: its files go; remembered across a reload
     await dirRow(page, 'ui').click();
     await expect(fileRow(page, 'setup.sel')).toHaveCount(0);
     await page.reload();
@@ -125,7 +131,7 @@ test.describe('Δ163n reported bugs', () => {
       await page.locator('.cm-content').click();
       await page.keyboard.press('Control+End');
       await page.keyboard.type(' ');
-      await page.getByRole('button', { name: 'Save' }).click();
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
       const problem = page.locator('.tf-problem').first();
       await expect(problem, path).toBeVisible({ timeout: 60_000 });
       await expect(problem).toContainText('L3');
@@ -141,7 +147,7 @@ test.describe('Δ163n reported bugs', () => {
     await page.locator('.cm-content').click();
     await page.keyboard.press('Control+End');
     await page.keyboard.type(' ');
-    await page.getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.locator('.cfg-ok')).toContainText('saved', { timeout: 60_000 });
     await expect(page.locator('.tf-problem')).toHaveCount(0);
   });
@@ -248,6 +254,7 @@ test.describe('Δ163n reported bugs', () => {
     const zip = storedZip({ 'proj/main.sel': 'open chrome\n', 'proj/api/x.xml': '<TestCases></TestCases>', '../evil.sel': 'x', 'proj/run.sh': 'echo' });
     await page.getByTestId('tf-upload').setInputFiles({ name: 'proj.zip', mimeType: 'application/zip', buffer: zip });
     await expect(page.locator('.tf-upmsg')).toContainText('Uploaded 2 file(s); skipped 2');
+    await page.getByTitle('Expand all folders').click(); // Δ163p (bug 3): folders start collapsed
     await expect(fileRow(page, 'main.sel')).toBeVisible();
     await expect(fileRow(page, 'x.xml')).toBeVisible();
     await expect(fileRow(page, 'evil.sel')).toHaveCount(0);

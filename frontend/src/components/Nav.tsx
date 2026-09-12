@@ -62,9 +62,9 @@ export default function Nav({
 
   return (
     <nav className="nav">
-      <div className="nav-brand">
+      <h1 className="nav-brand">
         GATF <span className="muted small">console</span>
-      </div>
+      </h1>
       <div className="nav-tabs">
         {TABS.map((t) => (
           <button

@@ -18,16 +18,25 @@
 // source (deterministic / ai) and strict match count, and Accept / Reject. Nothing is written without Accept, and
 // Accept writes only what the server validated; the editor buffer then takes the server's new content.
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { api } from '../api';
 import { applyMessage, diffRows, healStore, healableTraceUrl, strictText, useHeal, type HealResult } from '../editor/heal';
+
+const NO_RUN = /no failing traced run/i;
 
 export function HealBar({
   path,
   dirty,
   onApplied,
+  toolbarHost,
+  onRun,
 }: {
   path: string;
   dirty: boolean;
+  /** Δ163p (bug 2): where the Heal button goes (the editor's one toolbar row); the panel then shows only with news. */
+  toolbarHost?: HTMLElement | null;
+  /** Δ163p: "no failing traced run" offers to run the script now (disabled with unsaved edits) */
+  onRun?: () => void;
   /** the file's new content after an accepted fix (the server wrote exactly this), and the healed line */
   onApplied: (content: string, line: number) => void;
 }) {
@@ -74,13 +83,37 @@ export function HealBar({
   };
 
   const shown = mine ? mine.proposals.filter((p) => !rejected.has(p.rank)) : [];
+  const healBtn = (
+    <button className="btn ghost small" disabled={busy} onClick={start} title="Heal last failure: propose fixes for the failed step of the newest traced run of this script">
+      {toolbarHost ? '🩹 Heal' : '🩹 Heal last failure'}
+    </button>
+  );
+  if (toolbarHost && !msg && !mine) return createPortal(healBtn, toolbarHost);
   return (
     <div className="heal-bar small" data-testid="heal-bar">
+      {toolbarHost && createPortal(healBtn, toolbarHost)}
       <div className="heal-head">
-        <button className="btn ghost small" disabled={busy} onClick={start} title="Propose fixes for the failed step of the newest traced run of this script">
-          🩹 Heal last failure
-        </button>
+        {!toolbarHost && healBtn}
         {msg && <span className="muted heal-msg">{msg}</span>}
+        {msg && NO_RUN.test(msg) && (
+          <>
+            <span className="muted heal-hint" data-testid="heal-hint">
+              Heal works from a failed run that recorded a trace: run this script with trace on (Config → trace mode
+              “retain-on-failure”, the default for new configs) and let a step fail, then Heal again.
+            </span>
+            {onRun && (
+              <button className="btn small" disabled={dirty} onClick={() => { setMsg(null); onRun(); }}
+                title={dirty ? 'Save before running' : 'Run this script now'}>
+                ▶ Run it now
+              </button>
+            )}
+          </>
+        )}
+        {toolbarHost && msg && (
+          <button className="btn ghost small" onClick={() => setMsg(null)} title="Dismiss">
+            ×
+          </button>
+        )}
         {mine && (
           <>
             <span className="muted">

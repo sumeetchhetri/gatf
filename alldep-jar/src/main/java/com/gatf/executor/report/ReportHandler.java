@@ -1640,13 +1640,14 @@ public class ReportHandler {
 		public static ImmutablePair<Method, Object[]> addSubTestO(Object...args) {
 			try {
 				Method m = TestFileReporter.class.getMethod("addSubTest", new Class[] {int.class, String.class, int.class, String.class, String.class, String.class, 
-						boolean.class, String.class, String.class, String.class, Table.class, Document.class, CSVWriter.class});
+						String.class, String.class, String.class, String.class, Table.class, Document.class, CSVWriter.class});
 				return new ImmutablePair<Method, Object[]>(m , args);
 			} catch (Exception e) {
 			}
 			return null;
 		}
-		public static void addSubTest(int sno, String node, int runNo, String sess, String stname, String stTime, boolean status, String result, String fileName, String prefix, Table table, Document document, CSVWriter csvdoc) {
+		// Δ163p: status is SelReportRows' SUCCESS / FAILED / WARNING / UNKNOWN (was true / false); only a FAILED row links its error page
+		public static void addSubTest(int sno, String node, int runNo, String sess, String stname, String stTime, String status, String result, String fileName, String prefix, Table table, Document document, CSVWriter csvdoc) {
 			if(fileName!=null) {
 				/*PdfFileSpec spec = PdfFileSpec.createExternalFileSpec(document.getPdfDocument(), fileName, null);
 				PdfAction action = PdfAction.createLaunch(spec);
@@ -1662,14 +1663,14 @@ public class ReportHandler {
 			table.addCell(sess);
 			table.addCell(stname!=null?stname:"");
 			table.addCell(stTime);
-			if(!status) {
+			if((SelReportRows.FAILED.equals(status) || SelReportRows.WARNING.equals(status)) && fileName!=null) {   // both have an error page
 				Paragraph fp = new Paragraph(new Link(status+"", PdfAction.createGoTo("S_"+prefix)));
 				table.addCell(fp);
 			} else {
 				table.addCell(status+"");
 			}
 			table.addCell(result==null?"":result);
-			csvdoc.writeNext(new String[] {sno+"", node, runNo+"", sess, stname!=null?stname:"", stTime, status+"", result});
+			csvdoc.writeNext(new String[] {sno+"", node, runNo+"", sess, stname!=null?stname:"", stTime, status+"", result==null?"":result});
 		}
 		
 		public static ImmutablePair<Method, Object[]> addErrorDetailsO(Object...args) {

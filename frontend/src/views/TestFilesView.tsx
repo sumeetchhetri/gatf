@@ -13,7 +13,7 @@
     See the License for the specific language governing permissions and
     limitations under the License.
 */
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { api, getActiveConfig } from '../api';
 import type { TestcaseFileEntry, SelParseError, ApiTestCase } from '../api';
 import {
@@ -22,12 +22,15 @@ import {
   buildTree,
   filesHash,
   kindOf,
+  hasLegacyCollapsed,
+  initialOpen,
   loadCollapsed,
   loadListHidden,
+  loadOpenDirs,
   normPath,
   pathFromHash,
-  saveCollapsed,
   saveListHidden,
+  saveOpenDirs,
   tfMemory,
   type Kind,
   type TreeNode,
@@ -40,8 +43,11 @@ import { initialWatch, onFinished as watchFinished, onSaved as watchSaved, watch
 import CompareFiles from './CompareFiles';
 import { HealBar } from '../components/HealPanel';
 import { useHeal } from '../editor/heal';
+import { selProblems } from './selProblems';
 // CodeMirror 6 is heavy (~120KB gzip); load it only when a .sel file is opened.
 const SelCodeMirror = lazy(() => import('../components/SelCodeMirror'));
+
+const TOOLBAR_MIN_PATH = 160; // px of path text kept beside the toolbar before it folds into ⋯
 
 const baseName = (p: string) => {
   const i = p.lastIndexOf('/');
@@ -76,8 +82,10 @@ export default function TestFilesView({
   const [back, setBack] = useState<string[]>([]);
   const [fwd, setFwd] = useState<string[]>([]);
   const cfg = getActiveConfig() ?? '';
-  // Δ163n (bug 2): collapsed folders are remembered per viewer + config; (bug 1) the file list can be hidden
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => loadCollapsed(cfg)); // collapsed dir paths
+  // Δ163n (bug 2) / Δ163p (bug 3): folders are collapsed by default; the OPEN ones are remembered per viewer + config.
+  // (bug 1) the file list can be hidden
+  const [open, setOpen] = useState<Set<string>>(() => loadOpenDirs(cfg) ?? new Set()); // open dir paths
+  const openStored = useRef(loadOpenDirs(cfg) !== null || !hasLegacyCollapsed(cfg)); // false: migrate Δ163n's set once
   const [listHidden, setListHidden] = useState<boolean>(loadListHidden);
   const listRef = useRef<HTMLDivElement>(null);
   // Δ163n (bug 8): upload test files / a project zip into a folder
@@ -91,7 +99,9 @@ export default function TestFilesView({
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const savedTimer = useRef<number | undefined>(undefined);
   const [parseErrors, setParseErrors] = useState<SelParseError[]>([]);
+  const [errDraft, setErrDraft] = useState<string | null>(null); // Δ163p (bug 7): the text the shown errors are for
   const [gotoLine, setGotoLine] = useState<number | null>(null);
   const [gotoSeq, setGotoSeq] = useState(0);
   const [debugging, setDebugging] = useState(false);
@@ -106,6 +116,29 @@ export default function TestFilesView({
     if (action === 'stop') api.stopRun().catch(() => {});
   };
   const [navMsg, setNavMsg] = useState<string | null>(null);
+  // Δ163p (bug 2): one toolbar row. Heal and Pick render their buttons into these slots; at narrow widths the
+  // secondary actions fold into the ⋯ menu
+  const [healHost, setHealHost] = useState<HTMLSpanElement | null>(null);
+  const [pickHost, setPickHost] = useState<HTMLSpanElement | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  // verifier round: fold into ⋯ when the whole toolbar does not fit beside a readable path (measured, so a long path or
+  // a narrow pane never clips buttons)
+  const headRef = useRef<HTMLDivElement | null>(null);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMoreOpen(false);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [moreOpen]);
 
   // dialogs
   const [newOpen, setNewOpen] = useState(false);
@@ -130,6 +163,31 @@ export default function TestFilesView({
 
   const active = tabs.find((t) => t.path === activePath) ?? null;
   const dirty = active != null && active.kind !== 'xml' && active.draft !== active.text;
+  // the toolbar's full width, measured unfolded (one synchronous reflow before paint) whatever the current mode
+  const measureToolbar = () => {
+    const head = headRef.current;
+    const acts = moreRef.current;
+    if (!head || !acts) return;
+    const was = head.classList.contains('tf-compact');
+    if (was) head.classList.remove('tf-compact');
+    const need = acts.scrollWidth;
+    if (was) head.classList.add('tf-compact');
+    setCompact(need > head.clientWidth - TOOLBAR_MIN_PATH);
+  };
+  const measureRef = useRef(measureToolbar);
+  measureRef.current = measureToolbar;
+  useLayoutEffect(() => measureRef.current()); // content changes (file, kind, watching, unsaved…)
+  // width changes: observe the toolbar whenever it mounts (it can mount after the file opens, once the list has loaded)
+  const roRef = useRef<ResizeObserver | null>(null);
+  const setHead = useCallback((el: HTMLDivElement | null) => {
+    roRef.current?.disconnect();
+    roRef.current = null;
+    headRef.current = el;
+    if (el && typeof ResizeObserver !== 'undefined') {
+      roRef.current = new ResizeObserver(() => measureRef.current());
+      roRef.current.observe(el);
+    }
+  }, []);
   // H1 (Δ150): the line a shown heal targets, marked in the editor
   const healNow = useHeal();
   const healLine = healNow && active && healNow.file === active.path ? healNow.line : null;
@@ -144,6 +202,7 @@ export default function TestFilesView({
   };
   const resetTransient = () => {
     setParseErrors([]);
+    setErrDraft(null);
     setSaveMsg(null);
     setSaved(false);
     setDebugging(false);
@@ -171,14 +230,23 @@ export default function TestFilesView({
   const tree = useMemo(() => buildTree(files.map((f) => f.path)), [files]);
   const dirs = useMemo(() => allDirs(tree), [tree]);
 
-  const toggleDir = (p: string) =>
-    setCollapsed((s) => {
+  const toggleDir = (p: string, want?: boolean) =>
+    setOpen((s) => {
+      const isOpen = s.has(p);
+      if (want === isOpen) return s;
       const n = new Set(s);
-      if (n.has(p)) n.delete(p);
+      if (isOpen) n.delete(p);
       else n.add(p);
       return n;
     });
-  useEffect(() => saveCollapsed(cfg, collapsed), [cfg, collapsed]);
+  useEffect(() => {
+    if (openStored.current) saveOpenDirs(cfg, open);
+  }, [cfg, open]);
+  useEffect(() => {
+    if (openStored.current || dirs.length === 0) return;
+    openStored.current = true; // Δ163n stored the collapsed set: keep its open folders open
+    setOpen((s) => new Set([...s, ...initialOpen(null, loadCollapsed(cfg), dirs)]));
+  }, [dirs, cfg]);
   // the tree's scroll position comes back with the view (bug 7)
   const listRestored = useRef(false);
   useEffect(() => {
@@ -187,14 +255,14 @@ export default function TestFilesView({
     listRef.current.scrollTop = tfMemory.listScroll.get(cfg) ?? 0;
   }, [files, cfg]);
   useEffect(() => saveListHidden(listHidden), [listHidden]);
-  // auto-expand to the active file
+  // auto-expand to the active file (Δ163p bug 3: the only folders opened without a click)
   useEffect(() => {
     if (!activePath) return;
     const anc = ancestors(activePath);
-    if (anc.some((d) => collapsed.has(d)))
-      setCollapsed((s) => {
+    if (anc.some((d) => !open.has(d)))
+      setOpen((s) => {
         const n = new Set(s);
-        anc.forEach((d) => n.delete(d));
+        anc.forEach((d) => n.add(d));
         return n;
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -355,6 +423,7 @@ export default function TestFilesView({
     setSaveMsg(null);
     setSaved(false);
     setParseErrors([]);
+    setErrDraft(null);
     api
       .saveSel(path, draft)
       .then((r) => {
@@ -362,9 +431,21 @@ export default function TestFilesView({
           patchTab(path, { text: draft });
           if (watching) applyWatch(watchSaved(watchRef.current));
           setSaved(true);
-          setTimeout(() => setSaved(false), 4000);
+          // verifier round: one timer, so an earlier save's timer cannot hide this save's "saved ✓"
+          window.clearTimeout(savedTimer.current);
+          savedTimer.current = window.setTimeout(() => setSaved(false), 4000);
         } else {
+          // Δ163p (bug 7): an error list means the server parsed the text it had ALREADY written to disk, so that text
+          // is the saved baseline now: fixing the error back to the old text must still be a change Save can write
+          if (r.errors.length > 0) patchTab(path, { text: draft });
+          // a failure without an error list may come before or after the write: the disk decides the baseline
+          else
+            api
+              .readSel(path)
+              .then((onDisk) => patchTab(path, { text: onDisk }))
+              .catch(() => {});
           setParseErrors(r.errors);
+          setErrDraft(draft);
           if (r.message) setSaveMsg(r.message);
           else if (r.errors.length === 0) setSaveMsg('Save failed.');
         }
@@ -435,11 +516,15 @@ export default function TestFilesView({
   };
 
   // Δ163n (bug 3): an error in an imported file is listed below but not marked on this file's line
-  const errFile = (e: SelParseError) => (typeof e[2] === 'string' && e[2] ? normPath(e[2]) : null);
-  const markers: EditorMarker[] = parseErrors
-    .filter((e) => !active || errFile(e) === null || errFile(e) === active.path)
-    .map((e) => ({ line: Number(e[1]), message: String(e[3] || e[2] || 'Parse error') }))
-    .filter((m) => Number.isFinite(m.line) && m.line > 0);
+  // Δ163p (bug 6): one problem per line, seleasy wording, javac text under "details"; (bug 7) once the draft differs
+  // from the text the errors are for, they are stale: listed as such, no longer marked on (possibly moved) lines
+  const problems = useMemo(() => selProblems(parseErrors), [parseErrors]);
+  const errStale = problems.length > 0 && active != null && errDraft != null && active.draft !== errDraft;
+  const markers: (EditorMarker & { column?: number })[] = errStale
+    ? []
+    : problems
+        .filter((p) => p.line != null && (!active || p.file === null || p.file === active.path))
+        .map((p) => ({ line: p.line as number, message: p.message, column: p.column ?? undefined }));
 
   // ---- Δ163n (bug 8): upload ----
   const doUpload = async (list: FileList | null) => {
@@ -469,23 +554,57 @@ export default function TestFilesView({
   };
 
   const renderNode = (n: TreeNode, depth: number): JSX.Element => {
-    const pad = { paddingLeft: 8 + depth * 14 };
+    // Δ163p (tree): one indent step per level for folders and files alike; a file keeps the chevron's slot empty, so
+    // a folder's files line up with its subfolders' icons, and a guide line under the chevron shows what it contains
+    const pad = { paddingLeft: 4 + depth * 16 };
     if (n.children) {
-      const isCollapsed = collapsed.has(n.path);
+      const isCollapsed = !open.has(n.path);
+      const label = n.name || '(root)';
       return (
         <div key={'d:' + n.path}>
           <div
             className="tf-node tf-dir mono small"
             style={pad}
             title={n.path}
-            role="treeitem"
-            aria-expanded={!isCollapsed}
             onClick={() => toggleDir(n.path)}
           >
-            <span className="tf-caret">{isCollapsed ? '▸' : '▾'}</span>
-            <span className="tf-dir-name ellipsis">{n.name || '(root)'}</span>
+            {/* Δ163p (bug 5): a real button, 16px chevron, 28x28 target; ArrowRight / ArrowLeft open and close */}
+            <button
+              type="button"
+              className="tf-caret-btn"
+              aria-expanded={!isCollapsed}
+              aria-controls={isCollapsed ? undefined : 'tf-g-' + n.path}
+              aria-label={(isCollapsed ? 'Expand ' : 'Collapse ') + n.path}
+              title={(isCollapsed ? 'Expand ' : 'Collapse ') + n.path}
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleDir(n.path);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                  e.preventDefault();
+                  toggleDir(n.path, e.key === 'ArrowRight');
+                }
+              }}
+            >
+              <span className="tf-caret" aria-hidden="true">{isCollapsed ? '▸' : '▾'}</span>
+            </button>
+            <svg className="tf-ficon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <path d={isCollapsed ? 'M1.5 3.5h4.5l1.5 1.5h7v8.5h-13z' : 'M1.5 3.5h4.5l1.5 1.5h6v2h-10l-2 6.5z M3.5 7h11.5l-2.5 6.5h-11z'} />
+            </svg>
+            <span className="tf-dir-name ellipsis" title={n.path}>{label}</span>
           </div>
-          {!isCollapsed && n.children.map((c) => renderNode(c, depth + 1))}
+          {!isCollapsed && (
+            <div
+              role="group"
+              aria-label={n.path}
+              id={'tf-g-' + n.path}
+              className="tf-subtree"
+              style={{ '--tf-guide': `${4 + depth * 16 + 8}px` } as CSSProperties}
+            >
+              {n.children.map((c) => renderNode(c, depth + 1))}
+            </div>
+          )}
         </div>
       );
     }
@@ -496,20 +615,32 @@ export default function TestFilesView({
         style={pad}
         onClick={() => openFile(n.path)}
         title={n.path}
+        aria-current={activePath === n.path ? 'true' : undefined}
+        tabIndex={0}
+        onKeyDown={(e) => {
+          // Δ163p (a11y): the row opens from the keyboard too (Enter / Space on the row itself)
+          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            openFile(n.path);
+          }
+        }}
       >
+        <span className="tf-twist" aria-hidden="true" />
         <input
           type="checkbox"
           className="tf-cmp-cb"
           title="Select for compare (pick two)"
+          aria-label={'Select ' + n.path + ' for compare'}
           checked={compareSel.has(n.path)}
           onClick={(e) => e.stopPropagation()}
           onChange={() => toggleCompare(n.path)}
         />
         <span className={'kind kind-' + n.kind}>{n.kind}</span>
-        <span className="tf-item-name mono ellipsis">{n.name}</span>
+        <span className="tf-item-name mono ellipsis" title={n.path}>{n.name}</span>
         <button
           className="tf-del"
           title="Delete"
+          aria-label={'Delete ' + n.path}
           onClick={(e) => {
             e.stopPropagation();
             setConfirmDel(n.path);
@@ -522,7 +653,7 @@ export default function TestFilesView({
   };
 
   return (
-    <div className="view">
+    <div className="view tf-view">
       <div className="view-head">
         <h2>Test files</h2>
         <div className="view-head-right">
@@ -629,10 +760,10 @@ export default function TestFilesView({
               </button>
               {!listHidden && dirs.length > 0 && (
                 <>
-                  <button className="tf-iconbtn" title="Expand all folders" onClick={() => setCollapsed(new Set())}>
+                  <button className="tf-iconbtn" title="Expand all folders" onClick={() => setOpen(new Set(dirs))}>
                     ⊞
                   </button>
-                  <button className="tf-iconbtn" title="Collapse all folders" onClick={() => setCollapsed(new Set(dirs))}>
+                  <button className="tf-iconbtn" title="Collapse all folders" onClick={() => setOpen(new Set())}>
                     ⊟
                   </button>
                 </>
@@ -642,18 +773,22 @@ export default function TestFilesView({
               (files.length === 0 ? (
                 <div className="view-note">No test files. Create one with “+ New file”.</div>
               ) : (
-                <div className="tf-tree">{tree.children!.map((c) => renderNode(c, 0))}</div>
+                <div className="tf-tree" aria-label="Test files">
+                  {tree.children!.map((c) => renderNode(c, 0))}
+                </div>
               ))}
           </div>
 
           <div className="tf-content">
             {comparePair ? (
+              <div className="tf-scroll">
               <CompareFiles
                 embedded
                 left={comparePair[0]}
                 right={comparePair[1]}
                 onClose={() => setComparePair(null)}
               />
+              </div>
             ) : (
               <>
                 {tabs.length === 0 && <div className="view-note muted">Select a file to edit, or create a new one.</div>}
@@ -673,13 +808,22 @@ export default function TestFilesView({
                       className={'tf-tab' + (activePath === t.path ? ' on' : '')}
                       onClick={() => activate(t.path)}
                       title={t.path}
+                      tabIndex={0}
+                      aria-current={activePath === t.path ? 'true' : undefined}
+                      onKeyDown={(e) => {
+                        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                          e.preventDefault();
+                          activate(t.path);
+                        }
+                      }}
                     >
                       <span className={'kind kind-' + t.kind}>{t.kind}</span>
-                      <span className="tf-tab-name mono">{baseName(t.path)}</span>
+                      <span className="tf-tab-name mono" title={t.path}>{baseName(t.path)}</span>
                       {t.kind !== 'xml' && t.draft !== t.text && <span className="tf-tab-dot">•</span>}
                       <button
                         className="tf-tab-x"
                         title="Close"
+                        aria-label={'Close ' + t.path}
                         onClick={(e) => {
                           e.stopPropagation();
                           closeTab(t.path);
@@ -695,7 +839,7 @@ export default function TestFilesView({
 
             {active && (
               <>
-                <div className="tf-content-head">
+                <div className={'tf-content-head' + (compact ? ' tf-compact' : '')} ref={setHead}>
                   {renaming ? (
                     <div className="tf-rename">
                       <input
@@ -719,12 +863,29 @@ export default function TestFilesView({
                       </span>
                       <span className={'kind kind-' + active.kind}>{active.kind}</span>
                       {!debugging && !running && (
-                        <div className="tf-head-actions">
+                        <div className="tf-head-actions" ref={moreRef}>
                           {active.kind !== 'xml' && (
-                            <>
-                              <button className="btn primary small" disabled={!dirty || saving} onClick={save}>
-                                {saving ? 'Saving…' : 'Save'}
-                              </button>
+                            <button className="btn primary small" disabled={!dirty || saving} onClick={save}>
+                              {saving ? 'Saving…' : 'Save'}
+                            </button>
+                          )}
+                          {active.kind === 'sel' && (
+                            <button
+                              className="btn small"
+                              disabled={dirty || watching}
+                              title={dirty ? 'Save before running' : 'Run this script'}
+                              onClick={() => setRunning(true)}
+                            >
+                              ▶ Run
+                            </button>
+                          )}
+                          <div
+                            className={'tf-tb-sec' + (moreOpen ? ' open' : '')}
+                            role="group"
+                            aria-label="More actions"
+                            onClick={(e) => (e.target as HTMLElement).closest('button') && setMoreOpen(false)}
+                          >
+                            {active.kind !== 'xml' && (
                               <button
                                 className="btn ghost small"
                                 disabled={!dirty || saving}
@@ -732,53 +893,56 @@ export default function TestFilesView({
                               >
                                 Reset
                               </button>
-                            </>
-                          )}
-                          {active.kind === 'sel' && (
-                            <>
-                              <button
-                                className="btn small"
-                                disabled={dirty || watching}
-                                title={dirty ? 'Save before running' : 'Run this script'}
-                                onClick={() => setRunning(true)}
-                              >
-                                ▶ Run
-                              </button>
-                              <button
-                                className="btn small"
-                                disabled={dirty || watching}
-                                title={dirty ? 'Save before debugging' : 'Debug this script'}
-                                onClick={() => setDebugging(true)}
-                              >
-                                🐞 Debug
-                              </button>
-                              <button
-                                className={'btn small' + (watching ? ' primary' : '')}
-                                disabled={dirty && !watching}
-                                title={watching ? 'Stop watching' : dirty ? 'Save before watching' : 'Run beside the editor and re-run on every save'}
-                                onClick={() => {
-                                  if (watching) {
-                                    if (watch.running) api.stopRun().catch(() => {});
-                                    setWatching(false);
-                                    setWatch(initialWatch);
-                                  } else {
-                                    setWatching(true);
-                                    applyWatch(watchOn(initialWatch));
-                                  }
-                                }}
-                              >
-                                👁 {watching ? 'Watching' : 'Watch'}
-                              </button>
-                            </>
-                          )}
+                            )}
+                            {active.kind === 'sel' && (
+                              <>
+                                <button
+                                  className="btn small"
+                                  disabled={dirty || watching}
+                                  title={dirty ? 'Save before debugging' : 'Debug this script'}
+                                  onClick={() => setDebugging(true)}
+                                >
+                                  🐞 Debug
+                                </button>
+                                <button
+                                  className={'btn small' + (watching ? ' primary' : '')}
+                                  disabled={dirty && !watching}
+                                  title={watching ? 'Stop watching' : dirty ? 'Save before watching' : 'Run beside the editor and re-run on every save'}
+                                  onClick={() => {
+                                    if (watching) {
+                                      if (watch.running) api.stopRun().catch(() => {});
+                                      setWatching(false);
+                                      setWatch(initialWatch);
+                                    } else {
+                                      setWatching(true);
+                                      applyWatch(watchOn(initialWatch));
+                                    }
+                                  }}
+                                >
+                                  👁 {watching ? 'Watching' : 'Watch'}
+                                </button>
+                                <span className="tf-tb-slot" ref={setHealHost} />
+                                <span className="tf-tb-slot" ref={setPickHost} />
+                              </>
+                            )}
+                            <button
+                              className="btn ghost small"
+                              onClick={() => {
+                                setRenameTo(active.path);
+                                setRenaming(true);
+                              }}
+                            >
+                              Rename
+                            </button>
+                          </div>
                           <button
-                            className="btn ghost small"
-                            onClick={() => {
-                              setRenameTo(active.path);
-                              setRenaming(true);
-                            }}
+                            className="btn ghost small tf-tb-more"
+                            aria-label="More actions"
+                            aria-expanded={moreOpen}
+                            title="More actions"
+                            onClick={() => setMoreOpen((o) => !o)}
                           >
-                            Rename
+                            ⋯
                           </button>
                           {dirty && <span className="muted small">unsaved</span>}
                           {saved && <span className="cfg-ok small">saved ✓</span>}
@@ -792,6 +956,7 @@ export default function TestFilesView({
                 {active.err && <div className="view-error">Could not read file ({active.err}).</div>}
 
                 {!active.loading && !active.err && active.kind === 'xml' && (
+                  <div className="tf-scroll">
                   <TestCaseEditor
                     filePath={active.path}
                     cases={active.cases ?? []}
@@ -803,21 +968,28 @@ export default function TestFilesView({
                         .catch(() => patchTab(p, { cases: [] }));
                     }}
                   />
+                  </div>
                 )}
 
                 {!active.loading && !active.err && active.kind !== 'xml' &&
                   (debugging && active.kind === 'sel' ? (
-                    <SelDebugger filePath={active.path} onExit={() => setDebugging(false)} onOpenTrace={onOpenTrace} />
+                    <div className="tf-scroll">
+                      <SelDebugger filePath={active.path} onExit={() => setDebugging(false)} onOpenTrace={onOpenTrace} />
+                    </div>
                   ) : running && active.kind === 'sel' ? (
-                    <SelRunner filePath={active.path} code={active.draft} onExit={() => setRunning(false)} />
+                    <div className="tf-scroll">
+                      <SelRunner filePath={active.path} code={active.draft} onExit={() => setRunning(false)} />
+                    </div>
                   ) : (
-                    <div className={watching && active.kind === 'sel' ? 'tf-watch' : undefined}>
-                    <div>
+                    <div className={'tf-edit' + (watching && active.kind === 'sel' ? ' tf-watch' : '')}>
+                    <div className="tf-edit-main">
                       {active.kind === 'sel' ? (
                         <>
                         <HealBar
                           path={active.path}
                           dirty={dirty}
+                          toolbarHost={healHost}
+                          onRun={() => setRunning(true)}
                           onApplied={(content, line) => {
                             patchTab(active.path, { text: content, draft: content });
                             jumpTo(line);
@@ -838,6 +1010,7 @@ export default function TestFilesView({
                             markLine={healLine}
                             initialScroll={tfMemory.scroll.get(cfg + '|' + active.path)}
                             onScrollTop={(y) => tfMemory.scroll.set(cfg + '|' + active.path, y)}
+                            toolbarHost={pickHost}
                           />
                         </Suspense>
                         </>
@@ -846,35 +1019,44 @@ export default function TestFilesView({
                       )}
                       {navMsg && <div className="view-note muted small tf-navmsg">{navMsg}</div>}
                       {saveMsg && <div className="view-error">{saveMsg}</div>}
-                      {parseErrors.length > 0 && (
-                        <div className="tf-problems">
+                      {problems.length > 0 && (
+                        <div className={'tf-problems' + (errStale ? ' stale' : '')} data-testid="tf-problems">
                           <div className="tf-problems-h small">
-                            {parseErrors.length} error(s) — written to disk, but the script will not run until they are fixed
+                            {problems.length} problem(s) — written to disk, but the script will not run until they are fixed
+                            {errStale && <span className="tf-problems-stale"> · out of date: edited since this save, save again to re-check</span>}
                           </div>
-                          {parseErrors.map((e, i) => {
-                            const ln = Number(e[1]);
-                            const ef = errFile(e);
-                            const msg = (ef && ef !== active.path ? ef + ': ' : '') + String(e[3] || e[2] || 'Parse error');
+                          {problems.map((p, i) => {
+                            const other = p.file && p.file !== active.path ? p.file : null;
+                            const ln = p.line;
                             return (
                               <div
                                 key={i}
                                 className="tf-problem"
-                                onClick={() => Number.isFinite(ln) && ln > 0 && (ef && ef !== active.path ? openFile(ef, ln) : jumpTo(ln))}
+                                onClick={() => ln != null && (other ? openFile(other, ln) : jumpTo(ln))}
                               >
-                                <span className="tf-problem-ln">{Number.isFinite(ln) && ln > 0 ? `L${ln}` : '—'}</span>
-                                <span className="tf-problem-msg">{msg}</span>
+                                <span className="tf-problem-ln">{ln != null ? `L${ln}` + (p.column != null ? `:${p.column}` : '') : '—'}</span>
+                                <span className="tf-problem-msg">
+                                  {(other ? other + ': ' : '') + p.message}
+                                  {p.details && (
+                                    <details className="tf-problem-details" onClick={(e) => e.stopPropagation()}>
+                                      <summary>details</summary>
+                                      <pre className="mono small">{p.details}</pre>
+                                    </details>
+                                  )}
+                                </span>
                               </div>
                             );
                           })}
                         </div>
                       )}
-                      <div className="view-note muted small">
+                      <div className="view-note muted small tf-edit-note">
                         {active.kind === 'sel'
                           ? 'Ctrl/Cmd-S saves; Ctrl-Space autocompletes. Saving parses, transpiles and compiles server-side; a backup .bk is kept.'
                           : 'Saving parse-validates the script server-side; a backup .bk is kept.'}
                       </div>
                     </div>
                     {watching && active.kind === 'sel' && watch.runId > 0 && (
+                      <div className="tf-scroll tf-watch-run">
                       <SelRunner
                         key={watch.runId}
                         filePath={active.path}
@@ -887,6 +1069,7 @@ export default function TestFilesView({
                           setWatch(initialWatch);
                         }}
                       />
+                      </div>
                     )}
                     </div>
                   ))}

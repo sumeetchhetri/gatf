@@ -161,7 +161,7 @@ export default function CrawlView({ onOpenInEditor }: { onOpenInEditor: (path: s
           </div>
           <div className="import-controls small">
             <label><input type="checkbox" checked={creds} onChange={(e) => setCreds(e.target.checked)} /> log in first</label>
-            <select className="inp" value={browser} onChange={(e) => setBrowser(e.target.value as 'chrome' | 'firefox' | 'edge')} title="browser">
+            <select className="inp" value={browser} onChange={(e) => setBrowser(e.target.value as 'chrome' | 'firefox' | 'edge')} title="browser" aria-label="Browser to crawl with">
               <option value="chrome">Chrome</option>
               <option value="firefox">Firefox</option>
               <option value="edge">Edge</option>

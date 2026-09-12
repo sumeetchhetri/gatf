@@ -93,7 +93,7 @@ The exit code is `1`, so a CI job fails. Change it back.
 
 ## 5. Look at the report
 
-Open `http://127.0.0.1:9080/` in a browser: it redirects to the console at `/app/`, which opens on **Reports** with the run you just made.
+Open `http://127.0.0.1:9080/` in a browser: it redirects to the console at `/app/`, which opens on **Test Files**. Click **Reports** to see the run you just made.
 
 ![The console's Reports view after the first API run](../img/console-reports.png)
 

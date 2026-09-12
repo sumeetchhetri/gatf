@@ -188,7 +188,7 @@ export default function TestCaseEditor({
               <th>Name</th>
               <th>Method</th>
               <th>URL</th>
-              <th className="tce-actions-h"></th>
+              <th className="tce-actions-h"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
