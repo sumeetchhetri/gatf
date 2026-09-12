@@ -14,15 +14,14 @@
     limitations under the License.
 */
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
-import { resolve } from 'node:path';
-import { clearFixtures, HAS_BROWSER } from './helpers';
+import { clearFixtures, HAS_BROWSER, HEAL_PAGE } from './helpers';
 
 // Δ163p: "Heal last failure" (Δ150) and Watch (Δ142) end to end on the real server, from the editor toolbar.
 //  Heal: no run yet -> an actionable message with "Run it now"; run (fails on a broken locator, trace kept by the
 //        retain-on-failure default) -> Heal -> a deterministic proposal -> Accept -> the file is fixed -> run again: green.
 //  Watch: Watch runs the script beside the editor; a save re-runs it.
 
-const PAGE = 'file://' + resolve(__dirname, 'fixtures/heal-page.html');
+const PAGE = HEAL_PAGE; // a data: URL: works with a local browser, a Grid or Docker
 const BROKEN = `open chrome\ngoto ${PAGE}\n??3 id@place-order click\n??5 css@"#done"\n`;
 const GOOD = `open chrome\ngoto ${PAGE}\n??3 testid@place-order click\n??5 css@"#done"\n`;
 
@@ -96,7 +95,14 @@ test.describe('Δ163p Heal + Watch from the editor (needs a browser)', () => {
     // 2. Heal: the failing step and a deterministic proposal, nothing written yet
     await head.getByRole('button', { name: '🩹 Heal' }).click();
     const prop = page.getByTestId('heal-prop-1');
-    await expect(prop).toBeVisible({ timeout: 30_000 });
+    // a failure here names what the Heal bar said instead of only "not visible"
+    await expect
+      .poll(async () => ((await prop.count()) > 0 ? 'proposal' : (await page.locator('.heal-bar').innerText().catch(() => '(no heal bar)'))), {
+        timeout: 30_000,
+        message: 'Heal shows proposal #1 (else: the Heal bar text)',
+      })
+      .toBe('proposal');
+    await expect(prop).toBeVisible();
     await expect(page.locator('.heal-bar')).toContainText('line 3');
     await expect(prop).toContainText('deterministic');
     await expect(prop.locator('.heal-row-add')).toContainText('testid@place-order');
