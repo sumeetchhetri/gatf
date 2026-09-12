@@ -25,7 +25,9 @@ The key is read from the environment variable named by `apiKeyEnv` (or the first
 
 ## Healer
 
-When a step fails, **🩹 Heal failed step** in the Trace Viewer (or **Heal last failure** above a script in the editor) proposes fixes as diffs. It first tries deterministic fixes (a wait, or a strict locator for the element the old locator meant) using the trace's failure snapshot (`traceDomSnapshots` on), and asks the model only when those find nothing. Every proposal must match exactly one element in the snapshot. **Accept** writes the fix only if the line has not changed since and the script still validates; the healer never edits a script on its own. The MCP `heal` tool returns the same proposals without writing.
+When a step fails, **🩹 Heal failed step** in the Trace Viewer (or **🩹 Heal** in the editor's toolbar, for the newest failed run of the open script) proposes fixes as diffs. It first tries deterministic fixes (a wait, or a strict locator for the element the old locator meant) using the trace's failure snapshot (`traceDomSnapshots` on), and asks the model only when those find nothing. Every proposal must match exactly one element in the snapshot. **Accept** writes the fix only if the line has not changed since and the script still validates; the healer never edits a script on its own. The MCP `heal` tool returns the same proposals without writing.
+
+What Heal needs: a failed run of the script under the reports directory that kept its trace (`traceMode` on, or `retain-on-failure`, the default for configs that set neither `traceMode` nor `enableTrace`), recorded on a browser that takes DOM snapshots (Chromium over CDP or BiDi). The failing step is the script line the failure names. Without such a run the editor says so and offers **▶ Run it now**; let the step fail, then Heal again. Save or discard edits before you Accept.
 
 ## Planner and generator
 

@@ -49,17 +49,21 @@ function Scalar({
   value,
   onChange,
   enums,
+  label,
 }: {
   node: CfgSchema;
   value: unknown;
   onChange: (v: unknown) => void;
   enums: EnumMap;
+  /** Δ163p (a11y): the accessible name of the control(s), e.g. "Selenium driver configs 2 › Name" */
+  label?: string;
 }) {
   if (node.type === 'boolean') {
     return (
       <input
         type="checkbox"
         className="sf-check"
+        aria-label={label}
         checked={value === true || value === 'true'}
         onChange={(e) => onChange(e.target.checked)}
       />
@@ -70,6 +74,7 @@ function Scalar({
       <input
         type="number"
         className="sf-input"
+        aria-label={label}
         step={node.type === 'integer' ? 1 : 'any'}
         value={value === null || value === undefined ? '' : String(value)}
         onChange={(e) => {
@@ -85,7 +90,7 @@ function Scalar({
     const cur = value == null ? '' : String(value);
     const list = cur && !opts.includes(cur) ? [cur, ...opts] : opts;
     return (
-      <select className="sf-input" value={cur} onChange={(e) => onChange(e.target.value || null)}>
+      <select className="sf-input" aria-label={label} value={cur} onChange={(e) => onChange(e.target.value || null)}>
         <option value="">—</option>
         {list.map((o) => (
           <option key={o} value={o}>
@@ -99,6 +104,7 @@ function Scalar({
     <input
       type="text"
       className="sf-input"
+      aria-label={label}
       value={value == null ? '' : String(value)}
       onChange={(e) => onChange(e.target.value)}
     />
@@ -110,11 +116,14 @@ function ArrayField({
   value,
   onChange,
   enums,
+  label,
 }: {
   node: CfgSchema;
   value: unknown;
   onChange: (v: unknown) => void;
   enums: EnumMap;
+  /** Δ163p (a11y): the accessible name of the control(s), e.g. "Selenium driver configs 2 › Name" */
+  label?: string;
 }) {
   const arr = Array.isArray(value) ? value : [];
   const item = node.items ?? { type: 'string' };
@@ -134,19 +143,21 @@ function ArrayField({
                 onChange(next);
               }}
               enums={enums}
+              label={(label ? label + ' ' : 'Item ') + (i + 1)}
             />
           </div>
           <button
             type="button"
             className="sf-x"
             title="Remove"
+            aria-label={'Remove ' + (label ? label + ' ' : 'item ') + (i + 1)}
             onClick={() => onChange(arr.filter((_, j) => j !== i))}
           >
             ✕
           </button>
         </div>
       ))}
-      <button type="button" className="sf-add" onClick={() => onChange([...arr, defaultFor(item)])}>
+      <button type="button" className="sf-add" aria-label={'Add ' + (label ?? 'item')} onClick={() => onChange([...arr, defaultFor(item)])}>
         + Add
       </button>
     </div>
@@ -158,11 +169,14 @@ function MapField({
   value,
   onChange,
   enums,
+  label,
 }: {
   node: CfgSchema;
   value: unknown;
   onChange: (v: unknown) => void;
   enums: EnumMap;
+  /** Δ163p (a11y): the accessible name of the control(s), e.g. "Selenium driver configs 2 › Name" */
+  label?: string;
 }) {
   // local row state so editing a key doesn't reorder/drop the row mid-edit
   const [rows, setRows] = useState<[string, unknown][]>(() =>
@@ -197,6 +211,7 @@ function MapField({
           <input
             className="sf-input sf-map-key"
             placeholder="key"
+            aria-label={(label ? label + ' ' : '') + 'key ' + (i + 1)}
             list={keyOpts.length > 0 ? keyListId : undefined}
             value={k}
             onChange={(e) => {
@@ -215,14 +230,15 @@ function MapField({
                 push(next);
               }}
               enums={enums}
+              label={(label ? label + ' › ' : '') + (k || 'entry ' + (i + 1))}
             />
           </div>
-          <button type="button" className="sf-x" title="Remove" onClick={() => push(rows.filter((_, j) => j !== i))}>
+          <button type="button" className="sf-x" title="Remove" aria-label={'Remove ' + (label ? label + ' ' : '') + (k || 'entry ' + (i + 1))} onClick={() => push(rows.filter((_, j) => j !== i))}>
             ✕
           </button>
         </div>
       ))}
-      <button type="button" className="sf-add" onClick={() => push([...rows, ['', defaultFor(valSchema)]])}>
+      <button type="button" className="sf-add" aria-label={'Add ' + (label ? label + ' ' : '') + 'entry'} onClick={() => push([...rows, ['', defaultFor(valSchema)]])}>
         + Add entry
       </button>
     </div>
@@ -234,11 +250,14 @@ function ObjectField({
   value,
   onChange,
   enums,
+  label,
 }: {
   node: CfgSchema;
   value: unknown;
   onChange: (v: unknown) => void;
   enums: EnumMap;
+  /** Δ163p (a11y): the accessible name of the control(s), e.g. "Selenium driver configs 2 › Name" */
+  label?: string;
 }) {
   const obj = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
   const props = node.properties ?? {};
@@ -262,6 +281,7 @@ function ObjectField({
                   value={obj[key]}
                   onChange={(nv) => onChange({ ...obj, [key]: nv })}
                   enums={enums}
+                  label={(label ? label + ' › ' : '') + humanize(key)}
                 />
               </div>
             </div>
@@ -277,21 +297,24 @@ export function Field({
   value,
   onChange,
   enums,
+  label,
 }: {
   node: CfgSchema;
   value: unknown;
   onChange: (v: unknown) => void;
   enums: EnumMap;
+  /** Δ163p (a11y): the accessible name of the control(s), e.g. "Selenium driver configs 2 › Name" */
+  label?: string;
 }) {
   switch (node.type) {
     case 'object':
-      return <ObjectField node={node} value={value} onChange={onChange} enums={enums} />;
+      return <ObjectField node={node} value={value} onChange={onChange} enums={enums} label={label} />;
     case 'array':
-      return <ArrayField node={node} value={value} onChange={onChange} enums={enums} />;
+      return <ArrayField node={node} value={value} onChange={onChange} enums={enums} label={label} />;
     case 'map':
-      return <MapField node={node} value={value} onChange={onChange} enums={enums} />;
+      return <MapField node={node} value={value} onChange={onChange} enums={enums} label={label} />;
     default:
-      return <Scalar node={node} value={value} onChange={onChange} enums={enums} />;
+      return <Scalar node={node} value={value} onChange={onChange} enums={enums} label={label} />;
   }
 }
 

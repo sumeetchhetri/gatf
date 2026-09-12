@@ -76,6 +76,7 @@ import com.gatf.executor.report.LoadTestResource;
 import com.gatf.executor.report.ReportHandler;
 import com.gatf.executor.report.ReportHandler.TestFileReporter;
 import com.gatf.executor.report.RuntimeReportUtil;
+import com.gatf.executor.report.SelReportRows;
 import com.gatf.executor.report.RuntimeReportUtil.LoadTestEntry;
 import com.gatf.executor.report.TestCaseExecutionLogGenerator;
 import com.gatf.executor.report.TestCaseReport;
@@ -1345,7 +1346,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                                 ReportHandler.doSeleniumTestReport(path, fileName, retvals, res.getResult(), context, __traceRel);
                                 if(!isLoadTestingEnabled) {
 	                                String prefix = runPrefix + "-" + (index + 1) + "-" + (runNum) + "-" + (findex + 1) + "-" + counter;
-	                                reportList.add(TestFileReporter.addSubTestO(counter++, node, runNum, keykey, "-", tim, res.getResult().isStatus(), msg, fileName + ".html", prefix, null, null, null));
+	                                reportList.add(TestFileReporter.addSubTestO(counter++, node, runNum, keykey, SelReportRows.SCRIPT, tim, SelReportRows.status("-", null, res.getResult().isStatus()), msg, fileName + ".html", prefix, null, null, null));
 	                                //TestFileReporter.addSubTest(counter++, node, runNum, keykey, "-", tim, res.getResult().isStatus(), msg, fileName + ".html", prefix, table, document, csvdoc);
 	                            	fileName = context.getOutDir().getAbsolutePath() + File.separator + path + File.separator + fileName + ".html";
 	                            	failDetails.add(new ImmutableTriple<SeleniumTestResult, String, String>(res.getResult(), fileName, prefix));
@@ -1366,7 +1367,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                         tot++;
                         ttot++;
 
-                        for (Map.Entry<String, SeleniumTestResult> e1 : res.getSubTestResults().entrySet()) {
+                        for (Map.Entry<String, SeleniumTestResult> e1 : SelReportRows.ordered(res.getSubTestResults())) {   // Δ163p: a checkpoint right after its subtest
                             if (e1.getValue() == null || e1.getValue().getSkipReason() != null) {
                                 // not run: never reached, or M6 skip / fixme / not-only (reason kept in the report text)
                                 String skipReason = e1.getValue() == null ? null : e1.getValue().getSkipReason();
@@ -1377,7 +1378,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                                 tskp++;
                                 String prefix = runPrefix + "-" + (index + 1) + "-" + (runNum) + "-" + (findex + 1) + "-" + counter;
                                 if (dorep && !isLoadTestingEnabled) {
-                                	reportList.add(TestFileReporter.addSubTestO(counter++, node, runNum, keykey, e1.getKey(), "0s", skipReason != null || res.getResult().isStatus(), skipMsg, null, prefix, null, null, null));
+                                	reportList.add(TestFileReporter.addSubTestO(counter++, node, runNum, keykey, SelReportRows.name(e1.getKey(), res.getSubTestResults().keySet()), "0s", SelReportRows.UNKNOWN, skipReason == null ? SelReportRows.NOT_REACHED : skipMsg, null, prefix, null, null, null));
                                 }
                                 //TestFileReporter.addSubTest(counter++, node, runNum, keykey, e1.getKey(), "0s", res.getResult().isStatus(), "Skipped", null, prefix, table, document, csvdoc);
                             } else {
@@ -1404,7 +1405,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                                     ReportHandler.doSeleniumTestReport(path, fileName, retvals, e1.getValue(), context, __traceRel);
                                     if(!isLoadTestingEnabled) {
 	                                    String prefix = runPrefix + "-" + (index + 1) + "-" + (runNum) + "-" + (findex + 1) + "-" + counter;
-	                                    reportList.add(TestFileReporter.addSubTestO(counter++, node, runNum, keykey, e1.getValue().getSubtestName(), tim, e1.getValue().isStatus(), msg, fileName + ".html", prefix, null, null, null));
+	                                    reportList.add(TestFileReporter.addSubTestO(counter++, node, runNum, keykey, SelReportRows.name(e1.getKey(), res.getSubTestResults().keySet()), tim, SelReportRows.status(e1.getKey(), res.getSubTestResults().keySet(), e1.getValue().isStatus()), msg, fileName + ".html", prefix, null, null, null));
 	                                    //TestFileReporter.addSubTest(counter++, node, runNum, keykey, e1.getValue().getSubtestName(), tim, e1.getValue().isStatus(), msg, fileName + ".html", prefix, table, document, csvdoc);
 	                                	fileName = context.getOutDir().getAbsolutePath() + File.separator + path + File.separator + fileName + ".html";
 	                                	failDetails.add(new ImmutableTriple<SeleniumTestResult, String, String>(e1.getValue(), fileName, prefix));

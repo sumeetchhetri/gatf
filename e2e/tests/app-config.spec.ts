@@ -25,7 +25,7 @@ test('edits and saves the executor config', async ({ page }) => {
   await expect(firstField).toBeVisible();
   await firstField.fill('https://e2e.example/' + Date.now());   // Δ163p: a new value each run, or a re-run on a reused server is not dirty
 
-  const save = page.getByRole('button', { name: 'Save' });
+  const save = page.getByRole('button', { name: 'Save', exact: true });
   await expect(save).toBeEnabled(); // becomes enabled once the form is dirty
   await save.click();
   await expect(page.getByText('saved ✓')).toBeVisible();

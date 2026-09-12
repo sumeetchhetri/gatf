@@ -43,4 +43,37 @@ public final class TraceRedact {
     public static String headerValue(String name, String value) {
         return value != null && sensitiveHeader(name) ? REDACTED : value;
     }
+
+    /**
+     * Δ163p: a URL safe for a trace event: user-info and every query and fragment value become {@link #REDACTED}
+     * ({@code https://u:p@host/a?token=x#k} -> {@code https://[redacted]@host/a?token=[redacted]#[redacted]}). A goto's
+     * URL is evaluated ({@code ${pass}}, {@code ?token=${secret}}), so the raw text may carry a credential.
+     */
+    public static String url(String url) {
+        if (url == null) return null;
+        String u = url;
+        int frag = u.indexOf('#');
+        String fragment = frag >= 0 ? u.substring(frag + 1) : null;
+        if (frag >= 0) u = u.substring(0, frag);
+        int q = u.indexOf('?');
+        String query = q >= 0 ? u.substring(q + 1) : null;
+        if (q >= 0) u = u.substring(0, q);
+        int scheme = u.indexOf("://");
+        int hostStart = scheme >= 0 ? scheme + 3 : 0;
+        int pathStart = u.indexOf('/', hostStart);
+        int at = u.lastIndexOf('@', pathStart < 0 ? u.length() : pathStart);
+        if (at >= hostStart) u = u.substring(0, hostStart) + REDACTED + u.substring(at);
+        StringBuilder b = new StringBuilder(u);
+        if (query != null) {
+            b.append('?');
+            String[] ps = query.split("&", -1);
+            for (int i = 0; i < ps.length; i++) {
+                if (i > 0) b.append('&');
+                int eq = ps[i].indexOf('=');
+                b.append(eq >= 0 ? ps[i].substring(0, eq + 1) + REDACTED : ps[i].isEmpty() ? "" : REDACTED);
+            }
+        }
+        if (fragment != null) b.append('#').append(fragment.isEmpty() ? "" : REDACTED);
+        return b.toString();
+    }
 }

@@ -352,10 +352,22 @@ public class SeleniumCodeGeneratorAndUtil {
 			tcdir = context != null && context.getTestCasesDir() != null ? context.getTestCasesDir().getAbsolutePath() : null;
 		} catch (Exception ignore) {
 		}
-		List<Command.GatfSelCodeParseError> all = new ArrayList<>();
+		// Δ163p (bug 6): one error per .sel line, a plain seleasy message, the javac text (deduplicated) under "details"
+		java.util.Map<String, Object[]> perLine = new java.util.LinkedHashMap<>();
+		java.util.Map<String, List<String>> javacPerLine = new java.util.LinkedHashMap<>();
+		java.util.Map<String, java.util.LinkedHashSet<String>> textPerLine = new java.util.LinkedHashMap<>();
 		for (Diagnostic<? extends JavaFileObject> d : errs) {
 			Object[] sl = SelCompileErrors.selLineFor(lines, d.getLineNumber());
 			if(sl == null) continue;
+			String key = sl[0] + "\u0000" + sl[1];
+			String jm = d.getMessage(java.util.Locale.ROOT);
+			perLine.putIfAbsent(key, sl);
+			javacPerLine.computeIfAbsent(key, k -> new ArrayList<>()).add(jm);
+			textPerLine.computeIfAbsent(key, k -> new java.util.LinkedHashSet<>()).add(SelCompileErrors.message(jm, d.getLineNumber()));
+		}
+		List<Command.GatfSelCodeParseError> all = new ArrayList<>();
+		for (java.util.Map.Entry<String, Object[]> en : perLine.entrySet()) {
+			Object[] sl = en.getValue();
 			String abs = (String) sl[0];
 			int ln = (Integer) sl[1];
 			String rel = abs;
@@ -368,9 +380,10 @@ public class SeleniumCodeGeneratorAndUtil {
 				text = java.nio.file.Files.readAllLines(java.nio.file.Paths.get(abs)).get(ln - 1);
 			} catch (Exception ignore) {
 			}
-			String msg = SelCompileErrors.message(d.getMessage(java.util.Locale.ROOT), d.getLineNumber());
+			String msg = SelCompileErrors.plain(javacPerLine.get(en.getKey()));
+			String javac = String.join("\n", textPerLine.get(en.getKey()));
 			all.add(new Command.GatfSelCodeParseError("Compile error at line " + ln + " in file " + rel + " (" + text.trim() + "): " + msg,
-					new Object[] { text, ln, abs, null, null, rel }, new RuntimeException(msg)));
+					new Object[] { text, ln, abs, null, null, rel }, new RuntimeException(msg)).at(null, javac));
 		}
 		if(all.isEmpty()) return null;
 		Command.GatfSelCodeParseError first = all.get(0);

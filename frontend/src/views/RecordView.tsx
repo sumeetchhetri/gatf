@@ -153,7 +153,7 @@ export default function RecordView({ onOpenInEditor }: { onOpenInEditor: (path: 
             style={{ minWidth: 360 }}
             onKeyDown={(e) => e.key === 'Enter' && start()}
           />
-          <select className="inp" value={browser} onChange={(e) => setBrowser(e.target.value as Browser)} title="browser to record in">
+          <select className="inp" value={browser} onChange={(e) => setBrowser(e.target.value as Browser)} title="browser to record in" aria-label="Browser to record in">
             <option value="chrome">Chrome</option>
             <option value="firefox">Firefox</option>
             <option value="edge">Edge</option>

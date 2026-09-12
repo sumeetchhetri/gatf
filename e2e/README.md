@@ -47,6 +47,10 @@ GATF_E2E_CHROMEDRIVER=/path/to/chromedriver [GATF_E2E_CHROME_BINARY=/path/to/chr
 `GATF_E2E_JAR=/path/to/gatf-alldep-jar.jar` runs the suite against a given build (e.g. the previous release, to show a
 new spec fails there). `app-bugfixes-163n` holds one spec per bug fixed in Δ163n (Test Files list/tree/URL state,
 error markers, rename, upload, editor cursor, debugger restart); its debugger spec needs a Grid or a local chromedriver.
+`app-bugfixes-163p` holds one spec per editor bug fixed in Δ163p (viewport layout at 1280 px and phone width, one toolbar
+row, collapsed folders, tooltips, the folder chevron, seleasy errors, saving after an error), and `app-heal-watch-163p`
+runs Heal (fail, heal, accept, re-run green) and Watch (save re-runs) from the editor; it needs a Grid or a local
+chromedriver and uses `tests/fixtures/heal-page.html`.
 
 ## 2. Recorder e2e — `tools/smoke/trace-e2e.sh` (Selenium-facing)
 Runs the full recorder suite against a real Selenium Grid over a live click, then validates the

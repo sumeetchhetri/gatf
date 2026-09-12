@@ -99,6 +99,49 @@ public class ExecSubTestCommand extends Command {
             }
             postProcess(parts);
         }
+    	/**
+    	 * Δ163p: resolve the `@call`s written before their subtest's definition right after the script is parsed. They
+    	 * used to resolve only while the Java was generated, after the subtests to register had been listed, so a called
+    	 * subtest that was never reached (an earlier step failed) was missing from the run's results. A call that still
+    	 * cannot be resolved stays lazy and fails at generation exactly as before.
+    	 */
+    	static void resolveForward(Command c) {
+    		if(c==null) return;
+    		if(c instanceof ExecSubTestCommand) {
+    			ExecSubTestCommand e = (ExecSubTestCommand)c;
+    			if(e.lazyState!=null && e.subt==null) {
+    				for (Command x : e.state.allSubTests) {
+    					SubTestCommand st = (SubTestCommand)x;
+    					if(st.hook==null && st.name.equalsIgnoreCase(e.name)) {
+    						e.subt = st;
+    						if(StringUtils.isBlank(e.sessionName)) {
+    							e.sessionName = st.sessionName;
+    						}
+    						if(e.sessionId==null) {
+    							e.sessionId = st.sessionId;
+    						}
+    						break;
+    					}
+    				}
+    				if(e.subt!=null) {
+    					String[] p = e.lazyState;
+    					e.lazyState = null;
+    					e.postProcess(p);
+    				}
+    			}
+    		}
+    		if(c.children!=null) {
+    			for (Command ch : new ArrayList<Command>(c.children)) {
+    				resolveForward(ch);
+    			}
+    		}
+    		if(c instanceof IfCommand) {   // else-if / else blocks are moved out of children by mergeIfElses
+    			for (Command ei : ((IfCommand)c).elseifs) {
+    				resolveForward(ei);
+    			}
+    			resolveForward(((IfCommand)c).elsecmd);
+    		}
+    	}
     	private void postProcess(String[] parts) {
     		if(parts.length>1) {
             	String pstr = "";

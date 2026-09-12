@@ -13,7 +13,7 @@
     See the License for the specific language governing permissions and
     limitations under the License.
 */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
 import TraceChecksPanel from '../components/TraceChecksPanel';
 import RaiseDefect from '../components/RaiseDefect';
@@ -24,7 +24,6 @@ import type {
   SeleniumSummaryData,
   SeleniumTestData,
   SeleniumFinalData,
-  SeleniumSubtest,
   ApiReportData,
   ApiIndexData,
   LoadReportData,
@@ -38,12 +37,30 @@ import TAReportView from './TAReportView';
 import MergedReportView from './MergedReportView';
 import RunInsights from '../components/RunInsights';
 import { isRunResults } from '../report/results';
+import { duration, passRate, summarise, visible, type Counts, type Filter } from '../report/selSummary';
 
 function statusClass(s: string): string {
   const u = (s || '').toUpperCase();
   if (u === 'SUCCESS' || u === 'PASS' || u === 'PASSED') return 'st-pass';
   if (u === 'FAILED' || u === 'FAIL' || u === 'ERROR') return 'st-fail';
   return 'st-warn';
+}
+
+// Δ163p (bug 9): counts first. Subtests, scripts and checks are counted apart (report/selSummary.ts); the counts filter
+// the tables; checkpoints (pass "…" inside a subtest) sit under their subtest instead of passing for a second subtest.
+function CountChips({ c, label, extra }: { c: Counts; label: string; extra?: string | null }) {
+  return (
+    <div className="rv-stat" data-testid={'sel-count-' + label.toLowerCase()}>
+      <div className="rv-stat-label">{label}</div>
+      <div className="rv-stat-num">{c.total}</div>
+      <div className="rv-stat-parts small">
+        <span className="st-pass">{c.passed} passed</span>
+        <span className="st-fail">{c.failed} failed</span>
+        <span className="muted">{c.notrun} not run</span>
+      </div>
+      {extra && <div className="rv-stat-parts small st-fail">{extra}</div>}
+    </div>
+  );
 }
 
 function SummaryView({
@@ -55,75 +72,153 @@ function SummaryView({
   baseDir: string;
   onOpenReport: (dataUrl: string) => void;
 }) {
-  const nodes = Object.entries(data.testsMap || {});
+  const s = useMemo(() => summarise(data), [data]);
+  const [filter, setFilter] = useState<Filter>('all');
+  // over what ran: subtests plus scripts that failed outside any subtest (verifier round: a failed run never rates 100%)
+  const pr = passRate(s);
+  const all = pr.passed + pr.failed + pr.notrun;
+  const pct = (n: number) => (all > 0 ? (n * 100) / all : 0) + '%';
+  const anyFail = pr.failed > 0 || s.scripts.failed > 0;
+  const failedN = s.subtests.failed + s.mainFailures;
+  const multi = new Set(s.blocks.map((b) => b.node + '|' + b.run)).size > 1;
+  const chips: [Filter, string, number][] = [
+    ['all', 'All', s.subtests.total],
+    ['failed', 'Failed', failedN],
+    ['passed', 'Passed', s.subtests.passed],
+    ['notrun', 'Not run', s.subtests.notrun],
+  ];
+  const open = (href: string) => onOpenReport(reportSidecarUrl(href, baseDir));
+  let lastGroup = '';
   return (
     <div className="rv-summary">
-      {nodes.map(([node, runs]) => (
-        <div className="rv-node" key={node}>
-          <div className="rv-node-head">Node: {node}</div>
-          {runs.map((run, ri) => {
-            const tests = Object.entries(run || {});
-            return (
-              <div className="rv-run" key={ri}>
-                <div className="rv-run-head">Run {ri + 1}</div>
-                {tests.map(([test, browsers]) => (
-                  <div className="rv-test" key={test}>
-                    <div className="rv-test-head">{test}</div>
-                    {Object.entries(browsers || {}).map(([browser, subtests]) => (
-                      <div className="rv-browser" key={browser}>
-                        <div className="rv-browser-head">{browser}</div>
-                        <table className="grid-table">
-                          <thead>
-                            <tr>
-                              <th>Subtest</th>
-                              <th>Status</th>
-                              <th className="num">Time</th>
-                              <th>Error</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {(subtests as SeleniumSubtest[]).map((tc, i) => {
-                              const name = String(tc[0] ?? '');
-                              const href = String(tc[1] ?? '');
-                              const status = String(tc[2] ?? '');
-                              const error = tc[3] == null ? '' : String(tc[3]);
-                              const time = tc[4] == null ? '' : String(tc[4]);
-                              return (
-                                <tr key={i} className={statusClass(status)}>
-                                  <td>
-                                    {href ? (
-                                      <button
-                                        className="linkish mono"
-                                        onClick={() => onOpenReport(reportSidecarUrl(href, baseDir))}
-                                      >
-                                        {name}
-                                      </button>
-                                    ) : (
-                                      <span className="mono">{name}</span>
-                                    )}
-                                  </td>
-                                  <td>
-                                    <span className={'st-badge ' + statusClass(status)}>{status}</span>
-                                  </td>
-                                  <td className="num mono">{time}</td>
-                                  <td className="small muted" style={{ whiteSpace: 'pre-wrap' }}>
-                                    {error}
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            );
-          })}
+      <div className="rv-sumbar" data-testid="sel-counts">
+        <CountChips
+          c={s.subtests}
+          label="Subtests"
+          extra={s.mainFailures > 0 ? `+ ${s.mainFailures} script${s.mainFailures === 1 ? '' : 's'} failed outside any subtest` : null}
+        />
+        <CountChips c={s.scripts} label="Scripts" />
+        {s.checks.total > 0 && (
+          <div className="rv-stat" data-testid="sel-count-checks">
+            <div className="rv-stat-label" title='pass "…" and warn checkpoints recorded by the scripts'>Checks</div>
+            <div className="rv-stat-num">{s.checks.total}</div>
+            <div className="rv-stat-parts small">
+              <span className="st-pass">{s.checks.passed} passed</span>
+              {s.checks.warned > 0 && <span className="st-warn">{s.checks.warned} warned</span>}
+            </div>
+          </div>
+        )}
+        <div className="rv-stat rv-stat-rate" data-testid="sel-pass-rate">
+          <div className="rv-stat-label">Pass rate</div>
+          <div className={'rv-stat-num ' + (anyFail ? 'st-fail' : 'st-pass')}>{pr.rate == null ? '—' : pr.rate + '%'}</div>
+          <div className="rv-rate-bar" role="img" aria-label={`${pr.passed} passed, ${pr.failed} failed, ${pr.notrun} not run`}>
+            <span className="rv-rate-pass" style={{ width: pct(pr.passed) }} />
+            <span className="rv-rate-fail" style={{ width: pct(pr.failed) }} />
+            <span className="rv-rate-notrun" style={{ width: pct(pr.notrun) }} />
+          </div>
         </div>
-      ))}
-      {nodes.length === 0 && <div className="view-note">This run produced no selenium results.</div>}
+        <div className="rv-stat">
+          <div className="rv-stat-label" title="the scripts' run times added up; scripts that ran in parallel overlap">Script time</div>
+          <div className="rv-stat-num">{duration(s.seconds)}</div>
+          {data.attempt > 0 && <div className="rv-stat-parts small muted">retry attempt {data.attempt}</div>}
+        </div>
+      </div>
+      <div className="rv-filters" role="group" aria-label="Show subtests">
+        {chips.map(([f, label, n]) => (
+          <button
+            key={f}
+            className={'btn small rv-filter rv-filter-' + f + (filter === f ? ' on' : '')}
+            aria-pressed={filter === f}
+            onClick={() => setFilter(f)}
+          >
+            {label} <span className="rv-filter-n">{n}</span>
+          </button>
+        ))}
+      </div>
+      {s.blocks.map((b, bi) => {
+        const v = visible(b, filter);
+        if (!v.show) return null;
+        const group = b.node + '|' + b.run;
+        const head = group !== lastGroup ? (lastGroup = group) : null;
+        return (
+          <div className="rv-block" key={bi}>
+            {head && (multi || bi === 0) && (
+              <div className="rv-node-head">
+                Node: {b.node} · Run {b.run}
+              </div>
+            )}
+            <div className="rv-script-head">
+              <span className={'st-badge ' + statusClass(b.scriptRow?.status ?? (b.outcome === 'passed' ? 'SUCCESS' : b.outcome === 'failed' ? 'FAILED' : 'UNKNOWN'))}>
+                {b.outcome === 'passed' ? 'PASSED' : b.outcome === 'failed' ? 'FAILED' : 'NOT RUN'}
+              </span>
+              {b.scriptRow?.href ? (
+                <button className="linkish rv-script-name" onClick={() => open(b.scriptRow!.href)}>
+                  {b.script}
+                </button>
+              ) : (
+                <span className="rv-script-name">{b.script}</span>
+              )}
+              <span className="muted small">{b.browser}</span>
+              <span className="rv-script-counts small" data-testid="sel-script-counts">
+                {b.counts.total} subtest{b.counts.total === 1 ? '' : 's'}: <span className="st-pass">{b.counts.passed} passed</span> ·{' '}
+                <span className="st-fail">{b.counts.failed} failed</span> · <span className="muted">{b.counts.notrun} not run</span>
+                {b.checks.total > 0 && <span className="muted"> · {b.checks.total} check{b.checks.total === 1 ? '' : 's'}</span>}
+                {b.mainFailed && <span className="st-fail"> · failed outside any subtest</span>}
+              </span>
+              <span className="num mono small rv-script-time">{duration(b.seconds)}</span>
+            </div>
+            {b.mainFailed && b.scriptRow?.error && <div className="rv-script-error small">{b.scriptRow.error}</div>}
+            {b.scriptChecks.map((c, ci) => (
+              <div key={ci} className={'rv-check rv-script-check small ' + (c.outcome === 'passed' ? 'st-pass' : 'st-warn')} title="checkpoint recorded outside any subtest">
+                {c.outcome === 'passed' ? '✓' : '⚠'} {c.name}
+              </div>
+            ))}
+            {v.rows.length > 0 && (
+              <table className="grid-table">
+                <thead>
+                  <tr>
+                    <th>Subtest</th>
+                    <th>Status</th>
+                    <th className="num">Time</th>
+                    <th>Error</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {v.rows.map((r, i) => (
+                    <tr key={i} className={statusClass(r.status)}>
+                      <td>
+                        {r.href ? (
+                          <button className="linkish mono" onClick={() => open(r.href)}>
+                            {r.name}
+                          </button>
+                        ) : (
+                          <span className="mono">{r.name}</span>
+                        )}
+                        {r.checks.map((c, ci) => (
+                          <div key={ci} className={'rv-check small ' + (c.outcome === 'passed' ? 'st-pass' : 'st-warn')} title="checkpoint recorded in this subtest">
+                            {c.outcome === 'passed' ? '✓' : '⚠'} {c.name}
+                          </div>
+                        ))}
+                      </td>
+                      <td>
+                        <span className={'st-badge ' + statusClass(r.status)}>{r.outcome === 'notrun' ? 'NOT RUN' : r.status}</span>
+                      </td>
+                      <td className="num mono">{r.time}</td>
+                      <td className="small muted" style={{ whiteSpace: 'pre-wrap' }}>
+                        {r.error || (r.outcome === 'notrun' ? 'Not reached' : '')}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        );
+      })}
+      {s.blocks.length === 0 && <div className="view-note">This run produced no selenium results.</div>}
+      {s.blocks.length > 0 && filter !== 'all' && s.blocks.every((b) => !visible(b, filter).show) && (
+        <div className="view-note">No {filter === 'notrun' ? 'subtests that did not run' : filter + ' subtests'} in this run.</div>
+      )}
     </div>
   );
 }
@@ -179,19 +274,19 @@ function TestView({
       {data.checks && <TraceChecksPanel checks={data.checks} />}
 
       <h3 className="rv-code-title mono">{data.selFileName}</h3>
-      <pre className="body-pre">{data.selCode}</pre>
+      <pre className="body-pre" tabIndex={0} aria-label={'Script ' + data.selFileName}>{data.selCode}</pre>
 
       {data.javaCode && (
         <details className="rv-details">
           <summary className="mono">{data.javaFileName || 'Generated Java'}</summary>
-          <pre className="body-pre">{data.javaCode}</pre>
+          <pre className="body-pre" tabIndex={0} aria-label="Generated Java">{data.javaCode}</pre>
         </details>
       )}
 
       {logs && (
         <>
           <h3 className="rv-code-title">Logs</h3>
-          <pre className="body-pre">{logs}</pre>
+          <pre className="body-pre" tabIndex={0} aria-label="Logs">{logs}</pre>
         </>
       )}
     </div>

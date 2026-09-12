@@ -30,8 +30,8 @@ function fmtDate(ms: number): string {
 
 const TYPE_COLOR: Record<string, string> = {
   API: '#2563eb',
-  Selenium: '#16a34a',
-  Load: '#d97706',
+  Selenium: '#15803d', // Δ163p a11y: white text >= 4.5:1 (was #16a34a, 3.3:1)
+  Load: '#b45309', // was #d97706 (3.2:1)
   Merged: '#7c3aed',
 };
 function typeBadge(type?: string) {
