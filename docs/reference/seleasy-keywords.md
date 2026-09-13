@@ -31,6 +31,7 @@ Every statement keyword the seleasy parser recognises, from [`commands.json`](..
 | `#p-sf` | prefix | yes | no |  | `ProviderLoopCommand` |
 | `#provider` | prefix | yes | no |  | `ProviderLoopCommand` |
 | `#provider-sf` | prefix | yes | no |  | `ProviderLoopCommand` |
+| `#readfile` | prefix | yes | no |  | `ReadFileCommand` |
 | `#sql` | prefix | yes | no |  | `ProviderLoopCommand` |
 | `#tp` | prefix | yes | no |  | `TransientProviderCommand` |
 | `#transient-provider` | prefix | yes | no |  | `TransientProviderCommand` |
@@ -139,6 +140,7 @@ Every statement keyword the seleasy parser recognises, from [`commands.json`](..
 | `shake` | exact | no | yes |  | `MShakeCommand` |
 | `skip` | prefix | yes | no |  | `SubTestCommand` |
 | `sleep` | prefix | yes | no |  | `SleepCommand` |
+| `sse` | prefix | yes | no |  | `SseCommand` |
 | `state` | prefix | yes | no |  | `StateCommand` |
 | `submit` | prefix | no | yes | yes | `SubmitCommand` |
 | `subtest` | prefix | yes | no |  | `SubTestCommand` |
@@ -156,6 +158,7 @@ Every statement keyword the seleasy parser recognises, from [`commands.json`](..
 | `warn` | prefix | no | yes |  | `WarnCommand` |
 | `window` | prefix | no | yes |  | `WindowCommand` |
 | `wopensave` | prefix | yes | no |  | `WindowOpenSaveInterceptJsCommand` |
+| `ws` | prefix | yes | no |  | `WsCommand` |
 | `zoom` | prefix | yes | no |  | `MZoomCommand` |
 | `{` | prefix | no | yes |  | `StartCommand` |
 | `}` | prefix | no | yes |  | `EndCommand` |

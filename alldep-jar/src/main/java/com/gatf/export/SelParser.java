@@ -526,6 +526,8 @@ public final class SelParser {
         if (lc.startsWith("netapix ")) return unsupported(line, "netapix", "network API capture (use page.waitForResponse)");
         if (lc.startsWith("a11y ")) return unsupported(line, "a11y", "accessibility check (needs @axe-core/playwright)");
         if (lc.startsWith("graphql ")) return unsupported(line, "graphql", "GraphQL request (run it as an API test case)");   // Δ164
+        if (lc.startsWith("ws ")) return unsupported(line, "ws", "WebSocket steps (Δ166): keep the conversation in a GATF API case");
+        if (lc.startsWith("sse ")) return unsupported(line, "sse", "server-sent events steps (Δ166): keep the stream in a GATF API case");
         if (lc.startsWith("clock ")) return clock(mk, cmd.substring(6), line);
         if (lc.startsWith("emulate ")) return emulate(mk, cmd.substring(8), line);
         if (lc.startsWith("state ")) return state(mk, cmd.substring(6), line);

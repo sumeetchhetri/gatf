@@ -1,0 +1,8 @@
+{"features":[
+  {"id":"seleasy.ws","kind":"seleasy-command","tests":["com.gatf.selenium.WsSseCommandTest","com.gatf.protocol.ws.StreamFixturesTest","com.gatf.protocol.ws.StreamStepSpecTest"]},
+  {"id":"seleasy.sse","kind":"seleasy-command","tests":["com.gatf.selenium.WsSseCommandTest","com.gatf.protocol.ws.StreamFixturesTest","com.gatf.protocol.ws.SseParserTest"]},
+  {"id":"api.case.stream.ws","kind":"api-case","tests":["com.gatf.protocol.ws.StreamCaseTest"]},
+  {"id":"api.case.stream.sse","kind":"api-case","tests":["com.gatf.protocol.ws.StreamCaseTest"]},
+  {"id":"protocol.ws.matcher","kind":"library","tests":["com.gatf.protocol.ws.MessageMatcherTest"]},
+  {"id":"protocol.ws.transcript-masking","kind":"library","tests":["com.gatf.protocol.ws.InboxTranscriptTest","com.gatf.protocol.ws.StreamFixturesTest"]}
+]}

@@ -168,6 +168,7 @@ public final class ExportCatalog {
         d("printpdf", "PrintPDFCommand", UNSUPPORTED, "");
         d("qrcode", "ReadQRCodeBarCodeCommand", UNSUPPORTED, "");
         d("readfile", "ReadFileCommand", UNSUPPORTED, "");
+        d("#readfile", "ReadFileCommand", UNSUPPORTED, "");   // Δ163o keyword; first appears in commands.json with the Δ166 regeneration
         d("readimgtext", "ReadImageTextCommand", UNSUPPORTED, "");
         d("readqrbar", "ReadQRCodeBarCodeCommand", UNSUPPORTED, "");
         d("refresh", "RefreshCommand", MAPPED, "");
@@ -187,6 +188,7 @@ public final class ExportCatalog {
         d("shake", "MShakeCommand", UNSUPPORTED, "");
         d("skip", "SubTestCommand", MAPPED, "");
         d("sleep", "SleepCommand", MAPPED, "");
+        d("sse", "SseCommand", UNSUPPORTED, "Δ166: no server-sent events step in Playwright; keep the stream as a GATF API case or open an EventSource in page.evaluate");
         d("state", "StateCommand", PARTIAL, "state save only; state load is a context option in Playwright");
         d("submit", "SubmitCommand", MAPPED, "");
         d("subtest", "SubTestCommand", MAPPED, "");
@@ -204,6 +206,7 @@ public final class ExportCatalog {
         d("warn", "WarnCommand", MAPPED, "");
         d("window", "WindowCommand", UNSUPPORTED, "");
         d("wopensave", "WindowOpenSaveInterceptJsCommand", UNSUPPORTED, "");
+        d("ws", "WsCommand", UNSUPPORTED, "Δ166: Playwright only observes page WebSockets (page.on('websocket')); keep the conversation as a GATF API case");
         d("zoom", "MZoomCommand", UNSUPPORTED, "");
         d("{", "StartCommand", STRUCTURAL, "");
         d("}", "EndCommand", STRUCTURAL, "");

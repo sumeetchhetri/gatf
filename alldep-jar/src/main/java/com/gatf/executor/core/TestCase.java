@@ -259,6 +259,16 @@ public class TestCase implements Serializable {
 	}
 	/** Δ165: makes this a gRPC call instead of an HTTP request (`GrpcConfig`): `content` is the request message as JSON, `headers` are sent as metadata, and the response message (an array of messages for a server stream) is the JSON body that `expectedNodes` and workflow variables read. `expectedResCode` is not used; the gRPC status must equal `grpc.expectedStatus` (default `OK`). */
 	private GrpcConfig grpc;
+	/** Δ166: a WebSocket ({@code type: ws}) or server-sent events ({@code type: sse}) conversation on the case's URL and headers instead of one HTTP request; the transcript is the response content. */
+	private com.gatf.protocol.ws.StreamSpec stream;
+	
+	public com.gatf.protocol.ws.StreamSpec getStream() {
+		return stream;
+	}
+
+	public void setStream(com.gatf.protocol.ws.StreamSpec stream) {
+		this.stream = stream;
+	}
 	
 	public String getContract() {
 		return contract;
@@ -1236,6 +1246,7 @@ public class TestCase implements Serializable {
 		this.contractHash = other.contractHash;
 		this.graphql = other.graphql==null ? null : new com.gatf.protocol.graphql.GraphQLSpec(other.graphql);   // Δ164
 		this.grpc = other.grpc==null ? null : other.grpc.copy();   // Δ165
+		this.stream = other.stream;   // Δ166
 	}
 
 	@Override

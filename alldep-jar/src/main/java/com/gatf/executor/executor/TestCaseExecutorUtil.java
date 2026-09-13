@@ -677,6 +677,7 @@ public class TestCaseExecutorUtil {
 				Thread.sleep(testCase.getPreWaitMs());
 			}
 			
+			if(testCase.getStream()!=null) return com.gatf.protocol.ws.StreamCaseRunner.run(client, request, testCase, testCaseReport, start, s -> context.getWorkflowContextHandler().evaluateTemplate(testCase, s, context));   // Δ166 WebSocket / SSE
 			String curlCmd = curlize(request, rawBody, curlForm, (testCase.isDetailedLog() || context.getGatfExecutorConfig().isDebugEnabled()));
 			testCaseReport.setCurlCmd(curlCmd);
 			
