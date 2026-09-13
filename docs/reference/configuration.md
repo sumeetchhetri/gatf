@@ -158,15 +158,16 @@ The `gatfTestDataConfig` block (inline in the executor config, or the whole of `
 
 ## GatfTestDataSource
 
-One entry of `dataSourceList`: a named, pooled connection. Use `com.gatf.executor.dataprovider.SQLDatabaseTestDataSource` (args: JDBC URL, driver class, user, password), `com.gatf.executor.dataprovider.MongoDBTestDataSource` (args: host, port, database, optional user and password) or a custom class implementing `TestDataSource`. XML root element: `<gatf-testdata-source>`. Source: [`GatfTestDataSource.java`](https://github.com/sumeetchhetri/gatf/blob/master/alldep-jar/src/main/java/com/gatf/executor/dataprovider/GatfTestDataSource.java).
+One entry of `dataSourceList`: a named, pooled connection. Use `com.gatf.executor.dataprovider.SQLDatabaseTestDataSource` (args: JDBC URL, driver class, user, password), `com.gatf.executor.dataprovider.MongoDBTestDataSource` (args: host, port, database, optional user and password) or a custom class extending `TestDataSource`. SQL and MongoDB run through the `com.gatf.db.DbProvider` SPI: `:name` markers bind workflow variables, any query error fails the case or step, and URLs and passwords are masked in logs and reports (see `docs/how-to/database-data-sources.md`). XML root element: `<gatf-testdata-source>`. Source: [`GatfTestDataSource.java`](https://github.com/sumeetchhetri/gatf/blob/master/alldep-jar/src/main/java/com/gatf/executor/dataprovider/GatfTestDataSource.java).
 
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `dataSourceName` | `String` | *(unset)* | Unique name of the data source; providers and hooks refer to it through their `dataSourceName`. Required. |
-| `dataSourceClass` | `String` | *(unset)* | Implementation class: one of the built-in SQL or MongoDB classes, or a custom class from the project class path that implements `TestDataSource`. Required. |
+| `dataSourceClass` | `String` | *(unset)* | Implementation class: one of the built-in SQL or MongoDB classes, or a custom class from the project class path that extends `TestDataSource`. Required. |
 | `poolSize` | `int` | `1` | Number of pooled connections (default 1; values of 1 or less keep 1). |
-| `newResourceCheckoutTimeMs` | `long` | `1000` | Intended connection checkout wait, in ms (default 1000). Not passed to the data source in 5.0.0, so changing it has no effect. |
+| `newResourceCheckoutTimeMs` | `long` | `1000` | How long a query waits for a free pooled connection, in ms (default 1000); after that it opens a temporary connection that is closed when the query ends. Passed to the data source since Δ184. |
 | `args` | `String[]` | *(unset)* | Connection arguments, in the order the class expects (see `GatfTestDataSource`). Required and non-empty. |
+| `queryTimeoutSec` | `int` | `0` | SQL only: per-statement timeout in seconds (`Statement.setQueryTimeout`); 0, the default, keeps the driver's (none). |
 
 ## GatfTestDataProvider
 

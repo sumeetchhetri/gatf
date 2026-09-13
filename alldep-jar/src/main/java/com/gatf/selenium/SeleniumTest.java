@@ -511,7 +511,7 @@ public abstract class SeleniumTest {
 	protected List<Map<String, String>> getSQLProviderTestDataMap(String name, String dsn, String query, String vars) {
 		SQLDatabaseTestDataSource sdt = ___cxt___.getSQLDSN(dsn);
 		if(sdt!=null) {
-			return setProviderTestDataMap(name, sdt.provide(query, vars, ___cxt___));
+			return setProviderTestDataMap(name, sdt.provide(query, vars, ___cxt___, __db_binds__()));
 		}
 		throw new RuntimeException("No SQL DSN found with the name " + dsn);
 	}
@@ -519,9 +519,30 @@ public abstract class SeleniumTest {
 	protected List<Map<String, String>> getMongoProviderTestDataMap(String name, String dsn, String query, String collName, String properties, String vars) {
 		MongoDBTestDataSource sdt = ___cxt___.getMongoDSN(dsn);
 		if(sdt!=null) {
-			return setProviderTestDataMap(name, sdt.provide(query, collName, properties, vars, ___cxt___));
+			return setProviderTestDataMap(name, sdt.provide(query, collName, properties, vars, ___cxt___, __db_binds__()));
 		}
 		throw new RuntimeException("No Mongo DSN found with the name " + dsn);
+	}
+
+	/**
+	 * Δ184: values for {@code :name} SQL markers and {@code ":name"} Mongo values: the variable {@code ${name}} would
+	 * splice (provider slot or top-level), else the script variable {@code $v{name}}. Bound, never spliced.
+	 */
+	protected java.util.function.Function<String, java.util.Optional<Object>> __db_binds__() {
+		return n -> {
+			String ref = "${" + n + "}";
+			try {
+				String v = evaluate(ref);
+				if(v!=null && !v.equals(ref)) return java.util.Optional.<Object>of(v);
+			} catch (RuntimeException e) {
+				// fall through to script variables
+			}
+			if(getSession().__vars__.containsKey(n) && !getSession().__vars__.get(n).isEmpty()) {
+				Object o = getSession().__vars__.get(n).peek();
+				return java.util.Optional.<Object>of(o==null ? com.gatf.db.DbValues.NULL : o);
+			}
+			return java.util.Optional.empty();
+		};
 	}
 
 	protected List<Map<String, String>> getFileProviderTestDataMap(String name, String filePath, String vars) {
@@ -531,10 +552,17 @@ public abstract class SeleniumTest {
 	
 	protected boolean executeQuery(String dsn, String query) {
 		TestDataSource tds = ___cxt___.getDSN(dsn);
+		if(tds instanceof SQLDatabaseTestDataSource) {
+			return ((SQLDatabaseTestDataSource)tds).execute(query, __db_binds__());
+		}
+		if(tds instanceof MongoDBTestDataSource) {
+			return ((MongoDBTestDataSource)tds).execute(query, __db_binds__());
+		}
 		if(tds!=null) {
 			return tds.execute(query);
 		}
-		return false;
+		// Δ184: an unknown DSN used to return false silently, so the #dsq step "passed"
+		throw new RuntimeException("No DSN found with the name " + dsn);
 	}
 
 	protected String getFileProviderHash(String name) {

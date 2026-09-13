@@ -40,6 +40,9 @@ public class GatfTestDataSource implements Serializable {
 	private long newResourceCheckoutTimeMs = 1000;
 	
 	private String[] args;
+	
+	// Δ184: per-statement timeout in seconds for SQL data sources; 0 (the default) keeps the driver's (none)
+	private int queryTimeoutSec;
 
 	public String getDataSourceName() {
 		return dataSourceName;
@@ -79,5 +82,13 @@ public class GatfTestDataSource implements Serializable {
 
 	public void setNewResourceCheckoutTimeMs(long newResourceCheckoutTimeMs) {
 		this.newResourceCheckoutTimeMs = newResourceCheckoutTimeMs;
+	}
+
+	public int getQueryTimeoutSec() {
+		return queryTimeoutSec;
+	}
+
+	public void setQueryTimeoutSec(int queryTimeoutSec) {
+		this.queryTimeoutSec = queryTimeoutSec;
 	}
 }

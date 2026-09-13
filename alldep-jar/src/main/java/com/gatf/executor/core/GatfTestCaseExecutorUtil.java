@@ -2087,7 +2087,9 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                         try {
                             context.executeDataSourceHook(testCase.getPostExecutionDataSourceHookName());
                         } catch (Throwable e) {
-                            e.printStackTrace();
+                            // Δ184: the case is already reported here, so log the reason (masked) instead of a bare stack trace
+                            logger.error("Post-execution DataSourceHook " + testCase.getPostExecutionDataSourceHookName() + " failed for "
+                                    + testCase.getName() + ": " + com.gatf.db.DbMask.mask(String.valueOf(e.getMessage())));
                         }
                     }
                 }
