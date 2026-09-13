@@ -221,16 +221,12 @@ public class AcceptanceTestContext {
 		return true;
 	}
 	
+	// Δ188: auth only. The wildcard CORS headers are gone: com.gatf.ui.UiGuard applies the Host/Origin rules to every
+	// handler and sends CORS headers only to an allow-listed origin (GATF_UI_CORS_ORIGINS). See docs/security.md.
 	public static void checkAuthAndSetCors(GatfConfigToolMojoInt mojo, Request request, Response response) {
 		if(!mojo.isAuthenticated(request)) {
 			response.setStatus(401);
 			return;
-		}
-		if(Boolean.FALSE.toString().equalsIgnoreCase(System.getenv("cors.enabled")) || Boolean.FALSE.toString().equalsIgnoreCase(System.getProperty("cors.enabled"))) {
-		} else {
-			response.setHeader("Access-Control-Allow-Origin", "*");
-			response.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, PUT");
-			response.setHeader("Access-Control-Allow-Headers", "*");
 		}
 	}
 	
@@ -318,7 +314,7 @@ public class AcceptanceTestContext {
 		this.soapActions.putAll(dContext.getSoapActions());
 		try {
 			if(dContext.getSoapMessages()!=null) {
-				DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+				DocumentBuilderFactory dbf = com.gatf.xml.SafeXml.documentBuilderFactory();
 				DocumentBuilder db = dbf.newDocumentBuilder();
 				for (Map.Entry<String, String> soapMsg : dContext.getSoapMessages().entrySet()) {
 					Document soapMessage = db.parse(new ByteArrayInputStream(soapMsg.getValue().getBytes()));
@@ -875,7 +871,7 @@ public class AcceptanceTestContext {
 						SoapBuilder builder = wsdl.getBuilder(bindingName);
 						for (SoapOperation operation : builder.getOperations()) {
 							String request = builder.buildInputMessage(operation);
-							DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+							DocumentBuilderFactory dbf = com.gatf.xml.SafeXml.documentBuilderFactory();
 							DocumentBuilder db = dbf.newDocumentBuilder();
 							Document soapMessage = db.parse(new ByteArrayInputStream(request.getBytes()));
 							

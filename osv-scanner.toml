@@ -1,0 +1,127 @@
+# OSV-Scanner exceptions (Δ188). Read by .github/workflows/security.yml (--config=osv-scanner.toml).
+# Every entry needs a reason and an expiry. When an entry expires the scan reports the advisory again: fix it, or
+# renew the entry with a new reason. Don't add exceptions for anything that ships in the jar, the console bundle or
+# the VS Code extension.
+
+# ---- frontend/: dev and test tooling only (vite, vitest and their transitive deps) ----
+# Not in the shipped console: the jar carries the Vite build output, not these packages. The advisories need the dev
+# server or the Vitest UI to be running and reachable. The fixes are semver-major bumps (vite 8, vitest 5).
+# Owner: Δ202 (frontend + e2e wave).
+
+[[IgnoredVulns]]
+id = "GHSA-5gmw-xhrv-c9v3"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "tinypool (vitest worker pool, and docusaurus in website/): build/test tooling only, options never attacker-controlled; major bump owned by Δ202 / website follow-up"
+
+[[IgnoredVulns]]
+id = "GHSA-85c8-ppgw-ccpr"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "tinypool (vitest, docusaurus): build/test tooling only, options never attacker-controlled; major bump owned by Δ202 / website follow-up"
+
+[[IgnoredVulns]]
+id = "GHSA-5xrq-8626-4rwp"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "vitest UI server: dev-only, never started in CI or shipped; vitest 5 bump owned by Δ202"
+
+[[IgnoredVulns]]
+id = "GHSA-82fw-gwwq-j7x9"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "@vitest/mocker: dev-only; vitest 5 bump owned by Δ202"
+
+[[IgnoredVulns]]
+id = "GHSA-qxg6-89mg-rqv8"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "@vitest/mocker: dev-only; vitest 5 bump owned by Δ202"
+
+[[IgnoredVulns]]
+id = "GHSA-587h-7wmj-h5pm"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "vite dev server (launch-editor, Windows): dev-only, not in the shipped bundle; vite 8 bump owned by Δ202"
+
+[[IgnoredVulns]]
+id = "GHSA-698v-4r3x-3vcv"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "vite dev server (launch-editor, Windows): dev-only; vite 8 bump owned by Δ202"
+
+[[IgnoredVulns]]
+id = "GHSA-r825-w8mm-5pxw"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "vite dev server (launch-editor): dev-only; vite 8 bump owned by Δ202"
+
+[[IgnoredVulns]]
+id = "GHSA-v6wh-96g9-6wx3"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "vite dev server (launch-editor, Windows): dev-only; vite 8 bump owned by Δ202"
+
+[[IgnoredVulns]]
+id = "GHSA-4w7w-66w2-5vf9"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "vite dev server: dev-only; vite 8 bump owned by Δ202"
+
+[[IgnoredVulns]]
+id = "GHSA-fx2h-pf6j-xcff"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "vite dev server (Windows): dev-only; vite 8 bump owned by Δ202"
+
+[[IgnoredVulns]]
+id = "GHSA-rq7h-c2jc-7f22"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "vite dev server: dev-only; vite 8 bump owned by Δ202"
+
+[[IgnoredVulns]]
+id = "GHSA-9jrq-w75r-8gcw"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "vite dev server middleware: dev-only; vite 8 bump owned by Δ202"
+
+[[IgnoredVulns]]
+id = "GHSA-67mh-4wv8-2f99"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "esbuild dev server (frontend, vscode-extension): we only use esbuild as a bundler, never `esbuild --serve`; major bump owned by Δ202"
+
+[[IgnoredVulns]]
+id = "GHSA-68fv-2mgg-jv7q"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "source-map-js (vite/vitest): build tooling only, reads our own source maps; owned by Δ202"
+
+[[IgnoredVulns]]
+id = "GHSA-3g3m-2fjr-6pw4"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "glob via @vitest/coverage-v8: test tooling only; owned by Δ202"
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "minimatch via @vitest/coverage-v8: test tooling only, patterns are ours; owned by Δ202"
+
+# ---- website/: the docs site build (Docusaurus); the output is static HTML, no server runs ----
+# Owner: website follow-up (Δ205a), a Docusaurus upgrade.
+
+[[IgnoredVulns]]
+id = "GHSA-5c6j-r48x-rmvq"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "serialize-javascript in the Docusaurus build: input is our own docs, output is static; owned by Δ205a"
+
+[[IgnoredVulns]]
+id = "GHSA-qj8w-gfj5-8c6v"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "serialize-javascript in the Docusaurus build: input is our own docs; owned by Δ205a"
+
+[[IgnoredVulns]]
+id = "GHSA-m5mm-p8h7-m29v"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "serialize-javascript in the Docusaurus build: input is our own docs; owned by Δ205a"
+
+[[IgnoredVulns]]
+id = "GHSA-4528-x5fx-h6hg"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "joi (Docusaurus config validation): validates our own config at build time; owned by Δ205a"
+
+[[IgnoredVulns]]
+id = "GHSA-mrwp-f3q8-3g9p"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "follow-redirects in the Docusaurus dev server/build: no credentials sent; owned by Δ205a"
+
+[[IgnoredVulns]]
+id = "GHSA-w5hq-g745-h8pq"
+ignoreUntil = 2027-02-16T00:00:00Z
+reason = "uuid via sockjs (Docusaurus dev server): dev-only, buf argument never passed; owned by Δ205a"

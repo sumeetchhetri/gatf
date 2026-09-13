@@ -119,6 +119,8 @@ public class GatfConfigToolMojo extends AbstractMojo implements GatfConfigToolMo
         server.getServerConfiguration().addHttpHandler(new GatfProfileHandler(mojo, f), "/profile");
 		
 		try {
+		    UiGuard.setPolicy(UiSecurity.Policy.forBind(ipAddress, System.getenv("GATF_UI_ALLOWED_HOSTS"), System.getenv("GATF_UI_CORS_ORIGINS"), System.getenv("cors.enabled")));   // Δ188
+		    UiGuard.guardAll(server.getServerConfiguration());   // Δ188: Host/Origin rules on every handler
 		    server.start();
 		    new File("gatf.ctrl").createNewFile();
 		    while(new File("gatf.ctrl").exists()) {

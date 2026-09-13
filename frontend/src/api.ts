@@ -16,6 +16,7 @@
 // Client for the read-only JSON API (Phase 3.x) exposed by GatfApiHandler at /api.
 // These endpoints are additive over the legacy Grizzly handlers; writes still go through
 // the classic config-tool at "/". Absolute paths so they resolve regardless of the /app base.
+import { adoptUrlTokenFromLocation, withTokenParam } from './urlToken';
 import type { PickRaw, RankReply } from './trace/picker';
 
 export interface ReportArtifact {
@@ -1037,7 +1038,7 @@ export const api = {
   // WebSocket push channel (delta-041): ws(s)://<host>/gatfjdb. The client sends the sessionId as its first
   // message; the server pushes the same {s,r,p,n,v,t} frames. Preferred over SSE, which stays as fallback.
   debugWsUrl: () =>
-    (location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + location.host + '/gatfjdb',
+    withTokenParam((location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + location.host + '/gatfjdb', authToken()),
   // ---- single-test run + pause-on-element (Slice D2b) ----
   playTest: (tcf: string, tc: string) =>
     runPut(
@@ -1093,3 +1094,6 @@ export const api = {
   coverageIndex: (report: string, crawl?: string) =>
     getJson<unknown>('/api/coverage?report=' + encodeURIComponent(report) + (crawl ? '&crawl=' + encodeURIComponent(crawl) : '')),
 };
+
+// Δ188: adopt a ?token= from the console URL before the first call (see urlToken.ts).
+adoptUrlTokenFromLocation();

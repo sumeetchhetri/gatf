@@ -234,7 +234,7 @@ public class FileTestDataProvider implements TestDataProvider {
 		try
 		{
 			String content = FileUtils.readFileToString(provFile, "UTF-8");
-			DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+			DocumentBuilderFactory dbf = com.gatf.xml.SafeXml.documentBuilderFactory();
 			
 			DocumentBuilder db = dbf.newDocumentBuilder();
 			Document xmlDocument = db.parse(new ByteArrayInputStream(content.getBytes()));

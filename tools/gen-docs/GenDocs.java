@@ -691,7 +691,9 @@ public final class GenDocs {
                 + "server was started from (its working directory) defines users, every endpoint except `/login` needs the session from `/login`; otherwise the server runs in "
                 + "anonymous mode (the startup log says `Running in anonymous mode`). The routes, query parameters and actions below are "
                 + "read from the handler sources; the descriptions say which HTTP methods each one accepts and what it does. These endpoints serve the console: they have no "
-                + "versioning promise beyond `/api` (`\"api\": \"v1\"`).\n\n");
+                + "versioning promise beyond `/api` (`\"api\": \"v1\"`). "
+                + "Every route also applies the request rules in [Security](../security.md): requests from another origin and a `Host` that is not "
+                + "this machine are refused (`403`), and anonymous mode off loopback needs an access token.\n\n");
         Src tool = src(sourceOf("com.gatf.ui.GatfConfigToolUtil"));
         List<String[]> routes = new ArrayList<>();   // path, handler fqn or "", websocket?
         Map<String, String> localNew = new HashMap<>();
