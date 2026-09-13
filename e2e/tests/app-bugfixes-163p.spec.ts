@@ -14,8 +14,7 @@
     limitations under the License.
 */
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
-import { resolve } from 'node:path';
-import { clearFixtures, HAS_BROWSER } from './helpers';
+import { clearFixtures, HAS_BROWSER, HEAL_PAGE } from './helpers';
 
 // Δ163p: one spec per editor bug Sumeet reported on 2026-11-02, on the real server + SPA. Each fails on the 5.0.1 build
 // (GATF_E2E_JAR=<5.0.1 jar>, see DELTA-163p.md for the base-vs-fixed runs). Bug 8 (trace contrast) is a vitest.
@@ -91,12 +90,17 @@ test.describe('Δ163p reported bugs', () => {
     const head = page.locator('.tf-content-head');
     const names = ['Save', '▶ Run', '🐞 Debug', '👁 Watch', '🩹 Heal', '⌖ Pick', 'Rename'];
     const ys: number[] = [];
+    const hs: number[] = [];
     for (const n of names) {
       const b = head.getByRole('button', { name: n, exact: false }).first();
       await expect(b, n).toBeVisible();
-      ys.push((await b.boundingBox())!.y);
+      const bb = (await b.boundingBox())!;
+      ys.push(bb.y + bb.height / 2);
+      hs.push(bb.height);
     }
-    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(2); // one row
+    // one row: same vertical centre and the same height, whatever font renders the emoji (macOS's is taller)
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(1);
+    expect(Math.max(...hs) - Math.min(...hs)).toBeLessThanOrEqual(1);
     await expect(page.locator('.heal-bar')).toHaveCount(0); // no extra rows while there is nothing to show
     await expect(page.locator('.pick-bar')).toHaveCount(0);
     const hb = await box(page, '.tf-content-head');
@@ -277,7 +281,7 @@ test.describe('Δ163p bug 9: run summary counts (needs a browser)', () => {
 
   test('subtests, scripts and checks are counted apart; the counts filter the table', async ({ page, request }) => {
     test.setTimeout(300_000);
-    const page0 = 'file://' + resolve(__dirname, 'fixtures/heal-page.html');
+    const page0 = HEAL_PAGE;
     const F = 'b9-summary.sel';
     await putFile(request, F, ['open chrome', 'goto ' + page0, '@call "ok1"', '@call "chk"', '@call "sk"', '@call "bad1"', '',
       'subtest "ok1"', '{', '    ??3 css@"h1"', '}', 'subtest "chk"', '{', '    ??3 css@"h1"', '    pass "Heading shown"', '}',
@@ -315,7 +319,7 @@ test.describe('Δ163p bug 9: run summary counts (needs a browser)', () => {
 
   test('blind verifier round: a failure in the main flow, a top-level pass and a warn are counted for what they are', async ({ page, request }) => {
     test.setTimeout(300_000);
-    const page0 = 'file://' + resolve(__dirname, 'fixtures/heal-page.html');
+    const page0 = HEAL_PAGE;
     const F = 'b9-mainflow.sel';
     await putFile(request, F, ['open chrome', 'goto ' + page0, '@call "ok1"', '@call "w1"', 'pass "top level ok"', '??2 css@"#no-such"', '',
       'subtest "ok1"', '{', '    ??3 css@"h1"', '}', 'subtest "w1"', '{', '    ??3 css@"h1"', '    warn "soft warning"', '}', ''].join('\n'));
@@ -343,7 +347,7 @@ test.describe('Δ163p bug 9: run summary counts (needs a browser)', () => {
   test('a subtest @called before its definition and never reached counts as not run', async ({ page, request }) => {
     // base: the generated code registered only calls written after the subtest, so "never" was missing from the run
     test.setTimeout(300_000);
-    const page0 = 'file://' + resolve(__dirname, 'fixtures/heal-page.html');
+    const page0 = HEAL_PAGE;
     const F = 'b9-unreached.sel';
     await putFile(request, F, ['open chrome', 'goto ' + page0, '@call "bad1"', '@call "never"', '',
       'subtest "bad1"', '{', '    ??2 css@"#no-such"', '}', 'subtest "never"', '{', '    ??3 css@"h1"', '}', ''].join('\n'));

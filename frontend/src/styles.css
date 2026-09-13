@@ -1002,3 +1002,5 @@ select.sf-input { max-width: none; }
 .tf-subtree::before { content: ''; position: absolute; top: 0; bottom: 4px; left: var(--tf-guide); border-left: 1px solid var(--border); pointer-events: none; }
 /* the deeper indent (16px per level plus the chevron slot on files) needs a little more list width; the editor keeps the rest */
 @media (min-width: 701px) { .tf-view .tf-list { flex-basis: 264px; max-width: 320px; } }
+/* Δ163p: toolbar buttons share one height whatever the glyph font (macOS's emoji font made ▶ 🐞 👁 🩹 a few px taller) */
+.tf-view .tf-content-head .btn { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; height: 26px; line-height: 1; }

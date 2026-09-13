@@ -14,6 +14,14 @@
     limitations under the License.
 */
 import { expect, type Locator, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+/**
+ * Δ163p: the Heal/Watch/run-summary page as a data: URL. A file:// URL exists only where the tests run, so a browser
+ * on a Selenium Grid or in Docker got Chrome's ERR_FILE_NOT_FOUND page instead; the data: URL carries the page itself.
+ */
+export const HEAL_PAGE = 'data:text/html;base64,' + readFileSync(resolve(__dirname, 'fixtures/heal-page.html')).toString('base64');
 
 /** Δ163n: selenium-backed specs run with a Grid (GATF_SELENIUM_GRID) or a local chromedriver (GATF_E2E_CHROMEDRIVER). */
 export const HAS_BROWSER = !!(process.env.GATF_SELENIUM_GRID || process.env.GATF_E2E_CHROMEDRIVER);

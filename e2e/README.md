@@ -50,7 +50,7 @@ error markers, rename, upload, editor cursor, debugger restart); its debugger sp
 `app-bugfixes-163p` holds one spec per editor bug fixed in Δ163p (viewport layout at 1280 px and phone width, one toolbar
 row, collapsed folders, tooltips, the folder chevron, seleasy errors, saving after an error), and `app-heal-watch-163p`
 runs Heal (fail, heal, accept, re-run green) and Watch (save re-runs) from the editor; it needs a Grid or a local
-chromedriver and uses `tests/fixtures/heal-page.html`.
+chromedriver and uses `tests/fixtures/heal-page.html`, sent to the browser as a `data:` URL (a `file://` URL does not exist inside a Grid or Docker browser).
 
 ## 2. Recorder e2e — `tools/smoke/trace-e2e.sh` (Selenium-facing)
 Runs the full recorder suite against a real Selenium Grid over a live click, then validates the
