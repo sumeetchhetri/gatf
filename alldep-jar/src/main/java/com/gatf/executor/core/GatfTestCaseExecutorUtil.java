@@ -374,7 +374,8 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
         }
         for (TestCase testCase : allTestCases) {
             if ((testCase.getUrl() != null && !testCase.getUrl().equalsIgnoreCase(configuration.getAuthUrl()) && !configuration.isSoapAuthTestCase(testCase))
-                    || (testCase.getUrl() == null && testCase.isSoapBase())) {
+                    || (testCase.getUrl() == null && testCase.isSoapBase())
+                    || (testCase.getUrl() == null && testCase.getGrpc() != null)) {   // Δ165: a gRPC case has no url
                 posttestcases.add(testCase);
             }
         }

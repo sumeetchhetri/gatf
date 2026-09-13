@@ -29,6 +29,10 @@
 		<!-- T0-5: JaCoCo line-coverage floor (bundle). Δ163a: set from the Tier 3 green run (54.07 % lines, so 0.52);
 		     only ever raise it (ratchet). A targeted run (-Dtest=...) measures less: add -Djacoco.skip=true to it. -->
 		<gatf.coverage.line.min>0.52</gatf.coverage.line.min>
+		<!-- Δ165: gRPC request type. protobuf is pinned so mysql-connector-j (3.25.1) and grpc agree; both are
+		     relocated under com.gatf.shaded in the fat jar (alldep-jar shade config). -->
+		<grpc.version>1.85.1</grpc.version>
+		<protobuf.version>3.25.9</protobuf.version>
 	</properties>
 
 	<repositories>
@@ -516,6 +520,38 @@
 			<artifactId>byte-buddy-agent</artifactId>
 			<version>1.14.9</version>
 		</dependency-->
+		<!-- Δ165: gRPC request type (com.gatf.protocol.grpc): dynamic calls, server reflection, JSON <-> protobuf.
+		     Relocated under com.gatf.shaded in the fat jar; see alldep-jar/pom.xml. -->
+		<dependency>
+			<groupId>io.grpc</groupId>
+			<artifactId>grpc-netty-shaded</artifactId>
+			<version>${grpc.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>io.grpc</groupId>
+			<artifactId>grpc-protobuf</artifactId>
+			<version>${grpc.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>io.grpc</groupId>
+			<artifactId>grpc-stub</artifactId>
+			<version>${grpc.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>io.grpc</groupId>
+			<artifactId>grpc-services</artifactId>
+			<version>${grpc.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>com.google.protobuf</groupId>
+			<artifactId>protobuf-java</artifactId>
+			<version>${protobuf.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>com.google.protobuf</groupId>
+			<artifactId>protobuf-java-util</artifactId>
+			<version>${protobuf.version}</version>
+		</dependency>
 	</dependencies>
 
 	<dependencyManagement>

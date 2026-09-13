@@ -55,6 +55,7 @@ import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlCData;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement;
 import com.fasterxml.jackson.dataformat.xml.ser.ToXmlGenerator;
+import com.gatf.protocol.grpc.GrpcConfig;
 
 
 /**
@@ -256,6 +257,8 @@ public class TestCase implements Serializable {
 	public void setGraphql(com.gatf.protocol.graphql.GraphQLSpec graphql) {
 		this.graphql = graphql;
 	}
+	/** Δ165: makes this a gRPC call instead of an HTTP request (`GrpcConfig`): `content` is the request message as JSON, `headers` are sent as metadata, and the response message (an array of messages for a server stream) is the JSON body that `expectedNodes` and workflow variables read. `expectedResCode` is not used; the gRPC status must equal `grpc.expectedStatus` (default `OK`). */
+	private GrpcConfig grpc;
 	
 	public String getContract() {
 		return contract;
@@ -1047,7 +1050,15 @@ public class TestCase implements Serializable {
 		if(StringUtils.isBlank(getName()))
 			throw new RuntimeException("Blank Name specified for testcase");
 		
-		if(!isSoapBase())
+		if(grpc!=null)   // Δ165: a gRPC case has no HTTP url/method; its own block is checked instead
+		{
+			java.util.List<String> grpcProblems = grpc.problems();
+			if(!grpcProblems.isEmpty())
+				throw new RuntimeException("Invalid grpc block for testcase: " + String.join("; ", grpcProblems));
+			if(StringUtils.isBlank(grpc.getTarget()) && StringUtils.isBlank(baseUrl) && StringUtils.isBlank(getBaseUrl()))
+				throw new RuntimeException("No grpc.target or Base URL specified");
+		}
+		else if(!isSoapBase())
 		{
 			if(StringUtils.isBlank(baseUrl) && StringUtils.isBlank(getBaseUrl()))
 				throw new RuntimeException("No Base URL specified");
@@ -1089,7 +1100,7 @@ public class TestCase implements Serializable {
 			setHeaders(nHeaders);
 		}
 		
-		if(!isSoapBase() && (StringUtils.isNotBlank(getContent()) || StringUtils.isNotBlank(getContentFile())) && 
+		if(!isSoapBase() && grpc==null && (StringUtils.isNotBlank(getContent()) || StringUtils.isNotBlank(getContentFile())) && 
 				(getHeaders()==null || !getHeaders().containsKey(HttpHeaders.CONTENT_TYPE)))
 			throw new RuntimeException("No Content-Type Header provided");
 		
@@ -1117,7 +1128,7 @@ public class TestCase implements Serializable {
 		
 		setExQueryPart(getExQueryPart()==null?"":getExQueryPart());
 		
-		if(!isSoapBase())
+		if(!isSoapBase() && grpc==null)   // Δ165: a gRPC case has no url
 		{
 			if(getUrl().indexOf("?")==-1 && !getExQueryPart().trim().isEmpty()) {
 				setUrl(getUrl() + "?" + getExQueryPart());
@@ -1224,6 +1235,7 @@ public class TestCase implements Serializable {
 		this.contract = other.contract;
 		this.contractHash = other.contractHash;
 		this.graphql = other.graphql==null ? null : new com.gatf.protocol.graphql.GraphQLSpec(other.graphql);   // Δ164
+		this.grpc = other.grpc==null ? null : other.grpc.copy();   // Δ165
 	}
 
 	@Override
@@ -1760,6 +1772,15 @@ public class TestCase implements Serializable {
 		return Boolean.valueOf(value);
 	}
 	
+	// Δ165
+	public GrpcConfig getGrpc() {
+		return grpc;
+	}
+
+	public void setGrpc(GrpcConfig grpc) {
+		this.grpc = grpc;
+	}
+
 	public static class TestCaseSerializer extends JsonSerializer<TestCase> {
 
 	    @Override

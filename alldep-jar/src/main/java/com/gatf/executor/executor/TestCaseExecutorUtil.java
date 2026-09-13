@@ -628,6 +628,8 @@ public class TestCaseExecutorUtil {
 				}
 			}
 			
+			if(testCase.getGrpc()!=null) return com.gatf.protocol.grpc.GrpcCaseExecutor.execute(context, testCase, testCaseReport, start);   // Δ165
+			
 			List<String[]> curlForm = new ArrayList<String[]>();
 			byte[] rawBody = handleRequestContent(testCase, builder, curlForm);
 			

@@ -66,7 +66,8 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-shade-plugin</artifactId>
-				<version>3.1.0</version>
+				<!-- Δ165: 3.1.0 -> 3.6.2. Relocation rewrites bytecode, and 3.1.0's ASM cannot read Java 21 classes. -->
+				<version>3.6.2</version>
 				<configuration>
 				</configuration>
 				<executions>
@@ -88,6 +89,50 @@
 						    </filters>
 							<shadedArtifactAttached>false</shadedArtifactAttached>
             				<createDependencyReducedPom>true</createDependencyReducedPom>
+							<!-- Δ165: gRPC + protobuf live under com.gatf.shaded so a plugin or user jar with its own
+							     grpc/protobuf cannot clash. io.grpc.netty.shaded keeps its name (it is grpc's own private
+							     shading, and netty derives its native-library file names from that package). -->
+							<relocations>
+								<relocation>
+									<pattern>io.grpc</pattern>
+									<shadedPattern>com.gatf.shaded.io.grpc</shadedPattern>
+									<excludes>
+										<exclude>io.grpc.netty.shaded.**</exclude>
+									</excludes>
+								</relocation>
+								<relocation>
+									<pattern>com.google.protobuf</pattern>
+									<shadedPattern>com.gatf.shaded.com.google.protobuf</shadedPattern>
+								</relocation>
+								<relocation>
+									<pattern>com.google.rpc</pattern>
+									<shadedPattern>com.gatf.shaded.com.google.rpc</shadedPattern>
+								</relocation>
+								<relocation>
+									<pattern>com.google.api</pattern>
+									<shadedPattern>com.gatf.shaded.com.google.api</shadedPattern>
+								</relocation>
+								<relocation>
+									<pattern>com.google.type</pattern>
+									<shadedPattern>com.gatf.shaded.com.google.type</shadedPattern>
+								</relocation>
+								<relocation>
+									<pattern>com.google.longrunning</pattern>
+									<shadedPattern>com.gatf.shaded.com.google.longrunning</shadedPattern>
+								</relocation>
+								<relocation>
+									<pattern>com.google.cloud</pattern>
+									<shadedPattern>com.gatf.shaded.com.google.cloud</shadedPattern>
+								</relocation>
+								<relocation>
+									<pattern>com.google.geo</pattern>
+									<shadedPattern>com.gatf.shaded.com.google.geo</shadedPattern>
+								</relocation>
+								<relocation>
+									<pattern>io.perfmark</pattern>
+									<shadedPattern>com.gatf.shaded.io.perfmark</shadedPattern>
+								</relocation>
+							</relocations>
 							<transformers>
 								<transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
 									<mainClass>com.gatf.generator.core.GatfTestGeneratorUtil</mainClass>
