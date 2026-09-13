@@ -69,12 +69,14 @@ gatf -selenium {selenium-config-file}.xml
 gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--focus RE]... [--reporter junit,json,github,docs|none]
           [--trace off|on|retain-on-failure|on-first-retry] [--retries N] [--workers N|N%] [--shard i/n] [--forbid-only]
           [--update-snapshots] [--watch] [--changed <git-range> [--explain] [--coverage-run dir] [--source-maps dir]]
+          [--env NAME]
 ```
 
 | Flag | Description |
 |---|---|
 | `--changed` | Takes a git range (for example `main...HEAD`) and runs only the UI scripts the change can reach, using the coverage index from an earlier traced run. When it cannot decide safely it runs everything and says why; when no script is affected it runs nothing and exits 0. UI suites only, and cannot be combined with `--watch`. |
 | `--coverage-run` | Folder of the earlier run whose traces form the coverage index for `--changed`; defaults to the newest run folder in the output directory. Only valid together with `--changed`. |
+| `--env` | Environment profile to overlay on the config for this run (a name from the config's `profiles`); wins over the `GATF_ENV` environment variable and the config's `defaultProfile`. An undeclared or malformed name exits 1 before any test runs; the active profile is shown in the run header, `gatf-results.json`, `gatf-junit.xml` and trace metadata. |
 | `--explain` | With `--changed`, prints each script with a run or skip verdict and the reason, and runs nothing (exit 0). Only valid together with `--changed`. |
 | `--focus` | Also requires a test to match this regex, on top of `--grep` and `--tag` (an AND, where those two OR with each other). Repeatable: the `--focus` patterns OR among themselves. `--watch` uses it for its focused re-runs, so it cannot be given together with `--watch`. |
 | `--forbid-only` | Fails the run if a subtest is marked `only`. A bare flag; overrides the config's `forbidOnly` for this run. |

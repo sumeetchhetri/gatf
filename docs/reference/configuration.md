@@ -11,7 +11,7 @@ The executor configuration is one file, `gatf-config.json` or `gatf-config.xml` 
 
 **Default** is the value when the field is absent. For fields marked *(unset)* GATF falls back to the behaviour described.
 
-Types on this page: [`GatfExecutorConfig`](#gatfexecutorconfig) · [`GatfTestDataConfig`](#gatftestdataconfig) · [`GatfTestDataSource`](#gatftestdatasource) · [`GatfTestDataProvider`](#gatftestdataprovider) · [`GatfTestDataSourceHook`](#gatftestdatasourcehook) · [`SeleniumDriverConfig`](#seleniumdriverconfig) · [`MailSimulatorConfig`](#mailsimulatorconfig) · [`AiConfig`](#aiconfig) · [`HttpServerSimulatorConfig`](#httpserversimulatorconfig)
+Types on this page: [`GatfExecutorConfig`](#gatfexecutorconfig) · [`GatfTestDataConfig`](#gatftestdataconfig) · [`GatfTestDataSource`](#gatftestdatasource) · [`GatfTestDataProvider`](#gatftestdataprovider) · [`GatfTestDataSourceHook`](#gatftestdatasourcehook) · [`SeleniumDriverConfig`](#seleniumdriverconfig) · [`MailSimulatorConfig`](#mailsimulatorconfig) · [`AiConfig`](#aiconfig) · [`HttpServerSimulatorConfig`](#httpserversimulatorconfig) · [`EnvProfile`](#envprofile)
 
 ## GatfExecutorConfig
 
@@ -120,6 +120,8 @@ The executor configuration: the root `gatf-execute-config` element of `gatf-conf
 | `autoPauseOnElNotFound` | `boolean` | `false` | When an element search in a UI script times out, pause the script at that line (resume, restart or stop it from the web console) instead of failing. Default `false`. |
 | `waitOnWarnException` | `long` | `0` | Time to wait after a subtest ends with a warning before the script continues, in ms (checked in 1 s steps; stop and restart requests are honoured). Default 0 = no wait. |
 | `waitOnFailException` | `long` | `0` | Time to wait after a subtest fails before the script goes on, in ms (checked in 1 s steps; stop and restart requests are honoured). Default 0 = no wait. |
+| `profiles` | [`EnvProfile[]`](#envprofile) | *(unset)* | Named environment profiles (`dev`, `staging`, `prod`, ...). The selected profile's `overrides` are overlaid on this config for the run: scalars replace, maps and nested objects merge key by key, lists replace. A run picks one with `gatf test --env NAME`, else the `GATF_ENV` environment variable, else `defaultProfile`; a name that is not declared fails the run before any test runs. See the how-to "Run one suite against several environments". |
+| `defaultProfile` | `String` | *(unset)* | Name of the profile used when neither `--env` nor `GATF_ENV` (nor the Execute view's environment choice) selects one. Unset = no profile unless one is selected. Must name a declared profile. |
 
 Also accepted when reading a file (setter names that differ from the field):
 
@@ -263,3 +265,14 @@ The `htttpServerSimulator` block (three `t`s): an embedded HTTP server started w
 | `port` | `int` | `0` | Port to listen on; must be 80 or above when enabled. |
 | `body` | `String` | *(unset)* | Response body returned for every request. Required when enabled. |
 | `headers` | `Map<String, String>` | empty | Response headers (name to value) returned with every response. |
+
+## EnvProfile
+
+One named environment profile (dev, staging, prod, ...) declared in the executor config's `profiles`. Its `overrides` hold any executor-config keys; when the profile is selected they are overlaid on the config (scalars replace, maps and nested objects merge, lists replace). `protected` only marks the profile (for example a production one); nothing here enforces it. Source: [`EnvProfile.java`](https://github.com/sumeetchhetri/gatf/blob/master/alldep-jar/src/main/java/com/gatf/executor/env/EnvProfile.java).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `name` | `String` | *(unset)* | Profile name, selected with `--env`, `GATF_ENV` or `defaultProfile`: letters, digits, `.`, `_` and `-`, at most 64 characters, unique. |
+| `description` | `String` | *(unset)* | Optional note shown next to the name in the Execute view's environment list. |
+| `protected` | `Boolean` | *(unset)* | Marks the profile as protected (for example production); a flag only for now, shown in the run header. |
+| `overrides` | `Overrides` | *(unset)* | Executor-config keys this profile sets, written as in the config itself (for example `baseUrl`, `gatfTestDataConfig`, `extraProperties`). `profiles` and `defaultProfile` cannot be set. |

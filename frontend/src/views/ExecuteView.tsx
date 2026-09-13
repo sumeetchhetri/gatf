@@ -19,6 +19,7 @@ import type { TestcaseFileEntry, ExecStatus, LoadStatEntry, LiveGStats } from '.
 import { fmtMs } from '../util';
 import { buildExecRows, visibleRows, dirState, execFilterError, execFilterQuery, describeExecFilter } from './execTree';
 import type { ExecFilter } from './execTree';
+import EnvPicker, { envQuery } from '../components/EnvPicker';
 
 type Mode = 'api' | 'sel';
 type RunState = 'idle' | 'starting' | 'running' | 'paused' | 'done' | 'failed';
@@ -241,6 +242,8 @@ export default function ExecuteView({
   const [filter, setFilter] = useState<ExecFilter>({ grep: '', grepInvert: '', tags: '' });
   const filterError = execFilterError(filter);
   const filterDesc = describeExecFilter(filter);
+  // Δ173: environment profile for the run ('' = GATF_ENV, else the config's defaultProfile)
+  const [env, setEnv] = useState('');
 
   const pollRef = useRef<number | null>(null);
   const selectedRef = useRef(selected);
@@ -368,7 +371,7 @@ export default function ExecuteView({
     setRunState('starting');
     setStatusMsg('Starting…');
     api
-      .execStart(pluginOf(mode), sel, execFilterQuery(filter))
+      .execStart(pluginOf(mode), sel, execFilterQuery(filter) + envQuery(env))
       .then(({ data }) => {
         if (data.loadTestingEnabled) setLiveEnabled(true);
         interpret(data);
@@ -478,6 +481,7 @@ export default function ExecuteView({
           </div>
 
           <div className="cfg-bar exec-filter">
+            <EnvPicker value={env} onChange={setEnv} disabled={busy} />
             <input
               className="inp"
               placeholder="grep (regex on title)"

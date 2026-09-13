@@ -138,6 +138,12 @@ public final class RunConsole {
         if (title != null && tags != null && !tags.isEmpty()) testTags.put((suite == null ? "" : suite) + '\u0000' + title, new ArrayList<String>(tags));
     }
 
+    /** Δ173: ", env: staging" (", env: prod (protected)") for the run header; empty when no profile is active. */
+    static String envNote() {
+        String env = com.gatf.executor.env.EnvProfiles.active();
+        return env == null ? "" : ", env: " + env + (com.gatf.executor.env.EnvProfiles.activeProtected() ? " (protected)" : "");
+    }
+
     /** M7: the worker-pool size actually used (the configured workers, capped at the script count). */
     public static void setWorkers(int n) { workers = Math.max(1, n); }
 
@@ -164,7 +170,8 @@ public final class RunConsole {
         o.println();
         o.println(dim("Running GATF " + kind + (workers > 1 ? " tests using " + workers + " workers" : " tests")
                 + (perTestLines ? "" : " (load / multi-user run: per-test lines suppressed, see the report)")
-                + (filterNote != null ? ", filter: " + filterNote : "")));
+                + (filterNote != null ? ", filter: " + filterNote : "")
+                + envNote()));
         o.println();
         LOG.info("suite start: kind={} outDir={} workers={} perTestLines={}", kind, outDir, workers, perTestLines);
     }

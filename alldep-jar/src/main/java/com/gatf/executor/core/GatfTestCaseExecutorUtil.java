@@ -547,6 +547,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
         }
         
         configuration.setJavaVersion(System.getProperty("java.version"));
+        com.gatf.executor.env.EnvProfiles.apply(configuration);   // Δ173: --env / GATF_ENV / defaultProfile overlay, before the CLI flags
         RunOverrides.apply(configuration);   // Q7: `gatf test` --trace / --retries / --workers (no-op otherwise)
         
         try {
@@ -630,6 +631,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
     private int seleniumRunDepth;
 
     public void doSeleniumTest(GatfExecutorConfig configuration, List<String> files) throws Exception {
+        if (seleniumRunDepth == 0) com.gatf.executor.env.EnvProfiles.apply(configuration);   // Δ173: once per config (no-op when resolved)
         // E5: retry rounds narrow the scripts and advance retryCounter on the config; the console reuses one config, so
         // the outermost call restores them and the next run starts again at round 1 (globalSetup / loginOnce included)
         Object[] runStart = seleniumRunDepth++ > 0 ? null : new Object[] {configuration.getRetryCounter(), configuration.getSeleniumScriptRetryCount(),
@@ -1496,6 +1498,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
 
     @SuppressWarnings({"rawtypes"})
     public void doExecute(GatfExecutorConfig configuration, List<String> files) throws Exception {
+        com.gatf.executor.env.EnvProfiles.apply(configuration);   // Δ173: once per config (no-op when resolved), before the header
 
         // CLI reporter (no-op unless GatfCli activated it): per-test lines only for functional single-user runs
         com.gatf.log.RunConsole.suite(configuration.isSeleniumExecutor() ? "UI (seleasy)" : "API",

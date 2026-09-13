@@ -94,6 +94,8 @@ public final class GatfCli {
     				RunOverrides.set(t.traceMode, t.retries, t.workers, t.forbidOnly);          // invalid --trace -> IllegalArgumentException
     				RunOverrides.setShard(t.shard);                                              // M7: --shard i/n
     				RunOverrides.setUpdateSnapshots(t.updateSnapshots);                          // M9
+    				// Δ173: --env NAME selects the environment profile (else GATF_ENV, else the config's defaultProfile)
+    				com.gatf.executor.env.EnvProfiles.setCliEnv(t.env);
     				TestFilter.activate(f);
     				String note = f.isEmpty() ? null : f.describe();
     				if (RunOverrides.shard() != null) note = (note == null ? "" : note + ", ") + RunOverrides.shard().describe();

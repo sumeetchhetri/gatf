@@ -95,16 +95,16 @@ Values of `action`:
 
 ## /execute
 
-Starts, polls and stops a test run in the background, selected by the `pluginType` query parameter (`executor-api` runs the API suite; any other `executor-` value runs the selenium scripts, and a non-`executor-` value uses the generator config). `PUT` starts a run with a JSON array of test file names as the body (optional `grep`, `grepInvert`, `tag` filters, `config`), `GET` polls progress or collects the result, and `DELETE` interrupts the run. Only one run is tracked at a time.
+Starts, polls and stops a test run in the background, selected by the `pluginType` query parameter (`executor-api` runs the API suite; any other `executor-` value runs the selenium scripts, and a non-`executor-` value uses the generator config). `PUT` starts a run with a JSON array of test file names as the body (optional `grep`, `grepInvert`, `tag` filters, `config`, and `env`: the environment profile for the run), `GET` polls progress or collects the result, and `DELETE` interrupts the run. Only one run is tracked at a time.
 
 - Handler: `GatfPluginExecutionHandler`
-- Query parameters: `config`, `grep`, `grepInvert`, `pluginType`, `tag`
+- Query parameters: `config`, `env`, `grep`, `grepInvert`, `pluginType`, `tag`
 
 Values of `pluginType`:
 
 | Value | Description |
 |---|---|
-| `executor-api` | `pluginType=executor-api` runs the API test suite (`doExecute` with the posted file list). `PUT` starts it (body: JSON array of file names; optional `grep`, `grepInvert`, `tag`) and returns `Execution Started` with `loadTestingEnabled`; `GET` polls (progress as an error-style JSON while running, then `Execution completed, check Reports Section` with report `paths`); `DELETE` interrupts it. |
+| `executor-api` | `pluginType=executor-api` runs the API test suite (`doExecute` with the posted file list). `PUT` starts it (body: JSON array of file names; optional `grep`, `grepInvert`, `tag`, `env`) and returns `Execution Started` with `loadTestingEnabled`; `GET` polls (progress as an error-style JSON while running, then `Execution completed, check Reports Section` with report `paths`); `DELETE` interrupts it. |
 
 ## /gatfjdb
 
