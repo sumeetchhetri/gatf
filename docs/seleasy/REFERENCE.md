@@ -45,6 +45,7 @@ The catalog of statement keywords used by the editor and linter is generated fro
 - [Mail & HTTP simulator checks](#mail--http-simulator-checks)
 - [Mobile (Appium)](#mobile-appium)
 - [Plugins](#plugins)
+- [Secret references](#secret-references)
 - [Word forms and short forms](#word-forms-and-short-forms)
 - [Database binds](#database-binds)
 
@@ -1388,6 +1389,15 @@ Examples :-
 Examples :-
 	api api-name
 	api test-case-file-path@api-name
+```
+
+## Secret references
+
+Any value that is templated (a typed value, a URL, a JavaScript argument, a query) can hold a secret reference: `${secret:NAME}` or `${secret:env:NAME}` (environment variable), `${secret:file:PATH}` (file content, relative to the test-cases base path) or `${secret:vault:MOUNT/PATH#KEY}` (HashiCorp Vault KV v2, configured by `VAULT_ADDR` and `VAULT_TOKEN` or `VAULT_ROLE_ID`/`VAULT_SECRET_ID`). Every reference resolves before the first test, the value is inserted after templating (it is never parsed as a template itself), and it is masked as `***` in every output. See [Use secrets from env, files or Vault](../how-to/secrets.md).
+
+```sel
+type "${secret:vault:kv/apps/shop#password}" label@Password
+goto "https://shop.example.com/?token=${secret:SHOP_TOKEN}"
 ```
 
 ## Word forms and short forms

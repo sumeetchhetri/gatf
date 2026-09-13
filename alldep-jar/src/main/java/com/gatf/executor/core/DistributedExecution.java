@@ -119,6 +119,7 @@ class DistributedExecution {
     @SuppressWarnings("rawtypes")
     public DistributedTestStatus handleDistributedTests(DistributedAcceptanceContext dContext, DistributedTestContext tContext) {
         gtcu.context = new AcceptanceTestContext(dContext, gtcu.fcl.apply(null));
+        com.gatf.secret.SecretPreflight.run(gtcu.context.getGatfExecutorConfig(), com.gatf.secret.SecretPreflight.dir(gtcu.context.getGatfExecutorConfig().getTestCasesBasePath()), null, true);   // Δ174: node-side refs + masking
         gtcu.context.handleTestDataSourcesAndHooks(gtcu.context.getGatfExecutorConfig().getGatfTestDataConfig());
 
         GatfExecutorConfig configuration = gtcu.context.getGatfExecutorConfig();
@@ -315,6 +316,7 @@ class DistributedExecution {
 
     public DistributedTestStatus handleDistributedSeleniumTests(DistributedAcceptanceContext dContext, List<Class<SeleniumTest>> classes, DistributedTestContext tContext) throws Exception {
         gtcu.context = new AcceptanceTestContext(dContext, gtcu.fcl.apply(null));
+        com.gatf.secret.SecretPreflight.run(dContext.getConfig(), com.gatf.secret.SecretPreflight.dir(dContext.getConfig().getTestCasesBasePath()), null, true);   // Δ174: node-side refs + masking
         gtcu.context.handleTestDataSourcesAndHooks(dContext.getConfig().getGatfTestDataConfig());
 
         long concurrentUserRampUpTimeMs = 0;

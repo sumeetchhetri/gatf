@@ -78,6 +78,6 @@ public class InlineValueTestDataProvider implements TestDataProvider {
 			}
 			result.add(row);
 		}
-		return result;
+		return com.gatf.secret.Secrets.expandRows(result);   // Δ174: ${secret:...} in authored rows
 	}
 }

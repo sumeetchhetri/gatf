@@ -151,7 +151,7 @@ public final class RunConsole {
 
     private static PrintStream out() {
         PrintStream s = sink;
-        return s != null ? s : GatfLogging.out();
+        return com.gatf.secret.Redactor.guard(s != null ? s : GatfLogging.out()); // Δ174: secrets masked
     }
 
     /** Q11: the run's report dir (where gatf-results.json is written); null before a suite started. */
@@ -204,6 +204,10 @@ public final class RunConsole {
     public static void result(String suite, String name, String title, Status status, long millis, String error, String detail,
             List<String> attachments, int softFailures) {
         if (!active) return;
+        // Δ174: what is kept here feeds the console, the CI reports and the run history, so mask it once on the way in
+        title = com.gatf.secret.Redactor.mask(title);
+        error = com.gatf.secret.Redactor.mask(error);
+        detail = com.gatf.secret.Redactor.mask(detail);
         (status == Status.PASSED ? passed : status == Status.FAILED ? failed : skipped).increment();
         if (!perTest) return;
         line(suite, name, title, status, millis, error, detail, attachments, softFailures);

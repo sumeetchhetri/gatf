@@ -43,6 +43,7 @@ Short pages, one task each, with an example you can copy.
 - [Run in CI](run-in-ci.md)
 - [Read reports](reports.md)
 - [Test-case documents and traceability](test-documents.md)
+- [Use secrets from env, files or Vault](secrets.md)
 
 ## Tooling and extension
 

@@ -42,7 +42,8 @@ public final class Template {
         }
     }
 
-    private static final Pattern REF = Pattern.compile("\\$v\\{([^{}]*)\\}|\\$!?\\{([A-Za-z_][A-Za-z0-9_.\\-]*)\\}");
+    // Δ174: ${secret:...} is an environment reference too (GATF_SECRET_...), so an export never carries a secret value
+    private static final Pattern REF = Pattern.compile("\\$v\\{([^{}]*)\\}|\\$!?\\{([A-Za-z_][A-Za-z0-9_.\\-]*|secret:[^{}\\s]+)\\}");
     private static final Pattern BARE = Pattern.compile("\\$!?[A-Za-z][A-Za-z0-9_]*");
     private static final Pattern VAR_NAME = Pattern.compile("[A-Za-z_][A-Za-z0-9_.\\-]*");
 

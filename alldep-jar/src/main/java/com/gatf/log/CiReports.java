@@ -62,12 +62,12 @@ final class CiReports {
             out.mkdirs();
             if (sel.contains("junit")) {
                 File f = new File(out, "gatf-junit.xml");
-                Files.write(f.toPath(), junitXml(recs, totalMs).getBytes(StandardCharsets.UTF_8));
+                Files.write(f.toPath(), com.gatf.secret.Redactor.mask(junitXml(recs, totalMs)).getBytes(StandardCharsets.UTF_8));   // Δ174
                 shown.add("JUnit:  " + f.getAbsolutePath());
             }
             if (sel.contains("json")) {
                 File f = new File(out, "gatf-results.json");
-                String js = json(recs, totalMs, out.getAbsoluteFile().toPath().normalize().toString());
+                String js = com.gatf.secret.Redactor.maskJson(json(recs, totalMs, out.getAbsoluteFile().toPath().normalize().toString()));   // Δ174
                 Files.write(f.toPath(), js.getBytes(StandardCharsets.UTF_8));
                 shown.add("JSON:   " + f.getAbsolutePath());
                 try {   // M12: history for the console's trend charts (never fails the run)

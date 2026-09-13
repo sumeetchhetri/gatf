@@ -1496,8 +1496,17 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
         doExecute((GatfExecutorConfig) configuration, files);
     }
 
-    @SuppressWarnings({"rawtypes"})
+    /** Δ174: every run ends with the secret sweep over its out dir (a no-op unless a secret ref was resolved). */
     public void doExecute(GatfExecutorConfig configuration, List<String> files) throws Exception {
+        try {
+            doExecuteRun(configuration, files);
+        } finally {
+            if (context != null) com.gatf.secret.SecretPreflight.sweep(context.getOutDir());
+        }
+    }
+
+    @SuppressWarnings({"rawtypes"})
+    private void doExecuteRun(GatfExecutorConfig configuration, List<String> files) throws Exception {
         com.gatf.executor.env.EnvProfiles.apply(configuration);   // Δ173: once per config (no-op when resolved), before the header
 
         // CLI reporter (no-op unless GatfCli activated it): per-test lines only for functional single-user runs
@@ -1944,6 +1953,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
             }
         } catch (Throwable e) {
             logger.error(ExceptionUtils.getStackTrace(e));
+            if (e instanceof com.gatf.secret.SecretException) throw (com.gatf.secret.SecretException) e;   // Δ174: its message is the clear one
             throw new RuntimeException("Configuration is invalid", e);
         }
     }
