@@ -52,6 +52,11 @@ public class GatfDebugWebSocket extends WebSocketApplication {
      */
     @Override
     public WebSocket createSocket(ProtocolHandler handler, HttpRequestPacket requestPacket, WebSocketListener... listeners) {
+        // Δ188: Grizzly finds a path-registered app through its mapper and never calls isApplicationRequest(), so the
+        // Host/Origin/token check has to run here, where every upgrade passes (a refused upgrade answers 403).
+        if (!isApplicationRequest(requestPacket)) {
+            throw new org.glassfish.grizzly.websockets.HandshakeException(403, "Forbidden");
+        }
         return new SimpleWebSocket(handler, listeners);
     }
 
@@ -60,7 +65,27 @@ public class GatfDebugWebSocket extends WebSocketApplication {
     @Override
     public boolean isApplicationRequest(HttpRequestPacket request) {
         String uri = request.getRequestURI();
-        return uri != null && uri.endsWith("/gatfjdb");
+        if (uri == null || !uri.endsWith("/gatfjdb")) return false;
+        // Δ188: the same Host/Origin and token rules as every ui/* endpoint (blocks cross-site WebSocket hijacking).
+        // A refused upgrade is not handled here, so the client gets no socket and falls back to SSE, which is guarded too.
+        UiSecurity.Decision d = UiSecurity.check(UiGuard.getPolicy(), "GET", request.getHeader("Host"),
+                request.getHeader("Origin"), null, request.getHeader("Sec-Fetch-Site"));
+        if (!d.allowed()) return false;
+        return GatfConfigToolUtil.tokenOk(tokenFrom(request.getQueryString()));
+    }
+
+    static String tokenFrom(String query) {
+        if (query == null) return null;
+        for (String kv : query.split("&")) {
+            if (kv.startsWith("token=")) {
+                try {
+                    return java.net.URLDecoder.decode(kv.substring(6), "UTF-8");
+                } catch (Exception e) {
+                    return null;
+                }
+            }
+        }
+        return null;
     }
 
     @Override

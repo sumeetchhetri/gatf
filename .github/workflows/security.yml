@@ -1,0 +1,88 @@
+# Δ188 (decision G1): dependency CVE scanning and the release SBOM. See docs/security.md.
+name: Security
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  schedule:
+    - cron: '23 3 * * 1'   # weekly, Monday 08:53 IST: new advisories for unchanged dependencies
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Pull requests: fails only on advisories the PR introduces (new or changed dependencies).
+  osv-pr:
+    if: github.event_name == 'pull_request'
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@v2.5.1
+    with:
+      scan-args: |-
+        --recursive
+        --config=osv-scanner.toml
+        ./
+
+  # master, weekly and manual: the full inventory, uploaded to the Security tab (code scanning). Fails on any finding
+  # that is not fixed or listed with a reason and an expiry in osv-scanner.toml.
+  osv-full:
+    if: github.event_name != 'pull_request' && github.event_name != 'release'
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.5.1
+    with:
+      fail-on-vuln: true
+      scan-args: |-
+        --recursive
+        --config=osv-scanner.toml
+        ./
+
+  # Shipped JavaScript only (the console bundle's runtime deps, the VS Code extension, the e2e suite): blocking.
+  npm-audit:
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: [frontend, vscode-extension, e2e]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: npm audit (runtime dependencies, high and above)
+        working-directory: ${{ matrix.dir }}
+        run: npm audit --omit=dev --audit-level=high
+
+  # Release: a CycloneDX SBOM of the jar's dependencies, attached to the GitHub release.
+  sbom:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: CycloneDX SBOM
+        run: >-
+          mvn -B -ntp -pl alldep-jar -am -DskipTests -DskipFrontend=true -Djacoco.skip=true
+          org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom
+          -DoutputFormat=json -DoutputName=gatf-sbom -DincludeTestScope=false
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" target/gatf-sbom.json --clobber

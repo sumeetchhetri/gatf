@@ -50,3 +50,4 @@ Short pages, one task each, with an example you can copy.
 - [Plugin names and reloading](plugin-names-and-reloading.md)
 - [The seleasy VS Code extension](vscode-extension.md)
 - [Safari and WebKit](safari-and-webkit.md)
+- [Share the web console safely](share-the-web-console.md)

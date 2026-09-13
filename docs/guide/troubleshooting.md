@@ -23,7 +23,7 @@ The terminal has no UTF-8 locale. Set one, for example `export LANG=C.UTF-8`.
 
 ### The console port is taken
 
-`gatf ui 9090` uses another port; `gatf ui 9090 path/to/project` also picks the project folder. `GATF_UI_HOST=0.0.0.0` makes it reachable from other machines (it binds to `127.0.0.1` by default).
+`gatf ui 9090` uses another port; `gatf ui 9090 path/to/project` also picks the project folder. `GATF_UI_HOST=0.0.0.0` makes it reachable from other machines (it binds to `127.0.0.1` by default); without `auth.props` it then needs the access token in `~/.gatf/ui-token`. See [Share the web console safely](../how-to/share-the-web-console.md).
 
 ## API tests
 
@@ -96,6 +96,10 @@ Load testing needs `loadTestingTime` above `10000` (ms) and comparison mode off.
 ### The console asks for a login
 
 The folder you started `gatf ui` from (its working directory, not the project folder argument) has an `auth.props` with users. Remove it (or its entries) for anonymous mode.
+
+### A console call fails with `403`
+
+The request came from another origin, or with a `Host` name that isn't this machine. The response says which. See [Share the web console safely](../how-to/share-the-web-console.md).
 
 ### The console changed my `gatf-config.json`
 

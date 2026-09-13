@@ -81,18 +81,31 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 	private int sessionTimeoutMs = 30 * 60 * 1000;
 
 	private static Map<String, Long> authTokens = new ConcurrentHashMap<>();
+
+	// Δ188: anonymous mode on a non-loopback bind (or GATF_UI_TOKEN) requires this token on every ui/* call
+	static volatile String accessToken = null;
 	
 	public GatfConfigToolUtil() {
 	}
 	
 	public boolean isAuthenticated(Request request) {
+		// Δ188: the token may also come in the X-Gatf-Token header (keeps it out of URLs and access logs)
+		String token = request.getParameter("token");
+		if(StringUtils.isBlank(token)) token = request.getHeader(UiSecurity.TOKEN_HEADER);
+		return tokenOk(token);
+	}
+
+	/** Δ188: the token rule shared by every ui/* handler and the debugger socket. */
+	public static boolean tokenOk(String token) {
 		if(authSrc!=null) {
-			String token = request.getParameter("token");
-			if(StringUtils.isNotBlank(token) && authTokens.containsKey(token)) {
+			if(StringUtils.isNotBlank(token) && authTokens!=null && authTokens.containsKey(token)) {
 				authTokens.put(token, System.currentTimeMillis());
 				return true;
 			}
 			return false;
+		}
+		if(accessToken!=null) {
+			return UiSecurity.constantTimeEquals(accessToken, token);
 		}
 		return true;
 	}
@@ -104,9 +117,12 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 				String un = request.getParameter("username");
 				String pwd = request.getParameter("password");
 				if(StringUtils.isNotBlank(un) && StringUtils.isNotBlank(pwd)) {
-					if(authSrc.containsKey(un) && authSrc.get(un).toString().equals(pwd)) {
+					// Δ188: compare even for an unknown user, so the time taken does not reveal which names exist
+					boolean known = authSrc.containsKey(un);
+					boolean match = UiSecurity.constantTimeEquals(known ? authSrc.get(un).toString() : "\u0000unknown-user", pwd);
+					if(known && match) {
 						try {
-							String token = Base64.encodeBase64String(UUID.randomUUID().toString().getBytes("UTF-8"));
+							String token = UiSecurity.newToken();
 							String tkjson = "{\"token\": \""+token+"\"}";
 							authTokens.put(token, System.currentTimeMillis());
 							response.setContentType(MediaType.APPLICATION_JSON + "; charset=utf-8");
@@ -149,6 +165,7 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 		} else {
 			System.out.println("===============Running in anonymous mode===============");
 		}
+		configureUiSecurity(ipAddress, port, authSrc==null);
         
         final GatfConfigToolUtil mojo = this;
         
@@ -230,6 +247,7 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
         }
 		
 		try {
+		    UiGuard.guardAll(server.getServerConfiguration());   // Δ188: Host/Origin rules on every handler
 		    server.start();
 		    new File("gatf.ctrl").createNewFile();
 		    while(new File("gatf.ctrl").exists()) {
@@ -252,6 +270,41 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 		    System.err.println(e);
 		}
 	}
+
+    // Δ188: bind policy (Host/Origin/CORS) and, for anonymous mode off loopback, a required access token.
+    static void configureUiSecurity(String bindHost, int port, boolean anonymous) {
+        UiGuard.setPolicy(UiSecurity.Policy.forBind(bindHost, envOrProp("GATF_UI_ALLOWED_HOSTS", "gatf.ui.allowedHosts"),
+                envOrProp("GATF_UI_CORS_ORIGINS", "gatf.ui.corsOrigins"), envOrProp("cors.enabled", "cors.enabled")));
+        if(UiGuard.getPolicy().corsAllowsAnyOrigin()) {
+            System.out.println("WARNING: GATF_UI_CORS_ORIGINS=* lets any website call this server; see docs/security.md");
+        }
+        accessToken = null;
+        if(!anonymous) return;
+        String fixed = envOrProp("GATF_UI_TOKEN", "gatf.ui.token");
+        if(StringUtils.isNotBlank(fixed)) {
+            accessToken = fixed.trim();
+            System.out.println("Access token required (from GATF_UI_TOKEN): open /app/?token=<your token>");
+        } else if(!UiSecurity.isLoopbackHost(bindHost) && "true".equalsIgnoreCase(envOrProp("GATF_UI_ALLOW_ANONYMOUS", "gatf.ui.allowAnonymous"))) {
+            // no token at all: keep DNS rebinding out by accepting only IP-literal, loopback or allow-listed Host names
+            UiGuard.setPolicy(UiGuard.getPolicy().withHostRuleForIpLiterals());
+            System.out.println("WARNING: GATF_UI_ALLOW_ANONYMOUS=true: anyone who can reach " + bindHost + ":" + port + " can run code here");
+        } else if(!UiSecurity.isLoopbackHost(bindHost)) {
+            accessToken = UiSecurity.newToken();
+            File tf = new File(System.getProperty("user.home"), ".gatf" + File.separator + "ui-token");
+            try {
+                UiTokenFile.write(tf, accessToken);
+                System.out.println("Bound to " + bindHost + " without auth.props: an access token is required. Open http://<this-host>:" + port
+                        + "/app/?token=<token> with the token in " + tf.getAbsolutePath() + " (or set GATF_UI_TOKEN)");
+            } catch (IOException e) {
+                throw new RuntimeException("Cannot write the UI access token to " + tf + "; set GATF_UI_TOKEN or add auth.props", e);
+            }
+        }
+    }
+
+    private static String envOrProp(String env, String prop) {
+        String v = System.getProperty(prop);
+        return v != null ? v : System.getenv(env);
+    }
 
     protected static void createServerApiAndIssueTrackingApiFilesIfNotExists(GatfConfigToolMojoInt mojo) {
 		String[] configFiles = {AcceptanceTestContext.GATF_SERVER_LOGS_API_FILE_NM, "gatf-issuetracking-api-int.xml"};

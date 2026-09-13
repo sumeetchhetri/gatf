@@ -101,7 +101,7 @@ public class SOAPResponseValidator extends ResponseValidator {
 	
 	protected Object getInternalObject(TestCaseReport testCaseReport) throws Exception
 	{
-		DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+		DocumentBuilderFactory dbf = com.gatf.xml.SafeXml.documentBuilderFactory();
 		DocumentBuilder db = dbf.newDocumentBuilder();
 		Document xmlDocument = db.parse(new ByteArrayInputStream(testCaseReport.getResponseContent().getBytes()));
 		return xmlDocument;

@@ -66,6 +66,13 @@ public class GatfTestCaseHandler extends HttpHandler {
 			response.setStatus(HttpStatus.INTERNAL_SERVER_ERROR_500);
 			return;
 		}
+		// Δ188: a relative, '..'-free name only (a '../x' name read and overwrote files outside the test dir)
+		try {
+			testcaseFileName = TestFilePaths.normalize(testcaseFileName).replace('/', File.separatorChar);
+		} catch (IllegalArgumentException e) {
+			GatfConfigToolUtil.handleError(e, response, HttpStatus.BAD_REQUEST_400);
+			return;
+		}
 		GatfExecutorConfig gatfConfig = null;
 		String filePath = null;
 		if(!isApiIntType)

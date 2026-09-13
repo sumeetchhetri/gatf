@@ -108,6 +108,15 @@ public class GatfReportsHandler extends HttpHandler {
 			    String action = request.getParameter("action");
 			    String sessionId = request.getParameter("sessionId");
 			    String testcaseFileName = request.getParameter("testcaseFileName");
+			    // Δ188: a relative, '..'-free name only (the run/debug/validate paths join it to the test dir)
+			    if(testcaseFileName!=null && !testcaseFileName.trim().isEmpty()) {
+			    	try {
+			    		testcaseFileName = TestFilePaths.normalize(testcaseFileName).replace('/', File.separatorChar);
+			    	} catch (IllegalArgumentException e) {
+			    		GatfConfigToolUtil.handleError(e, response, HttpStatus.BAD_REQUEST_400);
+			    		return;
+			    	}
+			    }
 			    String testCaseName = request.getParameter("testCaseName");
 			    boolean isServerLogsApi = request.getParameter("isServerLogsApi")!=null;
 			    boolean isExternalLogsApi = request.getParameter("isExternalLogsApi")!=null;

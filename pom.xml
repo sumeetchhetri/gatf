@@ -518,6 +518,35 @@
 		</dependency-->
 	</dependencies>
 
+	<dependencyManagement>
+		<dependencies>
+			<!-- Δ188: patch/minor pins for transitive dependencies with HIGH advisories (see docs/security.md).
+			     xercesImpl via soap-legacy (CVE-2012-0881, CVE-2013-4002); commons-beanutils via velocity-tools
+			     (CVE-2025-48734); json-smart via json-path (CVE-2024-57699); protobuf-java via mysql-connector-j
+			     (CVE-2024-7254). Drop a pin once its parent ships the fixed version. -->
+			<dependency>
+				<groupId>xerces</groupId>
+				<artifactId>xercesImpl</artifactId>
+				<version>2.12.2</version>
+			</dependency>
+			<dependency>
+				<groupId>commons-beanutils</groupId>
+				<artifactId>commons-beanutils</artifactId>
+				<version>1.11.0</version>
+			</dependency>
+			<dependency>
+				<groupId>net.minidev</groupId>
+				<artifactId>json-smart</artifactId>
+				<version>2.5.2</version>
+			</dependency>
+			<dependency>
+				<groupId>com.google.protobuf</groupId>
+				<artifactId>protobuf-java</artifactId>
+				<version>3.25.5</version>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
 	<modules>
 		<module>alldep-jar</module>
 		<module>plugin</module>

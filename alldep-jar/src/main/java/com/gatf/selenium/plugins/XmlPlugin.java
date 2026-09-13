@@ -105,7 +105,7 @@ public class XmlPlugin {
             if(isXmlDoc(args[0]) && !isXmlDoc(args[1])) {
                 Object t = args[0]; args[0] = args[1]; args[1] = t;
             }
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilderFactory factory = com.gatf.xml.SafeXml.documentBuilderFactory();
             DocumentBuilder builder = factory.newDocumentBuilder();
             if(args[1] instanceof JsonNode) {
                 String ret = xmlMapper.writeValueAsString(args[1]).replaceFirst("<ObjectNode xmlns=\"\">", "");
