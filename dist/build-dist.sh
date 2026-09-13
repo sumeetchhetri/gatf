@@ -14,8 +14,9 @@
 #    limitations under the License.
 #
 # Build the distributable:  dist/build-dist.sh <gatf-alldep-jar> <version> [outdir]
-# Produces in outdir: gatf-<ver>.zip, gatf.zip (same bytes, stable name for /releases/latest/download),
-# their .sha256 files, and install.sh / install.ps1 (uploaded standalone for the one-line installers).
+# Produces in outdir: gatf.zip (holding gatf-<ver>/; the one distribution zip, Δ181: the stable name the online
+# installers fetch from /releases/latest/download), gatf.zip.sha256, and install.sh / install.ps1 (uploaded standalone
+# for the one-line installers).
 set -euo pipefail
 jar="$1"; ver="$2"; out="${3:-target-dist}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -29,11 +30,8 @@ cp "$root/LICENSE" "$stage/"
 printf '%s\n' "$ver" > "$stage/VERSION"
 (
   cd "$out"
-  zip -qrX "gatf-$ver.zip" "gatf-$ver"
-  cp "gatf-$ver.zip" gatf.zip
-  for f in "gatf-$ver.zip" gatf.zip; do
-    if command -v sha256sum >/dev/null; then sha256sum "$f" > "$f.sha256"; else shasum -a 256 "$f" > "$f.sha256"; fi
-  done
+  zip -qrX gatf.zip "gatf-$ver"
+  if command -v sha256sum >/dev/null; then sha256sum gatf.zip > gatf.zip.sha256; else shasum -a 256 gatf.zip > gatf.zip.sha256; fi
   cp "$root/dist/install.sh" "$root/dist/install.ps1" .
 )
-echo "built $out/gatf-$ver.zip"
+echo "built $out/gatf.zip (gatf-$ver)"

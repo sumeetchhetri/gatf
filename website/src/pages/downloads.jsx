@@ -28,9 +28,7 @@ export function assets(repoUrl, tag) {
     installSh: `${latest}/install.sh`,
     installPs1: `${latest}/install.ps1`,
     files: [
-      { name: `gatf-${tag}.zip`, href: `${pinned}/gatf-${tag}.zip`, what: 'Distribution: jar, launchers and the installers, for offline installs' },
-      { name: `gatf-${tag}.zip.sha256`, href: `${pinned}/gatf-${tag}.zip.sha256`, what: 'SHA-256 of the distribution zip' },
-      { name: 'gatf.zip', href: `${pinned}/gatf.zip`, what: 'The same distribution zip under a stable name (also at releases/latest/download/gatf.zip)' },
+      { name: 'gatf.zip', href: `${pinned}/gatf.zip`, what: 'Distribution: jar, launchers and the installers, for offline installs (also at releases/latest/download/gatf.zip)' },
       { name: 'gatf.zip.sha256', href: `${pinned}/gatf.zip.sha256`, what: 'SHA-256 of gatf.zip' },
       { name: `gatf-alldep-${tag}.jar`, href: `${pinned}/gatf-alldep-${tag}.jar`, what: 'The single shaded jar (java -jar)' },
       { name: 'install.sh', href: `${pinned}/install.sh`, what: 'Installer for macOS and Linux' },
@@ -61,7 +59,7 @@ export default function Downloads() {
         <p>Windows (PowerShell):</p>
         <CodeBlock language="powershell">{`irm ${a.installPs1} | iex`}</CodeBlock>
         <p>
-          Offline: download <code>gatf-{release}.zip</code>, then <code>unzip gatf-{release}.zip</code> and run{' '}
+          Offline: download <code>gatf.zip</code>, then <code>unzip gatf.zip</code> and run{' '}
           <code>./gatf-{release}/install.sh</code> (Windows:{' '}
           <code>powershell -ExecutionPolicy Bypass -File .\gatf-{release}\install.ps1</code>).
         </p>

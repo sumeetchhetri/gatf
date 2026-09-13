@@ -55,7 +55,7 @@ public final class WatchMode {
 
     private final Path root;
     private final List<String> baseArgs;
-    /** The user gave --grep / --grep-invert / --tag: those OR with any extra --grep, so focused runs are off (full runs only). */
+    /** The user gave --grep / --grep-invert / --tag. Δ181: focused re-runs AND with it (--focus), so they stay on. */
     private final boolean userFilter;
     private final PrintStream out;
     private final ObjectMapper om = new ObjectMapper();
@@ -97,8 +97,7 @@ public final class WatchMode {
             try { k = keys.poll(POLL_MS, TimeUnit.MILLISECONDS); } catch (InterruptedException e) { return 0; }
             if (k != null) {
                 if (k.equals("q") || k.equals("quit")) return failed.isEmpty() ? 0 : 1;
-                List<WatchPlanner.Run> plan = userFilter ? WatchPlanner.full(Collections.<String>emptyList())
-                        : k.equals("f") ? WatchPlanner.failedOnly(failed) : WatchPlanner.full(failed);
+                List<WatchPlanner.Run> plan = k.equals("f") ? WatchPlanner.failedOnly(failed) : WatchPlanner.full(failed);
                 if (plan.isEmpty()) out.println("  no failed tests to re-run");
                 else cycle(plan);
                 snap = scan();
@@ -112,7 +111,7 @@ public final class WatchMode {
             if (!batch.isEmpty()) {
                 out.println();
                 out.println("  changed: " + String.join(", ", batch));
-                cycle(userFilter ? WatchPlanner.full(Collections.<String>emptyList()) : WatchPlanner.afterChange(batch, failed, known));
+                cycle(WatchPlanner.afterChange(batch, failed, known));
                 snap = scan();   // a run's own writes are not changes
                 banner();
             }
@@ -122,7 +121,7 @@ public final class WatchMode {
     private void banner() {
         out.println();
         out.println("  watching " + root + (failed.isEmpty() ? "" : " - " + failed.size() + " failing")
-                + (userFilter ? " (your --grep/--tag filter: every re-run is the filtered suite)" : "")
+                + (userFilter ? " (inside your --grep/--tag filter)" : "")
                 + "  |  Enter: run all (failed first)  |  f+Enter: failed only  |  q+Enter: quit");
     }
 
@@ -174,8 +173,7 @@ public final class WatchMode {
         cmd.add("com.gatf.generator.core.GatfCli");
         cmd.add("test");
         cmd.addAll(baseArgs);
-        for (String g : r.grep) { cmd.add("--grep"); cmd.add(g); }
-        for (String g : r.grepInvert) { cmd.add("--grep-invert"); cmd.add(g); }
+        cmd.addAll(WatchPlanner.childArgs(r));   // Δ181: --focus (AND with the user's filter) + --grep-invert
         if (!hasJsonReporter(baseArgs)) { cmd.add("--reporter"); cmd.add("junit,json"); }
         out.println();
         out.println("  -- " + r.label + (r.isFull() ? "" : " (" + (r.grep.size() + r.grepInvert.size()) + " filter(s))") + " --");

@@ -22,7 +22,7 @@ import java.util.List;
 /**
  * Q7: arguments of {@code gatf test} (the one documented entry point for CLI runs):
  * <pre>
- *   gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--reporter junit,json,github,docs|none]
+ *   gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--focus RE]... [--reporter junit,json,github,docs|none]
  *             [--trace off|on|retain-on-failure|on-first-retry] [--retries N] [--workers N|N%] [--shard i/n] [--forbid-only] [--update-snapshots]
  *             [--watch] [--changed git-range [--explain] [--coverage-run dir] [--source-maps dir]]
  * </pre>
@@ -36,6 +36,8 @@ public final class TestCommandArgs {
     public final List<String> grep = new ArrayList<String>();
     public final List<String> grepInvert = new ArrayList<String>();
     public final List<String> tags = new ArrayList<String>();
+    /** Δ181 (Δ142 carry): --focus RE: also required (AND) on top of --grep/--tag; what --watch uses for focused re-runs. */
+    public final List<String> focus = new ArrayList<String>();
     public String reporters;
     public String traceMode;
     public Integer retries;
@@ -58,7 +60,7 @@ public final class TestCommandArgs {
     public String sourceMaps;
 
     public static final String USAGE =
-            "gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--reporter junit,json,github,docs|none]\n"
+            "gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--focus RE]... [--reporter junit,json,github,docs|none]\n"
           + "          [--trace off|on|retain-on-failure|on-first-retry] [--retries N] [--workers N|N%] [--shard i/n] [--forbid-only]\n"
           + "          [--update-snapshots] [--watch] [--changed <git-range> [--explain] [--coverage-run dir] [--source-maps dir]]";
 
@@ -77,6 +79,7 @@ public final class TestCommandArgs {
                 case "--grep": case "-g":          a.grep.add(val(args, i, s, v)); break;
                 case "--grep-invert":              a.grepInvert.add(val(args, i, s, v)); break;
                 case "--tag": case "-t":           a.tags.add(val(args, i, s, v)); break;
+                case "--focus":                    a.focus.add(val(args, i, s, v)); break;          // Δ181: AND with --grep/--tag
                 case "--reporter":                 a.reporters = val(args, i, s, v); break;
                 case "--trace":                    a.traceMode = val(args, i, s, v); break;
                 case "--retries":                  a.retries = num(val(args, i, s, v), s); break;
@@ -111,6 +114,7 @@ public final class TestCommandArgs {
             throw new IllegalArgumentException("--explain, --coverage-run and --source-maps only apply with --changed <git-range>\n" + USAGE);
         }
         if (a.changed != null && a.watch) throw new IllegalArgumentException("--changed and --watch can't be combined");
+        if (a.watch && !a.focus.isEmpty()) throw new IllegalArgumentException("--focus can't be combined with --watch (watch sets it for each re-run)");
         return a;
     }
 

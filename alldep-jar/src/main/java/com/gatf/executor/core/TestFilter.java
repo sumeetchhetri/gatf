@@ -47,6 +47,8 @@ public final class TestFilter {
 
     private final List<Pattern> include = new ArrayList<Pattern>();
     private final List<Pattern> exclude = new ArrayList<Pattern>();
+    /** Δ181 (Δ142 carry): {@code --focus} regexes, OR among themselves and AND with the include group. */
+    private final List<Pattern> focus = new ArrayList<Pattern>();
     private final String description;
 
     /**
@@ -77,6 +79,7 @@ public final class TestFilter {
     private TestFilter(TestFilter base, java.util.Collection<String> scripts, String note) {
         include.addAll(base.include);
         exclude.addAll(base.exclude);
+        focus.addAll(base.focus);
         for (String s : scripts) {
             // selTitle = the path with '/' plus " @tag"s: match the whole path, never a prefix of another script's
             exclude.add(Pattern.compile("^" + Pattern.quote(s.replace('\\', '/')) + "(?:$| @)"));
@@ -90,6 +93,30 @@ public final class TestFilter {
      */
     public TestFilter excludingScripts(java.util.Collection<String> scripts, String note) {
         return scripts == null || scripts.isEmpty() ? this : new TestFilter(this, scripts, note);
+    }
+
+    // Δ181: a copy of {@code base} with a focus group
+    private TestFilter(TestFilter base, List<String> focusRes) {
+        include.addAll(base.include);
+        exclude.addAll(base.exclude);
+        focus.addAll(base.focus);
+        List<String> d = new ArrayList<String>();
+        for (String g : focusRes) {
+            focus.add(compile(g, "--focus"));
+            d.add("--focus " + g);
+        }
+        String fd = String.join(" ", d);
+        this.description = base.description.isEmpty() ? fd : base.description + " " + fd;
+    }
+
+    /**
+     * Δ181 (Δ142 carry): {@code gatf test --focus}: this filter, narrowed to the tests that also match ANY of
+     * {@code focusRes}. The focus is an AND with {@code --grep}/{@code --tag} (not one more OR'd include), which is what
+     * {@code --watch} needs to re-run "the changed scripts and last failures" inside the user's own filter.
+     * @throws IllegalArgumentException for an invalid regex
+     */
+    public TestFilter focusing(List<String> focusRes) {
+        return focusRes == null || focusRes.isEmpty() ? this : new TestFilter(this, focusRes);
     }
 
     private static Pattern compile(String re, String opt) {
@@ -125,7 +152,7 @@ public final class TestFilter {
     /** True when a CLI filter (or this thread's Execute-view filter) with at least one pattern is in force. */
     public static boolean isActive() { TestFilter f = active(); return f != null && !f.isEmpty(); }
 
-    public boolean isEmpty() { return include.isEmpty() && exclude.isEmpty(); }
+    public boolean isEmpty() { return include.isEmpty() && exclude.isEmpty() && focus.isEmpty(); }
     public String describe() { return description; }
 
     public boolean matches(String title) {
@@ -133,6 +160,13 @@ public final class TestFilter {
         if (!include.isEmpty()) {
             boolean any = false;
             for (Pattern p : include) {
+                if (p.matcher(t).find()) { any = true; break; }
+            }
+            if (!any) return false;
+        }
+        if (!focus.isEmpty()) {
+            boolean any = false;
+            for (Pattern p : focus) {
                 if (p.matcher(t).find()) { any = true; break; }
             }
             if (!any) return false;

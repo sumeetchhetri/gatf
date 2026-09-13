@@ -68,11 +68,59 @@ public final class PluginRegistry {
         return js;
     }
 
-    /** Names + sizes + modification times of the jars: a change means reload. */
+    /**
+     * Names + sizes + modification times + content hashes of the jars: a change means reload. Δ181 (Δ139 carry): the
+     * SHA-256 is part of it, so a jar rebuilt with the same size and mtime (reproducible builds, {@code cp -p}, coarse
+     * file-system clocks) is still reloaded.
+     */
     static String signature(File dir) {
         StringBuilder b = new StringBuilder(dir == null ? "" : dir.getAbsolutePath());
-        for (File j : jars(dir)) b.append('|').append(j.getName()).append(':').append(j.length()).append(':').append(j.lastModified());
+        for (File j : jars(dir)) {
+            b.append('|').append(j.getName()).append(':').append(j.length()).append(':').append(j.lastModified()).append(':').append(cachedSha256(j));
+        }
         return b.toString();
+    }
+
+    /** path → [stat key, hash]: the hash is reused while the stat key (incl. ctime) is unchanged. */
+    private static final Map<String, String[]> HASHES = new java.util.concurrent.ConcurrentHashMap<String, String[]>();
+
+    /**
+     * Size + mtime + inode change time + file key, or null where the file system has no change time (then the jar is
+     * hashed every time). Any write, {@code cp -p} or {@code touch -r} included, moves the change time, so an unchanged key
+     * means unchanged content and the cached hash stands.
+     */
+    static String statKey(File f) {
+        try {
+            java.nio.file.Path p = f.toPath();
+            Map<String, Object> a = java.nio.file.Files.readAttributes(p, "unix:size,lastModifiedTime,ctime,fileKey");
+            return a.get("size") + ":" + a.get("lastModifiedTime") + ":" + a.get("ctime") + ":" + a.get("fileKey");
+        } catch (UnsupportedOperationException | IllegalArgumentException | IOException e) {
+            return null;
+        }
+    }
+
+    /** {@link #sha256}, cached per jar while its {@link #statKey} is unchanged (signature() runs on every compile). */
+    static String cachedSha256(File f) {
+        String key = statKey(f), path = f.getAbsolutePath();
+        String[] c = key == null ? null : HASHES.get(path);
+        if (c != null && c[0].equals(key)) return c[1];
+        String h = sha256(f);
+        if (key != null && !h.startsWith("!")) HASHES.put(path, new String[] { key, h });
+        return h;
+    }
+
+    /** Hex SHA-256 of a file, or {@code !<reason>} when it can't be read (the load reports the jar). */
+    static String sha256(File f) {
+        try (java.io.InputStream in = new java.io.FileInputStream(f)) {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[65536];
+            for (int n; (n = in.read(buf)) > 0;) md.update(buf, 0, n);
+            StringBuilder h = new StringBuilder(64);
+            for (byte x : md.digest()) h.append(Character.forDigit((x >> 4) & 0xf, 16)).append(Character.forDigit(x & 0xf, 16));
+            return h.toString();
+        } catch (IOException | java.security.NoSuchAlgorithmException e) {
+            return "!" + e.getClass().getSimpleName();
+        }
     }
 
     /**

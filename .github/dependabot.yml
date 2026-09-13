@@ -1,0 +1,18 @@
+# Δ181: Dependabot watches Selenium only. Every Selenium artifact in pom.xml takes its version from the
+# selenium.version property (Δ163k), so one weekly PR bumps the property; CI (Grid, debugger, e2e) decides whether it
+# merges. Other dependencies stay manual.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    allow:
+      - dependency-name: "org.seleniumhq.selenium:*"
+    groups:
+      selenium:
+        patterns:
+          - "org.seleniumhq.selenium:*"
+    commit-message:
+      prefix: "deps(selenium)"

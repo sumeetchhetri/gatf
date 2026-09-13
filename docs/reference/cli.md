@@ -66,7 +66,7 @@ gatf -selenium {selenium-config-file}.xml
 `gatf test [config] [options]` runs the suite in `config`, defaulting to `gatf-config.json` and then `gatf-config.xml` in the working directory. API or UI is decided by the config's `isSeleniumExecutor`. Exits 1 on failed tests, an aborted run or invalid arguments, and 0 otherwise.
 
 ```text
-gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--reporter junit,json,github,docs|none]
+gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--focus RE]... [--reporter junit,json,github,docs|none]
           [--trace off|on|retain-on-failure|on-first-retry] [--retries N] [--workers N|N%] [--shard i/n] [--forbid-only]
           [--update-snapshots] [--watch] [--changed <git-range> [--explain] [--coverage-run dir] [--source-maps dir]]
 ```
@@ -76,6 +76,7 @@ gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--reporter
 | `--changed` | Takes a git range (for example `main...HEAD`) and runs only the UI scripts the change can reach, using the coverage index from an earlier traced run. When it cannot decide safely it runs everything and says why; when no script is affected it runs nothing and exits 0. UI suites only, and cannot be combined with `--watch`. |
 | `--coverage-run` | Folder of the earlier run whose traces form the coverage index for `--changed`; defaults to the newest run folder in the output directory. Only valid together with `--changed`. |
 | `--explain` | With `--changed`, prints each script with a run or skip verdict and the reason, and runs nothing (exit 0). Only valid together with `--changed`. |
+| `--focus` | Also requires a test to match this regex, on top of `--grep` and `--tag` (an AND, where those two OR with each other). Repeatable: the `--focus` patterns OR among themselves. `--watch` uses it for its focused re-runs, so it cannot be given together with `--watch`. |
 | `--forbid-only` | Fails the run if a subtest is marked `only`. A bare flag; overrides the config's `forbidOnly` for this run. |
 | `--grep` | Runs only tests whose title matches this regular expression (find semantics, case-sensitive). Repeatable; multiple `--grep` and `--tag` values are ORed, and the dependencies of a selected API test are pulled in. An invalid regex exits 1. |
 | `--grep-invert` | Excludes tests whose title matches this regular expression, applied after the include filters. Repeatable. |
@@ -86,7 +87,7 @@ gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--reporter
 | `--tag` | Runs only tests carrying this `@tag`, with or without the leading `@`. Tags are `@word` tokens in an API test's name or description, or in the top `//` comment lines of a `.sel` file. Repeatable, ORed with `--grep`. |
 | `--trace` | Trace recording mode: `off`, `on`, `retain-on-failure` or `on-first-retry`; overrides the config's `traceMode`. Any other value exits 1. |
 | `--update-snapshots` | Rewrites the baselines of `screenshot compare` steps instead of failing on a difference. A bare flag; overrides the config's `updateSnapshots`. |
-| `--watch` | Runs the suite, then watches the project: saving a file re-runs the changed scripts plus the last failures; Enter re-runs everything with failures first, `f` re-runs only the failures and `q` quits. Each run is a child JVM; cannot be combined with `--changed`. |
+| `--watch` | Runs the suite, then watches the project: saving a file re-runs the changed scripts plus the last failures; Enter re-runs everything with failures first, `f` re-runs only the failures and `q` quits. With `--grep`/`--tag`, every re-run stays inside that filter. Each run is a child JVM; cannot be combined with `--changed`. |
 | `--workers` | Parallel workers; overrides the config's `numConcurrentExecutions`. Takes `N` or `N%` of the CPU cores (at least 1); UI scripts run file-parallel and never more workers than scripts are used. |
 | `-g` | Same as `--grep`. |
 | `-j` | Same as `--workers`. |

@@ -40,7 +40,7 @@ regenerate it first so the lint always reflects the current parser.
 
 Usage:
     python3 tools/smoke/sel-lint.py [--regen] [--strict] [PATH ...]
-Default PATH is sample/*.sel.
+Default PATH is every sample-project/tests/**/*.sel.
 """
 import argparse
 import glob
@@ -217,7 +217,7 @@ def lint_file(path: Path, cat: Catalog):
 
 def main():
     ap = argparse.ArgumentParser(description="Offline structural linter for seleasy .sel scripts")
-    ap.add_argument("paths", nargs="*", help="files or globs (default: sample/*.sel)")
+    ap.add_argument("paths", nargs="*", help="files or globs (default: sample-project/tests/**/*.sel)")
     ap.add_argument("--regen", action="store_true", help="regenerate commands.json from Command.java first")
     ap.add_argument("--strict", action="store_true", help="treat unrecognised keywords as failures")
     args = ap.parse_args()
@@ -225,8 +225,8 @@ def main():
     cat = load_catalog(args.regen)
 
     targets = []
-    for p in (args.paths or [str(REPO_ROOT / "sample" / "*.sel")]):
-        targets.extend(sorted(glob.glob(p)))
+    for p in (args.paths or [str(REPO_ROOT / "sample-project" / "tests" / "**" / "*.sel")]):
+        targets.extend(sorted(glob.glob(p, recursive=True)))
     if not targets:
         sys.exit("error: no .sel files matched")
 

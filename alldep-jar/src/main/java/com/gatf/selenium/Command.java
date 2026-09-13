@@ -1853,51 +1853,22 @@ public class Command {
     	for (String w : com.gatf.selenium.plugins.sdk.PluginRegistry.warnings()) {
     		org.apache.logging.log4j.LogManager.getLogger(Command.class).warn("plugins/: {}", w);
     	}
-    	List<String> lines = new ArrayList<>(PluginCatalog.BUILTIN);
-    	//lines.add("sendmail=com.gatf.selenium.plugins.MailPlugin@execute");
-        if(cntxt.getResourceFile("plugins.txt").exists()) {
-        	lines.addAll(FileUtils.readLines(cntxt.getResourceFile("plugins.txt"), "UTF-8"));
-        }
-        for (String plg : lines) {
-            if(plg.indexOf("=")!=-1) {
-                String name = plg.substring(0, plg.indexOf("="));
-                String signature = plg.substring(plg.indexOf("=")+1);
-                if(!name.trim().isEmpty() && !plugins.containsKey(name.toLowerCase())) {
-                    String clsname = signature;
-                    String method = "execute";
-                    if(clsname.indexOf("@")!=-1) {
-                        String[] parts = clsname.split("@");
-                        clsname = parts[0].trim();
-                        method = parts[1].trim();
-                    }
-
-                    String err = pluginSignatureError(clsname, method);
-                    if(err != null) {
-                        org.apache.logging.log4j.LogManager.getLogger(Command.class).warn("Invalid plugin '{}' ({}): {}", name.trim(), plg, err);
-                        continue;
-                    }
-                    plugins.put(name.toLowerCase().trim(), clsname+"@"+method);
-                } else {
-                    if(name.trim().isEmpty()) {
-                        org.apache.logging.log4j.LogManager.getLogger(Command.class).warn("Invalid plugin entry (empty name): {}", plg);
-                    } else {
-                        org.apache.logging.log4j.LogManager.getLogger(Command.class).debug("Plugin already defined, keeping the first definition: {}", name);
-                    }
-                }
-            }
-        }
-        // M13: SDK v2 plugins after the built-ins and plugins.txt (the first definition of a name wins); a jar removed
-        // since the last load drops its names, so the script fails to compile instead of at run time
-        Map<String, com.gatf.selenium.plugins.sdk.GatfStepPlugin> v2s = com.gatf.selenium.plugins.sdk.PluginRegistry.all();
-        plugins.entrySet().removeIf(e -> e.getValue().startsWith(V2_PLUGIN) && !v2s.containsKey(e.getKey()));
-        for (Map.Entry<String, com.gatf.selenium.plugins.sdk.GatfStepPlugin> e : v2s.entrySet()) {
-            String prev = plugins.get(e.getKey());
-            if (prev == null || prev.startsWith(V2_PLUGIN)) {
-                plugins.put(e.getKey(), V2_PLUGIN + e.getKey());
-            } else {
-                org.apache.logging.log4j.LogManager.getLogger(Command.class).warn("plugins/: '{}' is already defined ({}); keeping the first definition", e.getKey(), prev);
-            }
-        }
+    	// Δ181 (Δ139 carry): one fresh table per load (built-ins, plugins.txt, plugins/); built-ins always win, and every
+    	// shadowed or invalid entry is a warning that names it. Removed entries no longer linger in the static map.
+    	List<String> txt = cntxt.getResourceFile("plugins.txt").exists() ? FileUtils.readLines(cntxt.getResourceFile("plugins.txt"), "UTF-8") : null;
+    	Map<String, String> v2src = new java.util.LinkedHashMap<String, String>();
+    	for (Map.Entry<String, com.gatf.selenium.plugins.sdk.GatfStepPlugin> e : com.gatf.selenium.plugins.sdk.PluginRegistry.all().entrySet()) {
+    		v2src.put(e.getKey(), e.getValue().getClass().getName() + " in " + com.gatf.selenium.plugins.sdk.PluginRegistry.sourceOf(e.getKey()));
+    	}
+    	com.gatf.selenium.plugins.PluginTable pt = com.gatf.selenium.plugins.PluginTable.resolve(PluginCatalog.BUILTIN, txt, v2src, Command::pluginSignatureError);
+    	for (String w : pt.warnings) {
+    		org.apache.logging.log4j.LogManager.getLogger(Command.class).warn("{}", w);
+    	}
+    	for (String n : pt.notes) {
+    		org.apache.logging.log4j.LogManager.getLogger(Command.class).debug("{}", n);
+    	}
+    	plugins.keySet().retainAll(pt.table.keySet());
+    	plugins.putAll(pt.table);
         for (String name : plugins.keySet()) {
         	String signature = plugins.get(name);
         	if (signature.startsWith(V2_PLUGIN)) continue;

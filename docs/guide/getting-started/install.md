@@ -39,7 +39,7 @@ Installer options go after `bash -s --`, for example `curl -fsSL …/install.sh 
 | `--yes` | Answer every prompt with the default (unattended install) |
 | `--with-tools wperfk,vegeta,autocannon` | Set up these load tools now; `--no-tools` skips them |
 | `--version X` | Install that release instead of the latest |
-| `--zip FILE` | Install from a downloaded `gatf-<version>.zip` |
+| `--zip FILE` | Install from a downloaded distribution zip (`gatf.zip`) |
 | `--jdk DIR` or `--java DIR` | Use this Java installation |
 | `--jre` | When downloading Java, get the JRE instead of the JDK |
 | `--uninstall`, `--uninstall --purge` | Remove GATF but keep the private Java and the tools cache; `--purge` removes all of `~/.gatf` |
@@ -62,12 +62,14 @@ Windows specifics (paths, load tools, pre-provisioning) are in [Running GATF on 
 
 ## Offline install
 
-Download `gatf-5.0.1.zip` from the [5.0.1 release](https://github.com/sumeetchhetri/gatf/releases/tag/5.0.1) on a machine with internet access, copy it over, then:
+Download `gatf.zip` from the [5.0.1 release](https://github.com/sumeetchhetri/gatf/releases/tag/5.0.1) on a machine with internet access, copy it over, then:
 
 ```bash
-unzip gatf-5.0.1.zip
+unzip gatf.zip
 ./gatf-5.0.1/install.sh --yes
 ```
+
+Each release has one distribution zip, `gatf.zip`, holding a `gatf-<version>/` folder (releases up to 5.0.1 also carried a copy named `gatf-<version>.zip`).
 
 On Windows, unzip it and run `powershell -ExecutionPolicy Bypass -File .\gatf-5.0.1\install.ps1`. The load tools are downloaded on first use, so on a machine without internet access set them up by hand: see [wperfk offline install](../../load-tools.md#offline--air-gapped-install).
 

@@ -19,11 +19,13 @@
 # so the same script works in CI (lint only) and on a full workstation (lint +
 # build + real browser run against a Selenium endpoint).
 #
-#   1. LINT     (always) offline structural check of sample/*.sel via sel-lint.py
+#   1. LINT     (always) offline structural check of every sample-project/tests/**/*.sel
+#               via sel-lint.py (Δ181: was the deleted top-level sample folder)
 #               -- no JDK, no build, no browser. This is the CI gate.
 #   2. BUILD    (opt-in) build the shaded fat jar with Maven, unless a jar is
 #               already provided/resolved.  Enable with --build or BUILD=1.
-#   3. RUN      (opt-in) drive GATF over the sample scripts end-to-end
+#   3. RUN      (opt-in) drive GATF over the standalone sample scripts end-to-end
+#               (sample-project/tests/*.sel; the ui/ flows need the sample app)
 #               (parse -> transpile -> compile -> headless run). Requires a full
 #               JDK and, per decision D-1, a Selenium endpoint in
 #               SELENIUM_REMOTE_URL (official selenium/standalone-* or a Grid).
@@ -62,8 +64,12 @@ note() { printf '   %s\n' "$*"; }
 
 # ---------------------------------------------------------------------------
 log "Stage 1/3  LINT  (offline structural check)"
-python3 tools/smoke/sel-lint.py --regen ${STRICT} sample/*.sel
-note "lint passed"
+SAMPLES="sample-project/tests"
+LINT_FILES=()
+while IFS= read -r f; do LINT_FILES+=("$f"); done < <(find "${SAMPLES}" -name '*.sel' -type f | LC_ALL=C sort)
+[ "${#LINT_FILES[@]}" -gt 0 ] || { echo "no .sel scripts under ${SAMPLES}" >&2; exit 1; }
+python3 tools/smoke/sel-lint.py --regen ${STRICT} "${LINT_FILES[@]}"
+note "lint passed (${#LINT_FILES[@]} scripts under ${SAMPLES})"
 
 # Editor logic unit test (seleasy cross-file nav wiring) — runs only when the frontend toolchain
 # is available (needs node + the local esbuild); skipped in a bare CI lint otherwise.
@@ -169,7 +175,7 @@ fi
 WORK="$(mktemp -d)"
 trap 'rm -rf "${WORK}"' EXIT
 mkdir -p "${WORK}/data" "${WORK}/out"
-cp sample/*.sel "${WORK}/data/"
+cp "${SAMPLES}"/*.sel "${WORK}/data/"
 
 # scripts list for the config
 SCRIPTS_XML=""
