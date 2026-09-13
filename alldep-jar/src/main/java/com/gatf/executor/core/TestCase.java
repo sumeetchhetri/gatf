@@ -246,6 +246,17 @@ public class TestCase implements Serializable {
 	/** OA2: fingerprint of the operation when the case was generated (drift on re-import). */
 	private String contractHash;
 	
+	/** GraphQL request (`query`, `variables`, `operationName`, persisted query, assertions). When set, the case is sent as a GraphQL POST built from it and `content` is ignored; the method must be `POST`. */
+	private com.gatf.protocol.graphql.GraphQLSpec graphql;   // Δ164
+	
+	public com.gatf.protocol.graphql.GraphQLSpec getGraphql() {
+		return graphql;
+	}
+
+	public void setGraphql(com.gatf.protocol.graphql.GraphQLSpec graphql) {
+		this.graphql = graphql;
+	}
+	
 	public String getContract() {
 		return contract;
 	}
@@ -1212,6 +1223,7 @@ public class TestCase implements Serializable {
 		this.perfConfig = other.perfConfig;
 		this.contract = other.contract;
 		this.contractHash = other.contractHash;
+		this.graphql = other.graphql==null ? null : new com.gatf.protocol.graphql.GraphQLSpec(other.graphql);   // Δ164
 	}
 
 	@Override

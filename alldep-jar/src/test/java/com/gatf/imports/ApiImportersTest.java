@@ -146,7 +146,11 @@ class ApiImportersTest {
         assertThat(m.get("Upload").getHeaders()).containsEntry("Authorization", "Basic YTpi");
         assertThat(m.get("Form").getUrl()).isEqualTo("/form?api_key=${k}");
         assertThat(m.get("Form").getContent()).isEqualTo("a+b=c%26d&v=${x}");
-        assertThat(m.get("GQL").getContent()).isEqualTo("{\"query\":\"query { me { id } }\",\"variables\":{\"a\":1}}");
+        // Δ164: a Postman GraphQL body becomes the graphql request type (was a flattened JSON content body)
+        assertThat(m.get("GQL").getContent()).isNull();
+        assertThat(m.get("GQL").getGraphql().getQuery()).isEqualTo("query { me { id } }");
+        assertThat(m.get("GQL").getGraphql().getVariables()).isEqualTo("{\"a\":1}");
+        assertThat(m.get("GQL").getMethod()).isEqualTo("POST");
         assertThat(m).containsKey("Get user (2)").doesNotContainKey("Head");
         assertThat(r.variables).containsEntry("baseUrl", "https://api.demo.test").containsEntry("token", "t0k");
         assertThat(r.unsupported).extracting(u -> u.construct).anyMatch(s -> s.contains("test script")).anyMatch(s -> s.startsWith("HEAD"));

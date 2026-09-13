@@ -225,6 +225,7 @@ public class TestCaseExecutorUtil {
 	private byte[] handleRequestContent(TestCase testCase, HttpRequest.Builder builder, List<String[]> curlForm) throws Exception
 	{
 		byte[] raw = null;
+		if(com.gatf.protocol.graphql.GraphQLCase.active(testCase)) com.gatf.protocol.graphql.GraphQLCase.prepare(testCase);   // Δ164: POST + JSON headers
 		//Set the request body first
 		if(testCase.getAcontent()!=null && !testCase.getAcontent().trim().isEmpty() 
 				&& !testCase.getMethod().equals(HttpMethod.GET))
@@ -688,7 +689,8 @@ public class TestCaseExecutorUtil {
 				return future;
 			} else {
 				TestCaseResponseHandler rp = new TestCaseResponseHandler(testCase, testCaseReport, context, start);
-				client.sendAsync(request, BodyHandlers.ofByteArray()).whenComplete((resp, err) -> rp.handle(resp, err));
+				(com.gatf.protocol.graphql.GraphQLCase.active(testCase) ? com.gatf.protocol.graphql.GraphQLCase.sendAsync(client, request, testCase, context)   // Δ164: schema check + persisted-query retry
+						: client.sendAsync(request, BodyHandlers.ofByteArray())).whenComplete((resp, err) -> rp.handle(resp, err));
 				return rp.future;
 			}
 		} catch (Throwable e) {
@@ -752,6 +754,7 @@ public class TestCaseExecutorUtil {
 			GatfAssert.assertNotNull("Context cannot be null", context);
 			this.start = start;
 			this.testCaseReport.setResponseContentType(testCase.getExpectedResContentType());
+			if(com.gatf.protocol.graphql.GraphQLCase.active(testCase)) com.gatf.protocol.graphql.GraphQLCase.maskRequest(testCase, testCaseReport);   // Δ164: error/abort paths too
 		}
 		
 		public void onError(Throwable e) {
@@ -863,6 +866,7 @@ public class TestCaseExecutorUtil {
 				if(testCase.getContract()!=null && !testCase.getContract().trim().isEmpty()) {
 					applyContract(gresp);
 				}
+				if(com.gatf.protocol.graphql.GraphQLCase.active(testCase)) com.gatf.protocol.graphql.GraphQLCase.check(testCase, testCaseReport);   // Δ164: errors, dataNodes
 				
 				if(!testCase.isExternalApi() && !testCase.isDisablePostHooks() && testCase.getPostWaitMs()!=null 
 						&& testCase.getPostWaitMs()>0) {

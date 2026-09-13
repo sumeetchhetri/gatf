@@ -142,6 +142,7 @@ public final class ExportCatalog {
         d("frame", "FrameCommand", UNSUPPORTED, "");
         d("func", "SubTestCommand", MAPPED, "");
         d("goto", "GotoCommand", MAPPED, "");
+        d("graphql", "GraphQLCommand", UNSUPPORTED, "");   // Δ164: an HTTP call from the script; exported scripts have no GATF API runtime
         d("hidekeypad", "MHideKeyPadCommand", UNSUPPORTED, "");
         d("hover", "HoverCommand", MAPPED, "");
         d("hoverclick", "HoverAndClickCommand", MAPPED, "");

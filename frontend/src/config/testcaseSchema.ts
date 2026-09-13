@@ -320,6 +320,52 @@ export const testcaseSchema: CfgSchema = {
           "type": "string"
         }
       }
+    },
+    "graphql": {
+      "label": {
+        "type": "section",
+        "value": "GraphQL Request (method POST; replaces content)"
+      },
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "ui": "textarea"
+        },
+        "variables": {
+          "type": "string",
+          "ui": "textarea"
+        },
+        "operationName": {
+          "type": "string"
+        },
+        "expectErrors": {
+          "type": "boolean"
+        },
+        "errorsContain": {
+          "type": "array",
+          "items": {
+            "nolabel": true,
+            "type": "string"
+          }
+        },
+        "dataNodes": {
+          "type": "array",
+          "items": {
+            "nolabel": true,
+            "type": "string"
+          }
+        },
+        "persisted": {
+          "type": "boolean"
+        },
+        "persistedQueryHash": {
+          "type": "string"
+        },
+        "schemaCheck": {
+          "type": "boolean"
+        }
+      }
     }
   }
 };

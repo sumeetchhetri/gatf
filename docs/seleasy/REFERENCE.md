@@ -46,6 +46,7 @@ The catalog of statement keywords used by the editor and linter is generated fro
 - [Mobile (Appium)](#mobile-appium)
 - [Plugins](#plugins)
 - [Secret references](#secret-references)
+- [GraphQL](#graphql)
 - [Word forms and short forms](#word-forms-and-short-forms)
 - [Database binds](#database-binds)
 
@@ -1399,6 +1400,36 @@ Any value that is templated (a typed value, a URL, a JavaScript argument, a quer
 type "${secret:vault:kv/apps/shop#password}" label@Password
 goto "https://shop.example.com/?token=${secret:SHOP_TOKEN}"
 ```
+
+## GraphQL
+
+### Send a GraphQL query or mutation (fails on GraphQL errors unless expected)
+
+	graphql {url} {query|@query-file} {vars='{json}'}? {op=Name}? {header='Name: value'}* {data='path == value'}* {errors-contain='text'}* {expect-errors}? {persisted}? {hash=sha256}? {schema-check}? {save=var}?
+Examples :-
+	graphql 'https://api.example.com/graphql' '{ viewer { login } }' header='Authorization: Bearer ${token}' data='viewer.login == octocat'
+	graphql 'https://api.example.com/graphql' 'query User($id: ID!) { user(id: $id) { name } }' vars='{"id": "${userId}"}' save=user
+	graphql 'https://api.example.com/graphql' '@queries/create-order.graphql' vars='{"qty": "${qty}::int"}' op=CreateOrder
+	graphql 'https://api.example.com/graphql' '{ secret }' expect-errors errors-contain='Not authorised'
+
+- The query is sent exactly as written: `$id` stays GraphQL syntax and `${...}` is **not** resolved in it. Values go
+  in `vars`, where each string value is resolved on its own and stays a string; end it with `::int`, `::float`,
+  `::bool` or `::json` to send another JSON type. `${...}` is also resolved in the URL, header values, `data` and
+  `errors-contain`.
+- The step fails when the response has GraphQL `errors` (even with HTTP 200), unless `expect-errors` or
+  `errors-contain` is given; then it fails when there are none.
+- `data` checks a JSONPath relative to `data`: `path`, `path == value`, `path != value`, `path contains value`,
+  `path matches regex`, `path isnull`, `path notnull`.
+- `@file` reads the query from a file (resolved like other test resources); a quoted inline query is checked when
+  the script is compiled.
+- `persisted` uses Apollo automatic persisted queries (hash first, query on `PersistedQueryNotFound`); `hash=`
+  sends a known hash. `schema-check` checks the root fields against the server's schema (one introspection per
+  endpoint and run).
+- Option values are quoted like any seleasy argument: inside a single-quoted value, write `"` only in pairs (as in
+  JSON); a lone `"` joins the following options into one argument.
+- `save=var` stores `data` (maps and lists) in a script variable. The step uses its own HTTP client: it does not
+  share the browser's cookies (use `header='Cookie: ...'` or an `api` case for that).
+- API test cases have the same request type (`<graphql>`): see [GraphQL API tests](../how-to/graphql.md).
 
 ## Word forms and short forms
 

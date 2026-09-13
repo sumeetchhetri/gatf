@@ -9,7 +9,7 @@ sidebar_position: 3
 
 A test file under `testCaseDir` holds API test cases: XML (`<TestCases>` with `<TestCase>` children), a JSON array of objects, or CSV rows. Each case is one HTTP (or SOAP) call with its assertions. In XML a field is a child element of the same name (lists are wrapper elements, maps are child elements named after the key); in JSON it is a key. The [test case concept page](../guide/concepts/test-cases.md) shows the common patterns; this page lists every field.
 
-Types on this page: [`TestCase`](#testcase) · [`PerformanceConfig`](#performanceconfig)
+Types on this page: [`TestCase`](#testcase) · [`PerformanceConfig`](#performanceconfig) · [`GraphQLSpec`](#graphqlspec)
 
 ## TestCase
 
@@ -61,6 +61,7 @@ One API test case: a request, the assertions on its response, and the variables 
 | `perfConfig` | [`PerformanceConfig`](#performanceconfig) | *(unset)* | Load-test settings (`PerformanceConfig`). When `perfConfig.type` names an engine, the case is handed to that load tool instead of the normal request/validation path, and `numberOfExecutions` and scenario repeats are not used. |
 | `contract` | `String` | *(unset)* | `<spec file>#<operation pointer>`; the response is validated against that OpenAPI operation. |
 | `contractHash` | `String` | *(unset)* | Fingerprint of the operation when the case was generated (drift on re-import). |
+| `graphql` | [`GraphQLSpec`](#graphqlspec) | *(unset)* | GraphQL request (`query`, `variables`, `operationName`, persisted query, assertions). When set, the case is sent as a GraphQL POST built from it and `content` is ignored; the method must be `POST`. |
 
 Also accepted when reading a file (setter names that differ from the field):
 
@@ -91,3 +92,19 @@ Load-test settings for one case, mapped onto the command line of the chosen engi
 | `timeout` | `int` | `0` | Request timeout in seconds, passed to the engine only when positive (`--timeout`, `-timeout` or `-t`). |
 | `latency` | `boolean` | `false` | When `true`, adds `--latency` (latency distribution) to `wrk`, `wrk2` and `wperfk`; not read by `vegeta` or `autocannon`. |
 | `extras` | `String` | *(unset)* | Read by the `vegeta` engine only: `closed=1` runs a closed loop of `connections` workers when no `rate` is set, and `plot=1` also produces an HTML plot. The flags are looked up as substrings of the string (`closed=1` must be delimited by space, comma, semicolon or `&`). |
+
+## GraphQLSpec
+
+The GraphQL request of an API test case (`<graphql>` in XML, `"graphql"` in JSON). A case with this element is sent as a GraphQL POST: the body is built from `query`, `variables` and `operationName`; the case's `content` is ignored. The response must carry no GraphQL `errors` unless `expectErrors` is set, even with HTTP 200. Source: [`GraphQLSpec.java`](https://github.com/sumeetchhetri/gatf/blob/master/alldep-jar/src/main/java/com/gatf/protocol/graphql/GraphQLSpec.java).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `query` | `String` | *(unset)* | The query or mutation document, sent exactly as written: `${var}` is never resolved in it. Pass values through `variables`. Required unless `persistedQueryHash` is set. |
+| `variables` | `String` | *(unset)* | Variables as a JSON object. Each string value is resolved on its own (`${var}`, like `content`) and stays a JSON string; end it with `::int`, `::float`, `::bool` or `::json` to send the resolved text as that JSON type, e.g. `"${userId}::int"`. In JSON cases this may be a JSON object or a string holding one. |
+| `operationName` | `String` | *(unset)* | Operation to run when `query` holds several operations (`operationName` in the request body). |
+| `persisted` | `Boolean` | *(unset)* | Apollo automatic persisted queries: when `true`, the first request sends only the SHA-256 hash of `query` (`extensions.persistedQuery`); if the server answers `PersistedQueryNotFound`, the request is sent once more with the query. Default `false`. |
+| `persistedQueryHash` | `String` | *(unset)* | A known persisted-query hash (64 hex digits) to send instead of hashing `query`; implies `persisted`. Without a `query` there is no retry. |
+| `expectErrors` | `Boolean` | *(unset)* | When `true`, the case passes only if the response has a non-empty `errors` array (a negative test). Default `false`: any GraphQL error fails the case, whatever the HTTP status. |
+| `errorsContain` | `List<String>` | *(unset)* | Texts that must each appear in at least one GraphQL error message; implies `expectErrors`. |
+| `dataNodes` | `List<String>` | *(unset)* | Assertions on `data`, one per entry: `path`, `path == value`, `path != value`, `path contains value`, `path matches regex`, `path isnull` or `path notnull`. `path` is a JSONPath relative to `data` (`user.name`, `$.users[0].id`); values accept `${var}`. |
+| `schemaCheck` | `Boolean` | *(unset)* | When `true`, the top-level fields of the operation are checked against the server's schema (one introspection request per endpoint and run, cached) and unknown fields fail the case. Default `false`. |

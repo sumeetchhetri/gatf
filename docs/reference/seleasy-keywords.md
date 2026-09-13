@@ -94,6 +94,7 @@ Every statement keyword the seleasy parser recognises, from [`commands.json`](..
 | `frame` | prefix | yes | no |  | `FrameCommand` |
 | `func` | prefix | yes | no |  | `SubTestCommand` |
 | `goto` | prefix | yes | no |  | `GotoCommand` |
+| `graphql` | prefix | yes | no |  | `GraphQLCommand` |
 | `hidekeypad` | exact | no | yes |  | `MHideKeyPadCommand` |
 | `hover` | prefix | no | yes | yes | `HoverCommand` |
 | `hoverclick` | prefix | yes | no | yes | `HoverAndClickCommand` |

@@ -261,18 +261,16 @@ public class PostmanImporter {
                     }
                 }
                 return;
-            case "graphql": {
-                ObjectNode gq = OM.createObjectNode();
-                gq.put("query", b.path("graphql").path("query").asText(""));
-                String vars = b.path("graphql").path("variables").asText("");
-                try {
-                    gq.set("variables", vars.isBlank() ? OM.createObjectNode() : OM.readTree(vars));
-                } catch (Exception e) {
-                    gq.put("variables", vars);
-                    res.unsupported(seq, r.name + " graphql variables", "variables are not valid JSON — sent as a string");
+            case "graphql": {   // Δ164: the graphql request type (query never templated, variables per value)
+                JsonNode gv = b.path("graphql").path("variables");
+                com.gatf.protocol.graphql.GraphQLImport.Mapped g = com.gatf.protocol.graphql.GraphQLImport.postman(
+                        b.path("graphql").path("query").asText(""), gv.isMissingNode() || gv.isNull() ? "" : gv.isTextual() ? gv.asText() : gv.toString());
+                r.graphql = g.spec;
+                for (String note : g.notes) res.unsupported(seq, r.name + " graphql", note);
+                if (!"POST".equals(r.upperMethod())) {
+                    res.unsupported(seq, r.name + " graphql", "GraphQL over " + r.upperMethod() + " is imported as POST");
+                    r.method = "POST";
                 }
-                r.body = ApiRequest.gatfVars(gq.toString());
-                if (r.header("Content-Type") == null) r.putHeader("Content-Type", "application/json");
                 return;
             }
             case "file":
