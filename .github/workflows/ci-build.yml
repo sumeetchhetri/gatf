@@ -51,7 +51,13 @@ jobs:
       if: github.event_name == 'push'
       run: docker build . --file Dockerfile
 
-    - name: Upload test + coverage reports
+    # Δ186: feature-matrix gaps per area plus backend (JaCoCo) and frontend (vitest) coverage on the run's summary page.
+    # The gate itself is FeatureMatrixDriftTest inside `mvn install`; this step only reports.
+    - name: Coverage + feature-matrix summary
+      if: always()
+      run: java tools/feature-matrix/FeatureMatrix.java summary alldep-jar/target/site/jacoco/jacoco.xml frontend/coverage/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Upload test reports
       if: always()
       uses: actions/upload-artifact@v5
       with:
@@ -59,8 +65,22 @@ jobs:
         path: |
           alldep-jar/target/surefire-reports/
           alldep-jar/target/failsafe-reports/
-          alldep-jar/target/site/jacoco/
-          frontend/coverage/
+        if-no-files-found: ignore
+
+    - name: Upload backend coverage (JaCoCo html, xml, csv)
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: backend-coverage
+        path: alldep-jar/target/site/jacoco/
+        if-no-files-found: ignore
+
+    - name: Upload frontend coverage (vitest html, lcov, json-summary)
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: frontend-coverage
+        path: frontend/coverage/
         if-no-files-found: ignore
 
     - name: Upload shaded jar (for the e2e job)

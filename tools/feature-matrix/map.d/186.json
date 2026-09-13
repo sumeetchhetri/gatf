@@ -1,0 +1,5 @@
+{
+  "features": [
+    {"id": "tool:feature-matrix", "kind": "tool", "declared": true, "tests": ["alldep-jar/src/test/java/com/gatf/FeatureMatrixDriftTest.java"]}
+  ]
+}
