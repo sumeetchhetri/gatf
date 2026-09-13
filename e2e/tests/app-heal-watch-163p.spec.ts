@@ -145,10 +145,10 @@ test.describe('Δ163p Heal + Watch from the editor (needs a browser)', () => {
 
     // edit + save -> a second run, without pressing Run
     await page.locator('.cm-content').click();
-    await page.keyboard.press('Control+End');
+    await page.keyboard.press('ControlOrMeta+End');
     await page.keyboard.type('// watched edit');
     const second = page.waitForResponse((r) => r.url().includes('action=playTest'), { timeout: 150_000 });
-    await page.keyboard.press('Control+s');
+    await page.keyboard.press('ControlOrMeta+s');
     await expect(page.locator('.cfg-ok')).toContainText('saved', { timeout: 120_000 });
     await second;
     await expect(page.locator('.tf-watch-run .exec-status')).toContainText('Run complete', { timeout: 30_000 });
@@ -161,7 +161,7 @@ test.describe('Δ163p Heal + Watch from the editor (needs a browser)', () => {
     await page.locator('.tf-content-head').getByRole('button', { name: '👁 Watching' }).click();
     await expect(page.locator('.tf-watch-run')).toHaveCount(0);
     await page.locator('.cm-content').click();
-    await page.keyboard.press('Control+End');
+    await page.keyboard.press('ControlOrMeta+End');
     await page.keyboard.type('// unwatched');
     const save = page.getByRole('button', { name: 'Save', exact: true });
     await expect(save).toBeEnabled();

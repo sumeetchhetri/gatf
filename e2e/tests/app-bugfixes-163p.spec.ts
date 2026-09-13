@@ -222,7 +222,7 @@ test.describe('Δ163p reported bugs', () => {
       await putFile(request, path, body);
       await openPath(page, path);
       await page.locator('.cm-content').click();
-      await page.keyboard.press('Control+End');
+      await page.keyboard.press('ControlOrMeta+End');
       await page.keyboard.type(' ');
       await page.getByRole('button', { name: 'Save', exact: true }).click();
       const problems = page.locator('.tf-problem');
@@ -247,7 +247,7 @@ test.describe('Δ163p reported bugs', () => {
     await putFile(request, 'ui/b7-save.sel', good);
     await openPath(page, 'ui/b7-save.sel');
     await page.locator('.cm-content').click();
-    await page.keyboard.press('Control+End');
+    await page.keyboard.press('ControlOrMeta+End');
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('End');
     await page.keyboard.press('Backspace'); // drop the closing quote
