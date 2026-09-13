@@ -90,6 +90,7 @@ public final class GatfCli {
     			try {
     				t = TestCommandArgs.parse(java.util.Arrays.copyOfRange(args, 1, args.length), new java.io.File(System.getProperty("user.dir")));
     				TestFilter f = new TestFilter(t.grep, t.grepInvert, t.tags);   // invalid regex -> IllegalArgumentException
+    				f = f.focusing(t.focus);   // Δ181: --focus ANDs with --grep/--tag (what --watch's focused re-runs pass)
     				RunOverrides.set(t.traceMode, t.retries, t.workers, t.forbidOnly);          // invalid --trace -> IllegalArgumentException
     				RunOverrides.setShard(t.shard);                                              // M7: --shard i/n
     				RunOverrides.setUpdateSnapshots(t.updateSnapshots);                          // M9

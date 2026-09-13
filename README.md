@@ -209,7 +209,7 @@ Windows (PowerShell):
 ```powershell
 irm https://github.com/sumeetchhetri/gatf/releases/latest/download/install.ps1 | iex
 ```
-**Offline:** download `gatf-<version>.zip` from [Releases](https://github.com/sumeetchhetri/gatf/releases), unzip it, and run `./install.sh` (or `powershell -ExecutionPolicy Bypass -File .\install.ps1`).
+**Offline:** download `gatf.zip` from the release you want on [Releases](https://github.com/sumeetchhetri/gatf/releases), unzip it, and run `./gatf-<version>/install.sh` (or `powershell -ExecutionPolicy Bypass -File .\gatf-<version>\install.ps1`).
 
 **Java:** needs Java 21+. A JRE is enough; only the online debugger needs a JDK. The installer:
 - detects an installed Java (preferring a JDK), or offers a private Eclipse Temurin 21 (a JDK by default, `--jre` for the smaller runtime);

@@ -1,20 +1,24 @@
 name: Release (jar, distribution zip, installers, VS Code extension, Docker image)
 
 # Δ163b: runs when a version tag (e.g. 5.0.0) is pushed, including the tag that "Create release" in the GitHub UI
-# makes. Assets: jar, distribution zip, installers and the VS Code extension (.vsix). Works whether the release already exists (made in the UI) or not (made here); assets are uploaded with
+# makes. Δ181: a v-prefixed tag (v5.0.0) is accepted too; it is an alias: the release, its assets and the canonical tag
+# are always the bare 5.0.0 (the workflow adds that tag on the same commit), which the installers, the website and the
+# docs version snapshots expect. Assets: jar, distribution zip, installers and the VS Code extension (.vsix). Works whether the release already exists (made in the UI) or not (made here); assets are uploaded with
 # --clobber, so a re-run replaces them. The Docker Hub push is last and optional: it never blocks the release.
 on:
   push:
     tags:
       - '[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing tag to (re)build the release for, e.g. 5.0.0'
+        description: 'Existing tag to (re)build the release for, e.g. 5.0.0 or v5.0.0'
         required: true
 
 permissions:
   contents: write
+  actions: write   # Δ181: dispatch the docs site after adding the canonical tag for a v-prefixed one
 
 env:
   JAR_IMAGE: sumeetchhetri/gatf-jar
@@ -23,17 +27,48 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-    - name: Resolve the tag
-      id: tag
-      run: |
-        TAG="${{ github.event.inputs.tag }}"
-        [ -n "$TAG" ] || TAG="${GITHUB_REF#refs/tags/}"
-        echo "$TAG" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "not a version tag: $TAG" >&2; exit 1; }
-        echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-
-    - uses: actions/checkout@v4
+    # the resolver comes from the commit that started the run (a re-run of a tag older than the script still works)
+    - uses: actions/checkout@v5
       with:
-        ref: ${{ steps.tag.outputs.tag }}
+        ref: ${{ github.sha }}
+        path: .release-tools
+        sparse-checkout: tools/release
+
+    - name: Resolve the tag (X.Y.Z or vX.Y.Z; outputs the canonical X.Y.Z)
+      id: tag
+      env:
+        INPUT_TAG: ${{ github.event.inputs.tag }}
+      run: bash .release-tools/tools/release/release-tag.sh "$INPUT_TAG" "$GITHUB_REF" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/checkout@v5
+      with:
+        ref: ${{ steps.tag.outputs.pushed }}
+
+    - name: Add the canonical tag for a v-prefixed one
+      if: steps.tag.outputs.pushed != steps.tag.outputs.tag
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        TAG="${{ steps.tag.outputs.tag }}"
+        HEAD_SHA=$(git rev-parse HEAD)
+        if [ -z "$(git ls-remote --tags origin "refs/tags/$TAG")" ]; then
+          git tag "$TAG" "$HEAD_SHA"
+          git push origin "refs/tags/$TAG"
+          # a tag pushed with the workflow token starts no workflow: refresh the docs site's version snapshot here
+          gh workflow run docs-site.yml --repo "$GITHUB_REPOSITORY" --ref "${{ github.event.repository.default_branch }}" || echo "docs site not dispatched (it deploys on the next push to master)"
+        else
+          git fetch -q origin "refs/tags/$TAG:refs/tags/$TAG"
+          [ "$(git rev-parse "$TAG^{commit}")" = "$HEAD_SHA" ] || { echo "tag $TAG already exists on another commit than ${{ steps.tag.outputs.pushed }}" >&2; exit 1; }
+        fi
+        # "Create release" in the UI on the v tag: move that release to the canonical tag, so there is one release
+        PUSHED="${{ steps.tag.outputs.pushed }}"
+        if gh release view "$PUSHED" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::warning::releases $PUSHED and $TAG both exist; assets go to $TAG, delete $PUSHED by hand"
+          else
+            gh release edit "$PUSHED" --repo "$GITHUB_REPOSITORY" --tag "$TAG"
+          fi
+        fi
 
     - name: Check the pom version matches the tag
       run: |
@@ -54,7 +89,7 @@ jobs:
     - name: Build distribution zip + installers
       run: bash dist/build-dist.sh "/tmp/gatf-alldep-${{ steps.tag.outputs.tag }}.jar" "${{ steps.tag.outputs.tag }}" /tmp/gatf-dist
 
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v5
       with:
         node-version: '20'
 
@@ -86,7 +121,7 @@ jobs:
         cd /tmp/gatf-dist
         gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
           "/tmp/gatf-alldep-$TAG.jar" /tmp/run_gatf.sh \
-          gatf.zip gatf.zip.sha256 "gatf-$TAG.zip" "gatf-$TAG.zip.sha256" install.sh install.ps1 \
+          gatf.zip gatf.zip.sha256 install.sh install.ps1 \
           "/tmp/seleasy-$TAG.vsix"
         gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
 

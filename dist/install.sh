@@ -15,7 +15,7 @@
 #
 # GATF installer — macOS (Intel / Apple Silicon) and Linux (x64 / arm64, glibc or musl).
 #   online :  curl -fsSL https://github.com/sumeetchhetri/gatf/releases/latest/download/install.sh | bash
-#   offline:  unzip gatf-<ver>.zip && ./gatf-<ver>/install.sh
+#   offline:  unzip gatf.zip && ./gatf-<ver>/install.sh
 # Per-user, no sudo. Needs Java 21+ — a JRE is enough (tests compile with the bundled ECJ); only the
 # online debugger needs a JDK (jdk.jdi + jdk.jdwp.agent). Detects installed Java (preferring a JDK), else
 # offers a private Temurin 21 download (JDK by default, --jre for the smaller runtime).

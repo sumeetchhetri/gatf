@@ -37,6 +37,7 @@ Short pages, one task each, with an example you can copy.
 ## Running and reporting
 
 - [Select, parallelise and shard tests](filter-and-shard.md)
+- [Watch a filtered suite](watch-a-filtered-suite.md)
 - [Run in CI](run-in-ci.md)
 - [Read reports](reports.md)
 - [Test-case documents and traceability](test-documents.md)
@@ -46,5 +47,6 @@ Short pages, one task each, with an example you can copy.
 - [Export seleasy scripts to Playwright or Selenium](export-scripts.md)
 - [Use GATF from a coding agent (MCP)](mcp-server.md)
 - [Extend GATF with plugins](plugins.md)
+- [Plugin names and reloading](plugin-names-and-reloading.md)
 - [The seleasy VS Code extension](vscode-extension.md)
 - [Safari and WebKit](safari-and-webkit.md)

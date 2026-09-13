@@ -126,6 +126,19 @@ public final class WatchPlanner {
                 Collections.<String>emptyList()));
     }
 
+    /**
+     * Δ181 (Δ142 carry): the filter arguments a run adds to the user's {@code gatf test} arguments. The run's patterns go
+     * in as {@code --focus}, which the child ANDs with the user's {@code --grep}/{@code --tag}, so a focused re-run stays
+     * inside the user's filter (as {@code --grep} they were OR'd with it, which is why focus used to be switched off
+     * whenever the user filtered). The "rest" step's exclusions are {@code --grep-invert}, an AND already.
+     */
+    public static List<String> childArgs(Run r) {
+        List<String> out = new ArrayList<String>();
+        for (String g : r.grep) { out.add("--focus"); out.add(g); }
+        for (String g : r.grepInvert) { out.add("--grep-invert"); out.add(g); }
+        return out;
+    }
+
     /** File names of every suite (script / API case file) in a {@code gatf-results.json}. */
     public static Set<String> knownSuites(JsonNode results) {
         Set<String> out = new TreeSet<String>();
