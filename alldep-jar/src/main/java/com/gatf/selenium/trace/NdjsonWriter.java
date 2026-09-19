@@ -47,7 +47,7 @@ public final class NdjsonWriter implements AutoCloseable {
         if (closed || jsonObject == null) return;
         lock.lock();
         try {
-            out.write(jsonObject);
+            out.write(com.gatf.secret.Redactor.maskJson(jsonObject)); // Δ174
             out.write('\n');
         } catch (IOException e) {
             // best-effort: a dropped trace line must not break the test run

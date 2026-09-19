@@ -131,7 +131,7 @@ public class FileTestDataProvider implements TestDataProvider {
 			throw new AssertionError(String.format("Invalid fileType %s, only csv, xml and json allowed", fileType));
 		}
 		
-		return result;
+		return com.gatf.secret.Secrets.expandRows(result);   // Δ174: ${secret:...} in authored rows
 	}
 	
 	public String getHash(GatfTestDataProvider provider, AcceptanceTestContext context) {

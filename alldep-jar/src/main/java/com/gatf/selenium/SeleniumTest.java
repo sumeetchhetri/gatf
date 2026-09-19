@@ -673,6 +673,8 @@ public abstract class SeleniumTest {
 	 */
 	protected String evaluate(String tmpl) {
 		if(tmpl.indexOf("$")==-1)return tmpl;
+		// Δ174: ${secret:...} refs resolve once, after every pass below, so a secret value is never re-templated
+		if(!com.gatf.secret.Secrets.inOuter())return com.gatf.secret.Secrets.outer(tmpl, this::evaluate);
 		try
 		{
 			if(getSession().__provdetails__.size()>0) {

@@ -288,7 +288,12 @@ public final class TraceRecorder implements AutoCloseable {
         String rel = workDir.relativize(file).toString().replace('\\', '/');
         try {
             zip.putNextEntry(new ZipEntry(rel));
-            Files.copy(file, (OutputStream) zip);
+            if (com.gatf.secret.Redactor.active()) {
+                // Δ174: the zip is the only copy that persists (workDir is deleted), so every entry is masked here
+                zip.write(com.gatf.secret.OutputSweep.maskEntry(rel, Files.readAllBytes(file)));
+            } else {
+                Files.copy(file, (OutputStream) zip);
+            }
             zip.closeEntry();
         } catch (IOException e) {
             // skip a single unreadable file rather than fail the whole bundle

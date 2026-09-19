@@ -594,6 +594,12 @@ public class AcceptanceTestContext {
 			GatfAssert.assertEquals("Testcase directory not found...", getResourceFile(gatfExecutorConfig.getTestCaseDir()).exists(), true);
 		}
 		
+		// Δ174: a real run resolves every ${secret:...} ref now, so a missing secret or an unreachable Vault stops it before
+		// any test; validation, transpile and the debuggee only arm masking (refs then resolve, and are masked, on use)
+		com.gatf.secret.SecretPreflight.run(gatfExecutorConfig, new File(gatfExecutorConfig.getTestCasesBasePath()),
+				gatfExecutorConfig.getTestCaseDir() != null ? getResourceFile(gatfExecutorConfig.getTestCaseDir()) : new File(gatfExecutorConfig.getTestCasesBasePath()),
+				gatfExecutorConfig.getOutFilesDir() != null ? getOutDir() : null, cleanOut);
+		
 		if(StringUtils.isNotBlank(gatfExecutorConfig.getBaseUrl()))
 		{
 			GatfAssert.assertTrue("Base URL is not valid", AcceptanceTestContext.isValidUrl(gatfExecutorConfig.getBaseUrl()));

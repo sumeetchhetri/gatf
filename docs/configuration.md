@@ -370,6 +370,9 @@ Configured under `gatfTestDataConfig` (see the executor sample):
   seleasy (`#provider`, `#sql`, `#mongo`, `#file` loops).
 - **Data-source hooks** (`dataSourceHooks`): query lists run on start, on shutdown, or around a test case.
 - **Global variables** (`globalVariables`): project-wide `${name}` values.
+- **Secret references**: `${secret:NAME}`, `${secret:file:PATH}` or `${secret:vault:MOUNT/PATH#KEY}` in any
+  templated value, resolved before the first test and masked in every output; Vault is configured by `VAULT_ADDR` plus
+  `VAULT_TOKEN` or `VAULT_ROLE_ID`/`VAULT_SECRET_ID` (see [Use secrets](how-to/secrets.md)).
 - **Comparative runs** (`compareEnvBaseUrls` + `compareEnabled`): replay the suite against several environments
   and compare the responses.
 - **Java hooks:** annotate a `public static void m(TestCase tc)` with `@PreTestCaseExecutionHook` or

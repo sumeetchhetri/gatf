@@ -208,7 +208,7 @@ public final class McpServer {
     }
 
     private String write(JsonNode n) {
-        try { return om.writeValueAsString(n); }
+        try { return com.gatf.secret.Redactor.maskJson(om.writeValueAsString(n)); } // Δ174: every MCP reply
         catch (Exception e) { return "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32603,\"message\":\"serialisation failed\"}}"; }
     }
 

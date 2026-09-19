@@ -225,7 +225,7 @@ public class DistributedGatfListener {
 					logger.info("Writing GATF results...");
 					
 		        	File resource = new File(workingDir, context.getConfig().getOutFilesDir());
-		        	
+		        	com.gatf.secret.SecretPreflight.sweep(resource);   // Δ174: mask the node's reports before they are shipped
 					ReportHandler.zipDirectory(resource, new String[]{".html",".csv"}, fileName, false, true);
 					
 					File zipFile = new File(resource, fileName);

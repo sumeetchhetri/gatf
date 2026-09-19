@@ -60,7 +60,7 @@ public class WorkflowContextHandler {
 		XOM.enable(SerializationFeature.INDENT_OUTPUT).configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 	}
 
-	private final VelocityEngine engine = new VelocityEngine();
+	private final VelocityEngine engine = new com.gatf.secret.SecretAwareVelocityEngine(); // Δ174: ${secret:...} refs
 	
 	public enum ResponseType {
 		JSON,
@@ -136,7 +136,7 @@ public class WorkflowContextHandler {
 				if(value==null) {
 					value = variableMap.get(property);
 				}
-				globalworkflowContext.put(property, value);
+				globalworkflowContext.put(property, com.gatf.secret.Secrets.expand(value));   // Δ174: ${secret:...} global variables
 			}
 		}
 	}
@@ -353,9 +353,9 @@ public class WorkflowContextHandler {
 				testCase.setAexpectedNodes(expectedNodes);
 			}
 		} else if(testCase!=null) {
-			testCase.setAurl(testCase.getUrl());
-			testCase.setAcontent(testCase.getContent());
-			testCase.setAexQueryPart(testCase.getExQueryPart());
+			testCase.setAurl(com.gatf.secret.Secrets.expand(testCase.getUrl())); // Δ174: no variables, but secret refs still resolve
+			testCase.setAcontent(com.gatf.secret.Secrets.expand(testCase.getContent()));
+			testCase.setAexQueryPart(com.gatf.secret.Secrets.expand(testCase.getExQueryPart()));
 			testCase.setAexpectedNodes(testCase.getExpectedNodes());
 		}
 	}

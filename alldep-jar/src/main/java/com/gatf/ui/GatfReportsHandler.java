@@ -712,7 +712,7 @@ public class GatfReportsHandler extends HttpHandler {
                 TestCaseReport report = reports.get(0);
                 ReportHandler.populateRequestResponseHeaders(report);
                 report.setPaths(ReportHandler.getRDirs("api"));
-                byte[] configJson = WorkflowContextHandler.OM.writeValueAsBytes(report);
+                byte[] configJson = com.gatf.secret.Redactor.maskBytes(WorkflowContextHandler.OM.writeValueAsBytes(report), true);   // Δ174
                 return new Object[]{HttpStatus.OK_200, configJson, MediaType.APPLICATION_JSON, report};
             }
         }
