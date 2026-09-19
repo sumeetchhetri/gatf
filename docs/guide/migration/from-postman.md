@@ -32,6 +32,7 @@ Imported 6 test case(s) → demo.postman_collection.xml  {format=postman v2, req
 | Bearer and other auth on the collection or a folder | The matching `Authorization` header on each case |
 | `pm.response.to.have.status(...)` in test scripts | `expectedResCode` |
 | Form-data and file uploads | `multipartContent` |
+| GraphQL bodies | A [`graphql` request](../../how-to/graphql.md) (`query`, `variables`; GET becomes POST). `{{var}}` in the variables becomes `${var}`; in the query it is reported and left as written |
 
 Not converted, and listed under "need review": pre-request and test scripts beyond status checks (rewrite body checks as `expectedNodes`, captures as `workflowContextParameterMap`), `HEAD` and `OPTIONS` requests, and multipart fields with `:` in them.
 

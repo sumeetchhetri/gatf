@@ -55,6 +55,8 @@ public class ApiRequest {
     public String contract;
     /** OA2: fingerprint of the operation at import time (drift detection on re-import). */
     public String contractHash;
+    /** Δ164: a GraphQL request (Postman graphql bodies); becomes the case's {@code graphql} element. */
+    public com.gatf.protocol.graphql.GraphQLSpec graphql;
     /** source line (cURL) or entry index (HAR), for the unsupported report. */
     public int line;
 
@@ -127,6 +129,7 @@ public class ApiRequest {
         c.expectedContentType = expectedContentType;
         c.contract = contract;
         c.contractHash = contractHash;
+        c.graphql = graphql == null ? null : new com.gatf.protocol.graphql.GraphQLSpec(graphql);
         c.line = line;
         return c;
     }

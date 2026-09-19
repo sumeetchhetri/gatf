@@ -1,0 +1,8 @@
+// Q1 codegen keyword corpus - transpiled by CodegenGoldenTest only (never executed).
+// D164 graphql step: inline query (never evaluated), variables per value, options, @file query.
+open chrome
+graphql 'https://api.shop.test/graphql' '{ viewer { login } }'
+graphql 'https://api.shop.test/graphql' 'query User($id: ID!) { user(id: $id) { name tags } }' vars='{"id": "${userId}", "n": "${n}::int"}' op=User header='Authorization: Bearer ${token}' data='user.name == Alice' data='user.tags contains vip' save=user
+graphql 'https://api.shop.test/graphql' '{ secret(note: "a\"b\\c") }' expect-errors errors-contain='Not authorised'
+graphql 'https://api.shop.test/graphql' '@queries/orders.graphql' persisted schema-check
+graphql 'https://api.shop.test/graphql' '{ me { id } }' hash=ecf4edb46db40b5132295c0291d62fb65d6759a9eedfa4d5d612dd5ec54a6b38

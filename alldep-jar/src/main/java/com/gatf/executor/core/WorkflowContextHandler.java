@@ -358,6 +358,10 @@ public class WorkflowContextHandler {
 			testCase.setAexQueryPart(com.gatf.secret.Secrets.expand(testCase.getExQueryPart()));
 			testCase.setAexpectedNodes(testCase.getExpectedNodes());
 		}
+		// Δ164: a GraphQL case's body: each variable value is templated on its own, the query never is
+		if(com.gatf.protocol.graphql.GraphQLCase.active(testCase)) {
+			com.gatf.protocol.graphql.GraphQLCase.render(testCase, nmap.isEmpty() ? null : v -> { StringWriter w = new StringWriter(); engine.evaluate(context, w, "ERROR", v); return w.toString(); });
+		}
 	}
 	
 	public boolean velocityValidate(TestCase testCase, String template, Map<String, String> smap, 

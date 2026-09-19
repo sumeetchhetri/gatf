@@ -122,6 +122,7 @@ public final class Importers {
             if (r.expectedContentType != null) tc.setExpectedResContentType(r.expectedContentType);
             if (r.contract != null) tc.setContract(r.contract);
             if (r.contractHash != null) tc.setContractHash(r.contractHash);
+            if (r.graphql != null) tc.setGraphql(new com.gatf.protocol.graphql.GraphQLSpec(r.graphql));   // Δ164
             tc.setSequence(cases.size() + 1);
             cases.add(tc);
         }

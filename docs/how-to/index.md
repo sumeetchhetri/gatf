@@ -11,6 +11,7 @@ Short pages, one task each, with an example you can copy.
 
 - [Chain API calls into a workflow](api-workflows.md)
 - [Import API tests from OpenAPI, cURL or HAR](import-api-tests.md)
+- [Test GraphQL APIs](graphql.md)
 - [Compare two environments](compare-environments.md)
 - [Data-driven tests](../guide/concepts/data-providers.md)
 - [Query databases safely](database-data-sources.md): bind parameters, hooks, masking
