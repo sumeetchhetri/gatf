@@ -16,5 +16,6 @@ These pages are generated from the GATF 5.0.1 sources, so they list everything t
 | [CLI](cli.md) | the `gatf` launcher, `GatfCli` and each command's argument parser |
 | [Server REST API](rest-api.md) | the routes `gatf ui` registers |
 | [seleasy keywords](seleasy-keywords.md) | `docs/seleasy/commands.json` (itself generated from the parser) |
+| [Feature matrix](feature-matrix.md) | every feature above mapped to its tests, with the gaps (`tools/feature-matrix`, Δ186) |
 
 The seleasy language reference, with syntax and examples for every statement, is [REFERENCE.md](../seleasy/REFERENCE.md). Its examples are checked against the parser by `SeleasyDocsDriftTest`.

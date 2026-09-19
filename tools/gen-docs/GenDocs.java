@@ -190,7 +190,8 @@ public final class GenDocs {
         try (Stream<Path> s = Files.list(g.repo.resolve("docs/reference"))) {
             for (Path p : s.collect(Collectors.toList())) {
                 String rel = g.rel(p);
-                if (rel.endsWith(".md") && !pages.containsKey(rel)) g.problems.add(rel + ": not produced by the generator (docs/reference is generated only)");
+                // Δ186: feature-matrix.md is generated and checked by tools/feature-matrix (FeatureMatrixDriftTest)
+                if (rel.endsWith(".md") && !pages.containsKey(rel) && !rel.equals("docs/reference/feature-matrix.md")) g.problems.add(rel + ": not produced by the generator (docs/reference is generated only)");
             }
         } catch (IOException ignored) {
             // reported above as missing pages
@@ -272,7 +273,8 @@ public final class GenDocs {
         b.append("| [Test case model](test-case-model.md) | `TestCase` and every type it nests |\n");
         b.append("| [CLI](cli.md) | the `gatf` launcher, `GatfCli` and each command's argument parser |\n");
         b.append("| [Server REST API](rest-api.md) | the routes `gatf ui` registers |\n");
-        b.append("| [seleasy keywords](seleasy-keywords.md) | `docs/seleasy/commands.json` (itself generated from the parser) |\n\n");
+        b.append("| [seleasy keywords](seleasy-keywords.md) | `docs/seleasy/commands.json` (itself generated from the parser) |\n");
+        b.append("| [Feature matrix](feature-matrix.md) | every feature above mapped to its tests, with the gaps (`tools/feature-matrix`, Δ186) |\n\n");
         b.append("The seleasy language reference, with syntax and examples for every statement, is [REFERENCE.md](../seleasy/REFERENCE.md). "
                 + "Its examples are checked against the parser by `SeleasyDocsDriftTest`.\n");
         return b.toString();
