@@ -48,6 +48,8 @@ export interface RunResults {
     workers?: number;
     shard?: string | null;
     shards?: number;
+    /** Δ173: the environment profile(s) of the run (merged shards: comma-separated) */
+    env?: string | null;
   };
   tests: ResultTest[];
 }

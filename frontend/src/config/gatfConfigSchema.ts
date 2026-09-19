@@ -40,6 +40,10 @@ export const executorSchema: CfgSchema = {
     "baseUrl": {
       "type": "string"
     },
+    "defaultProfile": {
+      "type": "string",
+      "title": "Default environment profile (edit the profiles list in the raw JSON)"
+    },
     "testCasesBasePath": {
       "type": "string"
     },

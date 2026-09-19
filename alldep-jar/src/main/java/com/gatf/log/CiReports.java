@@ -101,6 +101,8 @@ final class CiReports {
             b.append("  <testsuite name=\"").append(xml(e.getKey())).append("\" tests=\"").append(e.getValue().size())
                     .append("\" failures=\"").append(c[0]).append("\" skipped=\"").append(c[1])
                     .append("\" time=\"").append(sec(ms)).append("\">\n");
+            String env = com.gatf.executor.env.EnvProfiles.active();   // Δ173: the environment profile of the run
+            if (env != null) b.append("    <properties><property name=\"gatf.env\" value=\"").append(xml(env)).append("\"/></properties>\n");
             for (Rec r : e.getValue()) {
                 b.append("    <testcase name=\"").append(xml(r.name)).append("\" classname=\"").append(xml(r.suite))
                         .append("\" time=\"").append(sec(r.millis)).append("\"");
@@ -146,6 +148,12 @@ final class CiReports {
         return json(recs, totalMs, null);
     }
 
+    /** Δ173: {@code , "env": "staging"} in the summary when a profile is active; empty otherwise (output unchanged). */
+    static String envJson() {
+        String env = com.gatf.executor.env.EnvProfiles.active();
+        return env == null ? "" : ", \"env\": " + js(env);
+    }
+
     /** As above; {@code dir} (the report dir, absolute) lets the console map attachment paths to /reports URLs. */
     static String json(List<Rec> recs, long totalMs, String dir) {
         int passed = 0, failed = 0, skipped = 0, flaky = 0, soft = 0;
@@ -164,7 +172,8 @@ final class CiReports {
                 .append(", \"softFailures\": ").append(soft)
                 .append(", \"durationMs\": ").append(totalMs)
                 .append(", \"workers\": ").append(RunConsole.workers())
-                .append(", \"shard\": ").append(js(RunConsole.shard())).append("},\n  \"tests\": [");
+                .append(", \"shard\": ").append(js(RunConsole.shard()))
+                .append(envJson()).append("},\n  \"tests\": [");
         for (int i = 0; i < recs.size(); i++) {
             Rec r = recs.get(i);
             String st = r.flaky() ? "flaky" : r.last().name().toLowerCase(Locale.ROOT);

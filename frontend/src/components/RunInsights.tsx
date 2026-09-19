@@ -134,6 +134,11 @@ export default function RunInsights({
           {data.summary.workers ?? 1} worker(s){data.summary.shard ? ' · shard ' + data.summary.shard : ''}
         </div>
       ) : null}
+      {data.summary.env ? (
+        <div className="muted small" data-testid="run-env">
+          environment: <span className="mono">{data.summary.env}</span>
+        </div>
+      ) : null}
 
       <div className="ri-filters">
         {STATUSES.map((s) => (

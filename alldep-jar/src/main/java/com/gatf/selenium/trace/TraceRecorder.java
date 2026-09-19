@@ -296,7 +296,7 @@ public final class TraceRecorder implements AutoCloseable {
     }
 
     private void writeMetadata() throws IOException {
-        String meta = new Json.Obj()
+        Json.Obj m = new Json.Obj()
                 .put("runId", workDir.getFileName().toString())
                 .put("selFile", selFile)
                 .put("browser", browserName)
@@ -319,8 +319,10 @@ public final class TraceRecorder implements AutoCloseable {
                 .put("transport", browser.getClass().getSimpleName())
                 .put("capabilities", caps == null ? (caps = capabilityList()) : caps)
                 .put("truncatedBodies", net != null ? net.truncatedBodies() : 0)
-                .put("bytesCaptured", net != null ? net.bytesCaptured() : 0)
-                .end();
+                .put("bytesCaptured", net != null ? net.bytesCaptured() : 0);
+        String env = com.gatf.executor.env.EnvProfiles.active();   // Δ173: the run's environment profile, when one is active
+        if (env != null) m.put("env", env);
+        String meta = m.end();
         Files.write(workDir.resolve("metadata.json"), meta.getBytes(StandardCharsets.UTF_8));
     }
 

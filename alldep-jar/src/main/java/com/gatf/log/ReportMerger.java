@@ -227,6 +227,13 @@ public final class ReportMerger {
         summary.put("workers", s.workers);
         summary.put("shard", null);
         summary.put("shards", dirs.size());
+        // Δ173: the shards' environment profile(s), when any shard recorded one
+        Set<String> envs = new LinkedHashSet<String>();
+        for (Map<String, Object> r : results) {
+            Object env = r == null ? null : sub(r, "summary").get("env");
+            if (env != null) envs.add(String.valueOf(env));
+        }
+        if (!envs.isEmpty()) summary.put("env", String.join(",", envs));
         Map<String, Object> merged = new LinkedHashMap<String, Object>();
         merged.put("summary", summary);
         merged.put("tests", new ArrayList<Map<String, Object>>(tests.values()));

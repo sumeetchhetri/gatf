@@ -248,6 +248,20 @@ public class GatfExecutorConfig implements Serializable, GatfPluginConfig {
 
 	private long waitOnFailException = 0;
 
+	// Δ173: environment profiles (dev, staging, prod, ...): each overlays its overrides on this config when selected by
+	// `gatf test --env`, GATF_ENV or defaultProfile (that order). No profiles = no change.
+	private com.gatf.executor.env.EnvProfile[] profiles;
+	private String defaultProfile;
+	@JsonIgnore
+	@XmlTransient
+	private String activeProfile;
+	@JsonIgnore
+	@XmlTransient
+	private boolean activeProfileProtected;
+	@JsonIgnore
+	@XmlTransient
+	private boolean profilesResolved;
+
 	public String getBaseUrl() {
 		return baseUrl;
 	}
@@ -1056,5 +1070,47 @@ public class GatfExecutorConfig implements Serializable, GatfPluginConfig {
 			GatfAssert.assertTrue("Invalid auth soap name", !getSoapAuthExtractAuthParams()[2].isEmpty());
 			GatfAssert.assertTrue("Invalid auth soap name", getSoapAuthExtractAuthParams()[2].equalsIgnoreCase("queryparam"));
 		}
+	}
+
+	// Δ173: environment profiles
+	public com.gatf.executor.env.EnvProfile[] getProfiles() {
+		return profiles;
+	}
+
+	public void setProfiles(com.gatf.executor.env.EnvProfile[] profiles) {
+		this.profiles = profiles;
+	}
+
+	public String getDefaultProfile() {
+		return defaultProfile;
+	}
+
+	public void setDefaultProfile(String defaultProfile) {
+		this.defaultProfile = defaultProfile;
+	}
+
+	/** Δ173: the profile overlaid on this config for the run (null = none); set by EnvProfiles.apply. */
+	public String getActiveProfile() {
+		return activeProfile;
+	}
+
+	public void setActiveProfile(String activeProfile) {
+		this.activeProfile = activeProfile;
+	}
+
+	public boolean isActiveProfileProtected() {
+		return activeProfileProtected;
+	}
+
+	public void setActiveProfileProtected(boolean activeProfileProtected) {
+		this.activeProfileProtected = activeProfileProtected;
+	}
+
+	public boolean isProfilesResolved() {
+		return profilesResolved;
+	}
+
+	public void setProfilesResolved(boolean profilesResolved) {
+		this.profilesResolved = profilesResolved;
 	}
 }

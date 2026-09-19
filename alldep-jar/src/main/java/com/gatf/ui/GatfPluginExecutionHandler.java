@@ -139,6 +139,16 @@ public class GatfPluginExecutionHandler extends HttpHandler {
 				}
 				
 				if(!isStarted.get() && !isDone.get()) {
+					// Δ173: the Execute view's environment profile (blank = GATF_ENV, else the config's defaultProfile);
+					// an unknown name fails here, before the run starts
+					if(gatfConfig instanceof GatfExecutorConfig) {
+						try {
+							com.gatf.executor.env.EnvProfiles.apply((GatfExecutorConfig) gatfConfig, request.getParameter("env"));
+						} catch (IllegalArgumentException e) {
+							out.put("error", "Execution failed with Error - " + e.getMessage());
+							throw new RuntimeException(WorkflowContextHandler.OM.writeValueAsString(out));
+						}
+					}
 					leftOver.set(null);
 					isStarted.set(true);
 					isJsonErr.set(false);

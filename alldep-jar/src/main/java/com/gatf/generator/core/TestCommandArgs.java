@@ -24,7 +24,7 @@ import java.util.List;
  * <pre>
  *   gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--focus RE]... [--reporter junit,json,github,docs|none]
  *             [--trace off|on|retain-on-failure|on-first-retry] [--retries N] [--workers N|N%] [--shard i/n] [--forbid-only] [--update-snapshots]
- *             [--watch] [--changed git-range [--explain] [--coverage-run dir] [--source-maps dir]]
+ *             [--watch] [--changed git-range [--explain] [--coverage-run dir] [--source-maps dir]] [--env NAME]
  * </pre>
  * The config defaults to gatf-config.json, else gatf-config.xml, in the working directory. Whether the suite is
  * API or UI comes from the config's isSeleniumExecutor, exactly as for -executor / -selenium. Pure parsing; no side
@@ -58,11 +58,14 @@ public final class TestCommandArgs {
     public String coverageRun;
     /** Δ156: --source-maps &lt;dir&gt;: the build output holding the scripts' external .map files. */
     public String sourceMaps;
+    /** Δ173: --env NAME: the environment profile to overlay on the config (null = GATF_ENV, else defaultProfile). */
+    public String env;
 
     public static final String USAGE =
             "gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--focus RE]... [--reporter junit,json,github,docs|none]\n"
           + "          [--trace off|on|retain-on-failure|on-first-retry] [--retries N] [--workers N|N%] [--shard i/n] [--forbid-only]\n"
-          + "          [--update-snapshots] [--watch] [--changed <git-range> [--explain] [--coverage-run dir] [--source-maps dir]]";
+          + "          [--update-snapshots] [--watch] [--changed <git-range> [--explain] [--coverage-run dir] [--source-maps dir]]\n"
+          + "          [--env NAME]";
 
     /** Parses {@code args} (everything after "test"). Throws IllegalArgumentException with a usage message on error. */
     public static TestCommandArgs parse(String[] args, File cwd) {
@@ -92,6 +95,7 @@ public final class TestCommandArgs {
                 case "--coverage-run":             a.coverageRun = val(args, i, s, v); break;
                 case "--source-maps":              a.sourceMaps = val(args, i, s, v); break;
                 case "--explain":                  a.explain = v == null || Boolean.parseBoolean(v.trim()); continue;   // a flag
+                case "--env":                      a.env = com.gatf.executor.env.EnvProfiles.checkName(val(args, i, s, v), "--env"); break;   // Δ173
                 default:
                     if (s.startsWith("-")) throw new IllegalArgumentException("Unknown option " + s + "\n" + USAGE);
                     if (a.config != null) throw new IllegalArgumentException("Only one config file may be given (got " + a.config + " and " + s + ")\n" + USAGE);
