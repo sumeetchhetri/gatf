@@ -3229,7 +3229,9 @@ public class Command {
                     throwParseError(cmdDetails, new RuntimeException("SQL provider command should have the syntax `#sql {dsn} {query} {var1,var2,..}`"));
                 }
             } else if(type==ProviderType.InlineMongo) {
-                if(parts.length==3) {
+                // Δ184: was parts.length==3 while reading parts[3] and parts[4], so #mongo never parsed; the 4th argument is
+                // the document fields and the 5th the variable names, as documented and as toCmd() writes them
+                if(parts.length==5) {
                 	String t = unSantizedUnQuoted(parts[0].trim(), state);
                 	dsn = t.trim();
                 	t = unSantizedUnQuoted(parts[1].trim(), state);
@@ -3242,15 +3244,15 @@ public class Command {
 						throwParseError(cmdDetails, new RuntimeException("Mongo provider needs valid json queries"));
 					}
                 	t = unSantizedUnQuoted(parts[3].trim(), state);
-                	vars= t.split(",");
-                	t = unSantizedUnQuoted(parts[4].trim(), state);
                 	props= t.split(",");
+                	t = unSantizedUnQuoted(parts[4].trim(), state);
+                	vars= t.split(",");
                 	if(vars.length!=props.length) {
                 		throwParseError(cmdDetails, new RuntimeException("Mongo provider needs same number of source/target property names"));
                 	}
                 } else {
                 	if(type==ProviderType.InlineMongo)
-                		throwParseError(cmdDetails, new RuntimeException("Mongo provider command should have the syntax `#mongo {dsn} {query} {var1,var2,..}`"));
+                		throwParseError(cmdDetails, new RuntimeException("Mongo provider command should have the syntax `#mongo {dsn} {collection-name} {query} {col1,col2,..} {var1,var2,..}`"));
                     throwParseError(cmdDetails, new RuntimeException("SQL provider command should have the syntax `#sql {dsn} {query} {var1,var2,..}`"));
                 }
             } else if(type==ProviderType.InlineFile) {

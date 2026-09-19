@@ -898,29 +898,34 @@ public class AcceptanceTestContext {
 		for (GatfTestDataSourceHook dataSourceHook : dataSourceHooksMap.values()) {
 			TestDataSource dataSource = dataSourceMap.get(dataSourceHook.getDataSourceName());
 			
-			GatfAssert.assertNotNull("No DataSource found", dataSource);
+			// Δ184: a hookClass hook has no data source; skip it instead of failing the whole shutdown
+			if(dataSource==null) continue;
 			
 			if(dataSourceHook.isExecuteOnShutdown() && dataSourceHook.getQueryStrs()!=null) {
 				for (String query : dataSourceHook.getQueryStrs()) {
-					boolean flag = false;
 					try {
-						flag = dataSource.execute(query);
+						dataSource.execute(query);
 					} catch (Throwable e) {
-					}
-					if(!flag) {
+						// Δ184: say why (masked), not just that it failed
 						logger.error("Shutdown DataSourceHook execution for " + dataSourceHook.getHookName()
-								+ " failed, queryString = " + query);
+								+ " failed, queryString = " + com.gatf.db.DbMask.mask(query) + ": " + com.gatf.db.DbMask.mask(String.valueOf(e.getMessage())));
 					}
 				}
 			}
 		}
 		
-		for (GatfTestDataSourceHook dataSourceHook : dataSourceHooksMap.values()) {
-			TestDataSource dataSource = dataSourceMap.get(dataSourceHook.getDataSourceName());
-			
-			GatfAssert.assertNotNull("No DataSource found", dataSource);
-			
-			dataSource.destroy();
+		// Δ184: destroy every data source once (it used to destroy only those with hooks, once per hook)
+		destroyDataSources(dataSourceMap);
+		destroyDataSources(dataSourceMapForProfiling);
+	}
+	
+	private void destroyDataSources(Map<String, TestDataSource> map) {
+		for (TestDataSource dataSource : new ArrayList<TestDataSource>(map.values())) {
+			try {
+				dataSource.destroy();
+			} catch (Throwable e) {
+				logger.error("Closing data source " + dataSource.getDataSourceName() + " failed: " + com.gatf.db.DbMask.mask(String.valueOf(e.getMessage())));
+			}
 		}
 	}
 	
@@ -958,16 +963,8 @@ public class AcceptanceTestContext {
 			} else {
 				try {
 					Class claz = loadCustomClass(dataSource.getDataSourceClass());
-					Class[] classes = claz.getInterfaces();
-					boolean validProvider = false;
-					if(classes!=null) {
-						for (Class class1 : classes) {
-							if(class1.equals(TestDataSource.class)) {
-								validProvider = true;
-								break;
-							}
-						}
-					}
+					// Δ184: TestDataSource is an abstract class, so the old getInterfaces() check rejected every custom data source
+					boolean validProvider = TestDataSource.class.isAssignableFrom(claz);
 					GatfAssert.assertTrue("DataSource class should extend the TestDataSource class", validProvider);
 					@SuppressWarnings("unchecked")
 					Object providerInstance = claz.getDeclaredConstructor().newInstance();
@@ -984,6 +981,11 @@ public class AcceptanceTestContext {
 			if(dataSource.getPoolSize()>1)
 			{
 				testDataSource.setPoolSize(dataSource.getPoolSize());
+			}
+			// Δ184: newResourceCheckoutTimeMs was read from the config but never passed on; queryTimeoutSec is new
+			testDataSource.setNewResourceCheckoutTimeMs(dataSource.getNewResourceCheckoutTimeMs());
+			if(testDataSource instanceof SQLDatabaseTestDataSource) {
+				((SQLDatabaseTestDataSource)testDataSource).setQueryTimeoutSec(dataSource.getQueryTimeoutSec());
 			}
 			
 			if(forProfiling)
@@ -1057,16 +1059,8 @@ public class AcceptanceTestContext {
 			if(dataSourceHook.getHookClass()!=null) {
 				try {
 					Class claz = loadCustomClass(dataSourceHook.getHookClass());
-					Class[] classes = claz.getInterfaces();
-					boolean validProvider = false;
-					if(classes!=null) {
-						for (Class class1 : classes) {
-							if(class1.equals(TestDataProvider.class)) {
-								validProvider = true;
-								break;
-							}
-						}
-					}
+					// Δ184: checked for TestDataProvider (and only direct interfaces) although the cast below is to TestDataHook
+					boolean validProvider = TestDataHook.class.isAssignableFrom(claz);
 					GatfAssert.assertTrue("Hook class should implement the TestDataHook class", validProvider);
 					Object providerInstance = claz.getDeclaredConstructor().newInstance();
 					testDataHook = (TestDataHook)providerInstance;
@@ -1080,13 +1074,16 @@ public class AcceptanceTestContext {
 			if(dataSourceHook.isExecuteOnStart()) {
 				for (String query : dataSourceHook.getQueryStrs()) {
 					boolean flag = false;
+					String why = "";
 					try {
 						flag = testDataHook.execute(query);
 					} catch (Throwable e) {
+						// Δ184: the error used to be dropped; log it (masked)
+						why = ": " + com.gatf.db.DbMask.mask(String.valueOf(e.getMessage()));
 					}
 					if(!flag) {
 						logger.error("Startup DataSourceHook execution for " + dataSourceHook.getHookName()
-								+ " failed, queryString = " + query);
+								+ " failed, queryString = " + com.gatf.db.DbMask.mask(query) + why);
 					}
 				}
 			}
@@ -1150,7 +1147,8 @@ public class AcceptanceTestContext {
 			}
 			
 			List<Map<String, String>> testData = fetchProviderData(provider, null);
-			if(StateFulFileTestDataProvider.class.getCanonicalName().equals(provider.getProviderClass().trim()) && gatfExecutorConfig.getConcurrentUserSimulationNum()>1) {
+			// Δ184: a data-source provider has no providerClass, and getProviderClass().trim() threw an NPE for every one of them
+			if(provider.getProviderClass()!=null && StateFulFileTestDataProvider.class.getCanonicalName().equals(provider.getProviderClass().trim()) && gatfExecutorConfig.getConcurrentUserSimulationNum()>1) {
 			    for (int i = 0; i < gatfExecutorConfig.getConcurrentUserSimulationNum(); i++)
                 {
 			        if(StateFulFileTestDataProvider.class.getCanonicalName().equals(provider.getProviderClass().trim())) {
@@ -1198,16 +1196,8 @@ public class AcceptanceTestContext {
 			} else {
 				try {
 					Class claz = loadCustomClass(provider.getProviderClass());
-					Class[] classes = claz.getInterfaces();
-					boolean validProvider = false;
-					if(classes!=null) {
-						for (Class class1 : classes) {
-							if(class1.equals(TestDataProvider.class)) {
-								validProvider = true;
-								break;
-							}
-						}
-					}
+					// Δ184: direct interfaces only missed providers that inherit TestDataProvider from a superclass
+					boolean validProvider = TestDataProvider.class.isAssignableFrom(claz);
 					GatfAssert.assertTrue("Provider class should implement the TestDataProvider class", validProvider);
 					Object providerInstance = claz.getDeclaredConstructor().newInstance();
 					testDataProvider = (TestDataProvider)providerInstance;
@@ -1233,7 +1223,14 @@ public class AcceptanceTestContext {
 			}
 		}
 		
-		testData = testDataProvider.provide(provider, this);
+		// Δ184: per-case (live) queries bind :name from that test case's variables
+		if(testCase!=null && testDataProvider instanceof SQLDatabaseTestDataSource) {
+			testData = ((SQLDatabaseTestDataSource)testDataProvider).provide(provider, this, SQLDatabaseTestDataSource.workflowBinds(this, testCase));
+		} else if(testCase!=null && testDataProvider instanceof MongoDBTestDataSource) {
+			testData = ((MongoDBTestDataSource)testDataProvider).provide(provider, this, SQLDatabaseTestDataSource.workflowBinds(this, testCase));
+		} else {
+			testData = testDataProvider.provide(provider, this);
+		}
 		return testData;
 	}
 

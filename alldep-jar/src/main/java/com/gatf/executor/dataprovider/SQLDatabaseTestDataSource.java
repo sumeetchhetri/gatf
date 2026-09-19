@@ -15,274 +15,215 @@
 */
 package com.gatf.executor.dataprovider;
 
-import java.sql.Connection;
-import java.sql.Driver;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import org.apache.commons.lang3.exception.ExceptionUtils;
 import com.gatf.GatfAssert;
-
-import com.CustomDriverManager;
+import com.gatf.db.DbConfig;
+import com.gatf.db.DbMask;
+import com.gatf.db.DbProvider;
+import com.gatf.db.DbQuery;
+import com.gatf.db.DbValues;
+import com.gatf.db.JdbcDbProvider;
 import com.gatf.executor.core.AcceptanceTestContext;
+import com.gatf.executor.core.TestCase;
 
 /**
  * @author Sumeet Chhetri
  * The database test case data provider implementation
+ *
+ * Δ184: a thin adapter over {@link JdbcDbProvider} (the DbProvider SPI). The config (4 args: jdbcUrl, jdbcDriver,
+ * dbUserName, dbPassword, plus the optional 5th profiler type) is unchanged. What changed:
+ * - values in {@code :name} markers are bound from workflow variables through a PreparedStatement
+ *   ({@code ${...}} splicing still works, but is unsafe for values);
+ * - any query/statement failure throws (a {@link com.gatf.db.DbException}, an AssertionError) with the cause;
+ * - every column type maps (UUID, JSON, ARRAY, CLOB, BLOB, ...); the pool validates, waits and closes;
+ * - the URL and password are masked in every log line and error.
  */
 public class SQLDatabaseTestDataSource extends TestDataSource {
 
 	private Logger logger = LogManager.getLogger(SQLDatabaseTestDataSource.class.getSimpleName());
-	
-	private String jdbcUrl, dbUserName, dbPassword;
-	
+
+	private volatile JdbcDbProvider provider;
+
+	private int queryTimeoutSec;
+
 	public void init() {
-		Thread currentThread = Thread.currentThread();
-		ClassLoader oldClassLoader = currentThread.getContextClassLoader();
-		try {
-			currentThread.setContextClassLoader(getProjectClassLoader());
-			if(args==null || args.length==0) {
-				throw new AssertionError("No arguments passed to the DatabaseProvider");
-			}
-			
-			if(args.length<4) {
-				throw new AssertionError("All 4 arguments, namely jdbcUrl, jdbcDriver, dbUserName and" +
-						"dbPassword are mandatory for DatabaseProvider");
-			}
-			
-			GatfAssert.assertNotNull("jdbcUrl cannot be empty", args[0]);
-			GatfAssert.assertNotNull("jdbcDriver cannot be empty", args[1]);
-			GatfAssert.assertNotNull("dbUserName cannot be empty", args[2]);
-			GatfAssert.assertNotNull("dbPassword cannot be empty", args[3]);
-			
-			jdbcUrl = args[0].trim();
-			String jdbcDriver = args[1].trim();
-			dbUserName = args[2].trim();
-			dbPassword = args[3].trim();
-			
-			GatfAssert.assertFalse("jdbcUrl cannot be empty", jdbcUrl.isEmpty());
-			GatfAssert.assertFalse("jdbcDriver cannot be empty", jdbcDriver.isEmpty());
-			GatfAssert.assertFalse("dbUserName cannot be empty", dbUserName.isEmpty());
-			
-			StringBuilder build = new StringBuilder();
-			build.append("DatabaseTestDataSource configuration [\n");
-			build.append(String.format("jdbcUrl is %s\n", jdbcUrl));
-			build.append(String.format("jdbcDriver is %s\n", jdbcDriver));
-			build.append(String.format("dbUserName is %s\n", dbUserName));
-			build.append(String.format("dbPassword is %s]", dbPassword));
-			logger.info(build.toString());
-			
-			//Load the driver first
-			try {
-				Driver driver = (Driver)getProjectClassLoader().loadClass(jdbcDriver).getDeclaredConstructor().newInstance();
-				CustomDriverManager.registerDriver(driver);
-			} catch (Exception e) {
-				throw new AssertionError(String.format("Driver class %s not found", jdbcDriver));
-			}
-			
-			for (int i = 0; i < poolSize; i++) {
-				//Now try connecting to the Database
-				Connection conn = null;
-				try {
-					conn = CustomDriverManager.getConnection(jdbcUrl, dbUserName, dbPassword);
-				} catch (Exception e) {
-					throw new AssertionError(String.format("Connection to the Database using the JDBC URL %s failed with the error %s", 
-							jdbcUrl, ExceptionUtils.getStackTrace(e)));
-				}
-				
-				addToPool(conn, false);
-			}
-			
-		} catch (Exception t) {
-			t.printStackTrace();
-		} finally {
-			currentThread.setContextClassLoader(oldClassLoader);
+		if(args==null || args.length==0) {
+			throw new AssertionError("No arguments passed to the DatabaseProvider");
 		}
+
+		if(args.length<4) {
+			throw new AssertionError("All 4 arguments, namely jdbcUrl, jdbcDriver, dbUserName and" +
+					"dbPassword are mandatory for DatabaseProvider");
+		}
+
+		GatfAssert.assertNotNull("jdbcUrl cannot be empty", args[0]);
+		GatfAssert.assertNotNull("jdbcDriver cannot be empty", args[1]);
+		GatfAssert.assertNotNull("dbUserName cannot be empty", args[2]);
+		GatfAssert.assertNotNull("dbPassword cannot be empty", args[3]);
+
+		String jdbcUrl = args[0].trim();
+		String jdbcDriver = args[1].trim();
+		String dbUserName = args[2].trim();
+		String dbPassword = args[3].trim();
+
+		GatfAssert.assertFalse("jdbcUrl cannot be empty", jdbcUrl.isEmpty());
+		GatfAssert.assertFalse("jdbcDriver cannot be empty", jdbcDriver.isEmpty());
+		GatfAssert.assertFalse("dbUserName cannot be empty", dbUserName.isEmpty());
+
+		DbConfig cfg = DbConfig.builder(getDataSourceName())
+				.url(jdbcUrl).driverClass(jdbcDriver).user(dbUserName).password(dbPassword)
+				.poolSize(poolSize).maxWaitMs(newResourceCheckoutTimeMs).queryTimeoutSec(queryTimeoutSec)
+				.classLoader(getProjectClassLoader())
+				.build();
+
+		StringBuilder build = new StringBuilder();
+		build.append("DatabaseTestDataSource configuration [\n");
+		build.append(String.format("jdbcUrl is %s\n", cfg.maskedUrl()));
+		build.append(String.format("jdbcDriver is %s\n", jdbcDriver));
+		build.append(String.format("dbUserName is %s\n", dbUserName));
+		build.append(String.format("dbPassword is %s]", dbPassword.isEmpty() ? "" : DbMask.MASK));
+		logger.info(build.toString());
+
+		JdbcDbProvider p = new JdbcDbProvider();
+		p.open(cfg);
+		provider = p;
 	}
-	
+
 	public void destroy() {
-		for (Resource res : pool) {
-			Connection conn = (Connection)res.object;
-			try {
-				conn.close();
-			} catch (SQLException e) {
-				e.printStackTrace();
-			}
+		if(provider!=null) {
+			provider.close();
+			provider = null;
 		}
 		logger.info("Releasing connections....");
 	}
-	
+
+	@Override
+	public DbProvider getDbProvider() {
+		return provider;
+	}
+
+	public int getQueryTimeoutSec() {
+		return queryTimeoutSec;
+	}
+
+	public void setQueryTimeoutSec(int queryTimeoutSec) {
+		this.queryTimeoutSec = queryTimeoutSec;
+	}
+
 	public List<Map<String, String>> provide(String queryStr, String vars, AcceptanceTestContext context) {
+		return provide(queryStr, vars, context, null);
+	}
+
+	/** Δ184: as {@link #provide(String, String, AcceptanceTestContext)}, binding {@code :name} from {@code binds}. */
+	public List<Map<String, String>> provide(String queryStr, String vars, AcceptanceTestContext context, Function<String, Optional<Object>> binds) {
 		GatfTestDataProvider provider = new GatfTestDataProvider();
 		provider.setQueryStr(queryStr);
 		provider.setProviderProperties(vars);
-		return provide(provider, context);
-	}
-	
-	public List<Map<String, String>> provide(GatfTestDataProvider provider, AcceptanceTestContext context) {
-		List<Map<String, String>> result = new ArrayList<Map<String,String>>();
-		Resource res = null;
-		
-		try {
-			GatfAssert.assertNotNull("queryString cannot be empty", provider.getQueryStr());
-			GatfAssert.assertNotNull("variableNames cannot be empty", provider.getProviderProperties());
-			
-			String queryStr = provider.getQueryStr();
-			String providerProperties = provider.getProviderProperties();
-			
-			GatfAssert.assertFalse("queryString cannot be empty", queryStr.isEmpty());
-			GatfAssert.assertTrue("only select queries allowed", queryStr.toLowerCase().indexOf("select ")==0);
-			
-			List<String> variableNamesArr = new ArrayList<String>();
-			for (String varName : providerProperties.split(",")) {
-				if(!varName.trim().isEmpty()) {
-					variableNamesArr.add(varName);
-				}
-			}
-			GatfAssert.assertTrue("need to define at-least a single variable name", 
-					!providerProperties.isEmpty() && providerProperties.split(",").length>0 && variableNamesArr.size()>0);
-			
-			StringBuilder build = new StringBuilder();
-			build.append("Provider configuration [\n");
-			build.append(String.format("dataSource name is %s\n", getDataSourceName()));
-			build.append(String.format("queryString is %s\n", queryStr));
-			build.append(String.format("variableNames is %s]", providerProperties));
-			logger.info(build.toString());
-			
-			Statement statement = null;
-			ResultSet resultSet = null;
-			
-			try {
-				res = getResource();
-				Connection conn = (Connection)res.object;
-				
-				statement = conn.createStatement();
-				resultSet = statement.executeQuery(queryStr);
-				if(resultSet.getMetaData().getColumnCount()!=variableNamesArr.size())
-					throw new AssertionError("The number of columns from the query does not match the variable Names provided");
-				for (int i = 0; i < variableNamesArr.size(); i++) {
-					GatfAssert.assertTrue(String.format("Invalid variable/sql type, only strings,boolean,numbers allowed for %s", variableNamesArr.get(i)), 
-							isValidDataType(resultSet.getMetaData().getColumnType(i+1)));
-				}
-				while (resultSet.next()) {
-					Map<String, String> row = new HashMap<String, String>();
-					for (int i = 0; i < variableNamesArr.size(); i++) {
-						if(variableNamesArr.get(i).equals("") || variableNamesArr.get(i).equals("_")) continue;
-						row.put(variableNamesArr.get(i), resultSet.getString(i+1));
-					}
-					result.add(row);
-				}
-			} catch (Exception e) {
-				throw new AssertionError(String.format("Fetching Test Data failed while executing query %s with the error %s", 
-						queryStr, ExceptionUtils.getStackTrace(e)));
-			} finally {
-				try {
-					if(resultSet!=null)resultSet.close();
-				} catch (SQLException e) {
-				}
-				try {
-					if(statement!=null)statement.close();
-				} catch (SQLException e) {
-				}
-			}
-		} catch (Exception t) {
-			t.printStackTrace();
-		} finally {
-			if(res!=null)releaseToPool(res);
-		}
-		return result;
-	}
-	
-	private boolean isValidDataType(int type) {
-		return type == java.sql.Types.BIGINT || type == java.sql.Types.BIT || type == java.sql.Types.BOOLEAN || 
-				type == java.sql.Types.CHAR || type == java.sql.Types.DATE || type == java.sql.Types.DECIMAL || 
-				type == java.sql.Types.DOUBLE || type == java.sql.Types.FLOAT || type == java.sql.Types.INTEGER ||
-				type == java.sql.Types.LONGNVARCHAR || type == java.sql.Types.LONGVARCHAR || type == java.sql.Types.NCHAR ||
-				type == java.sql.Types.NULL || type == java.sql.Types.NUMERIC || type == java.sql.Types.NVARCHAR ||
-				type == java.sql.Types.REAL || type == java.sql.Types.SMALLINT || type == java.sql.Types.TIME ||
-				type == java.sql.Types.TINYINT || type == java.sql.Types.TIMESTAMP || type == java.sql.Types.VARCHAR;
+		return provide(provider, context, binds);
 	}
 
-	public boolean execute(String queryStr) {
-		boolean response = false;
-		Resource res = null;
-		
-		try {
-			GatfAssert.assertNotNull("queryString cannot be empty", queryStr);
-			GatfAssert.assertFalse("queryString cannot be empty", queryStr.isEmpty());
-			
-			StringBuilder build = new StringBuilder();
-			build.append("DataSourceHook configuration [\n");
-			build.append(String.format("dataSource name is %s\n", getDataSourceName()));
-			build.append(String.format("queryString is %s]", queryStr));
-			logger.info(build.toString());
-			
-			Statement statement = null;
-			try {
-				res = getResource();
-				Connection conn = (Connection)res.object;
-				
-				statement = conn.createStatement();
-				if(!queryStr.toLowerCase().startsWith("select ")) {
-					response = statement.executeUpdate(queryStr)>0;
-				}
-			} catch (Exception e) {
-				throw new AssertionError(String.format("Error while executing query %s with the error %s", 
-						queryStr, ExceptionUtils.getStackTrace(e)));
-			} finally {
-				try {
-					if(statement!=null)statement.close();
-				} catch (SQLException e) {
-				}
-			}
-		} catch (Exception t) {
-			t.printStackTrace();
-		} finally {
-			if(res!=null)releaseToPool(res);
-		}
-		return response;
+	public List<Map<String, String>> provide(GatfTestDataProvider provider, AcceptanceTestContext context) {
+		return provide(provider, context, workflowBinds(context, null));
 	}
 	
-	private Resource getResource() {
-		Resource res = checkoutFromPool();
-		Connection conn = null;
-		if(res==null)
-		{
-			try {
-				Thread.sleep(newResourceCheckoutTimeMs/2);
-			} catch (InterruptedException e1) {
-				e1.printStackTrace();
+	/** Δ184: a config provider with {@code :name} binds from {@code binds} (live providers pass the test case's variables). */
+	public List<Map<String, String>> provide(GatfTestDataProvider provider, AcceptanceTestContext context, Function<String, Optional<Object>> binds) {
+		GatfAssert.assertNotNull("queryString cannot be empty", provider.getQueryStr());
+		GatfAssert.assertNotNull("variableNames cannot be empty", provider.getProviderProperties());
+
+		String queryStr = provider.getQueryStr();
+		String providerProperties = provider.getProviderProperties();
+
+		GatfAssert.assertFalse("queryString cannot be empty", queryStr.trim().isEmpty());
+
+		List<String> variableNamesArr = new ArrayList<String>();
+		for (String varName : providerProperties.split(",")) {
+			if(!varName.trim().isEmpty()) {
+				variableNamesArr.add(varName);
 			}
-			
-			res = checkoutFromPool();
-			if(res!=null)return res;
-			
-			try {
-				Thread.sleep(newResourceCheckoutTimeMs/2);
-			} catch (InterruptedException e1) {
-				e1.printStackTrace();
-			}
-			
-			res = checkoutFromPool();
-			if(res!=null)return res;
-			
-			//Now try connecting to the Database
-			try {
-				conn = CustomDriverManager.getConnection(jdbcUrl, dbUserName, dbPassword);
-			} catch (Exception e) {
-				throw new AssertionError(String.format("Connection to the Database using the JDBC URL %s failed with the error %s", 
-						jdbcUrl, ExceptionUtils.getStackTrace(e)));
-			}
-			res = addToPool(conn, true);
 		}
-		return res;
+		GatfAssert.assertTrue("need to define at-least a single variable name",
+				!providerProperties.isEmpty() && providerProperties.split(",").length>0 && variableNamesArr.size()>0);
+
+		StringBuilder build = new StringBuilder();
+		build.append("Provider configuration [\n");
+		build.append(String.format("dataSource name is %s\n", getDataSourceName()));
+		build.append(String.format("queryString is %s\n", DbMask.mask(queryStr)));
+		build.append(String.format("variableNames is %s]", providerProperties));
+		logger.info(build.toString());
+
+		DbQuery q = DbQuery.of(queryStr).named(binds).strict(false).asText(true).build();
+		return open().query(q).toVarsByPosition(variableNamesArr);
+	}
+
+	/**
+	 * Runs a hook/{@code #dsq} statement of any kind (DDL, DML, a query). Δ184: returns true when it ran without error,
+	 * whatever the affected row count, and throws on error; it used to return {@code updateCount>0} and skip any text
+	 * starting with "select ".
+	 */
+	public boolean execute(String queryStr) {
+		// hooks: :name binds global/suite workflow variables
+		return execute(queryStr, workflowBinds(getContext(), null));
+	}
+
+	/** Δ184: as {@link #execute(String)}, binding {@code :name} from {@code binds}. */
+	public boolean execute(String queryStr, Function<String, Optional<Object>> binds) {
+		GatfAssert.assertNotNull("queryString cannot be empty", queryStr);
+		GatfAssert.assertFalse("queryString cannot be empty", queryStr.isEmpty());
+
+		StringBuilder build = new StringBuilder();
+		build.append("DataSourceHook configuration [\n");
+		build.append(String.format("dataSource name is %s\n", getDataSourceName()));
+		build.append(String.format("queryString is %s]", DbMask.mask(queryStr)));
+		logger.info(build.toString());
+
+		open().execute(DbQuery.of(queryStr).named(binds).strict(false).build());
+		return true;
+	}
+
+	private JdbcDbProvider open() {
+		JdbcDbProvider p = provider;
+		if(p==null) {
+			throw new AssertionError("Data source " + getDataSourceName() + " is not initialised (init failed or it was destroyed)");
+		}
+		return p;
+	}
+
+	/**
+	 * Δ184: {@code :name} binds for config-defined providers and hooks: with a test case, its variables (global, suite
+	 * for its simulation, carried-over); without one, global and suite-level variables.
+	 */
+	public static Function<String, Optional<Object>> workflowBinds(AcceptanceTestContext context, TestCase testCase) {
+		if(context==null || context.getWorkflowContextHandler()==null) return null;
+		return name -> {
+			Map<String, String> vars;
+			try {
+				vars = context.getWorkflowContextHandler().getGlobalSuiteAndTestLevelParameters(testCase, null, testCase==null ? 0 : -3);
+			} catch (RuntimeException e) {
+				// no suite context yet (data sources and providers initialise before the run): globals only
+				vars = new HashMap<String, String>();
+				String ref = "${" + name + "}";
+				try {
+					String v = context.getWorkflowContextHandler().templatize(ref);
+					if(v!=null && !v.equals(ref)) vars.put(name, v);
+				} catch (Exception e2) {
+					// unresolved: the marker stays text
+				}
+				if(testCase!=null && testCase.getCarriedOverVariables()!=null && testCase.getCarriedOverVariables().containsKey(name)) {
+					vars.put(name, testCase.getCarriedOverVariables().get(name));
+				}
+			}
+			if(!vars.containsKey(name)) return Optional.empty();
+			return Optional.<Object>of(vars.get(name)==null ? DbValues.NULL : vars.get(name));
+		};
 	}
 }

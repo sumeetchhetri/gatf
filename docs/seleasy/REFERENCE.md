@@ -46,6 +46,7 @@ The catalog of statement keywords used by the editor and linter is generated fro
 - [Mobile (Appium)](#mobile-appium)
 - [Plugins](#plugins)
 - [Word forms and short forms](#word-forms-and-short-forms)
+- [Database binds](#database-binds)
 
 ## Browsers, sessions & settings
 
@@ -1437,3 +1438,27 @@ end code
 }
 ^runSmoke goto https://example.com/smoke
 ```
+
+## Database binds
+
+`#sql`, `#mongo` and `dsq` keep their syntax. Since Δ184 a value in the query can be **bound** instead of spliced:
+
+- SQL: write `:name` where a value goes. It is sent as a `PreparedStatement` parameter, so `' OR 1=1 --` stays a string. `:name` resolves the variable `${name}` would, then the script variable `$v{name}`. Markers inside quotes and comments, `::` casts, `:=` and `10:30` are not binds, and an unknown `:name` is left as text.
+- Mongo: a string value that is exactly `":name"` is replaced after the JSON is parsed.
+- `${name}` inside the query is still spliced as text before the query runs: keep it for names you control, never for values.
+- `#mongo {dsn} {collection-name} {query} {col1,col2,..} {var1,var2,..}` parses since Δ184 (it never did before): the 4th argument names the document fields (dotted paths allowed), the 5th the variables. Quote the JSON filter with single quotes.
+- Write statements run with `dsq {dsn} {query}` (or `ds query`). A query that fails, a `dsq` statement that fails and a `dsq` on an unknown data source all fail the step with the database's message (masked).
+
+```sel
+#sql shopdb "select id, status from orders where customer = :customer" "id,status"
+{
+	goto https://shop.example.com/orders/${id}
+}
+#mongo mongodb orders '{"customer": ":customer"}' "id,status" "orderId,orderStatus"
+{
+	goto https://shop.example.com/orders/${orderId}
+}
+dsq shopdb "delete from orders where customer = :customer and status = 'TEST'"
+```
+
+How-to: [Query databases safely](../how-to/database-data-sources.md).

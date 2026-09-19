@@ -77,6 +77,11 @@ public abstract class TestDataSource implements TestDataProvider, TestDataHook {
 		return context.getProjectClassLoader();
 	}
 
+	/** Δ184: the run context (null outside a run), so built-in data sources can bind workflow variables in hooks. */
+	protected AcceptanceTestContext getContext() {
+		return context;
+	}
+
 	protected File getResourceFile(String filePath) {
 		return context.getResourceFile(filePath);
 	}
@@ -101,6 +106,14 @@ public abstract class TestDataSource implements TestDataProvider, TestDataHook {
 	}
 	
 	public void destroy() {
+	}
+	
+	/**
+	 * Δ184: the DbProvider SPI instance behind this data source (JDBC, Mongo), or null for a custom data source that
+	 * doesn't use the SPI. Δ185 assertions and Tier 5 stores go through this, not through the legacy methods.
+	 */
+	public com.gatf.db.DbProvider getDbProvider() {
+		return null;
 	}
 	
 	public Resource addToPool(Object object, boolean initialStatus) {

@@ -622,11 +622,8 @@ public class TestCaseExecutorUtil {
 				}
 				
 				if(testCase.getPreExecutionDataSourceHookName()!=null) {
-					try {
-						context.executeDataSourceHook(testCase.getPreExecutionDataSourceHookName());
-					} catch (Throwable e) {
-						e.printStackTrace();
-					}
+					// Δ184: a failing pre-execution data-source hook fails the case (the outer catch reports it); it was printStackTrace'd
+					context.executeDataSourceHook(testCase.getPreExecutionDataSourceHookName());
 				}
 			}
 			
