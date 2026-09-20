@@ -1097,3 +1097,27 @@ export const api = {
 
 // Δ188: adopt a ?token= from the console URL before the first call (see urlToken.ts).
 adoptUrlTokenFromLocation();
+// ---- Δ167 OpenAPI drift: GET /api/drift; errors carry the server's message (and the run's contract specs) ----
+export class DriftRequestError extends Error {
+  constructor(
+    message: string,
+    public specs: string[] = [],
+  ) {
+    super(message);
+  }
+}
+export async function fetchOpenapiDrift(report: string, spec?: string, base?: string): Promise<unknown> {
+  const url =
+    '/api/drift?report=' +
+    encodeURIComponent(report) +
+    (spec ? '&spec=' + encodeURIComponent(spec) : '') +
+    (base ? '&base=' + encodeURIComponent(base) : '');
+  const r = await fetch(withTok(url), { headers: { Accept: 'application/json' } });
+  const body: unknown = await r.json().catch(() => null);
+  if (!r.ok) {
+    const b = (body ?? {}) as { error?: unknown; specs?: unknown };
+    const specs = Array.isArray(b.specs) ? b.specs.filter((s): s is string => typeof s === 'string') : [];
+    throw new DriftRequestError(typeof b.error === 'string' ? b.error : `HTTP ${r.status}`, specs);
+  }
+  return body;
+}

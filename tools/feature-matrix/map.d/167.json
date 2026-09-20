@@ -1,0 +1,55 @@
+{
+  "features": [
+    {
+      "id": "openapi-drift.compute",
+      "kind": "backend",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/contract/LiveDriftTest.java#petstoreRunListsUndocumentedEndpointAndUntestedOperation",
+        "alldep-jar/src/test/java/com/gatf/contract/LiveDriftTest.java#shapeDriftIsAggregatedAcrossTheRun",
+        "alldep-jar/src/test/java/com/gatf/contract/LiveDriftTest.java#concretePathsWinOverTemplatesAndMethodsMatter",
+        "alldep-jar/src/test/java/com/gatf/contract/LiveDriftTest.java#limitsBoundTheReport",
+        "alldep-jar/src/test/java/com/gatf/contract/LiveDriftTest.java#secretsNeverReachTheReport"
+      ]
+    },
+    {
+      "id": "openapi-drift.sources",
+      "kind": "backend",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/contract/LiveDriftTest.java#unreadableAndForeignFilesAreSkippedNotFatal",
+        "alldep-jar/src/test/java/com/gatf/contract/LiveDriftTest.java#plainHarWithInlineBodiesAndSizeCaps",
+        "alldep-jar/src/test/java/com/gatf/contract/LiveDriftTest.java#contractSpecsAreCollected"
+      ]
+    },
+    {
+      "id": "openapi-drift.cli",
+      "kind": "cli",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/generator/core/DriftCliTest.java#writesJsonAndHtml",
+        "alldep-jar/src/test/java/com/gatf/generator/core/DriftCliTest.java#failOnDriftExitsTwo",
+        "alldep-jar/src/test/java/com/gatf/generator/core/DriftCliTest.java#usageErrorsExitOne"
+      ]
+    },
+    {
+      "id": "openapi-drift.html",
+      "kind": "backend",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/contract/LiveDriftTest.java#htmlIsEscaped"
+      ]
+    },
+    {
+      "id": "openapi-drift.ui",
+      "kind": "ui",
+      "tests": [
+        "frontend/src/views/DriftView.test.tsx",
+        "frontend/src/report/openapiDrift.test.ts"
+      ]
+    },
+    {
+      "id": "openapi-drift.rest",
+      "kind": "rest",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/contract/DriftRequestTest.java"
+      ]
+    }
+  ]
+}

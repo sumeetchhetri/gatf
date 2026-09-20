@@ -20,7 +20,7 @@ Handled by the `gatf` script itself (`dist/bin/gatf`; `gatf.cmd` on Windows mirr
 | `tools` | `gatf tools install [tool...]` | `gatf tools install [tool...]` provisions load-test tools and prints the launch command each one resolves to on this machine, or `UNAVAILABLE` when it cannot be set up. With no tool names it provisions `wperfk`, `vegeta`, `autocannon`, `wrk` and `wrk2`; the leading `install` word is optional. |
 | `version`, `--version`, `-v` | `gatf version` | Prints `gatf <version>` (from the `VERSION` file next to the launcher, else `unknown`) followed by the first line of `java -version`. `--version` and `-v` do the same on the shell launcher, and the command exits 0. |
 | `help`, `-h`, `--help` | `gatf help` | Prints the launcher usage text and exits 0. It is also shown when `gatf` is run with no arguments, and on the shell launcher for `-h` and `--help`. |
-| *(anything else)* | `gatf <jar command> …` | Any first argument that is not `ui`, `grid`, `tools`, `version` or `help` is passed unchanged to the jar (`java -jar lib/gatf.jar ...`), so `test`, `docs`, `import`, `export`, `plan`, `generate`, `merge-reports`, `mcp` and the `-executor` style modes work directly. Extra JVM flags come from `$GATF_JAVA_OPTS`. |
+| *(anything else)* | `gatf <jar command> …` | Any first argument that is not `ui`, `grid`, `tools`, `version` or `help` is passed unchanged to the jar (`java -jar lib/gatf.jar ...`), so `test`, `docs`, `import`, `export`, `plan`, `generate`, `merge-reports`, `drift`, `mcp` and the `-executor` style modes work directly. Extra JVM flags come from `$GATF_JAVA_OPTS`. |
 
 ## Jar commands
 
@@ -37,6 +37,7 @@ Dispatched by `GatfCli` (the jar's entry point). The launcher passes them throug
 | [`plan`](#gatf-plan) | `gatf plan <crawl-coverage.json> [options]` turns a crawl map into a test plan written as JSON (`<name>-plan.json`) and Markdown beside the map. Every crawled route gets an entry with or without AI; the config's `ai` block only enriches it. Never overwrites existing outputs without `--force`. |
 | [`generate`](#gatf-generate) | `gatf generate <n>-plan.json [options]` turns a test plan from `gatf plan` into seleasy scripts, each checked by the script validator and a dry-run compile. Only passing scripts are written, by default to `tests/generated/<plan name>/`. Exits 0 when all pass, 2 when some scripts fail the gate, and 1 on a usage or I/O error. |
 | [`merge-reports`](#gatf-merge-reports) | `gatf merge-reports <dir> <dir>... [options]` merges the output folders of a sharded run into one report (`gatf-results.json`, `gatf-junit.xml`, `index.html`, a copy of each input as `shard-<i>-of-<n>`). Exits 1 when the merged results contain failures or on error, else 0. |
+| [`drift`](#gatf-drift) | `gatf drift <spec> <run-dir\|file>... [options]` compares an OpenAPI 3 or Swagger 2 spec with what runs already recorded (API report sidecars `*.data.json`, UI trace zips' `network.har`, plain `.har` files) and writes `openapi-drift.json` and `openapi-drift.html`: untested operations, undocumented endpoints and response shape drift. Exits 2 with `--fail-on-drift` when any drift is found, 1 on a usage or read error, else 0. |
 | [`mcp`](#gatf-mcp) | `gatf mcp [--root <project-dir>]` starts an MCP server on stdio for coding agents, exposing the tools `list_tests`, `lint`, `run`, `get_report`, `summarise_trace`, `record` and `crawl`. Only JSON-RPC goes to stdout; logs go to stderr. |
 | [`-configtool`](#gatf--configtool) | `-configtool <port> <host> <dir>` starts the web console on the given port and bind address with `dir` as the project folder (`.` means the current directory). All three arguments are required; `gatf ui` fills in the defaults. |
 | [`-listener`](#gatf--listener) | `-listener [port] [workdir]` starts a distributed-run worker node that waits for a coordinator on a socket. Port defaults to `9567` (also when the value is not a number), and the working directory defaults to the current one and must exist. |
@@ -213,6 +214,24 @@ gatf merge-reports <dir> <dir>... [-o out-dir]   (default out-dir: merged-report
 | Flag | Description |
 |---|---|
 | `--out` | Output directory for the merged report; defaults to `merged-report` in the working directory. Also accepted as `--out=<dir>`. |
+| `-o` | Same as `--out`. |
+
+
+### gatf drift
+
+`gatf drift <spec> <run-dir|file>... [options]` compares an OpenAPI 3 or Swagger 2 spec with what runs already recorded (API report sidecars `*.data.json`, UI trace zips' `network.har`, plain `.har` files) and writes `openapi-drift.json` and `openapi-drift.html`: untested operations, undocumented endpoints and response shape drift. Exits 2 with `--fail-on-drift` when any drift is found, 1 on a usage or read error, else 0.
+
+```text
+gatf drift <openapi-spec> <run-dir|report.data.json|trace.zip|file.har>... [-o <out-dir>] [--base <path>]... [--fail-on-drift]
+```
+
+| Flag | Description |
+|---|---|
+| `--base` | Base path stripped before matching requests to spec paths (repeatable), replacing the spec's `basePath` or `servers` paths; `--base /` treats the root as the base. |
+| `--fail-on-drift` | Exits 2 when any operation is untested, any endpoint is undocumented or any response drifts from its schema (the report is still written). |
+| `--help` | Prints the usage line and exits 0. |
+| `--out` | Directory for `openapi-drift.json` and `openapi-drift.html`, created if missing; defaults to the working directory. Existing files are overwritten. |
+| `-h` | Same as `--help`. |
 | `-o` | Same as `--out`. |
 
 
