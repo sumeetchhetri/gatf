@@ -637,7 +637,10 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
         // the outermost call restores them and the next run starts again at round 1 (globalSetup / loginOnce included)
         Object[] runStart = seleniumRunDepth++ > 0 ? null : new Object[] {configuration.getRetryCounter(), configuration.getSeleniumScriptRetryCount(),
                 configuration.getSeleniumScripts(), configuration.getSeleniumScript()};
+        com.gatf.executor.distributed.elastic.ElasticWorkerSession elastic = null;   // Δ196
         try {
+            // Δ196: elastic load workers for the outermost round only (retry rounds reuse them)
+            if (runStart != null) elastic = com.gatf.executor.distributed.elastic.ElasticWorkerSession.open(configuration, true);
             doSeleniumTestRound(configuration, files);
         } catch (Exception e) {
             // M6: the run broke off before its end (the context is still up): globalTeardown still runs, once
@@ -645,6 +648,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
             if (te != null) System.out.println(te.getMessage());
             throw e;
         } finally {
+            if (elastic != null) elastic.close();   // Δ196: always tear the workers down
             seleniumRunDepth--;
             if (runStart != null) {
                 configuration.setRetryCounter((Integer) runStart[0]);
@@ -1497,12 +1501,17 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
         doExecute((GatfExecutorConfig) configuration, files);
     }
 
-    /** Δ174: every run ends with the secret sweep over its out dir (a no-op unless a secret ref was resolved). */
+    /** Δ174 + Δ196: a distributed load run with a {@code workers} block starts its elastic workers first and always
+     *  removes them; every run ends with the secret sweep over its out dir (a no-op unless a secret ref was resolved). */
     public void doExecute(GatfExecutorConfig configuration, List<String> files) throws Exception {
-        try {
-            doExecuteRun(configuration, files);
-        } finally {
-            if (context != null) com.gatf.secret.SecretPreflight.sweep(context.getOutDir());
+        com.gatf.executor.env.EnvProfiles.apply(configuration);   // Δ173: before the workers read the config (idempotent)
+        try (com.gatf.executor.distributed.elastic.ElasticWorkerSession elastic = configuration.isSeleniumExecutor() ? null
+                : com.gatf.executor.distributed.elastic.ElasticWorkerSession.open(configuration, false)) {
+            try {
+                doExecuteRun(configuration, files);   // a selenium run opens its workers in doSeleniumTest
+            } finally {
+                if (context != null) com.gatf.secret.SecretPreflight.sweep(context.getOutDir());
+            }
         }
     }
 

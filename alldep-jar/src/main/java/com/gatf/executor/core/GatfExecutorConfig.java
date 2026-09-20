@@ -269,6 +269,10 @@ public class GatfExecutorConfig implements Serializable, GatfPluginConfig {
 	/** Pushes load-engine metrics while a perfConfig case runs (see LoadMetricsConfig). Absent means nothing is pushed. */
 	private com.gatf.executor.perf.metrics.LoadMetricsConfig loadMetrics;
 
+	// Δ196: elastic load workers (Docker / Kubernetes) started for a distributed load run and removed after it. Absent = none.
+	/** Opt-in elastic load workers: start `count` GATF listener workers as Docker containers or a Kubernetes Job for a distributed load run, then remove them (see `ElasticWorkersConfig`). Absent = no workers are started. */
+	private com.gatf.executor.distributed.elastic.ElasticWorkersConfig workers;
+
 	public String getBaseUrl() {
 		return baseUrl;
 	}
@@ -1137,5 +1141,14 @@ public class GatfExecutorConfig implements Serializable, GatfPluginConfig {
 
 	public void setLoadMetrics(com.gatf.executor.perf.metrics.LoadMetricsConfig loadMetrics) {
 		this.loadMetrics = loadMetrics;
+	}
+
+	// Δ196
+	public com.gatf.executor.distributed.elastic.ElasticWorkersConfig getWorkers() {
+		return workers;
+	}
+
+	public void setWorkers(com.gatf.executor.distributed.elastic.ElasticWorkersConfig workers) {
+		this.workers = workers;
 	}
 }
