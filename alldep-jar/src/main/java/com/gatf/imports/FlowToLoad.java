@@ -23,10 +23,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.gatf.executor.core.PerformanceConfig;
 import com.gatf.executor.core.TestCase;
+import com.gatf.executor.core.WorkflowContextHandler;
+import com.gatf.executor.perf.LoadConfigOverlay;
 
 /**
  * M17 "load-test this flow": a functional UI run's {@code network.har} (from its trace) becomes a load test. The HAR
@@ -36,7 +39,12 @@ import com.gatf.executor.core.TestCase;
  *      (engine, users as connections, duration, rate) so a normal API run load-tests every step;</li>
  *  <li>{@code <name>-load.targets.jsonl} (a side file) — the whole flow as vegeta JSON targets (bodies inline, base64), for
  *      {@code vegeta attack -format=json -targets=<file> -rate=N -duration=Ns};</li>
- *  <li>the suite-level load settings (users, duration) to put in gatf-config for a concurrent-users run of the flow.</li>
+ *  <li>the suite-level load settings (users, duration) for a concurrent-users run of the flow;</li>
+ *  <li>Δ168 (from Δ144): {@code <name>-load.users.xml}, the same flow as plain API cases, and
+ *      {@code <name>-load.users.loadconfig}, those load settings, which a run of that one file (or
+ *      {@code gatf test --load-config}) applies for that run only ({@link LoadConfigOverlay});</li>
+ *  <li>Δ168 (from Δ144): the recorded {@code Cookie} headers are kept on every case and target (the load engines have
+ *      no cookie jar), unless {@link Options#keepCookies} is off; their values are masked in load reports.</li>
  * </ul>
  * Pure (Jackson + the importer), so it is tested on fixture HARs.
  */
@@ -44,6 +52,10 @@ public final class FlowToLoad {
 
     public static final String TYPE = "flow";
     public static final String TARGETS_SUFFIX = ".targets.jsonl";
+    /** Δ168: the flow as plain cases (no perfConfig), for the concurrent-users replay. */
+    public static final String USERS_SUFFIX = ".users.xml";
+    /** Δ168: the concurrent-users settings for {@link #USERS_SUFFIX}, applied to that file's run only. */
+    public static final String USERS_LOAD_CONFIG_SUFFIX = ".users" + LoadConfigOverlay.SUFFIX;
     /** perfConfig.extras for native vegeta: a closed loop of {@code connections} workers (see VegetaRunner.closedLoopWorkers). */
     public static final String CLOSED_LOOP = "closed=1";
     public static final List<String> ENGINES = List.of("wperfk", "vegeta", "autocannon", "wrk", "wrk2");
@@ -56,6 +68,8 @@ public final class FlowToLoad {
         /** requests/second for rate-driven engines (vegeta, wrk2); 0 = the engine's default */
         public int rate = 0;
         public String engine = DEFAULT_ENGINE;
+        /** Δ168 (Δ144): keep the recorded Cookie request headers (default); off = the HAR importer's rule (dropped). */
+        public boolean keepCookies = true;
 
         public Options validate() {
             if (users < 1 || users > 100_000) throw new IllegalArgumentException("users must be 1..100000");
@@ -97,10 +111,23 @@ public final class FlowToLoad {
         if (!base.endsWith("-load")) base += "-load";
         res.fileName = base + ".xml";
         List<ApiRequest> reqs = new HarImporter(filter).read(har, res);
+        if (o.keepCookies) {
+            int kept = restoreCookies(har, reqs);
+            if (kept > 0) {
+                res.stats.remove("cookieHeadersDropped");
+                res.stat("cookieHeadersKept", kept);
+            }
+        }
         res.testCases = Importers.toTestCases(reqs, res);
         if (res.testCases.isEmpty()) {
             throw new IllegalArgumentException("nothing to load-test: the HAR has no API/document request"
                     + (filter == null ? "" : " matching " + filter));
+        }
+        List<TestCase> users = new ArrayList<TestCase>();
+        for (TestCase tc : res.testCases) {
+            TestCase u = new TestCase(tc);
+            u.setPerfConfig(null);
+            users.add(u);
         }
         int step = 0;
         for (TestCase tc : res.testCases) {
@@ -140,6 +167,13 @@ public final class FlowToLoad {
         lc.put("loadTestingTime", o.durationSeconds * 1000L);
         lc.put("concurrentUserRampUpTime", 0);
         res.loadConfig = lc;
+        // Δ168 (Δ144): applied, not only returned: the plain flow plus its run-scoped load settings, beside the load file
+        try {
+            res.sideFiles.put(USERS_SUFFIX, WorkflowContextHandler.XOM.writerWithDefaultPrettyPrinter().writeValueAsString(users));
+            res.sideFiles.put(USERS_LOAD_CONFIG_SUFFIX, OM.writerWithDefaultPrettyPrinter().writeValueAsString(lc) + "\n");
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
 
         res.stat("engine", o.engine);
         res.stat("users", o.users);
@@ -149,6 +183,32 @@ public final class FlowToLoad {
         res.stat("vegetaCommand", "vegeta attack -format=json -targets=" + ImportResult.sideFileName(res.fileName, TARGETS_SUFFIX)
                 + (o.rate > 0 ? " -rate=" + o.rate : " -rate=0 -max-workers=" + o.users) + " -duration=" + o.durationSeconds + "s | vegeta report");
         return res;
+    }
+
+    /**
+     * Δ168 (Δ144): puts each request's recorded Cookie header(s) back (the HAR importer drops them; {@code r.line} is the
+     * 1-based HAR entry index). Several Cookie headers are joined with {@code "; "}. Returns the number of requests changed.
+     */
+    static int restoreCookies(String har, List<ApiRequest> reqs) throws Exception {
+        JsonNode entries = HarImporter.entries(har);
+        int n = 0;
+        for (ApiRequest r : reqs) {
+            if (r.line < 1 || r.line > entries.size()) continue;
+            JsonNode hs = entries.get(r.line - 1).path("request").path("headers");
+            StringBuilder v = new StringBuilder();
+            if (hs.isArray()) {
+                for (JsonNode h : hs) {
+                    if (!"cookie".equalsIgnoreCase(h.path("name").asText("")) || h.path("value").asText("").trim().isEmpty()) continue;
+                    if (v.length() > 0) v.append("; ");
+                    v.append(h.path("value").asText("").trim());
+                }
+            }
+            if (v.length() > 0) {
+                r.putHeader("Cookie", v.toString());
+                n++;
+            }
+        }
+        return n;
     }
 
     static String fullUrl(ApiRequest r) {

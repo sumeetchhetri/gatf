@@ -28,6 +28,7 @@ import com.gatf.executor.core.GatfExecutorConfig;
 import com.gatf.executor.core.PerformanceConfig;
 import com.gatf.executor.core.TestCase;
 import com.gatf.executor.core.WorkflowContextHandler;
+import com.gatf.executor.perf.OpenModelArgs;
 import com.gatf.executor.perf.PerfArgs;
 import com.gatf.executor.report.TestCaseReport;
 import com.gatf.executor.report.TestCaseReport.TestStatus;
@@ -84,7 +85,7 @@ public class AutocannonTestCaseExecutor {
 		try {
 			for (String[] tg : targets) {
 				List<String> cmd = new ArrayList<>(prefix);
-				cmd.addAll(args(tc.getMethod(), tg[0], tc.getHeaders(), body, pc.getConnections(), pc.getThreads(), pc.getRate(), d, pc.getTimeout()));
+				cmd.addAll(OpenModelArgs.autocannon(pc, args(tc.getMethod(), tg[0], tc.getHeaders(), body, pc.getConnections(), pc.getThreads(), pc.getRate(), d, pc.getTimeout())));   // Δ168: --overallRate for a stage segment
 				File so = File.createTempFile("gatf-ac-", ".out"), se = File.createTempFile("gatf-ac-", ".err");
 				try {
 					int rc = PerfToolProvisioner.exec(cmd, so, se);

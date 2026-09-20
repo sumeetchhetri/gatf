@@ -1509,6 +1509,8 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
     @SuppressWarnings({"rawtypes"})
     private void doExecuteRun(GatfExecutorConfig configuration, List<String> files) throws Exception {
         com.gatf.executor.env.EnvProfiles.apply(configuration);   // Δ173: once per config (no-op when resolved), before the header
+        // Δ168: a flow load test's run-scoped load settings (gatf test --load-config, or the one selected file's .loadconfig)
+        files = com.gatf.executor.perf.LoadConfigOverlay.applyForRun(configuration, files, com.gatf.executor.perf.LoadConfigOverlay.testCaseDir(configuration));
 
         // CLI reporter (no-op unless GatfCli activated it): per-test lines only for functional single-user runs
         com.gatf.log.RunConsole.suite(configuration.isSeleniumExecutor() ? "UI (seleasy)" : "API",

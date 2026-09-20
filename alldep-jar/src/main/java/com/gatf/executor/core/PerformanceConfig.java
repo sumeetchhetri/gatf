@@ -16,11 +16,16 @@
 package com.gatf.executor.core;
 
 import java.io.Serializable;
+import java.util.List;
+
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
+import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
+import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement;
+import com.gatf.executor.perf.LoadStage;
 
 @JacksonXmlRootElement(localName = "wrkConfig")
 @JsonAutoDetect(getterVisibility=Visibility.NONE, fieldVisibility=Visibility.ANY, isGetterVisibility=Visibility.NONE)
@@ -47,7 +52,16 @@ public class PerformanceConfig implements Serializable {
     
     private String extras;
     
+    /**
+     * Δ168: open-model arrival-rate stages (`ramp`, `constant`, `spike`, `step`), run in order. When set, `rate` and `durationSeconds` come from each stage, a blank `type` means `wperfk`, and `none` still turns the load test off; the engine must have a rate mode (`wperfk`, `wrk2`, `vegeta`, `autocannon`), and `wrk` or a plugin engine fails the case. In XML: `<stages><stage>…</stage></stages>`.
+     */
+    @JacksonXmlElementWrapper(localName = "stages")
+    @JacksonXmlProperty(localName = "stage")
+    private List<LoadStage> stages;
+
+	/** Δ168: with {@code stages} and no type, wperfk (the default engine), so staged cases never run as one plain request. */
 	public String getType() {
+		if ((type == null || type.trim().isEmpty()) && stages != null && !stages.isEmpty()) return "wperfk";
 		return type;
 	}
 
@@ -117,5 +131,13 @@ public class PerformanceConfig implements Serializable {
 
 	public void setTimeout(int timeout) {
 		this.timeout = timeout;
+	}
+
+	public List<LoadStage> getStages() {
+		return stages;
+	}
+
+	public void setStages(List<LoadStage> stages) {
+		this.stages = stages;
 	}
 }

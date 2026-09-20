@@ -32,6 +32,8 @@ import org.junit.jupiter.api.Test;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gatf.executor.core.TestCase;
+import com.gatf.executor.core.WorkflowContextHandler;
+import com.gatf.executor.perf.LoadConfigOverlay;
 
 /** M17: a functional run's network.har → a load test of the same flow. */
 class FlowToLoadTest {
@@ -58,7 +60,10 @@ class FlowToLoadTest {
             assertEquals(FlowToLoad.CLOSED_LOOP, tc.getPerfConfig().getExtras());   // 25 concurrent users, not 50 req/s
         }
         assertTrue(r.testCases.get(1).getDescription().endsWith("load step 2 of 6"), r.testCases.get(1).getDescription());
-        assertFalse(r.testCases.get(1).getHeaders().containsKey("Cookie"));
+        // Δ168 (Δ144): the recorded session cookie is kept (load engines have no cookie jar)
+        assertEquals("a=1", r.testCases.get(1).getHeaders().get("Cookie"));
+        assertEquals(1, r.stats.get("cookieHeadersKept"));
+        assertFalse(r.stats.containsKey("cookieHeadersDropped"));
         assertEquals(Boolean.TRUE, r.loadConfig.get("loadTestingEnabled"));
         assertEquals(25, r.loadConfig.get("concurrentUserSimulationNum"));
         assertEquals(60000L, r.loadConfig.get("loadTestingTime"));
@@ -86,7 +91,7 @@ class FlowToLoadTest {
         assertEquals("POST", login.get("method").asText());
         assertEquals("https://api.test/login", login.get("url").asText());
         assertTrue(login.path("header").has("Content-Type"));
-        assertFalse(login.path("header").has("Cookie"));
+        assertEquals("a=1", login.path("header").path("Cookie").path(0).asText());   // Δ168 (Δ144): cookies kept
         assertFalse(new String(Base64.getDecoder().decode(login.get("body").asText()), StandardCharsets.UTF_8).isEmpty());
         assertEquals("https://api.test/items?p=1", lines.get(2).get("url").asText());
         assertEquals("a=1+2", new String(Base64.getDecoder().decode(lines.get(3).get("body").asText()), StandardCharsets.UTF_8));
@@ -131,5 +136,36 @@ class FlowToLoadTest {
         assertEquals(10, r.testCases.get(0).getPerfConfig().getConnections());
         assertEquals("a.targets.jsonl", ImportResult.sideFileName("dir/a.xml", ".targets.jsonl"));
         assertEquals("a.b.targets.jsonl", ImportResult.sideFileName("a.b.xml", ".targets.jsonl"));
+    }
+
+    @Test
+    void cookiesCanStillBeDropped() throws Exception {
+        FlowToLoad.Options o = FlowToLoad.Options.of("2", "5", "", "wperfk");
+        o.keepCookies = false;
+        ImportResult r = FlowToLoad.convert(res("recording.har"), "checkout", null, o);
+        assertFalse(r.testCases.get(1).getHeaders().containsKey("Cookie"));
+        assertEquals(1, r.stats.get("cookieHeadersDropped"));
+        assertFalse(r.sideFiles.get(FlowToLoad.TARGETS_SUFFIX).contains("Cookie"));
+    }
+
+    @Test
+    void loadConfigIsAppliedThroughTheUsersFileAndItsOverlay() throws Exception {
+        ImportResult r = FlowToLoad.convert(res("recording.har"), "checkout", null, FlowToLoad.Options.of("7", "40", "", null));
+        assertEquals("checkout-load.users.xml", ImportResult.sideFileName(r.fileName, FlowToLoad.USERS_SUFFIX));
+        assertEquals("checkout-load.users.loadconfig", ImportResult.sideFileName(r.fileName, FlowToLoad.USERS_LOAD_CONFIG_SUFFIX));
+        // the plain flow: same steps, no perfConfig, cookies kept, readable by the XML test-case loader
+        List<TestCase> users = WorkflowContextHandler.XOM.readValue(r.sideFiles.get(FlowToLoad.USERS_SUFFIX),
+                new com.fasterxml.jackson.core.type.TypeReference<List<TestCase>>() {});
+        assertEquals(FlowToLoad.stepNames(r), users.stream().map(TestCase::getName).collect(java.util.stream.Collectors.toList()));
+        for (TestCase tc : users) assertNull(tc.getPerfConfig());
+        assertEquals("a=1", users.get(1).getHeaders().get("Cookie"));
+        // the main load file still carries a perfConfig per step
+        for (TestCase tc : r.testCases) assertEquals("wperfk", tc.getPerfConfig().getType());
+        // the overlay is exactly loadConfig, and valid for LoadConfigOverlay
+        java.util.Map<String, Object> m = LoadConfigOverlay.parse(r.sideFiles.get(FlowToLoad.USERS_LOAD_CONFIG_SUFFIX), "x");
+        assertEquals(Boolean.TRUE, m.get("loadTestingEnabled"));
+        assertEquals(7L, m.get("concurrentUserSimulationNum"));
+        assertEquals(40000L, m.get("loadTestingTime"));
+        assertEquals(0L, m.get("concurrentUserRampUpTime"));
     }
 }

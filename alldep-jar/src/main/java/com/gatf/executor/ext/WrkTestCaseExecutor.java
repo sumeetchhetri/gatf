@@ -35,7 +35,9 @@ import com.gatf.executor.core.AcceptanceTestContext;
 import com.gatf.executor.core.GatfExecutorConfig;
 import com.gatf.executor.core.GatfFunctionHandler;
 import com.gatf.executor.core.TestCase;
+import com.gatf.executor.perf.OpenModelArgs;
 import com.gatf.executor.perf.PerfArgs;
+import com.gatf.executor.perf.WperfkJson;
 import com.gatf.executor.report.TestCaseReport;
 import com.gatf.executor.report.TestCaseReport.TestStatus;
 
@@ -291,7 +293,7 @@ public class WrkTestCaseExecutor {
 			boolean inDocker = DockerLoadgen.isDockerCommand(wrkCmd);
 			List<String> staged = new ArrayList<>();
 			List<String> builderList = new ArrayList<>(wrkCmd);
-			builderList.addAll(PerfArgs.wrk(wrkType, tc.getPerfConfig()));   // M13: one mapping for the family (PerfEngineTest)
+			builderList.addAll(OpenModelArgs.wrkFamily(wrkType, tc.getPerfConfig()));   // M13: PerfArgs.wrk; Δ168: + --json for a wperfk stage segment
 			
 			File script = null;
 			boolean tempScript = false;
@@ -384,7 +386,13 @@ public class WrkTestCaseExecutor {
 		StringBuilder err1 = new StringBuilder();
 		GatfFunctionHandler.executeCmd(builderList, out1, err1, false);
 		if(out1.length()>0) {
-			Map<String, Object> retval = parse_wrk_output(out1);
+			Map<String, Object> retval;
+			try {
+				// Δ168: wperfk --json (stage segments); anything else is wrk-style text
+				retval = WperfkJson.looksLike(out1) ? WperfkJson.parse(out1) : parse_wrk_output(out1);
+			} catch (Exception e) {
+				retval = parse_wrk_output(out1);
+			}
 			if(tool!=null) retval.put("tool", tool);
 			tcr.getPerfResult().add(retval);
 			out.append(String.join(" ", builderList)+"\n\n");

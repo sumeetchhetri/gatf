@@ -15,7 +15,10 @@
 */
 package com.gatf.executor.perf;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -153,5 +156,85 @@ public final class PerfSummary {
     static Long lng(Object o) {
         Double d = dbl(o);
         return d == null ? null : Long.valueOf(Math.round(d));
+    }
+
+    // ------------------------------------------------------------ Δ168: open-model stages (appended; KEYS unchanged)
+
+    /** Keys Δ168 adds to each stage segment's result row (after the engine's own and {@link #KEYS}). */
+    public static final String[] SEGMENT_KEYS = { "stage", "stage_type", "segment", "segment_seconds", "target_rps", "achieved_rps" };
+
+    /** Keys of a per-stage summary row ({@link #stageRows}). */
+    public static final String[] STAGE_KEYS = { "stage", "stage_type", "stage_seconds", "target_rps", "achieved_rps", "achieved_pct",
+            "rate_ok" };
+
+    /** Achieved rate within this fraction of the target counts as met ({@code rate_ok}). */
+    public static final double RATE_TOLERANCE = 0.10;
+
+    /**
+     * The arrival rate a run achieved, in requests/second: vegeta's attack {@code rate} (requests over the attack, not
+     * counting the final wait), wperfk's {@code requests_per_sec}, else the normalised {@code rps}. Null if unknown.
+     */
+    public static Double achievedRps(Map<String, Object> r) {
+        if (r == null) return null;
+        Object t = r.get("tool");
+        if ("vegeta".equals(t) && dbl(r.get("rate")) != null) return dbl(r.get("rate"));
+        if ("wperfk".equals(t) && dbl(r.get("requests_per_sec")) != null) return dbl(r.get("requests_per_sec"));
+        return dbl(r.get("rps"));
+    }
+
+    /**
+     * One row per stage: the planned average rate against the achieved one (each segment's achieved rate weighted by its
+     * seconds). {@code segmentRows.get(i)} is the result of {@code plan.get(i)}, or null when that run produced none;
+     * a stage with a missing segment has no {@code achieved_rps} and is not {@code rate_ok}.
+     */
+    public static List<Map<String, Object>> stageRows(List<OpenModelPlan.Segment> plan, List<Map<String, Object>> segmentRows) {
+        List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
+        int n = OpenModelPlan.stageCount(plan);
+        for (int st = 1; st <= n; st++) {
+            double weighted = 0;
+            long secs = 0;
+            boolean missing = false;
+            String type = null;
+            for (int i = 0; i < plan.size(); i++) {
+                OpenModelPlan.Segment g = plan.get(i);
+                if (g.stage != st) continue;
+                type = g.type;
+                Double a = i < segmentRows.size() ? achievedRps(segmentRows.get(i)) : null;
+                if (a == null) { missing = true; continue; }
+                weighted += a * g.seconds;
+                secs += g.seconds;
+            }
+            double target = OpenModelPlan.targetRps(plan, st);
+            Map<String, Object> m = new LinkedHashMap<String, Object>();
+            m.put("stage", st);
+            m.put("stage_type", type);
+            m.put("stage_seconds", OpenModelPlan.seconds(plan, st));
+            m.put("target_rps", round2(target));
+            Double achieved = missing || secs == 0 ? null : weighted / secs;
+            m.put("achieved_rps", achieved == null ? null : round2(achieved));
+            m.put("achieved_pct", achieved == null || target <= 0 ? null : round2(100d * achieved / target));
+            m.put("rate_ok", achieved != null && target > 0 && Math.abs(achieved - target) <= RATE_TOLERANCE * target);
+            out.add(m);
+        }
+        return out;
+    }
+
+    /** The stage summary as a fixed-width text table, for the case's report. */
+    public static String stageTable(String engine, List<Map<String, Object>> stages) {
+        StringBuilder b = new StringBuilder();
+        b.append("Open-model stages on ").append(engine).append(" (achieved vs target arrival rate, tolerance ")
+                .append((int) Math.round(RATE_TOLERANCE * 100)).append(" %)\n");
+        b.append(String.format(Locale.ROOT, "%-5s %-8s %8s %12s %12s %8s  %s\n", "stage", "type", "seconds", "target/s", "achieved/s", "pct", "ok"));
+        for (Map<String, Object> m : stages) {
+            Object a = m.get("achieved_rps"), p = m.get("achieved_pct");
+            b.append(String.format(Locale.ROOT, "%-5s %-8s %8s %12.2f %12s %8s  %s\n", m.get("stage"), m.get("stage_type"),
+                    m.get("stage_seconds"), (Double) m.get("target_rps"), a == null ? "-" : String.format(Locale.ROOT, "%.2f", (Double) a),
+                    p == null ? "-" : String.format(Locale.ROOT, "%.1f%%", (Double) p), Boolean.TRUE.equals(m.get("rate_ok")) ? "yes" : "NO"));
+        }
+        return b.toString();
+    }
+
+    private static double round2(double d) {
+        return Math.round(d * 100d) / 100d;
     }
 }
