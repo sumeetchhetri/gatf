@@ -14,7 +14,8 @@
     limitations under the License.
 */
 import { Fragment, useState } from 'react';
-import { api } from '../api';
+import { api, sloOf } from '../api';
+import SloSection from './SloSection';
 import type { ApiReportData, ApiIndexData, TestCaseReport, TestCaseStat, TestSuiteStats } from '../api';
 import { fmtMs } from '../util';
 import ApiResult from '../components/ApiResult';
@@ -219,6 +220,8 @@ export default function ApiReportView({ data }: { data: ApiReportData | ApiIndex
       <section className="view-section">
         <SummaryCards s={data.suiteStats} />
       </section>
+
+      <SloSection slo={sloOf(data)} />
 
       {groups.length > 0 && (
         <section className="view-section">

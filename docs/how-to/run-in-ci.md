@@ -5,7 +5,7 @@ sidebar_position: 7
 
 # Run GATF in CI
 
-`gatf test` exits `0` when every test passed or was flaky and `1` when a test failed, the run aborted or the command line was invalid, so any CI system can gate on it. Each run writes, in the out folder:
+`gatf test` exits `0` when every test passed or was flaky and `1` when a test failed, the run aborted or the command line was invalid, so any CI system can gate on it. A load run with [SLO thresholds](slo-thresholds.md) exits `3` when its tests passed but a threshold was breached. Each run writes, in the out folder:
 
 - `gatf-junit.xml`: JUnit XML (flaky tests carry `<flakyFailure>`; screenshots and traces of failures are attached with the `[[ATTACHMENT|path]]` convention Jenkins and GitLab show);
 - `gatf-results.json`: every test with status, duration, worker, tags and attachments;

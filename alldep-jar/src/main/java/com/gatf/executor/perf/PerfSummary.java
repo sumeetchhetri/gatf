@@ -42,6 +42,9 @@ public final class PerfSummary {
     public static final String[] KEYS = { "tool", "total_requests", "rps", "lat_avg_ms", "lat_p50_ms", "lat_p90_ms", "lat_p99_ms",
             "lat_max_ms", "transport_errors", "non_2xx" };
 
+    /** Δ169: optional common key, set only when the tool reports a 95th percentile (vegeta; the wrk family when its distribution has 95%). */
+    public static final String P95_KEY = "lat_p95_ms";
+
     private PerfSummary() {}
 
     public static void normalizeAll(String tool, List<Map<String, Object>> results) {
@@ -129,6 +132,9 @@ public final class PerfSummary {
             if (any) put(r, "transport_errors", errs);
             put(r, "non_2xx", r.containsKey("non_2xx_resp") ? lng(r.get("non_2xx_resp")) : Long.valueOf(0));
         }
+        // Δ169: the optional p95, after the common keys: vegeta's latencies.95th (ns), the wrk family's 95% line
+        if (r.get("latencies") instanceof Map) put(r, P95_KEY, nsToMs(((Map<String, Object>) r.get("latencies")).get("95th")));
+        else if (r.containsKey("lat_dis_95")) put(r, P95_KEY, dbl(r.get("lat_dis_95")));
         return r;
     }
 

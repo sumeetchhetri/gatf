@@ -349,7 +349,7 @@ Running GATF UI (seleasy) tests
 - **Flaky tests:** with `seleniumScriptRetryCount`, failed scripts are retried. A script that fails and then passes is reported as **flaky** (yellow), and it doesn't fail the run.
 - **Failure artifacts:** a failed line is followed by the paths of its screenshot and, if one was kept, its trace.
 - **CI reports:** `gatf-junit.xml` (JUnit XML; flaky tests carry `<flakyFailure>`) and `gatf-results.json` are written to the run's out dir. In the JUnit XML, a failure's screenshot and trace are attached with the `[[ATTACHMENT|path]]` convention that Jenkins and GitLab display. On GitHub Actions each failure is also an `::error` annotation, and each flaky test a `::warning`.
-- **Exit code:** `0` when every test passed or was flaky; `1` if any test failed, the run aborted, or the command line was invalid. The summary always prints, even when failures end the run with an exception.
+- **Exit code:** `0` when every test passed or was flaky; `1` if any test failed, the run aborted, or the command line was invalid; `3` if the tests passed but a load run breached its [SLO thresholds](docs/how-to/slo-thresholds.md). The summary always prints, even when failures end the run with an exception.
 
 | Setting (`-D…`) | Default | Effect |
 |---|---|---|

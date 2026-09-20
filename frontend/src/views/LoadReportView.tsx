@@ -15,6 +15,8 @@
 */
 import type { LoadReportData } from '../api';
 import { fmtMs, reportSidecarUrl, reportHtmlUrl } from '../util';
+import { sloOf } from '../api';
+import SloSection from './SloSection';
 
 // mirror index-load.vm: the sample url encodes an epoch-ms timestamp
 function sampleDate(url: string): string {
@@ -65,6 +67,8 @@ export default function LoadReportView({
           ))}
         </div>
       </section>
+
+      <SloSection slo={sloOf(data)} />
 
       {nodes.length > 0 ? (
         <section className="view-section">

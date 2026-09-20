@@ -1534,6 +1534,11 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
         
         initilaizeContext(configuration, true);
         
+        // Δ169: SLO gate for this run (off without an slo block); a bad threshold fails here, before any load
+        com.gatf.executor.perf.slo.SloGate.begin(configuration.getSlo(), new File(configuration.getOutFilesBasePath() != null ? configuration.getOutFilesBasePath() : ".",
+                configuration.getOutFilesDir() != null ? configuration.getOutFilesDir() : "out").getAbsolutePath());
+        try {   // Δ169: the gate ends with the run, even one that throws (body not re-indented)
+
         String path = initOutFolderAndGetPath(context, System.nanoTime(), 0, "api");
 
         distributedGatfTester = new DistributedGatfTester();
@@ -1738,6 +1743,9 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                 if (schedule.next(isLoadTestingEnabled, context.getGatfExecutorConfig(), configuration, startTime)) {
                     break;
                 }
+                if (com.gatf.executor.perf.slo.SloGate.abortRequested()) {   // Δ169: abort-early, no further load iteration
+                    break;
+                }
                 dorep = schedule.dorep;
                 done = schedule.done;
 
@@ -1842,6 +1850,8 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
 
         ReportHandler.doTAReporting(path, null, context, isLoadTestingEnabled, testPercentiles, runPercentiles);
 
+        com.gatf.executor.perf.slo.SloGate.finish(new File(context.getOutDir(), path).getAbsolutePath());   // Δ169: verdict, CI files, report section (no-op when off)
+
         if (loadStats != null) {
             logger.info(loadStats.show());
             if (loadStats.getFailedTestCount() > 0) {
@@ -1850,6 +1860,9 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
         }
 
         testCaseExecutorUtil.shutdown();
+        } finally {
+            com.gatf.executor.perf.slo.SloGate.end();   // Δ169
+        }
     }
 
     private void doAsyncConcReporting(String path, final boolean compareEnabledOnlySingleTestCaseExec, final ReportHandler reportHandler, final long suiteStartTime, final String fileurl,

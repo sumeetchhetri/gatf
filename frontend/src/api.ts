@@ -1121,3 +1121,33 @@ export async function fetchOpenapiDrift(report: string, spec?: string, base?: st
   }
   return body;
 }
+// ---- Δ169: SLO verdict, the `slo` section of api-index / load-report / load-distributed sidecars ----
+export interface SloOutcome {
+  threshold: string;
+  scope?: string | null;
+  metric: string;
+  op: string;
+  limit: number;
+  limitText: string;
+  status: 'PASS' | 'FAIL' | 'UNKNOWN' | 'NO_DATA';
+  actual?: number | null;
+  actualText: string;
+  endpoint?: string | null;
+  samples: number;
+  detail?: string | null;
+  breach: boolean;
+}
+export interface SloVerdict {
+  type: 'slo';
+  passed: boolean;
+  samples: number;
+  abortedBy?: string | null;
+  onMissing: 'fail' | 'ignore';
+  breaches: SloOutcome[];
+  thresholds: SloOutcome[];
+}
+/** The `slo` section of a report sidecar, or null when the run had none or it is malformed. */
+export function sloOf(data: unknown): SloVerdict | null {
+  const s = (data as { slo?: unknown } | null)?.slo as SloVerdict | undefined;
+  return s && s.type === 'slo' && Array.isArray(s.thresholds) && Array.isArray(s.breaches) ? s : null;
+}

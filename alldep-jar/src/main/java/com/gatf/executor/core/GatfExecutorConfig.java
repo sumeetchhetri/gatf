@@ -261,6 +261,10 @@ public class GatfExecutorConfig implements Serializable, GatfPluginConfig {
 	@JsonIgnore
 	@XmlTransient
 	private boolean profilesResolved;
+	}
+
+	// Δ169: SLO thresholds on load-engine results; absent = off
+	private com.gatf.executor.perf.slo.SloConfig slo;
 
 	public String getBaseUrl() {
 		return baseUrl;
@@ -1112,5 +1116,14 @@ public class GatfExecutorConfig implements Serializable, GatfPluginConfig {
 
 	public void setProfilesResolved(boolean profilesResolved) {
 		this.profilesResolved = profilesResolved;
+	}
+
+	// Δ169
+	public com.gatf.executor.perf.slo.SloConfig getSlo() {
+		return slo;
+	}
+
+	public void setSlo(com.gatf.executor.perf.slo.SloConfig slo) {
+		this.slo = slo;
 	}
 }
