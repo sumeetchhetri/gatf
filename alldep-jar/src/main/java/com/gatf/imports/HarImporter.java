@@ -58,19 +58,29 @@ public class HarImporter {
 
     /** @param filter optional regex; only request URLs it finds a match in are imported */
     public HarImporter(String filter) {
-        this.filter = filter == null || filter.isBlank() ? null : Pattern.compile(filter);
+        Pattern f = null;
+        if (filter != null && !filter.isBlank()) {
+            try {
+                f = Pattern.compile(filter);
+            } catch (java.util.regex.PatternSyntaxException e) {
+                throw new ImportException("--filter is not a valid regular expression: " + e.getDescription());
+            }
+        }
+        this.filter = f;
     }
 
     /** The {@code log.entries} array of a HAR document (shared with M4's {@code route from har}). */
     public static JsonNode entries(String source) throws Exception {
         JsonNode root = OM.readTree(source);
         JsonNode entries = root == null ? null : root.path("log").get("entries");
-        if (entries == null || !entries.isArray()) throw new IllegalArgumentException("not a HAR file (no log.entries)");
+        if (entries == null || !entries.isArray()) throw new ImportException("not a HAR file (no log.entries)");
         return entries;
     }
 
     public List<ApiRequest> read(String source, ImportResult res) throws Exception {
-        JsonNode entries = entries(source);
+        JsonNode rootNode = OM.readTree(source);
+        JsonNode entries = rootNode == null ? null : rootNode.path("log").get("entries");
+        if (entries == null || !entries.isArray()) throw new ImportException("not a HAR file (no log.entries)");
 
         List<ApiRequest> out = new ArrayList<ApiRequest>();
         Map<String, Integer> skipped = new LinkedHashMap<String, Integer>();
@@ -78,6 +88,8 @@ public class HarImporter {
         int cookies = 0, idx = 0;
         for (JsonNode e : entries) {
             idx++;
+            String loc = "entries[" + (idx - 1) + "]";
+            if (!e.isObject()) { count(skipped, "not an object"); continue; }
             JsonNode q = e.path("request");
             String url = q.path("url").asText("");
             if (!url.matches("(?i)^https?://.*")) { count(skipped, "non-http"); continue; }
@@ -94,6 +106,8 @@ public class HarImporter {
 
             ApiRequest r = new ApiRequest();
             r.line = idx;
+            r.location = loc;
+            r.src = res.source();
             r.method = method;
             r.setFullUrl(url);
             r.name = method + " " + pathOf(r.url);
@@ -113,7 +127,21 @@ public class HarImporter {
                 String pmime = pd.path("mimeType").asText("");
                 String text = pd.path("text").asText("");
                 if ("base64".equals(pd.path("encoding").asText()) && !text.isEmpty()) {
-                    text = new String(Base64.getDecoder().decode(text), StandardCharsets.UTF_8);
+                    byte[] raw;
+                    try {
+                        raw = Base64.getDecoder().decode(text.replaceAll("\\s", ""));
+                    } catch (IllegalArgumentException bad) {
+                        raw = null;
+                    }
+                    String decoded = raw == null ? null : utf8(raw);
+                    if (decoded == null) {   // Δ189: not base64, or binary: GATF bodies are text
+                        res.partial(r.src, loc + ".request.postData", r.name + " body",
+                                raw == null ? "postData is marked base64 but does not decode — body left out"
+                                        : "binary body (not UTF-8 text) — save it as a file and set contentFile");
+                        text = "";
+                    } else {
+                        text = decoded;
+                    }
                 }
                 if (pmime.toLowerCase(Locale.ROOT).startsWith("multipart/form-data") && pd.has("params") && pd.get("params").size() > 0) {
                     for (JsonNode p : pd.get("params")) {
@@ -122,15 +150,15 @@ public class HarImporter {
                         if (!fn.isEmpty()) {
                             if (ApiRequest.formPartExpressible(n, fn)) {
                                 r.formParts.add(n + ":file:" + fn);
-                                res.unsupported(idx, r.name + " file part " + n, "file content is not in the HAR — place '" + fn + "' under the test-case directory");
+                                res.partial(r.src, loc + ".request.postData", r.name + " file part " + n, "file content is not in the HAR — place '" + fn + "' under the test-case directory");
                             } else {
-                                res.unsupported(idx, r.name + " file part " + n, "GATF multipart parts cannot contain ':' — add by hand");
+                                res.partial(r.src, loc + ".request.postData", r.name + " file part " + n, "GATF multipart parts cannot contain ':' — add by hand");
                             }
                         } else if (!v.isEmpty() && ApiRequest.formPartExpressible(n, v)) {
                             String ct = p.path("contentType").asText("text/plain");
                             r.formParts.add(n + ":text:" + v + ":" + (ct.isEmpty() ? "text/plain" : ct));
                         } else {
-                            res.unsupported(idx, r.name + " form field " + n, "empty or contains ':' — add by hand");
+                            res.partial(r.src, loc + ".request.postData", r.name + " form field " + n, "empty or contains ':' — add by hand");
                         }
                     }
                 } else if (!text.isEmpty()) {
@@ -151,13 +179,43 @@ public class HarImporter {
             r.expectedStatus = status == 304 ? 200 : (status >= 100 && status < 600 ? status : 0);
             out.add(r);
         }
+        if (!skipped.isEmpty()) {
+            // Δ189: entries that are not API calls are left out on purpose; say so once, with the counts
+            int left = skipped.values().stream().mapToInt(Integer::intValue).sum();
+            res.warn("log.entries", left + " entr" + (left == 1 ? "y" : "ies") + " not imported",
+                    "not API calls (by resource type, static asset, CORS preflight, non-http or --filter): " + skipped);
+        }
+        if (cookies > 0) {
+            res.warn("log.entries", cookies + " Cookie header(s)", "dropped: GATF keeps its own cookie jar from Set-Cookie; "
+                    + "a recording that starts mid-session needs a login request first");
+        }
         res.stat("format", "har");
+        String creator = creator(rootNode);
+        if (creator != null) res.stat("creator", creator);
         res.stat("entries", entries.size());
         res.stat("requests", out.size());
         if (!skipped.isEmpty()) res.stat("skipped", skipped);
         if (!origins.isEmpty()) res.stat("origins", origins);
         if (cookies > 0) res.stat("cookieHeadersDropped", cookies);
         return out;
+    }
+
+    /** The recording tool ("Firefox 128.0", "WebInspector 537.36") from log.creator, or null. */
+    private static String creator(JsonNode root) {
+        JsonNode c = root.path("log").path("creator");
+        String n = c.path("name").asText(""), v = c.path("version").asText("");
+        return n.isEmpty() ? null : (n + " " + v).trim();
+    }
+
+    /** UTF-8 text of {@code b}, or null when it is not valid UTF-8 or holds NUL bytes (binary). */
+    static String utf8(byte[] b) {
+        try {
+            String s = StandardCharsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(b)).toString();
+            return s.indexOf('\0') >= 0 ? null : s;
+        } catch (java.nio.charset.CharacterCodingException e) {
+            return null;
+        }
     }
 
     /** JdkGatfResponse decodes gzip and deflate only. */

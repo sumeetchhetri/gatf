@@ -59,6 +59,16 @@ public class ApiRequest {
     public com.gatf.protocol.graphql.GraphQLSpec graphql;
     /** source line (cURL) or entry index (HAR), for the unsupported report. */
     public int line;
+    /** Δ189: where the request is in its source ("line 3", "item[0].item[1]", "entries[4]"), for warnings. */
+    public String location;
+    /** Δ189: the request's id in {@link ImportResult#source()} (0 = not tracked). */
+    public int src;
+    /** Δ189: header / query parameter names the source marks as credentials (Postman API-key auth), whatever their name. */
+    public java.util.Set<String> credentials = new java.util.HashSet<String>();
+    /** Δ189: GATF expected nodes ({@code path}, {@code path,==,value}, …) translated from the source's assertions. */
+    public List<String> expectedNodes = new ArrayList<String>();
+    /** Δ189: workflow variables captured from the response: name → JsonPath / {@code #responseHeader[X]}. */
+    public Map<String, String> captures = new LinkedHashMap<String, String>();
 
     // ---- helpers shared by the importers ----
 
@@ -95,15 +105,22 @@ public class ApiRequest {
 
     private static final Pattern POSTMAN_VAR = Pattern.compile("\\{\\{\\s*([A-Za-z_][A-Za-z0-9_.\\-]*)\\s*\\}\\}");
 
-    /** Postman {@code {{name}}} → GATF {@code ${name}}; dynamic variables ({@code {{$guid}}}) are left as-is. */
+    /**
+     * Postman {@code {{name}}} → GATF {@code ${name}}; dynamic variables ({@code {{$guid}}}) are left as-is. Δ189: a
+     * name Velocity cannot read as one variable ({@code base.url} is a property access, {@code api-key} is not an
+     * identifier) becomes {@link ImportSecrets#varName} ({@code base_url}, {@code api_key}).
+     */
     public static String gatfVars(String s) {
         if (s == null || s.indexOf("{{") < 0) return s;
-        return POSTMAN_VAR.matcher(s).replaceAll(r -> Matcher.quoteReplacement("${" + r.group(1) + "}"));
+        return POSTMAN_VAR.matcher(s).replaceAll(r -> Matcher.quoteReplacement("${" + ImportSecrets.varName(r.group(1)) + "}"));
     }
+
+    private static final Pattern DYNAMIC = Pattern.compile("\\{\\{\\s*+\\$[^{}]*+\\}\\}");
 
     /** True when {@link #gatfVars} left a Postman dynamic variable such as {@code {{$randomInt}}}. */
     public static boolean hasDynamicVar(String s) {
-        return s != null && s.matches("(?s).*\\{\\{\\s*\\$.*\\}\\}.*");
+        // Δ189 (verifier): find(), not matches("(?s).*…") — the latter is quadratic on long values
+        return s != null && DYNAMIC.matcher(s).find();
     }
 
     /** Sets {@link #url} from a path and query parts (joined with '&'). */
@@ -131,6 +148,11 @@ public class ApiRequest {
         c.contractHash = contractHash;
         c.graphql = graphql == null ? null : new com.gatf.protocol.graphql.GraphQLSpec(graphql);
         c.line = line;
+        c.location = location;
+        c.src = src;
+        c.expectedNodes = new ArrayList<String>(expectedNodes);
+        c.credentials = new java.util.HashSet<String>(credentials);
+        c.captures = new LinkedHashMap<String, String>(captures);
         return c;
     }
 

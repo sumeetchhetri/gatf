@@ -1,0 +1,21 @@
+{
+  "info": { "name": "Legacy v2.0", "schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json" },
+  "auth": { "type": "basic", "basic": { "username": "{{user}}", "password": "{{pass}}" } },
+  "item": [
+    {
+      "name": "Ping",
+      "description": "Health check",
+      "request": "https://legacy.example.test/ping"
+    },
+    {
+      "name": "Search",
+      "request": {
+        "url": "https://legacy.example.test/search?q=widgets",
+        "method": "GET",
+        "header": "Accept: application/json\nX-Client: corpus",
+        "description": { "content": "Full-text search" }
+      },
+      "event": [ { "listen": "test", "script": { "exec": "tests[\"ok\"] = responseCode.code === 200;\nvar data = JSON.parse(responseBody);\npm.expect(data.total).to.eql(3);" } } ]
+    }
+  ]
+}

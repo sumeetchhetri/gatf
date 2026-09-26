@@ -45,6 +45,8 @@ public final class CurlCommand {
         public ApiRequest request;
         public final List<ImportResult.Unsupported> issues = new ArrayList<ImportResult.Unsupported>();
         public boolean insecure;
+        /** Δ189: the command was a curl command (its request may still be null: no URL). */
+        public boolean curl;
 
         void issue(int line, String construct, String reason) {
             issues.add(new ImportResult.Unsupported(line, construct, reason));
@@ -205,7 +207,7 @@ public final class CurlCommand {
     // ------------------------------------------------------------------ parser
 
     /** short options that take a value */
-    private static final String SHORT_VALUE = "XHdFubAeowDcmxTErKyYzC";
+    private static final String SHORT_VALUE = "XHdFubAeowDcmxTErKyYzCU";
     /** short boolean options */
     private static final String SHORT_FLAG = "sSLkviIGfONq46Z#jlnMRp0123";
 
@@ -223,7 +225,8 @@ public final class CurlCommand {
 
     /** options whose effect GATF does not reproduce per request — reported so the user knows */
     private static final Set<String> NOTED = Set.of("proxy", "x", "upload-file", "T", "config", "K", "range", "r",
-            "cert", "E", "key", "cacert", "resolve", "connect-to", "aws-sigv4", "url-query", "variable", "time-cond", "z");
+            "cert", "E", "key", "cacert", "resolve", "connect-to", "aws-sigv4", "url-query", "variable", "time-cond", "z",
+            "U", "proxy-user", "pass");   // Δ189 (verifier): credentials for the proxy / key are reported (redacted), not dropped
 
     /** Parses every curl command in {@code text}. Non-curl commands yield a {@link Parsed} with a null request. */
     public static List<Parsed> parseAll(String text) {
@@ -257,12 +260,14 @@ public final class CurlCommand {
 
     static Parsed parse(List<Tok> cmd) {
         Parsed p = new Parsed();
+        p.curl = true;
         ApiRequest r = new ApiRequest();
         r.line = cmd.get(0).line;
         String method = null, url = null;
         List<String> data = new ArrayList<String>();
         String json = null;
-        boolean get = false, head = false, anyForm = false;
+        boolean get = false, head = false, anyForm = false, user = false;
+        String authScheme = null;
 
         for (int i = 1; i < cmd.size(); i++) {
             Tok t = cmd.get(i);
@@ -300,13 +305,20 @@ public final class CurlCommand {
                 continue;
             }
 
+            if (val == null && (takesLongValue(opt) || (opt.length() == 1 && SHORT_VALUE.indexOf(opt) >= 0))) {
+                p.issue(t.line, a, "missing value");   // Δ189: e.g. --H (a long spelling of a short option) with nothing after it
+                continue;
+            }
             switch (opt) {
                 case "X": case "request": method = val; break;
                 case "url": if (url == null) url = val; else p.issue(t.line, "--url " + val, "extra URL — ignored"); break;
                 case "H": case "header": header(r, val, p, t.line); break;
                 case "d": case "data": case "data-ascii":
-                    if (val.startsWith("@")) fileBody(r, val.substring(1), p, t.line, "--data");
-                    else data.add(val);
+                    if (val.startsWith("@")) {
+                        fileBody(r, val.substring(1), p, t.line, "--data");
+                        // Δ189: curl strips CR/LF from a --data @file body; GATF sends the file as it is
+                        if (!val.equals("@-")) p.issue(t.line, a + " " + val, "curl removes line breaks from a --data @file body; GATF sends the file unchanged (use --data-binary semantics)");
+                    } else data.add(val);
                     break;
                 case "data-raw": data.add(val); break;
                 case "data-binary":
@@ -325,7 +337,9 @@ public final class CurlCommand {
                     break;
                 case "F": case "form": anyForm |= form(r, val, false, p, t.line); break;
                 case "form-string": anyForm |= form(r, val, true, p, t.line); break;
+                case "digest": case "ntlm": case "negotiate": case "anyauth": authScheme = opt; break;
                 case "u": case "user":
+                    user = true;
                     if (val.indexOf(':') < 0) p.issue(t.line, "--user " + val, "no password given (curl would prompt) — add an Authorization header");
                     else r.putHeader("Authorization", "Basic " + Base64.getEncoder().encodeToString(val.getBytes(StandardCharsets.UTF_8)));
                     break;
@@ -349,6 +363,9 @@ public final class CurlCommand {
             }
         }
 
+        if (user && authScheme != null) {
+            p.issue(r.line, "--" + authScheme + " -u", "sent as Basic auth: GATF does not run the " + authScheme + " handshake");
+        }
         if (url == null) {
             p.issue(r.line, "curl", "no URL — skipped");
             return p;

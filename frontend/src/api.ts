@@ -639,6 +639,17 @@ export interface ImportUnsupported {
   line: number;
   construct: string;
   reason: string;
+  location?: string; // Δ189: "line 12", "item[0].item[2]", "entries[5]", "Test Plan › Users › Login"
+  impact?: 'info' | 'partial' | 'skipped'; // Δ189: what it did to its request/statement
+}
+/** Δ189: requests (statements for Playwright) and how many came over whole, with a gap, or not at all. */
+export interface ImportFidelity {
+  unit: string;
+  requests: number;
+  converted: number;
+  partial: number;
+  skipped: number;
+  warnings: number;
 }
 export interface ImportResultDto {
   type: string;
@@ -652,6 +663,7 @@ export interface ImportResultDto {
   drift?: { added: string[]; removed: string[]; changed: string[] }; // OpenAPI re-import vs the existing .xml
   spec?: string; // OpenAPI: spec file the cases' contract pointers reference (saved beside the .xml)
   sideFiles?: string[]; // M17 flow: files saved beside the .xml (the vegeta targets)
+  fidelity?: ImportFidelity; // Δ189
   saved?: boolean;
   savedPath?: string;
   validation?: string;

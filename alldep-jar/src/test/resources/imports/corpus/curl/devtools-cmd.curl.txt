@@ -1,0 +1,4 @@
+curl ^"https://api.example.test/v1/ping^" ^
+  -H ^"accept: */*^" ^
+  -H ^"x-api-key: corpus-cmd-NNNN4444^" ^
+  --data-raw ^"^{^\^"a^\^":1^}^"

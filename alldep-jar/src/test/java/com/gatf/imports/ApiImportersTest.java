@@ -41,7 +41,7 @@ class ApiImportersTest {
         }
     }
 
-    private static Map<String, TestCase> byName(ImportResult r) {
+    static Map<String, TestCase> byName(ImportResult r) {
         Map<String, TestCase> m = new LinkedHashMap<String, TestCase>();
         for (TestCase t : r.testCases) m.put(t.getName(), t);
         return m;
@@ -58,8 +58,10 @@ class ApiImportersTest {
         assertThat(tc.getBaseUrl()).isEqualTo("https://api.example.com");
         assertThat(tc.getUrl()).isEqualTo("/v1/users?page=2");
         assertThat(tc.getContent()).isEqualTo("{\"name\":\"O'Brien\"}");
-        assertThat(tc.getHeaders()).containsEntry("Cookie", "sid=1; theme=dark").containsEntry("content-type", "application/json");
-        assertThat(r.unsupported).isEmpty();
+        // Δ189: a session cookie value is a credential: it becomes a variable, the rest of the header stays
+        assertThat(tc.getHeaders()).containsEntry("Cookie", "sid=${sid}; theme=dark").containsEntry("content-type", "application/json");
+        assertThat(r.variables).containsEntry("sid", "");
+        assertThat(r.unsupported).extracting(u -> u.construct).containsExactly("cookie sid");
         assertThat(r.fileName).isEqualTo("users.xml");
     }
 
@@ -81,10 +83,13 @@ class ApiImportersTest {
         ImportResult r = Importers.importSource("curl", multi, "m", null);
         List<TestCase> c = r.testCases;
         assertThat(c).hasSize(5);
-        assertThat(c.get(0).getHeaders()).containsEntry("Authorization",
-                "Basic " + Base64.getEncoder().encodeToString("admin:s3cret".getBytes(StandardCharsets.UTF_8)))
+        // Δ189: -u admin:s3cret and the pass= form field are credentials: variables, never literals
+        assertThat(c.get(0).getHeaders()).containsEntry("Authorization", "Basic ${basicAuth}")
                 .containsEntry("Content-Type", "application/x-www-form-urlencoded");
-        assertThat(c.get(0).getContent()).isEqualTo("user=a&pass=b");
+        assertThat(c.get(0).getContent()).isEqualTo("user=a&pass=${pass}");
+        assertThat(r.variables).containsEntry("basicAuth", "").containsEntry("pass", "");
+        assertThat(String.valueOf(r.testCases) + r.unsupported.stream().map(u -> u.describe()).toList())
+                .doesNotContain(Base64.getEncoder().encodeToString("admin:s3cret".getBytes(StandardCharsets.UTF_8)));
         assertThat(c.get(1).getMethod()).isEqualTo("GET");
         assertThat(c.get(1).getUrl()).isEqualTo("/search?q=a%20b");
         assertThat(c.get(2).getMultipartContent()).containsExactly("file:file:/tmp/a.png:image/png", "name:text:bob:text/plain");
@@ -143,7 +148,7 @@ class ApiImportersTest {
         assertThat(user.getUrl()).isEqualTo("/users/42?expand=1");
         assertThat(user.getHeaders()).containsEntry("Authorization", "Bearer ${token}");
         assertThat(m.get("Upload").getMultipartContent()).containsExactly("f:file:/data/x.csv", "k:text:v:text/plain");
-        assertThat(m.get("Upload").getHeaders()).containsEntry("Authorization", "Basic YTpi");
+        assertThat(m.get("Upload").getHeaders()).containsEntry("Authorization", "Basic ${basicAuth}");   // Δ189: no literal credential
         assertThat(m.get("Form").getUrl()).isEqualTo("/form?api_key=${k}");
         assertThat(m.get("Form").getContent()).isEqualTo("a+b=c%26d&v=${x}");
         // Δ164: a Postman GraphQL body becomes the graphql request type (was a flattened JSON content body)
@@ -152,8 +157,10 @@ class ApiImportersTest {
         assertThat(m.get("GQL").getGraphql().getVariables()).isEqualTo("{\"a\":1}");
         assertThat(m.get("GQL").getMethod()).isEqualTo("POST");
         assertThat(m).containsKey("Get user (2)").doesNotContainKey("Head");
-        assertThat(r.variables).containsEntry("baseUrl", "https://api.demo.test").containsEntry("token", "t0k");
-        assertThat(r.unsupported).extracting(u -> u.construct).anyMatch(s -> s.contains("test script")).anyMatch(s -> s.startsWith("HEAD"));
+        assertThat(r.variables).containsEntry("baseUrl", "https://api.demo.test").containsEntry("token", "");   // Δ189: secret value not carried
+        // Δ189: pm.environment.set('token', pm.response.json().token) is now a workflow variable, not a warning
+        assertThat(login.getWorkflowContextParameterMap()).containsEntry("token", "$.token");
+        assertThat(r.unsupported).extracting(u -> u.construct).anyMatch(s -> s.contains("prerequest script")).anyMatch(s -> s.startsWith("HEAD"));
     }
 
     @Test

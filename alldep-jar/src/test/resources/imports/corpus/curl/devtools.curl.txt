@@ -1,0 +1,21 @@
+# Copied from browser dev tools ("Copy as cURL (bash)") and a terminal session; sanitised.
+curl 'https://api.example.test/v1/orders?status=open' \
+  -H 'accept: application/json' \
+  -H 'authorization: Bearer corpus-curl-LLLL2222' \
+  -H 'sec-ch-ua: "Chromium";v="130"' \
+  --compressed
+
+curl -X POST https://api.example.test/v1/import \
+  -H 'Content-Type: application/json' \
+  --data-binary @payloads/import.json
+
+curl https://api.example.test/v1/upload -F 'doc=@reports/q3.pdf;type=application/pdf' -F 'title=Q3 report' -F 'meta=<meta.json'
+
+curl -d @form.txt https://api.example.test/v1/form
+
+curl -u ops:corpus-ops-MMMM3333 -k https://admin.example.test/v1/reindex -X PURGE
+
+curl "https://api.example.test/v1/search" -G --data-urlencode "q=café & tea" --data-urlencode "limit=5" -H "X-Request-Id: 42"
+
+git log --oneline
+curl --resolve api.example.test:443:127.0.0.1 https://api.example.test/v1/health

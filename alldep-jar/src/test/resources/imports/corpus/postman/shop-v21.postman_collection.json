@@ -1,0 +1,128 @@
+{
+  "info": {
+    "_postman_id": "0b8c1c3e-0000-4000-8000-000000000189",
+    "name": "Shop API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{accessToken}}", "type": "string" } ] },
+  "event": [
+    { "listen": "prerequest", "script": { "type": "text/javascript", "exec": [ "pm.variables.set('ts', Date.now());" ] } }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "https://shop.example.test" },
+    { "key": "accessToken", "value": "corpus-token-AAAA1111" },
+    { "key": "api.version", "value": "v2" },
+    { "key": "unused", "value": "x", "disabled": true }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "auth": { "type": "noauth" },
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            { "listen": "test", "script": { "exec": [
+              "pm.test(\"logged in\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.user.name).to.eql(\"Ada\");",
+              "    pm.expect(jsonData.roles).to.include(\"buyer\");",
+              "    pm.expect(jsonData.token).to.exist;",
+              "});",
+              "pm.collectionVariables.set(\"accessToken\", jsonData.token);",
+              "pm.environment.set(\"session\", pm.response.headers.get(\"X-Session\"));",
+              "pm.expect(pm.response.responseTime).to.be.below(500);"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\"user\":\"ada\",\"password\":\"corpus-pass-BBBB2222\"}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/{{api.version}}/login", "host": [ "{{baseUrl}}" ], "path": [ "{{api.version}}", "login" ] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catalog",
+      "item": [
+        {
+          "name": "List products",
+          "event": [ { "listen": "test", "script": { "exec": [ "pm.expect(pm.response.code).to.eql(200);", "pm.expect(pm.response.json().items[0].sku).to.match(/^SKU-/);" ] } } ],
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Accept", "value": "application/json" }, { "key": "X-Trace", "value": "{{$guid}}" } ],
+            "url": {
+              "raw": "{{baseUrl}}/products?page=1&size=20",
+              "host": [ "{{baseUrl}}" ], "path": [ "products" ],
+              "query": [ { "key": "page", "value": "1" }, { "key": "size", "value": "20" }, { "key": "debug", "value": "1", "disabled": true } ]
+            }
+          }
+        },
+        {
+          "name": "Get product",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/products/:sku", "host": [ "{{baseUrl}}" ], "path": [ "products", ":sku" ],
+                     "variable": [ { "key": "sku", "value": "SKU-1" } ] }
+          }
+        },
+        {
+          "name": "Partner feed",
+          "request": {
+            "auth": { "type": "apikey", "apikey": [ { "key": "key", "value": "X-Partner-Key" }, { "key": "value", "value": "corpus-key-CCCC3333" }, { "key": "in", "value": "header" } ] },
+            "method": "GET",
+            "url": "https://partners.example.test/feed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "Create order",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": { "mode": "urlencoded", "urlencoded": [ { "key": "sku", "value": "SKU-1" }, { "key": "qty", "value": "2" }, { "key": "note", "value": "gift wrap & card" } ] },
+            "url": "{{baseUrl}}/orders"
+          }
+        },
+        {
+          "name": "Upload invoice",
+          "request": {
+            "auth": { "type": "basic", "basic": [ { "key": "username", "value": "clerk" }, { "key": "password", "value": "corpus-basic-DDDD4444" } ] },
+            "method": "PUT",
+            "body": { "mode": "formdata", "formdata": [ { "key": "file", "type": "file", "src": "invoices/inv-1.pdf" }, { "key": "kind", "value": "invoice", "type": "text" } ] },
+            "url": "{{baseUrl}}/orders/1/invoice"
+          }
+        },
+        {
+          "name": "Refund (OAuth)",
+          "request": {
+            "auth": { "type": "oauth2", "oauth2": [ { "key": "accessToken", "value": "{{refundToken}}" }, { "key": "grant_type", "value": "client_credentials" },
+                                                    { "key": "clientSecret", "value": "corpus-secret-EEEE5555" }, { "key": "addTokenTo", "value": "header" } ] },
+            "method": "POST",
+            "body": { "mode": "raw", "raw": "{\"order\":1}" },
+            "url": "{{baseUrl}}/orders/1/refund"
+          }
+        },
+        {
+          "name": "Signed callback",
+          "request": {
+            "auth": { "type": "awsv4", "awsv4": [ { "key": "accessKey", "value": "corpus-aws-FFFF6666" } ] },
+            "method": "POST",
+            "url": "{{baseUrl}}/callbacks"
+          }
+        },
+        {
+          "name": "Probe",
+          "request": { "method": "HEAD", "url": "{{baseUrl}}/health" }
+        },
+        { "name": "Placeholder without request" }
+      ]
+    }
+  ]
+}

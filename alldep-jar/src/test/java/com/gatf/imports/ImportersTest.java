@@ -37,7 +37,8 @@ class ImportersTest {
     void playwrightFixture() throws Exception {
         ImportResult r = new PlaywrightImporter().importSource(res("login.spec.ts"), "login");
         assertThat(r.content).contains("subtest \"walk-in registration\"")
-                .contains("goto https://demo.gatf.example/login")   // beforeEach inlined into each test
+                .contains("@call \"walk-in registration\"")         // Δ189: a subtest runs only when called
+                .contains("beforeEach\n{\n  goto https://demo.gatf.example/login\n}")   // Δ189: a seleasy hook
                 .contains("type \"Asha\" css@\"input.patient-fname\"")
                 .contains("?? css@\"div.toast-success\" text =\"Patient registered\"")
                 .contains("?? text@\"Welcome\"");                    // expect(getByText) no longer mis-parsed; Δ145c: found = ??
@@ -52,7 +53,7 @@ class ImportersTest {
                 + "  await expect(page.locator('#name')).toHaveValue('bob');\n"
                 + "  await expect(page.locator('#agree')).toBeChecked();\n});\n";
         ImportResult r = new PlaywrightImporter().importSource(src, "t");
-        assertThat(r.content).contains("goto https://x.test/login\n  back\n  refresh\n  sleep 1500\n")
+        assertThat(r.content).contains("beforeEach\n{\n  goto https://x.test/login\n}").contains("  back\n  refresh\n  sleep 1500\n")
                 .contains("?? id@name attr@value =\"bob\"")
                 .contains("?? id@agree attr@checked =\"true\"");
     }
@@ -74,10 +75,11 @@ class ImportersTest {
                 + "  await expect(page.getByText('k')).toContainText('k');\n"
                 + "  await page.waitForSelector(\"text=Order state: 'hidden'\");\n});\n";   // the selector text is not an option
         String c = new PlaywrightImporter().importSource(src, "w").content;
+        // Δ189: visibility is asserted (visible ="true"/"false"), not just presence; enabled carries a value the exporter reads
         assertThat(c).contains("  ?? id@a\n").contains("  ??+ id@b\n").contains("  ?? id@c\n").contains("  ??+ id@d\n")
-                .contains("  ?? id@e\n").contains("  ?? id@f\n").contains("  ?? id@g enabled\n")
-                .contains("  ??+ id@h\n").contains("  ?? id@i enabled =\"false\"\n")   // Δ163o: disabled is a state, not "not found"
-                .contains("  ?? id@j text =\"x\"\n").contains("  ?? text@\"k\"\n").contains("  ?? text@\"Order state: 'hidden'\"\n")
+                .contains("  ?? id@e visible =\"true\"\n").contains("  ?? id@f\n").contains("  ?? id@g enabled =\"true\"\n")
+                .contains("  ?? id@h visible =\"false\"\n").contains("  ?? id@i enabled =\"false\"\n")   // Δ163o: disabled is a state, not "not found"
+                .contains("  ?? id@j text =\"x\"\n").contains("  ?? text@\"k\" text %'k'%\n").contains("  ?? text@\"Order state: 'hidden'\"\n")
                 .doesNotContain("??-");
     }
 
