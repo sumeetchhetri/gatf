@@ -261,10 +261,13 @@ public class GatfExecutorConfig implements Serializable, GatfPluginConfig {
 	@JsonIgnore
 	@XmlTransient
 	private boolean profilesResolved;
-	}
 
 	// Δ169: SLO thresholds on load-engine results; absent = off
 	private com.gatf.executor.perf.slo.SloConfig slo;
+
+	// Δ170: opt-in live load-metric export (OTLP / Prometheus remote-write / InfluxDB). Absent = off.
+	/** Pushes load-engine metrics while a perfConfig case runs (see LoadMetricsConfig). Absent means nothing is pushed. */
+	private com.gatf.executor.perf.metrics.LoadMetricsConfig loadMetrics;
 
 	public String getBaseUrl() {
 		return baseUrl;
@@ -1125,5 +1128,14 @@ public class GatfExecutorConfig implements Serializable, GatfPluginConfig {
 
 	public void setSlo(com.gatf.executor.perf.slo.SloConfig slo) {
 		this.slo = slo;
+	}
+
+	// Δ170
+	public com.gatf.executor.perf.metrics.LoadMetricsConfig getLoadMetrics() {
+		return loadMetrics;
+	}
+
+	public void setLoadMetrics(com.gatf.executor.perf.metrics.LoadMetricsConfig loadMetrics) {
+		this.loadMetrics = loadMetrics;
 	}
 }

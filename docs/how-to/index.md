@@ -23,6 +23,7 @@ Short pages, one task each, with an example you can copy.
 
 - [Load testing](load-testing.md): load engines, concurrent users, flow to load, distributed agents
 - [SLO thresholds](slo-thresholds.md): fail a load run on latency, error-rate and throughput limits
+- [Stream load metrics](load-metrics-export.md): OTLP, Prometheus remote-write, InfluxDB
 
 ## UI
 

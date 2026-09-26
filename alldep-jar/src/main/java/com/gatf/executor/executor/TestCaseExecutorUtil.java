@@ -693,9 +693,14 @@ public class TestCaseExecutorUtil {
 					future.complete(testCaseReport);
 					return future;
 				}
+				com.gatf.executor.perf.metrics.LoadMetrics.Session loadMetrics = com.gatf.executor.perf.metrics.LoadMetricsHook.begin(context, testCase);   // Δ170: no-op unless <loadMetrics> is on
+				try {
 				engine.execute(context, testCase, testCaseReport, isSingleExecutionContext());
 				PerfSummary.normalizeAll(engine.name(), testCaseReport.getPerfResult());   // common keys on every tool's result
 				com.gatf.executor.perf.slo.SloGate.record(testCase.getName(), testCase.getMethod(), testCase.getUrl(), testCaseReport.getPerfResult());   // Δ169
+				} finally {
+					com.gatf.executor.perf.metrics.LoadMetricsHook.end(loadMetrics, testCaseReport);   // Δ170: never throws
+				}
 				future.complete(testCaseReport);
 				return future;
 			} else {
