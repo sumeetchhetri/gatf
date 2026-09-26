@@ -1,0 +1,68 @@
+// Δ165 test fixture: a small shop service. Parsed by ProtoParser (no protoc) and served by GrpcFixture.
+syntax = "proto3";
+
+package fixture.v1;
+
+import "google/protobuf/timestamp.proto";
+import "fixture/v1/common.proto";
+
+option java_package = "com.example.fixture";   // ignored by the parser
+
+service Shop {
+  // NOT_FOUND for an unknown id
+  rpc GetItem(GetItemRequest) returns (Item);
+  rpc ListItems(ListItemsRequest) returns (stream Item) {
+    option deprecated = false;
+  }
+  // echoes the x-tenant metadata and the request back
+  rpc Echo(EchoRequest) returns (EchoReply);
+  // never ends unless cancelled
+  rpc Ticks(ListItemsRequest) returns (stream Item);
+  // waits delay_ms before answering
+  rpc Slow(EchoRequest) returns (EchoReply);
+  rpc Upload(stream Item) returns (Item);
+}
+
+message GetItemRequest {
+  string id = 1;
+}
+
+message ListItemsRequest {
+  int32 count = 1;
+}
+
+message Item {
+  string id = 1;
+  string name = 2;
+  int64 price_cents = 3;
+  Category category = 4;
+  repeated string tags = 5 [packed = false];
+  map<string, int32> stock = 6;
+  google.protobuf.Timestamp added = 7;
+  fixture.common.Money list_price = 8;
+  optional int32 rating = 9;
+  oneof promo {
+    string coupon = 10;
+    double discount = 11 [json_name = "discountPct"];
+  }
+  message Dimensions { double w = 1; double h = 2; }
+  Dimensions dims = 12;
+  bytes blob = 13;
+}
+
+enum Category {
+  CATEGORY_UNSPECIFIED = 0;
+  BOOKS = 1;
+  TOYS = 2;
+}
+
+message EchoRequest {
+  string text = 1;
+  int64 delay_ms = 2;
+}
+
+message EchoReply {
+  string text = 1;
+  string tenant = 2;
+  bool authorized = 3;
+}

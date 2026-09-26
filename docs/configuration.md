@@ -298,6 +298,7 @@ CSV rows. GATF discovers every file under `testCaseDir` (ordered by file name wh
 | `abortOnInvalidStatusCode`, `abortOnInvalidContentType` | On a status-code (vs `expectedResCode`) / content-type (vs `expectedResContentType`) mismatch, fail this case at once and skip the rest of its response handling (body capture, response validation); the suite continues. Without `abortOnInvalidStatusCode` a status mismatch still fails the case, after the other validations have run |
 | `secure` | Apply the configured auto-authentication token |
 | `soapBase`, `wsdlKey`, `operationName` | SOAP test cases |
+| `grpc` | Make the case a gRPC call: `method`, `target`, schema from reflection, `descriptorSet` or `protoFiles`, `expectedStatus`, TLS and deadline settings (see [Test gRPC services](how-to/grpc.md)) |
 | `skipTest`, `detailedLog`, `sequence` | Control flags |
 
 ### Formats
