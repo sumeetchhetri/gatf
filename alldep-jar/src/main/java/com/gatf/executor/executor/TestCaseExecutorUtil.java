@@ -686,8 +686,16 @@ public class TestCaseExecutorUtil {
 				CompletableFuture<TestCaseReport> future = new CompletableFuture<TestCaseReport>();
 				// M13: engine registry (built-ins + plugins/ jars); Q1: an unknown type fails the case
 				PerfEngine engine = PerfEngines.forType(context, testCase.getPerfConfig().getType());
+				if (com.gatf.executor.perf.slo.SloGate.abortRequested()) {   // Δ169: abort-early (opt-in): start no more load
+					testCaseReport.setStatus(TestStatus.Skipped.status);
+					testCaseReport.setError(com.gatf.executor.perf.slo.SloGate.abortReason());
+					testCaseReport.setExecutionTime(System.currentTimeMillis() - start);
+					future.complete(testCaseReport);
+					return future;
+				}
 				engine.execute(context, testCase, testCaseReport, isSingleExecutionContext());
 				PerfSummary.normalizeAll(engine.name(), testCaseReport.getPerfResult());   // common keys on every tool's result
+				com.gatf.executor.perf.slo.SloGate.record(testCase.getName(), testCase.getMethod(), testCase.getUrl(), testCaseReport.getPerfResult());   // Δ169
 				future.complete(testCaseReport);
 				return future;
 			} else {

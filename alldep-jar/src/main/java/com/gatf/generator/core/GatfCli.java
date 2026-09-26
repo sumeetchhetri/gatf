@@ -219,7 +219,8 @@ public final class GatfCli {
 					"java -jar gatf-plugin-{version}.jar -configtool {http_port} {ip_address} {project_folder}\n" + 
 					"java -jar gatf-plugin-{version}.jar -validate-sel {file-name/relative/to/workdir} [{config-file} [{workdir, default /workdir}]]   (exits 1 when the script does not validate)\n" + 
 					"java -jar gatf-plugin-{version}.jar -listener\n" +
-					"Exit codes: 0 = every test passed; 1 = invalid usage, a failed or aborted run, or no test executed (Δ163o).\n");
+					"Exit codes: 0 = every test passed; 1 = invalid usage, a failed or aborted run, or no test executed (Δ163o); " +
+					"3 = the tests passed but an slo threshold was breached (Δ169).\n");
     	}
     	
 		System.exit(showHelp ? 1 : exitCode);   // non-zero on invalid usage, an aborted run, or any failed test
@@ -255,7 +256,7 @@ public final class GatfCli {
     		if (failed == 0 && rc != 0) {
     			GatfLogging.out().println("  Exit 1: no test was executed (see the log for why, e.g. the browser could not start).");
     		}
-    		return rc;
+    		return com.gatf.executor.perf.slo.SloGate.exitCode(rc, GatfLogging.out());   // Δ169: 3 = SLO breached
     	} catch (Throwable e) {
     		// Throwable, not Exception: execute() wraps every failure in an AssertionError, so a UI run whose scripts
     		// failed (GatfRunTimeErrors) used to escape here with no summary and no CI reports.
@@ -271,7 +272,7 @@ public final class GatfCli {
     		// Failed tests explain the exception: print the summary, not "aborted". Nothing ran (e.g. no test matched the
     		// filter, or the config failed to load): just the reason.
     		if (!RunConsole.hasResults() || RunConsole.finish() == 0) RunConsole.abort(cause);
-    		return 1;
+    		return com.gatf.executor.perf.slo.SloGate.exitCode(1, GatfLogging.out());   // Δ169: prints breaches; stays 1
     	}
     }
 
