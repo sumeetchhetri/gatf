@@ -1093,6 +1093,13 @@ export const api = {
   // ---- H6 coverage index (Δ155): the payload is checked by report/coverageIndex.asCoverageIndex ----
   coverageIndex: (report: string, crawl?: string) =>
     getJson<unknown>('/api/coverage?report=' + encodeURIComponent(report) + (crawl ? '&crawl=' + encodeURIComponent(crawl) : '')),
+  // ---- Δ197 schedules + triggers ----
+  schedules: () => getJson<import('./schedule/schedules').SchedulesIndex>('/schedules'),
+  scheduleHistory: (limit = 50, id?: string) =>
+    getJson<import('./schedule/schedules').ScheduleHistory>(
+      '/schedules/history?limit=' + limit + (id ? '&id=' + encodeURIComponent(id) : ''),
+    ),
+  scheduleRun,
 };
 
 // Δ188: adopt a ?token= from the console URL before the first call (see urlToken.ts).
@@ -1150,4 +1157,14 @@ export interface SloVerdict {
 export function sloOf(data: unknown): SloVerdict | null {
   const s = (data as { slo?: unknown } | null)?.slo as SloVerdict | undefined;
   return s && s.type === 'slo' && Array.isArray(s.thresholds) && Array.isArray(s.breaches) ? s : null;
+}
+// Δ197: POST /schedules/run answers 202 (queued) or 409 (skipped: overlap or disabled), both with { run }.
+async function scheduleRun(id: string): Promise<{ run?: import('./schedule/schedules').ScheduleRun; error?: string }> {
+  const r = await fetch(withTok('/schedules/run?id=' + encodeURIComponent(id)), {
+    method: 'POST',
+    headers: { Accept: 'application/json' },
+  });
+  const d = (await r.json().catch(() => ({}))) as { run?: import('./schedule/schedules').ScheduleRun; error?: string };
+  if (!r.ok && r.status !== 409 && !d.error) d.error = 'HTTP ' + r.status;
+  return d;
 }

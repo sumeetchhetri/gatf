@@ -25,8 +25,10 @@ sidebar_position: 5
 | [`/projectZip`](#projectzip) | HTTP | Builds two project archives, a binary-style and a Maven-style package of the test directory, output directory and top-level files, and writes them as `gatf-test-bin.zip` and `gatf-test-mvn.zip` under the `gatf-config-tool` folder of the server root. |
 | [`/record`](#record) | HTTP | Record mode: infers a seleasy test from live user actions in a visible local browser, and also hosts the pick-locator and step-healing helpers. |
 | [`/reports`](#reports) | HTTP | Serves report files from the configured output directory on `GET` (a static file handler, no cache), plus the report path index and the debug SSE stream. |
+| [`/schedules`](#schedules) | HTTP | Schedules from `gatf-schedules.json` in the server root (cron with a time zone, webhook, file-drop and git-ref triggers) and their run history; login-protected like the other console routes. |
 | [`/testcasefiles`](#testcasefiles) | HTTP | Manages the test files in the test-case directory (`.xml`, `.sel`, `.props`). |
 | [`/testcases`](#testcases) | HTTP | Reads and edits the content of one test file named by `testcaseFileName`. |
+| [`/trigger`](#trigger) | HTTP | Signed webhook trigger, `POST /trigger/<schedule>` with headers `X-Gatf-Timestamp` (Unix seconds, within 5 minutes) and `X-Gatf-Signature: sha256=<hex HMAC-SHA256 of timestamp.body>`, or GitHub's `X-Hub-Signature-256` plus `X-GitHub-Delivery` when the schedule allows it. |
 
 ## / (root)
 
@@ -194,6 +196,20 @@ Values of `action`:
 | `stop` | `PUT /reports?action=stop` stops the running script execution and returns `{"status": true}`, or `{"status": false}` when nothing is running. |
 | `pausedLineNo` | `PUT /reports?action=pausedLineNo` returns the paused `file` and `line`, `is_paused` and `running`; `{"line": -1, "running": false}` when nothing is running. |
 
+## /schedules
+
+Schedules from `gatf-schedules.json` in the server root (cron with a time zone, webhook, file-drop and git-ref triggers) and their run history; login-protected like the other console routes. `GET /schedules` returns `enabled`, the schedules `file`, a load `error` when the file is invalid, and one row per schedule with its cron, time zone, `nextFire`, triggers, overlap policy, `running`, `queued` and `lastRun`. Secrets are never included.
+
+- Handler: `GatfScheduleHandler`
+- Query parameters: `id`, `limit`
+
+Sub-resources (`/schedules/<name>`):
+
+| Value | Description |
+|---|---|
+| `history` | `GET /schedules/history?limit=N&id=<schedule>` returns `runs`, newest first (default 50, at most 500; `id` optional): each with trigger, detail, status (`QUEUED`, `RUNNING`, `PASSED`, `FAILED`, `ERROR` or `SKIPPED`), message, fired/started/ended times, duration and links. A non-numeric `limit` answers `400`. |
+| `run` | `POST /schedules/run?id=<schedule>` fires the schedule now (Run now): `202` with the queued `run`, `409` with a `SKIPPED` run when it overlaps a run in flight or the schedule is disabled, `404` for an unknown id and `503` when schedules are not enabled. Other methods answer `405`. |
+
 ## /testcasefiles
 
 Manages the test files in the test-case directory (`.xml`, `.sel`, `.props`). `POST` creates an empty file, `PUT` renames it or stores `extras`, `DELETE` removes it, and `GET` lists the files (or answers subtest and referenced-file lookups). File names are passed as the `testcaseFileName` query parameter; `config` picks the config file.
@@ -214,3 +230,9 @@ Values of `configType`:
 |---|---|
 | `loggingapi` | `configType=loggingapi` addresses the server-logs API definition file (`gatf-logging-api-int.xml`) under the server root instead of the test directory. `GET` returns its `authapi` and `targetapi` test cases, adding default ones to the file if missing; saves accept only those two names. |
 | `issuetrackerapi` | `configType=issuetrackerapi` addresses the issue-tracker API definition file (`gatf-issuetracking-api-int.xml`) under the server root instead of the test directory. `GET` returns its `authapi` and `targetapi` test cases, adding default ones to the file if missing; saves accept only those two names. |
+
+## /trigger
+
+Signed webhook trigger, `POST /trigger/<schedule>` with headers `X-Gatf-Timestamp` (Unix seconds, within 5 minutes) and `X-Gatf-Signature: sha256=<hex HMAC-SHA256 of timestamp.body>`, or GitHub's `X-Hub-Signature-256` plus `X-GitHub-Delivery` when the schedule allows it. Authenticated by the signature, not the console login. Answers `202` with `runId` when queued, `409` when the fire is skipped (overlap or disabled), `401` for a missing, wrong, stale or replayed signature or an unknown schedule, `413` over 1 MiB, `405` for other methods and `503` when schedules are not enabled.
+
+- Handler: `GatfTriggerHandler`

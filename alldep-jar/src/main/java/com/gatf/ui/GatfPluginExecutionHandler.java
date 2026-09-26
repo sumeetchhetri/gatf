@@ -205,7 +205,7 @@ public class GatfPluginExecutionHandler extends HttpHandler {
 								}
 							} finally { 
 								TestFilter.activateForThread(null);
-								executorMojo.shutdown();
+								try { executorMojo.shutdown(); } finally { RunGate.exit(RunGate.CONSOLE); }   // Δ197
 							}
     						
     						//This while loop makes the UI wait to finish loading all sample summary
@@ -239,6 +239,12 @@ public class GatfPluginExecutionHandler extends HttpHandler {
 					if(config instanceof GatfExecutorConfig) {
 						GatfExecutorConfig econfig = (GatfExecutorConfig)config;
 						isLoadTestingEnabled = econfig.isLoadTestingEnabled() && econfig.getLoadTestingTime() > 10000 && !econfig.isCompareEnabled();
+					}
+					if(!RunGate.tryEnter(RunGate.CONSOLE)) {   // Δ197: a scheduled run is using the out folder
+						isStarted.set(false);
+						if(pluginType.startsWith("executor-")) RuntimeReportUtil.unRegisterConfigUI();
+						out.put("error", "A scheduled run is in progress, start this run when it ends");
+						throw new RuntimeException(WorkflowContextHandler.OM.writeValueAsString(out));
 					}
 					_executorThread.start();
 					out.put("error", "Execution Started");

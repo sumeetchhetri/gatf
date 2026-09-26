@@ -34,6 +34,7 @@ const MORE: { key: ViewKey; label: string }[] = [
   { key: 'datasources', label: 'Data Sources' },
   { key: 'integrations', label: 'Integrations' },
   { key: 'drift', label: 'API Drift' },
+  { key: 'schedules', label: 'Schedules' },
 ];
 
 export default function Nav({

@@ -29,6 +29,7 @@ import ImportView from './views/ImportView';
 import RecordView from './views/RecordView';
 import CrawlView from './views/CrawlView';
 import DriftView from './views/DriftView';
+import SchedulesView from './views/SchedulesView';
 import { healStore } from './editor/heal';
 
 // Compare is no longer a Shell view (it's invoked from the test-file tree). The Trace Viewer is reached
@@ -45,7 +46,8 @@ export type ViewKey =
   | 'record'
   | 'crawl'
   | 'report'
-  | 'drift';
+  | 'drift'
+  | 'schedules';
 
 const HASH: Record<string, ViewKey> = {
   // Δ163p: the console opens on Test Files (it opened on Reports); #/reports still opens Reports
@@ -63,6 +65,7 @@ const HASH: Record<string, ViewKey> = {
   '#/record': 'record',
   '#/crawl': 'crawl',
   '#/drift': 'drift',
+  '#/schedules': 'schedules',
 };
 const TO_HASH: Record<ViewKey, string> = {
   viewer: '#/viewer',
@@ -77,6 +80,7 @@ const TO_HASH: Record<ViewKey, string> = {
   crawl: '#/crawl',
   report: '#/reports',
   drift: '#/drift',
+  schedules: '#/schedules',
 };
 
 // Δ163n (bug 7): a view's hash may carry state after '?' (#/testfiles?path=ui/a.sel); route on the part before it
@@ -208,6 +212,7 @@ export default function Shell() {
         {view === 'record' && <RecordView key={cfg} onOpenInEditor={openTestFile} />}
         {view === 'crawl' && <CrawlView key={cfg} onOpenInEditor={openTestFile} />}
         {view === 'drift' && <DriftView key={cfg} />}
+        {view === 'schedules' && <SchedulesView onOpenReports={() => navigate('reports')} />}
       </main>
     </div>
   );
