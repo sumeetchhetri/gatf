@@ -53,6 +53,7 @@ Short pages, one task each, with an example you can copy.
 - [Read reports](reports.md)
 - [Test-case documents and traceability](test-documents.md)
 - [Use secrets from env, files or Vault](secrets.md)
+- [Traceability views, test-management exports and skeletons](test-management-exports.md)
 
 ## Tooling and extension
 

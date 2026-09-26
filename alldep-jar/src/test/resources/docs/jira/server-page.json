@@ -1,0 +1,7 @@
+{
+  "startAt": 0, "maxResults": 100, "total": 2,
+  "issues": [
+    { "key": "DC-7", "fields": { "summary": "Login", "components": [], "project": { "key": "DC" } } },
+    { "key": "DC-8", "fields": { "summary": "Logout", "components": [], "project": { "key": "DC" } } }
+  ]
+}

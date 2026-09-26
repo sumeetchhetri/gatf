@@ -104,17 +104,26 @@ gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--focus RE
 `gatf docs [config...] [options]` writes test-case documents, a requirements traceability matrix and coverage from the configured tests, into `gatf-docs` unless `--out` is given. Uses `gatf-results.json` from the config's output folder for status when present; exits 1 on a usage or read error.
 
 ```text
-gatf docs [config...] [-o <dir>] [--format xlsx|csv|both] [--requirements <file.csv|xlsx>] [--results <gatf-results.json>] [--req-pattern <regex>] [--requirements-jql <JQL>]
+gatf docs [config...] [-o <dir>] [--format xlsx|csv|both] [--requirements <file.csv|xlsx>] [--results <gatf-results.json>] [--req-pattern <regex>] [--requirements-jql <JQL>] [--ids stable|sequential] [--data-rows table|expand] [--export testrail,xray-csv,xray-json,zephyr,azure|all] [--tm-ids <file.csv>] [--azure-area-path <path>] [--no-views] [--strict] | gatf docs --to-sel <cases.xlsx|csv> [-o <dir>] [--ai] [config]
 ```
 
 | Flag | Description |
 |---|---|
+| `--ai` | With `--to-sel`: ask the config's AI provider for one statement per step; only plain navigation, element actions, waits and assertions are kept, re-written safely. Off by default. |
+| `--azure-area-path` | Area Path written on every Azure Test Plans row (it must exist in the project); without it the column is left out. |
+| `--data-rows` | Data-provider loops (`#file`, `#provider`, `#sql`, `#mongo`): `table` (default; one case with a Test Data table) or `expand` (one case per row when the rows are known before the run). |
+| `--export` | Also write test-management import files: comma-separated `testrail`, `xray-csv`, `xray-json` (or `xray` for both), `zephyr`, `azure`, or `all`. An unknown name exits 1. |
 | `--format` | Output format: `xlsx`, `csv` or `both` (default `both`). Any other value is an error and exits 1. |
+| `--ids` | Test-case IDs: `stable` (default; `TC-` plus a hash of the source file and case name, so reordering or adding cases never renumbers the others; an `@id:<ID>` tag wins) or `sequential` (`TC-0001`… in document order). |
+| `--no-views` | Do not write `gatf-traceability.html` and `gatf-traceability.json`. |
 | `--out` | Output directory for the documents, traceability matrix and coverage; defaults to `gatf-docs` in the working directory. |
 | `--req-pattern` | Regular expression matched against the `@tag` tokens in test names, descriptions and script comments to find requirement IDs; the first capture group (else the tag without `@`) is the ID. An invalid pattern exits 1. |
 | `--requirements` | Requirements list as a `.csv` or `.xlsx` file (columns `id`, `title`, `module`) for the traceability matrix. The file must exist. |
 | `--requirements-jql` | Jira JQL query whose issues are imported as requirements, using Jira settings from environment variables. Rows from `--requirements` win on duplicate IDs. |
 | `--results` | Path to a `gatf-results.json` supplying each test's status. Defaults to the one in the config's output folder when it exists, else every test is `not run`. |
+| `--strict` | Exit 2 when a script statement has no plain-words template or a script has structure the transpiler rejects (listed on stderr). |
+| `--tm-ids` | CSV of `gatf_id,tool_id` pairs; fills each tool's update column (TestRail ID, Xray issue key, Azure work item ID) so a re-import updates cases instead of duplicating them. |
+| `--to-sel` | Reverse conversion: manual test cases in a `.xlsx` or `.csv` with the Test Cases columns become seleasy skeleton scripts (one per module) in `--out` (default `gatf-skeletons`); no config is needed. |
 | `-o` | Same as `--out`. |
 
 

@@ -288,17 +288,22 @@ public final class Sheets {
 
     /** RFC 4180, UTF-8 with BOM (so Excel detects the encoding), CRLF line ends. */
     public static void writeCsv(Path file, String[] header, List<String[]> rows) throws IOException {
+        writeCsv(file, header, rows, ',');
+    }
+
+    /** Δ190: with another delimiter (Xray's Test Case Importer examples use ';'). */
+    public static void writeCsv(Path file, String[] header, List<String[]> rows, char sep) throws IOException {
         StringBuilder b = new StringBuilder("﻿");
-        line(b, header);
-        for (String[] r : rows) line(b, r);
+        line(b, header, sep);
+        for (String[] r : rows) line(b, r, sep);
         Files.write(file, b.toString().getBytes(StandardCharsets.UTF_8));
     }
 
-    private static void line(StringBuilder b, String[] cells) {
+    private static void line(StringBuilder b, String[] cells, char sep) {
         for (int i = 0; i < cells.length; i++) {
-            if (i > 0) b.append(',');
+            if (i > 0) b.append(sep);
             String v = csvSafe(cells[i] == null ? "" : cells[i]);
-            if (v.indexOf(',') >= 0 || v.indexOf('"') >= 0 || v.indexOf('\n') >= 0 || v.indexOf('\r') >= 0) {
+            if (v.indexOf(sep) >= 0 || v.indexOf('"') >= 0 || v.indexOf('\n') >= 0 || v.indexOf('\r') >= 0) {
                 b.append('"').append(v.replace("\"", "\"\"")).append('"');
             } else {
                 b.append(v);
@@ -316,8 +321,25 @@ public final class Sheets {
     }
 
     public static List<String[]> readCsv(Path file) throws IOException {
+        return readCsv(file, ',');
+    }
+
+    /** Δ190: one csv line (no line breaks inside) split on {@code sep}, quotes removed. */
+    public static List<String> splitCsvLine(String line, char sep) {
+        List<String[]> r = parseCsv(line, sep);
+        List<String> out = new ArrayList<String>();
+        if (!r.isEmpty()) for (String c : r.get(0)) out.add(c);
+        return out;
+    }
+
+    /** Δ190: with another delimiter. */
+    public static List<String[]> readCsv(Path file, char sep) throws IOException {
         String s = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
         if (s.startsWith("﻿")) s = s.substring(1);
+        return parseCsv(s, sep);
+    }
+
+    private static List<String[]> parseCsv(String s, char sep) {
         List<String[]> rows = new ArrayList<String[]>();
         List<String> cur = new ArrayList<String>();
         StringBuilder f = new StringBuilder();
@@ -334,7 +356,7 @@ public final class Sheets {
                 continue;
             }
             if (c == '"') { q = true; any = true; }
-            else if (c == ',') { cur.add(f.toString()); f.setLength(0); any = true; }
+            else if (c == sep) { cur.add(f.toString()); f.setLength(0); any = true; }
             else if (c == '\n' || c == '\r') {
                 if (c == '\r' && i + 1 < s.length() && s.charAt(i + 1) == '\n') i++;
                 if (any || f.length() > 0) { cur.add(f.toString()); rows.add(cur.toArray(new String[0])); }
@@ -351,7 +373,11 @@ public final class Sheets {
         return rows;
     }
 
-    /** id, title, module from a requirements .csv/.xlsx; a header row (first cell "id"/"requirement…") is skipped. */
+    /** Δ190: first cells that make the first row a header (any other first row is data, e.g. "REQ-12a", "REQS-5"). */
+    private static final java.util.regex.Pattern REQ_HEADER = java.util.regex.Pattern.compile(
+            "(?:id|key|reqs?|requirements?|issues?)(?:id|key|no|number|ref|reference)?");
+
+    /** id, title, module from a requirements .csv/.xlsx; a header row (first cell "id"/"requirement id"/…) is skipped. */
     public static List<Traceability.Req> readRequirements(Path file) throws Exception {
         String n = file.getFileName().toString().toLowerCase(Locale.ROOT);
         List<String[]> rows = n.endsWith(".xlsx") ? readXlsx(file) : readCsv(file);
@@ -359,11 +385,9 @@ public final class Sheets {
         for (int i = 0; i < rows.size(); i++) {
             String[] r = rows.get(i);
             if (r.length == 0 || r[0].isBlank()) continue;
+            // "Requirement ID", "Req. ID", "Requirement #", "issue_key": letters only, no digit in the cell
             String first = r[0].trim().toLowerCase(Locale.ROOT);
-            if (i == 0 && (first.equals("id") || first.startsWith("requirement") || first.startsWith("req"))
-                    && !first.matches("req-?\\d+")) {
-                continue;
-            }
+            if (i == 0 && !first.matches(".*\\d.*") && REQ_HEADER.matcher(first.replaceAll("[^a-z]", "")).matches()) continue;
             out.add(new Traceability.Req(r[0].trim(), r.length > 1 ? r[1].trim() : "", r.length > 2 ? r[2].trim() : ""));
         }
         return out;

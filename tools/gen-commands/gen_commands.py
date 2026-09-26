@@ -40,6 +40,9 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 COMMAND_JAVA = REPO_ROOT / "alldep-jar/src/main/java/com/gatf/selenium/Command.java"
 OUT = REPO_ROOT / "docs/seleasy/commands.json"
+# Δ190: the `doc` template per keyword (plain-words test step for `gatf docs`), and the copy on the jar's classpath
+DOC_TEMPLATES = Path(__file__).resolve().parent / "doc-templates.json"
+CLASSPATH_OUT = REPO_ROOT / "alldep-jar/src/main/resources/seleasy/commands.json"
 
 # Regex-only prefixes that live in Command.java as compiled Pattern constants
 # (typeExStr / clickExStr) rather than string literals, so the literal scanner
@@ -308,6 +311,17 @@ def main():
         if verbs.fullmatch(e["keyword"].lower()):
             e["bang"] = True
 
+    # Δ190: every keyword gets its `doc` template. A keyword without one gets no `doc` (warned here, and failed by
+    # SelDocsParityTest), so a card adding a keyword never breaks this generator before its template lands.
+    templates = json.loads(DOC_TEMPLATES.read_text(encoding="utf-8"))["templates"]
+    missing = sorted(e["keyword"] for e in merged.values() if e["keyword"] not in templates)
+    stale = sorted(k for k in templates if k not in {e["keyword"] for e in merged.values()})
+    if missing or stale:
+        print(f"WARNING {DOC_TEMPLATES.name}: no doc template for {missing}; templates for unknown keywords {stale}", file=sys.stderr)
+    for e in merged.values():
+        if e["keyword"] in templates:
+            e["doc"] = templates[e["keyword"]]
+
     entries = sorted(merged.values(),
                      key=lambda e: (e["match"] != "regex", e["keyword"]))
 
@@ -322,14 +336,18 @@ def main():
                   "space+argument and cannot stand alone (e.g. `open `). "
                   "canBeBare=true means the keyword may appear as a whole line "
                   "(e.g. `clear`, `submit`). bang=true means `<keyword>! ...` is "
-                  "accepted (auto-wait opt-out, like the `nowait` prefix). Regenerate with the generator "
-                  "above; do not hand-edit."),
+                  "accepted (auto-wait opt-out, like the `nowait` prefix). doc is the statement as a "
+                  "manual test step for `gatf docs` (templates in tools/gen-commands/doc-templates.json). "
+                  "Regenerate with the generator above; do not hand-edit."),
         "count": len(entries),
         "commands": entries,
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {OUT.relative_to(REPO_ROOT)}  ({len(entries)} keywords)")
+    CLASSPATH_OUT.parent.mkdir(parents=True, exist_ok=True)
+    CLASSPATH_OUT.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+    print(f"wrote {CLASSPATH_OUT.relative_to(REPO_ROOT)}")
     # tiny summary to stderr for eyeballing
     kinds = {}
     for e in entries:

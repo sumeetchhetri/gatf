@@ -10,7 +10,8 @@ subtest "pay by card"
   click id@"cart"
   type "4111 1111" css@"input.card"   // test card
   ?? css@"div.ok" text ="Paid, thanks"
-  if xpath@"//x" {
+  if xpath@"//x"
+  {
     click id@"x"
   }
 }
@@ -19,6 +20,6 @@ subtest "refund"
 {
   @call "login"
   click text@"Refund"
-  ?? id@"status" contains Refunded
+  ?? id@"status" text %Refunded%
 }
 close

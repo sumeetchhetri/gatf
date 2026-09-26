@@ -1,0 +1,30 @@
+{
+  "_note": "Δ190: the columns each test-management importer documents (2026-11). required = the importer refuses a file without them; optional = mapped when present. Sources: TestRail 'Import test cases from CSV or Excel' (template Test Case (Steps), multi-row layout); Xray 'Importing Tests using Test Case Importer' (Issue Id groups rows; Summary, Test Type, Action mandatory); Zephyr Scale Cloud 'Import Test Cases' system fields; Azure Test Plans 'Bulk import or export test cases' (required columns, Work Item Type = Test Case, State = Design); Xray test bulk-import JSON.",
+  "testrail": {
+    "required": ["Title", "Steps (Step)", "Steps (Expected Result)"],
+    "optional": ["ID", "Section", "Template", "Type", "Priority", "Preconditions", "References"],
+    "priorities": ["Critical", "High", "Medium", "Low", ""]
+  },
+  "xray-csv": {
+    "delimiter": ";",
+    "required": ["Issue Id", "Summary", "Test Type", "Action"],
+    "optional": ["Issue Key", "Data", "Result", "Test Repository Folder", "Priority", "Labels", "Description"],
+    "testType": "Manual"
+  },
+  "xray-json": {
+    "required": ["testtype", "fields.summary", "steps"],
+    "stepKeys": ["action", "data", "result"],
+    "optional": ["xray_test_repository_folder", "update_key", "fields.description", "fields.labels", "fields.priority.name"]
+  },
+  "zephyr": {
+    "required": ["Name"],
+    "optional": ["Objective", "Precondition", "Folder", "Priority", "Labels", "Coverage", "Test Script (Steps) - Step", "Test Script (Steps) - Expected Result"],
+    "priorities": ["High", "Normal", "Low", ""]
+  },
+  "azure": {
+    "required": ["ID", "Work Item Type", "Title", "Test Step", "Step Action", "Step Expected", "Assigned To", "State"],
+    "optional": ["Area Path", "Priority"],
+    "workItemType": "Test Case",
+    "state": "Design"
+  }
+}

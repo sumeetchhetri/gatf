@@ -1,0 +1,15 @@
+{
+  "features": [
+    { "id": "docs.seldocs-on-selparser", "kind": "cli", "tests": ["com.gatf.docs.SelDocsParityTest", "com.gatf.docs.TestDocsTest"] },
+    { "id": "docs.step-doc-templates", "kind": "catalog", "tests": ["com.gatf.docs.SelDocsParityTest#everyCatalogKeywordHasADocTemplateAndTheClasspathCopyMatches"] },
+    { "id": "docs.stable-ids", "kind": "cli", "tests": ["com.gatf.docs.DataRowsAndIdsTest#idsStayStableWhenCasesAreReorderedOrAdded", "com.gatf.docs.DataRowsAndIdsTest#explicitIdTagWinsAndSeparatorsDoNotMatter"] },
+    { "id": "docs.data-rows", "kind": "cli", "tests": ["com.gatf.docs.DataRowsAndIdsTest#dataLoopsGiveATableOrOneCasePerRow", "com.gatf.docs.DataRowsAndIdsTest#providerRangeAndUnknownProviders"] },
+    { "id": "docs.traceability-matrices", "kind": "cli", "tests": ["com.gatf.docs.TraceabilityMatrixTest#jiraMatrixCoverageAndReverseMatrixCounts", "com.gatf.docs.TraceabilityMatrixTest#sameBaseNameInTwoFoldersDoesNotShareResults"] },
+    { "id": "docs.matrix-rows-hook", "kind": "cli", "tests": ["com.gatf.docs.TraceabilityMatrixTest#matrixRowsHookExpandsCasesPerVariant"] },
+    { "id": "docs.jira-search-jql", "kind": "integration", "tests": ["com.gatf.docs.TraceabilityMatrixTest#jiraCloudPagesWithTokensAndServerFallback", "com.gatf.docs.JiraRequirementsTest"] },
+    { "id": "docs.tool-exports", "kind": "cli", "tests": ["com.gatf.docs.ToolExportsTest"] },
+    { "id": "docs.secret-masking", "kind": "security", "tests": ["com.gatf.docs.ToolExportsTest#everyOutputIsFreeOfSecrets", "com.gatf.docs.ToolExportsTest#redaction"] },
+    { "id": "docs.sel-skeleton", "kind": "cli", "tests": ["com.gatf.docs.SelSkeletonTest"] },
+    { "id": "ui.traceability-view", "kind": "ui", "tests": ["frontend/src/components/TraceabilityView.test.tsx"] }
+  ]
+}

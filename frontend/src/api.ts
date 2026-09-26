@@ -1112,6 +1112,8 @@ export const api = {
       '/schedules/history?limit=' + limit + (id ? '&id=' + encodeURIComponent(id) : ''),
     ),
   scheduleRun,
+  // ---- Δ190 traceability: GET /misc?action=testdocs&format=json → gatf-traceability.json (schema gatf-traceability/1) ----
+  traceability: () => getJson<TraceabilityModel>('/misc?action=testdocs&format=json'),
 };
 
 // Δ188: adopt a ?token= from the console URL before the first call (see urlToken.ts).
@@ -1179,4 +1181,26 @@ async function scheduleRun(id: string): Promise<{ run?: import('./schedule/sched
   const d = (await r.json().catch(() => ({}))) as { run?: import('./schedule/schedules').ScheduleRun; error?: string };
   if (!r.ok && r.status !== 409 && !d.error) d.error = 'HTTP ' + r.status;
   return d;
+}
+
+// ---- Δ190 traceability model (com.gatf.docs.TraceView.json) ----
+export interface TraceabilityModel {
+  schema: string;
+  statusApplied: boolean;
+  summary: { requirements: number; covered: number; coveragePct: number; passing: number; failing: number; testCases: number; unlinked: number };
+  testCases: Array<{
+    id: string;
+    title: string;
+    type: string;
+    module: string;
+    source: string;
+    priority: string;
+    status: string;
+    requirements: string[];
+    tags: string[];
+    variants?: Record<string, string>;
+  }>;
+  requirements: Array<{ id: string; title: string; module: string; tests: string[]; passed: number; failed: number; notRun: number; status: string; note: string }>;
+  unlinked: string[];
+  variants: string[];
 }

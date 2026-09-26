@@ -85,7 +85,7 @@ Every statement keyword the seleasy parser recognises, from [`commands.json`](..
 | `else ifnot` | prefix | yes | no |  | `ElseIfCommand` |
 | `emulate` | prefix | yes | no |  | `EmulateCommand` |
 | `end code` | exact | no | yes |  | `ValueCommand` |
-| `exec` | prefix | yes | no |  | `ExecCommand` |
+| `exec` | prefix | no | yes |  | `ExecCommand` |
 | `execjs` | prefix | yes | no |  | `ExecJsCommand` |
 | `execjsfile` | prefix | yes | no |  | `ExecJsFileCommand` |
 | `fail` | prefix | no | yes |  | `FailCommand` |

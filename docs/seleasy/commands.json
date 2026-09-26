@@ -17,7 +17,8 @@
         "cl",
         "fo"
       ],
-      "bang": true
+      "bang": true,
+      "doc": "Press the keys \"{value}\" in {locator}"
     },
     {
       "keyword": "click",
@@ -29,7 +30,8 @@
         "fo",
         "nf"
       ],
-      "bang": true
+      "bang": true,
+      "doc": "Click {locator}"
     },
     {
       "keyword": "randomize",
@@ -44,7 +46,8 @@
         "cl",
         "fo"
       ],
-      "bang": true
+      "bang": true,
+      "doc": "Enter a random value ({rest})"
     },
     {
       "keyword": "sendkeys",
@@ -59,7 +62,8 @@
         "cl",
         "fo"
       ],
-      "bang": true
+      "bang": true,
+      "doc": "Enter \"{value}\" into {locator}"
     },
     {
       "keyword": "type",
@@ -74,98 +78,120 @@
         "cl",
         "fo"
       ],
-      "bang": true
+      "bang": true,
+      "doc": "Enter \"{value}\" into {locator}"
     },
     {
       "keyword": "#",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ScopedLoopCommand"
+      "class": "ScopedLoopCommand",
+      "doc": "For each element matching {locator}:"
     },
     {
       "keyword": "##",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ScopedLoopCommand"
+      "class": "ScopedLoopCommand",
+      "doc": "For each element matching {locator}:"
     },
     {
       "keyword": "#c",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ProviderLoopCommand"
+      "class": "ProviderLoopCommand",
+      "doc": "Repeat for each counter value {rest}:"
     },
     {
       "keyword": "#counter",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ProviderLoopCommand"
+      "class": "ProviderLoopCommand",
+      "doc": "Repeat for each counter value {rest}:"
     },
     {
       "keyword": "#file",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ProviderLoopCommand"
+      "class": "ProviderLoopCommand",
+      "doc": "For each row of data file {rest}:"
     },
     {
       "keyword": "#j",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "JavaControlCommand"
+      "class": "JavaControlCommand",
+      "doc": ""
     },
     {
       "keyword": "#mongo",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ProviderLoopCommand"
+      "class": "ProviderLoopCommand",
+      "doc": "For each row of MongoDB query {rest}:"
     },
     {
       "keyword": "#o",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ProviderLoopCommand"
+      "class": "ProviderLoopCommand",
+      "doc": "If data provider {rest} has rows:"
     },
     {
       "keyword": "#optional",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ProviderLoopCommand"
+      "class": "ProviderLoopCommand",
+      "doc": "If data provider {rest} has rows:"
     },
     {
       "keyword": "#p",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ProviderLoopCommand"
+      "class": "ProviderLoopCommand",
+      "doc": "For each row of data provider {rest}:"
     },
     {
       "keyword": "#p-sf",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ProviderLoopCommand"
+      "class": "ProviderLoopCommand",
+      "doc": "For each row of data provider {rest}:"
     },
     {
       "keyword": "#provider",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ProviderLoopCommand"
+      "class": "ProviderLoopCommand",
+      "doc": "For each row of data provider {rest}:"
     },
     {
       "keyword": "#provider-sf",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ProviderLoopCommand"
+      "class": "ProviderLoopCommand",
+      "doc": "For each row of data provider {rest}:"
+    },
+    {
+      "keyword": "#readfile",
+      "match": "prefix",
+      "requiresArg": true,
+      "canBeBare": false,
+      "class": "ReadFileCommand",
+      "doc": "For each line of file {rest}:"
     },
     {
       "keyword": "#readfile",
@@ -179,245 +205,280 @@
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ProviderLoopCommand"
+      "class": "ProviderLoopCommand",
+      "doc": "For each row of SQL query {rest}:"
     },
     {
       "keyword": "#tp",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "TransientProviderCommand"
+      "class": "TransientProviderCommand",
+      "doc": "For each element of transient provider {rest}:"
     },
     {
       "keyword": "#transient-provider",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "TransientProviderCommand"
+      "class": "TransientProviderCommand",
+      "doc": "For each element of transient provider {rest}:"
     },
     {
       "keyword": "#transient-variable",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "TransientVariableCommand"
+      "class": "TransientVariableCommand",
+      "doc": "Read {locator} into variable {value}"
     },
     {
       "keyword": "#tv",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "TransientVariableCommand"
+      "class": "TransientVariableCommand",
+      "doc": "Read {locator} into variable {value}"
     },
     {
       "keyword": "/*",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "MultiCommentCommand"
+      "class": "MultiCommentCommand",
+      "doc": ""
     },
     {
       "keyword": "//",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "CommentCommand"
+      "class": "CommentCommand",
+      "doc": ""
     },
     {
       "keyword": ":",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "ElseCommand"
+      "class": "ElseCommand",
+      "doc": "Otherwise:"
     },
     {
       "keyword": ":?",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "ElseIfCommand"
+      "class": "ElseIfCommand",
+      "doc": "Otherwise, if {locator} is present:"
     },
     {
       "keyword": ":?!",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "ElseIfCommand"
+      "class": "ElseIfCommand",
+      "doc": "Otherwise, if {locator} is not present:"
     },
     {
       "keyword": "<<<",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "CodeCommand"
+      "class": "CodeCommand",
+      "doc": "Run custom Java code"
     },
     {
       "keyword": "<<<(",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "CodeCommand"
+      "class": "CodeCommand",
+      "doc": "Run custom code"
     },
     {
       "keyword": ">>>",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "ValueCommand"
+      "class": "ValueCommand",
+      "doc": ""
     },
     {
       "keyword": "?",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "IfCommand"
+      "class": "IfCommand",
+      "doc": "If {locator} is present:"
     },
     {
       "keyword": "?!",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "IfCommand"
+      "class": "IfCommand",
+      "doc": "If {locator} is not present:"
     },
     {
       "keyword": "??",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "WaitTillElementVisibleOrInvisibleCommand"
+      "class": "WaitTillElementVisibleOrInvisibleCommand",
+      "doc": "expect:{check}"
     },
     {
       "keyword": "??+",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "WaitTillElementVisibleOrInvisibleCommand"
+      "class": "WaitTillElementVisibleOrInvisibleCommand",
+      "doc": "expect:{check}"
     },
     {
       "keyword": "??-",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "WaitTillElementVisibleOrInvisibleCommand"
+      "class": "WaitTillElementVisibleOrInvisibleCommand",
+      "doc": "expect:{check}"
     },
     {
       "keyword": "??~",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "WaitTillElementVisibleOrInvisibleCommand"
+      "class": "WaitTillElementVisibleOrInvisibleCommand",
+      "doc": "expect:{check} (soft check: the test continues)"
     },
     {
       "keyword": "@call",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ExecSubTestCommand"
+      "class": "ExecSubTestCommand",
+      "doc": "Perform \"{name}\""
     },
     {
       "keyword": "[",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "ValueListCommand"
+      "class": "ValueListCommand",
+      "doc": ""
     },
     {
       "keyword": "]",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "ValueCommand"
+      "class": "ValueCommand",
+      "doc": ""
     },
     {
       "keyword": "^",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "ValueCommand"
+      "class": "ValueCommand",
+      "doc": "Depending on configuration: {rest}"
     },
     {
       "keyword": "a11y",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "A11yCommand"
+      "class": "A11yCommand",
+      "doc": "expect:The page passes the accessibility check {rest}"
     },
     {
       "keyword": "actions",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ActionsCommand"
+      "class": "ActionsCommand",
+      "doc": "Perform the mouse/keyboard actions {rest}"
     },
     {
       "keyword": "afterAll",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "SubTestCommand"
+      "class": "SubTestCommand",
+      "doc": ""
     },
     {
       "keyword": "afterEach",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "SubTestCommand"
+      "class": "SubTestCommand",
+      "doc": ""
     },
     {
       "keyword": "alert",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "AlertCommand"
+      "class": "AlertCommand",
+      "doc": "Handle the alert dialog {rest}"
     },
     {
       "keyword": "back",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "BackCommand"
+      "class": "BackCommand",
+      "doc": "Go back"
     },
     {
       "keyword": "barcode",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ReadQRCodeBarCodeCommand"
+      "class": "ReadQRCodeBarCodeCommand",
+      "doc": "Read the barcode in {rest}"
     },
     {
       "keyword": "beforeAll",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "SubTestCommand"
+      "class": "SubTestCommand",
+      "doc": "pre:Before all:"
     },
     {
       "keyword": "beforeEach",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "SubTestCommand"
+      "class": "SubTestCommand",
+      "doc": "pre:Before each:"
     },
     {
       "keyword": "begin code in",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "CodeCommand"
+      "class": "CodeCommand",
+      "doc": "Run custom {rest} code"
     },
     {
       "keyword": "break",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "BreakCommand"
+      "class": "BreakCommand",
+      "doc": "Stop repeating"
     },
     {
       "keyword": "canvas",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "CanvasCommand"
+      "class": "CanvasCommand",
+      "doc": "Draw on the canvas {rest}"
     },
     {
       "keyword": "clear",
@@ -425,49 +486,56 @@
       "requiresArg": false,
       "canBeBare": true,
       "class": "ClearCommand",
-      "bang": true
+      "bang": true,
+      "doc": "Clear {locator}"
     },
     {
       "keyword": "clock",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ClockCommand"
+      "class": "ClockCommand",
+      "doc": "Set the page clock: {rest}"
     },
     {
       "keyword": "close",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "CloseCommand"
+      "class": "CloseCommand",
+      "doc": "Close the browser"
     },
     {
       "keyword": "config",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ConfigPropsCommand"
+      "class": "ConfigPropsCommand",
+      "doc": "pre:Test data loaded from {rest}"
     },
     {
       "keyword": "confirm",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "ConfirmCommand"
+      "class": "ConfirmCommand",
+      "doc": "Answer the confirm dialog {rest}"
     },
     {
       "keyword": "continue",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "ContinueCommand"
+      "class": "ContinueCommand",
+      "doc": "Go on with the next repetition"
     },
     {
       "keyword": "curl:",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "NlpExecSubTestCommand"
+      "class": "NlpExecSubTestCommand",
+      "doc": "Send HTTP request {rest}"
     },
     {
       "keyword": "dblclick",
@@ -475,7 +543,8 @@
       "requiresArg": false,
       "canBeBare": true,
       "class": "DoubleClickCommand",
-      "bang": true
+      "bang": true,
+      "doc": "Double-click {locator}"
     },
     {
       "keyword": "doubleclick",
@@ -483,140 +552,160 @@
       "requiresArg": false,
       "canBeBare": true,
       "class": "DoubleClickCommand",
-      "bang": true
+      "bang": true,
+      "doc": "Double-click {locator}"
     },
     {
       "keyword": "ds query",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "DSQueryCommand"
+      "class": "DSQueryCommand",
+      "doc": "Query data source {rest}"
     },
     {
       "keyword": "dsq",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "DSQueryCommand"
+      "class": "DSQueryCommand",
+      "doc": "Query data source {rest}"
     },
     {
       "keyword": "dynprops",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "DynPropsCommand"
+      "class": "DynPropsCommand",
+      "doc": "pre:Test data loaded from {rest}"
     },
     {
       "keyword": "ele-screenshot",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "EleScreenshotCommand"
+      "class": "EleScreenshotCommand",
+      "doc": "Take a screenshot of {locator}"
     },
     {
       "keyword": "else",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "ElseCommand"
+      "class": "ElseCommand",
+      "doc": "Otherwise:"
     },
     {
       "keyword": "else if",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ElseIfCommand"
+      "class": "ElseIfCommand",
+      "doc": "Otherwise, if {locator} is present:"
     },
     {
       "keyword": "else ifnot",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ElseIfCommand"
+      "class": "ElseIfCommand",
+      "doc": "Otherwise, if {locator} is not present:"
     },
     {
       "keyword": "emulate",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "EmulateCommand"
+      "class": "EmulateCommand",
+      "doc": "Emulate {rest}"
     },
     {
       "keyword": "end code",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "ValueCommand"
+      "class": "ValueCommand",
+      "doc": ""
     },
     {
       "keyword": "exec",
       "match": "prefix",
-      "requiresArg": true,
-      "canBeBare": false,
-      "class": "ExecCommand"
+      "requiresArg": false,
+      "canBeBare": true,
+      "class": "ExecCommand",
+      "doc": "Run code: {rest}"
     },
     {
       "keyword": "execjs",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ExecJsCommand"
+      "class": "ExecJsCommand",
+      "doc": "Run page JavaScript"
     },
     {
       "keyword": "execjsfile",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ExecJsFileCommand"
+      "class": "ExecJsFileCommand",
+      "doc": "Run the page JavaScript in {rest}"
     },
     {
       "keyword": "fail",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "FailCommand"
+      "class": "FailCommand",
+      "doc": "Fail the test: {value}"
     },
     {
       "keyword": "filevar",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "FileVarCommand"
+      "class": "FileVarCommand",
+      "doc": "Read file {rest} into a variable"
     },
     {
       "keyword": "fixme",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "SubTestCommand"
+      "class": "SubTestCommand",
+      "doc": ""
     },
     {
       "keyword": "forward",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "ForwardCommand"
+      "class": "ForwardCommand",
+      "doc": "Go forward"
     },
     {
       "keyword": "frame",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "FrameCommand"
+      "class": "FrameCommand",
+      "doc": "Switch to frame {rest}"
     },
     {
       "keyword": "func",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "SubTestCommand"
+      "class": "SubTestCommand",
+      "doc": ""
     },
     {
       "keyword": "goto",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "GotoCommand"
+      "class": "GotoCommand",
+      "doc": "Navigate to {value}"
     },
     {
       "keyword": "graphql",
@@ -630,7 +719,8 @@
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "MHideKeyPadCommand"
+      "class": "MHideKeyPadCommand",
+      "doc": "Hide the on-screen keyboard"
     },
     {
       "keyword": "hover",
@@ -638,7 +728,8 @@
       "requiresArg": false,
       "canBeBare": true,
       "class": "HoverCommand",
-      "bang": true
+      "bang": true,
+      "doc": "Hover over {locator}"
     },
     {
       "keyword": "hoverclick",
@@ -646,259 +737,296 @@
       "requiresArg": true,
       "canBeBare": false,
       "class": "HoverAndClickCommand",
-      "bang": true
+      "bang": true,
+      "doc": "Hover over {locator} and click {locator2}"
     },
     {
       "keyword": "http",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "HttpCommand"
+      "class": "HttpCommand",
+      "doc": "expect:The HTTP simulator received {rest}"
     },
     {
       "keyword": "if",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "IfCommand"
+      "class": "IfCommand",
+      "doc": "If {locator} is present:"
     },
     {
       "keyword": "ifnot",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "IfCommand"
+      "class": "IfCommand",
+      "doc": "If {locator} is not present:"
     },
     {
       "keyword": "imgsave",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "SaveImageCommand"
+      "class": "SaveImageCommand",
+      "doc": "Save the image {rest}"
     },
     {
       "keyword": "import",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ImportCommand"
+      "class": "ImportCommand",
+      "doc": ""
     },
     {
       "keyword": "include",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "IncludeCommand"
+      "class": "IncludeCommand",
+      "doc": "Run the steps in {rest}"
     },
     {
       "keyword": "jsvar",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "JsVarCommand"
+      "class": "JsVarCommand",
+      "doc": "Set variable {value} from page JavaScript"
     },
     {
       "keyword": "layer",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "LayerCommand"
+      "class": "LayerCommand",
+      "doc": "Wait while the page shows the busy layer {rest}"
     },
     {
       "keyword": "loop over",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ScopedLoopCommand"
+      "class": "ScopedLoopCommand",
+      "doc": "For each element matching {rest}:"
     },
     {
       "keyword": "mail",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "MailCommand"
+      "class": "MailCommand",
+      "doc": "expect:The mail simulator received {rest}"
     },
     {
       "keyword": "maximize",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "MaximizeCommand"
+      "class": "MaximizeCommand",
+      "doc": "Maximize the browser window"
     },
     {
       "keyword": "mode",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ModeCommand"
+      "class": "ModeCommand",
+      "doc": "pre:Run mode {rest}"
     },
     {
       "keyword": "netapix",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "NetworkAPIInterceptCommand"
+      "class": "NetworkAPIInterceptCommand",
+      "doc": "Capture network calls {rest}"
     },
     {
       "keyword": "nowait",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "Command"
+      "class": "Command",
+      "doc": ""
     },
     {
       "keyword": "ocr",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ReadImageTextCommand"
+      "class": "ReadImageTextCommand",
+      "doc": "Read the text in image {rest}"
     },
     {
       "keyword": "only",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "SubTestCommand"
+      "class": "SubTestCommand",
+      "doc": ""
     },
     {
       "keyword": "open",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "BrowserCommand"
+      "class": "BrowserCommand",
+      "doc": "Open the {value} browser"
     },
     {
       "keyword": "pass",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "PassCommand"
+      "class": "PassCommand",
+      "doc": ""
     },
     {
       "keyword": "pinch",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "MPinchCommand"
+      "class": "MPinchCommand",
+      "doc": "Pinch {rest}"
     },
     {
       "keyword": "printpdf",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "PrintPDFCommand"
+      "class": "PrintPDFCommand",
+      "doc": "Save the page as PDF {rest}"
     },
     {
       "keyword": "qrcode",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ReadQRCodeBarCodeCommand"
+      "class": "ReadQRCodeBarCodeCommand",
+      "doc": "Read the QR code in {rest}"
     },
     {
       "keyword": "readfile",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ReadFileCommand"
+      "class": "ReadFileCommand",
+      "doc": "For each line of file {rest}:"
     },
     {
       "keyword": "readimgtext",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ReadImageTextCommand"
+      "class": "ReadImageTextCommand",
+      "doc": "Read the text in image {rest}"
     },
     {
       "keyword": "readqrbar",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ReadQRCodeBarCodeCommand"
+      "class": "ReadQRCodeBarCodeCommand",
+      "doc": "Read the QR/barcode in {rest}"
     },
     {
       "keyword": "refresh",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "RefreshCommand"
+      "class": "RefreshCommand",
+      "doc": "Refresh the page"
     },
     {
       "keyword": "require",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "RequireCommand"
+      "class": "RequireCommand",
+      "doc": ""
     },
     {
       "keyword": "robot",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "RobotCommand"
+      "class": "RobotCommand",
+      "doc": "Press keys {rest}"
     },
     {
       "keyword": "rotate",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "MRotateCommand"
+      "class": "MRotateCommand",
+      "doc": "Rotate the device"
     },
     {
       "keyword": "route",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "RouteCommand"
+      "class": "RouteCommand",
+      "doc": "Mock network requests: {rest}"
     },
     {
       "keyword": "screenshot",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "ScreenshotCommand"
+      "class": "ScreenshotCommand",
+      "doc": "Take a screenshot"
     },
     {
       "keyword": "screenshot compare",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ScreenshotCompareCommand"
+      "class": "ScreenshotCompareCommand",
+      "doc": "expect:The page matches the reference screenshot \"{value}\""
     },
     {
       "keyword": "scroll",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "ScrollCommand"
+      "class": "ScrollCommand",
+      "doc": "Scroll {rest}"
     },
     {
       "keyword": "scrolldown",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "RobotCommand"
+      "class": "RobotCommand",
+      "doc": "Scroll down"
     },
     {
       "keyword": "scrollpagedown",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "RobotCommand"
+      "class": "RobotCommand",
+      "doc": "Scroll one page down"
     },
     {
       "keyword": "scrollpageup",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "RobotCommand"
+      "class": "RobotCommand",
+      "doc": "Scroll one page up"
     },
     {
       "keyword": "scrollup",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "RobotCommand"
+      "class": "RobotCommand",
+      "doc": "Scroll up"
     },
     {
       "keyword": "select",
@@ -906,35 +1034,40 @@
       "requiresArg": true,
       "canBeBare": false,
       "class": "SelectCommand",
-      "bang": true
+      "bang": true,
+      "doc": "Select {select} in {locator}"
     },
     {
       "keyword": "setting",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "SettingCommand"
+      "class": "SettingCommand",
+      "doc": "pre:Browser setting {rest}"
     },
     {
       "keyword": "shake",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "MShakeCommand"
+      "class": "MShakeCommand",
+      "doc": "Shake the device"
     },
     {
       "keyword": "skip",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "SubTestCommand"
+      "class": "SubTestCommand",
+      "doc": ""
     },
     {
       "keyword": "sleep",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "SleepCommand"
+      "class": "SleepCommand",
+      "doc": "Wait {value} ms"
     },
     {
       "keyword": "sse",
@@ -948,7 +1081,8 @@
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "StateCommand"
+      "class": "StateCommand",
+      "doc": "Browser signed-in state: {rest}"
     },
     {
       "keyword": "submit",
@@ -956,56 +1090,64 @@
       "requiresArg": false,
       "canBeBare": true,
       "class": "SubmitCommand",
-      "bang": true
+      "bang": true,
+      "doc": "Submit {locator}"
     },
     {
       "keyword": "subtest",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "SubTestCommand"
+      "class": "SubTestCommand",
+      "doc": ""
     },
     {
       "keyword": "swipe",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "MSwipeCommand"
+      "class": "MSwipeCommand",
+      "doc": "Swipe {rest}"
     },
     {
       "keyword": "tab",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "TabCommand"
+      "class": "TabCommand",
+      "doc": "Switch to tab {rest}"
     },
     {
       "keyword": "tap",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "MTapCommand"
+      "class": "MTapCommand",
+      "doc": "Tap {rest}"
     },
     {
       "keyword": "timeout",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "TimeoutCommand"
+      "class": "TimeoutCommand",
+      "doc": ""
     },
     {
       "keyword": "touch",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "MTouchActionCommand"
+      "class": "MTouchActionCommand",
+      "doc": "Touch {rest}"
     },
     {
       "keyword": "unroute",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "RouteCommand"
+      "class": "RouteCommand",
+      "doc": "Stop mocking {value}"
     },
     {
       "keyword": "upload",
@@ -1013,56 +1155,64 @@
       "requiresArg": true,
       "canBeBare": false,
       "class": "UploadCommand",
-      "bang": true
+      "bang": true,
+      "doc": "Upload \"{value}\" to {locator}"
     },
     {
       "keyword": "var",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "VarCommand"
+      "class": "VarCommand",
+      "doc": "Set variable {value}"
     },
     {
       "keyword": "wait for",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "WaitTillElementVisibleOrInvisibleCommand"
+      "class": "WaitTillElementVisibleOrInvisibleCommand",
+      "doc": "expect:{check}"
     },
     {
       "keyword": "wait till visible",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "WaitTillElementVisibleOrInvisibleCommand"
+      "class": "WaitTillElementVisibleOrInvisibleCommand",
+      "doc": "expect:{check}"
     },
     {
       "keyword": "waitready",
       "match": "exact",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "WaitForReady"
+      "class": "WaitForReady",
+      "doc": "Wait until the page has loaded"
     },
     {
       "keyword": "warn",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "WarnCommand"
+      "class": "WarnCommand",
+      "doc": ""
     },
     {
       "keyword": "window",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "WindowCommand"
+      "class": "WindowCommand",
+      "doc": "Switch to window {rest}"
     },
     {
       "keyword": "wopensave",
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "WindowOpenSaveInterceptJsCommand"
+      "class": "WindowOpenSaveInterceptJsCommand",
+      "doc": "Capture the URL a new window opens {rest}"
     },
     {
       "keyword": "ws",
@@ -1076,21 +1226,24 @@
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "MZoomCommand"
+      "class": "MZoomCommand",
+      "doc": "Zoom {rest}"
     },
     {
       "keyword": "{",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "StartCommand"
+      "class": "StartCommand",
+      "doc": ""
     },
     {
       "keyword": "}",
       "match": "prefix",
       "requiresArg": false,
       "canBeBare": true,
-      "class": "EndCommand"
+      "class": "EndCommand",
+      "doc": ""
     }
   ]
 }

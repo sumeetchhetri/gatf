@@ -1,0 +1,27 @@
+// Data-driven login @REQ-201
+open chrome
+#file "data/users.csv@header=true" user,role
+{
+    type "$v{user}" id@'u'
+    click id@'go'
+    ?? id@'role' text ="$v{role}"
+}
+
+// Inline provider @REQ-202
+subtest "from config"
+{
+    #provider "logins"
+    {
+        type "$v{name}" id@'u'
+    }
+}
+
+subtest "from sql"
+{
+    #sql "db" "select name from users" name
+    {
+        type "$v{name}" id@'u'
+    }
+}
+@call "from config"
+@call "from sql"

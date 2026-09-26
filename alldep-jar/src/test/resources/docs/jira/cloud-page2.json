@@ -1,0 +1,7 @@
+{
+  "issues": [
+    { "key": "SHOP-4", "fields": { "summary": "Order history", "components": [], "project": { "key": "SHOP" } } },
+    { "key": "", "fields": { "summary": "no key: skipped" } }
+  ],
+  "isLast": true
+}
