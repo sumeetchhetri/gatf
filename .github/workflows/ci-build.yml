@@ -41,6 +41,8 @@ jobs:
         npx tsc --noEmit
         node esbuild.mjs
         node test/grammar.test.mjs
+        # Δ202: catalog/grammar parity, plugins, activation + F5 config, the language server over LSP, the debug adapter
+        npm test
 
     # unit (surefire) + integration (failsafe) + codegen goldens over every sample-project/dogfood .sel
     # (CI=true: a .sel without a committed golden fails) + JaCoCo report/floor

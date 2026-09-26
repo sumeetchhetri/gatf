@@ -52,6 +52,13 @@ row, collapsed folders, tooltips, the folder chevron, seleasy errors, saving aft
 runs Heal (fail, heal, accept, re-run green) and Watch (save re-runs) from the editor; it needs a Grid or a local
 chromedriver and uses `tests/fixtures/heal-page.html`, sent to the browser as a `data:` URL (a `file://` URL does not exist inside a Grid or Docker browser).
 
+Δ202 adds a smoke per SPA route (`app-routes-202`: every `#/` route by deep link and from the nav, `#/viewer`,
+`?report=`, an unknown hash, back/forward, with no page error and no 5xx), the Trace Viewer
+(`app-trace-viewer-202`, on the checked-in `frontend/src/trace/fixtures/dom-v2.trace.zip`), import and export
+(`app-import-export-202`: save a cURL import and open it in Test Files; the test-case workbook download), and a load
+run (`app-load-run-202`: picks `gatf-config-load.xml`, starts `sample-project/load-server` on port 8880 and runs
+`tests/load/load-suite.xml` for its 30 s; skipped when 8880 is taken).
+
 ## 2. Recorder e2e — `tools/smoke/trace-e2e.sh` (Selenium-facing)
 Runs the full recorder suite against a real Selenium Grid over a live click, then validates the
 produced `trace.zip` with `tools/smoke/validate-trace.mjs` (node). This is the run that de-risks the

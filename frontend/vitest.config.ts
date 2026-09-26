@@ -33,9 +33,10 @@ export default defineConfig({
       exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/main.tsx'],
       // Δ186: text for the log, json-summary for the CI step summary, html + lcov for the frontend-coverage artifact.
       reporter: ['text', 'json-summary', 'html', 'lcov'],
-      // T0-5 ratchet, Δ186 re-measure: floors at the 2026-11-16 baseline rounded down (53.13% lines/stmts, 62.29% funcs,
-      // 79.73% branches). Raise them as tests land; never lower them.
-      thresholds: { lines: 53, statements: 53, functions: 62, branches: 79 },
+      // T0-5 ratchet. Δ186 measured the base (53.13% lines/stmts, 62.29% funcs, 79.73% branches); Δ202 lifted lines/stmts
+      // to the F1 target (measured 78.1% lines/stmts, 88.6% funcs, 84.9% branches on 2026-11-16). Merged floors = the
+      // higher of the two per metric. Raise them as tests land; never lower them.
+      thresholds: { lines: 60, statements: 60, functions: 62, branches: 79 },
     },
   },
 });

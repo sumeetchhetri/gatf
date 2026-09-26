@@ -1,0 +1,343 @@
+{
+  "features": [
+    {
+      "id": "#/testfiles",
+      "kind": "spa-route",
+      "tests": [
+        "e2e/tests/app-routes-202.spec.ts",
+        "frontend/src/shell.test.tsx"
+      ]
+    },
+    {
+      "id": "#/config",
+      "kind": "spa-route",
+      "tests": [
+        "e2e/tests/app-routes-202.spec.ts",
+        "frontend/src/shell.test.tsx"
+      ]
+    },
+    {
+      "id": "#/execute",
+      "kind": "spa-route",
+      "tests": [
+        "e2e/tests/app-routes-202.spec.ts",
+        "frontend/src/shell.test.tsx"
+      ]
+    },
+    {
+      "id": "#/reports",
+      "kind": "spa-route",
+      "tests": [
+        "e2e/tests/app-routes-202.spec.ts",
+        "frontend/src/shell.test.tsx"
+      ]
+    },
+    {
+      "id": "#/import",
+      "kind": "spa-route",
+      "tests": [
+        "e2e/tests/app-routes-202.spec.ts",
+        "frontend/src/shell.test.tsx"
+      ]
+    },
+    {
+      "id": "#/record",
+      "kind": "spa-route",
+      "tests": [
+        "e2e/tests/app-routes-202.spec.ts",
+        "frontend/src/shell.test.tsx"
+      ]
+    },
+    {
+      "id": "#/crawl",
+      "kind": "spa-route",
+      "tests": [
+        "e2e/tests/app-routes-202.spec.ts",
+        "frontend/src/shell.test.tsx"
+      ]
+    },
+    {
+      "id": "#/datasources",
+      "kind": "spa-route",
+      "tests": [
+        "e2e/tests/app-routes-202.spec.ts",
+        "frontend/src/shell.test.tsx"
+      ]
+    },
+    {
+      "id": "#/integrations",
+      "kind": "spa-route",
+      "tests": [
+        "e2e/tests/app-routes-202.spec.ts",
+        "frontend/src/shell.test.tsx"
+      ]
+    },
+    {
+      "id": "#/viewer",
+      "kind": "spa-route",
+      "tests": [
+        "e2e/tests/app-routes-202.spec.ts",
+        "e2e/tests/app-trace-viewer-202.spec.ts",
+        "frontend/src/shell.test.tsx",
+        "frontend/src/App.test.tsx"
+      ]
+    },
+    {
+      "id": "?report=",
+      "kind": "spa-route",
+      "tests": [
+        "e2e/tests/app-routes-202.spec.ts",
+        "frontend/src/shell.test.tsx",
+        "frontend/src/views/ReportViewer.test.tsx"
+      ]
+    },
+    {
+      "id": "?trace=",
+      "kind": "spa-route",
+      "tests": [
+        "e2e/tests/app-trace-viewer-202.spec.ts",
+        "frontend/src/shell.test.tsx",
+        "frontend/src/App.test.tsx"
+      ]
+    },
+    {
+      "id": "frontend:api-client",
+      "kind": "spa-module",
+      "tests": [
+        "frontend/src/api.test.ts"
+      ]
+    },
+    {
+      "id": "frontend:auth-login",
+      "kind": "spa-component",
+      "tests": [
+        "frontend/src/shell.test.tsx",
+        "frontend/src/api.test.ts"
+      ]
+    },
+    {
+      "id": "frontend:config-picker",
+      "kind": "spa-component",
+      "tests": [
+        "frontend/src/shell.test.tsx",
+        "e2e/tests/app-load-run-202.spec.ts"
+      ]
+    },
+    {
+      "id": "frontend:theme",
+      "kind": "spa-module",
+      "tests": [
+        "frontend/src/shell.test.tsx"
+      ]
+    },
+    {
+      "id": "frontend:Timeline",
+      "kind": "spa-component",
+      "tests": [
+        "frontend/src/components/traceTabs.test.tsx"
+      ]
+    },
+    {
+      "id": "frontend:NetworkTab",
+      "kind": "spa-component",
+      "tests": [
+        "frontend/src/components/traceTabs.test.tsx"
+      ]
+    },
+    {
+      "id": "frontend:ConsoleTab",
+      "kind": "spa-component",
+      "tests": [
+        "frontend/src/components/traceTabs.test.tsx"
+      ]
+    },
+    {
+      "id": "frontend:EventsTab",
+      "kind": "spa-component",
+      "tests": [
+        "frontend/src/components/traceTabs.test.tsx"
+      ]
+    },
+    {
+      "id": "frontend:CpuTab",
+      "kind": "spa-component",
+      "tests": [
+        "frontend/src/components/traceTabs.test.tsx"
+      ]
+    },
+    {
+      "id": "frontend:CoverageTab",
+      "kind": "spa-component",
+      "tests": [
+        "frontend/src/components/traceTabs.test.tsx"
+      ]
+    },
+    {
+      "id": "frontend:Dropzone",
+      "kind": "spa-component",
+      "tests": [
+        "frontend/src/components/traceTabs.test.tsx"
+      ]
+    },
+    {
+      "id": "frontend:DebugCodeView",
+      "kind": "spa-component",
+      "tests": [
+        "frontend/src/components/traceTabs.test.tsx"
+      ]
+    },
+    {
+      "id": "frontend:SelDebugger",
+      "kind": "spa-component",
+      "tests": [
+        "frontend/src/components/editors.test.tsx"
+      ]
+    },
+    {
+      "id": "frontend:SelRunner",
+      "kind": "spa-component",
+      "tests": [
+        "frontend/src/components/editors.test.tsx"
+      ]
+    },
+    {
+      "id": "frontend:TestCaseEditor",
+      "kind": "spa-component",
+      "tests": [
+        "frontend/src/components/editors.test.tsx"
+      ]
+    },
+    {
+      "id": "frontend:CodeEditor",
+      "kind": "spa-component",
+      "tests": [
+        "frontend/src/components/editors.test.tsx"
+      ]
+    },
+    {
+      "id": "frontend:ReportViewer",
+      "kind": "spa-view",
+      "tests": [
+        "frontend/src/views/ReportViewer.test.tsx"
+      ]
+    },
+    {
+      "id": "frontend:ApiReportView",
+      "kind": "spa-view",
+      "tests": [
+        "frontend/src/views/ReportViewer.test.tsx"
+      ]
+    },
+    {
+      "id": "frontend:LoadReportView",
+      "kind": "spa-view",
+      "tests": [
+        "frontend/src/views/ReportViewer.test.tsx"
+      ]
+    },
+    {
+      "id": "frontend:DistributedLoadView",
+      "kind": "spa-view",
+      "tests": [
+        "frontend/src/views/ReportViewer.test.tsx"
+      ]
+    },
+    {
+      "id": "frontend:TAReportView",
+      "kind": "spa-view",
+      "tests": [
+        "frontend/src/views/ReportViewer.test.tsx"
+      ]
+    },
+    {
+      "id": "frontend:editor/pastePick",
+      "kind": "spa-module",
+      "tests": [
+        "frontend/src/editor/editorWiring.test.ts"
+      ]
+    },
+    {
+      "id": "frontend:editor/seleasyNav",
+      "kind": "spa-module",
+      "tests": [
+        "frontend/src/editor/editorWiring.test.ts"
+      ]
+    },
+    {
+      "id": "feature:trace-viewer",
+      "kind": "feature-area",
+      "tests": [
+        "e2e/tests/app-trace-viewer-202.spec.ts",
+        "frontend/src/App.test.tsx",
+        "frontend/src/components/traceTabs.test.tsx"
+      ]
+    },
+    {
+      "id": "feature:load-run",
+      "kind": "feature-area",
+      "tests": [
+        "e2e/tests/app-load-run-202.spec.ts"
+      ]
+    },
+    {
+      "id": "feature:import",
+      "kind": "feature-area",
+      "tests": [
+        "e2e/tests/app-import-export-202.spec.ts",
+        "e2e/tests/app-import.spec.ts"
+      ]
+    },
+    {
+      "id": "feature:export-testdocs",
+      "kind": "feature-area",
+      "tests": [
+        "e2e/tests/app-import-export-202.spec.ts",
+        "frontend/src/api.test.ts"
+      ]
+    },
+    {
+      "id": "vscode:activation",
+      "kind": "vscode",
+      "tests": [
+        "vscode-extension/test/extension.test.mjs"
+      ]
+    },
+    {
+      "id": "vscode:debug-config-provider",
+      "kind": "vscode",
+      "tests": [
+        "vscode-extension/test/extension.test.mjs"
+      ]
+    },
+    {
+      "id": "vscode:language-server",
+      "kind": "vscode",
+      "tests": [
+        "vscode-extension/test/server.test.mjs"
+      ]
+    },
+    {
+      "id": "vscode:debug-adapter",
+      "kind": "vscode",
+      "tests": [
+        "vscode-extension/test/debug.test.mjs"
+      ]
+    },
+    {
+      "id": "vscode:grammar",
+      "kind": "vscode",
+      "tests": [
+        "vscode-extension/test/grammar.test.mjs",
+        "vscode-extension/test/grammar-catalog.test.mjs"
+      ]
+    },
+    {
+      "id": "vscode:plugin-completion",
+      "kind": "vscode",
+      "tests": [
+        "vscode-extension/test/plugins.test.mjs",
+        "vscode-extension/test/server.test.mjs"
+      ]
+    }
+  ]
+}
