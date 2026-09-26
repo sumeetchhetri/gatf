@@ -43,6 +43,7 @@ The catalog of statement keywords used by the editor and linter is generated fro
 - [Embedded code (Java, JS, Groovy, Ruby, Python)](#embedded-code-java-js-groovy-ruby-python)
 - [Screenshots, OCR, QR/barcode & PDF](#screenshots-ocr-qrbarcode--pdf)
 - [Mail & HTTP simulator checks](#mail--http-simulator-checks)
+- [WebSocket & server-sent events](#websocket--server-sent-events)
 - [Mobile (Appium)](#mobile-appium)
 - [Plugins](#plugins)
 - [Secret references](#secret-references)
@@ -1230,6 +1231,45 @@ Examples :-
 	mail 'mail for appointment' 'abc@a.com' 'abc@b.com' 'Hello There' 'How are you doing today (.*)'
 	mail 'mail for appointment' 'abc@a.com' 'abc@b.com' 'Hello There' 'How are you doing today (.*)' 50000
 ```
+
+## WebSocket & server-sent events
+
+Open a WebSocket or an SSE subscription by name, then send and expect messages on it. An `expect` waits up to `within` ms (default 10000) for a message that matches, consuming earlier ones that don't; it fails with the connection's transcript when the time runs out or the connection ends first. `json` matches when the pattern is a subset of the message, `regex` when the pattern is found in it, and `text` (the default) when the message contains it. Each connection keeps at most `max` unconsumed messages (default 1000; the oldest are dropped). Connections still open when the script ends are closed. Secret-looking header values, query parameters, JSON fields and `Bearer` / `Basic` credentials are masked in the transcript and the trace. A backslash in a value is taken literally (`regex "\d+"`). API test cases can run the same conversation with a `stream` block: see [WebSocket and SSE tests](../how-to/websocket-sse.md).
+
+### WebSocket: connect, send, expect a message, close
+
+```sel
+	ws connect {name} {ws://, wss://, http:// or https:// url} [protocol {subprotocol}]... [header "{Name}: {value}"]... [timeout {ms}] [max {messages kept}]
+	ws send {name} {text}
+	ws expect {name} [json|regex|text] {pattern} [within {ms}]
+	ws close {name} [{code} [{reason}]]
+	ws expectclose {name} [{code}] [within {ms}]
+Examples :-
+	ws connect chat "ws://localhost:8080/chat" protocol chat.v1 header "Authorization: Bearer ${token}"
+	ws send chat '{"type":"join","room":"lobby"}'
+	ws expect chat json '{"type":"joined"}' within 5000
+	ws send chat "hello"
+	ws expect chat regex "echo: hel+o" within 2000
+	ws close chat 1000 "done"
+	ws expectclose chat 4001 within 3000
+```
+
+`ws close` sends close code 1000 (or the given code, 1000 or 3000-4999) and waits for the server's close. `ws expectclose` waits for the server to close, with the given code when one is set.
+
+### Server-sent events: subscribe, expect an event, close
+
+```sel
+	sse subscribe {name} {http:// or https:// url} [event {type}]... [header "{Name}: {value}"]... [timeout {ms}] [max {events kept}]
+	sse expect {name} [event {type}] [json|regex|text] {pattern} [within {ms}]
+	sse close {name}
+Examples :-
+	sse subscribe feed "http://localhost:8080/events" event price event status
+	sse expect feed event price json '{"symbol":"ACME"}' within 5000
+	sse expect feed text "ready"
+	sse close feed
+```
+
+With `event` filters on `sse subscribe`, other event types are skipped (and noted in the transcript). The match runs on the event's `data` (multi-line data joined with a newline). The subscription does not reconnect.
 
 ## Mobile (Appium)
 

@@ -597,6 +597,11 @@ public abstract class SeleniumTest {
 		return state.sessions.get(state.sessionNum);
 	}
 
+	/** Δ166: owner of the script's ws / sse connections (the test, across browser sessions); quitAll() closes them. */
+	protected final Object __streamOwner__() {
+		return this;
+	}
+
 	protected boolean matchesSessionId(String sname, int sessionId) {
 		if(sname==null && sessionId==-1)return true;
 		if(StringUtils.isBlank(sname)) {
@@ -1215,6 +1220,7 @@ public abstract class SeleniumTest {
 	}
 
 	public void quitAll() {
+		com.gatf.protocol.ws.StreamSteps.closeAll(this);   // Δ166: no WebSocket / SSE connection outlives the script
 		for (SeleniumTestSession s : state.sessions) {
 			quit(s);
 		}

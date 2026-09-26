@@ -143,6 +143,7 @@ def extract_method_body(src: str, signature_repattern: str) -> str:
 LITERAL_RE = re.compile(r'\.(startsWith|equals|equalsIgnoreCase)\(\s*"((?:[^"\\]|\\.)*)"')
 # the statement's own command object is always assigned to `comd` (any class name: WaitForReady has no
 # "Command" suffix, and requiring one attributed `waitready` to the next branch's MaximizeCommand)
+NEGATED_RE = re.compile(r'!\s*cmd(?:\.trim\(\))?(?:\.toLowerCase\(\))?$')
 COMD_NEW_RE = re.compile(r'comd\s*=\s*new\s+([A-Za-z_]\w*)\b')
 
 
@@ -207,6 +208,9 @@ def scan(body: str):
     kind is 'lit' (payload=(call, literal)) or 'new' (payload=class)."""
     toks = []
     for m in LITERAL_RE.finditer(body):
+        # a negated test (`!cmd.toLowerCase().startsWith("exec")`, the Δ163p lexer guard) never dispatches a keyword
+        if m.group(1) == "startsWith" and NEGATED_RE.search(body[max(0, m.start() - 40):m.start()]):
+            continue
         toks.append((m.start(), "lit", (m.group(1), unescape_java(m.group(2)))))
     for m in COMD_NEW_RE.finditer(body):
         toks.append((m.start(), "new", m.group(1)))
