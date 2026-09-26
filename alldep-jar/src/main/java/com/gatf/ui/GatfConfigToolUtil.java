@@ -234,6 +234,12 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
         server.getServerConfiguration().addHttpHandler(new GatfRecordHandler(mojo), "/record");
         server.getServerConfiguration().addHttpHandler(new GatfCrawlHandler(mojo), "/crawl");
 
+        // Δ197: schedules + triggers. Opt-in: nothing runs unless gatf-schedules.json exists in the server root.
+        com.gatf.schedule.ScheduleService schedules = com.gatf.schedule.ScheduleService.start(new File(mojo.getRootDir()),
+                new ScheduleRunLauncher(mojo, f), System.out::println);
+        server.getServerConfiguration().addHttpHandler(new GatfScheduleHandler(mojo, schedules), "/schedules");
+        server.getServerConfiguration().addHttpHandler(new GatfTriggerHandler(schedules), "/trigger");
+
         // WebSocket push channel for the debugger (delta-041): mount /gatfjdb + attach the WS add-on to
         // every listener before start(). The SSE stream (/reports?action=debugStream) stays as the client
         // fallback, so a WS init failure degrades gracefully.

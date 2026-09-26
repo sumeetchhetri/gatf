@@ -1,0 +1,14 @@
+{
+  "features": [
+    {"id": "schedule.cron-timezone", "kind": "backend", "tests": ["com.gatf.schedule.CronExpressionTest", "com.gatf.schedule.SchedulerTest#cronScheduleStartsARunThatAppearsInHistory", "com.gatf.schedule.SchedulerTest#cronIsReadInTheScheduleTimezone"]},
+    {"id": "schedule.overlap-skip-queue", "kind": "backend", "tests": ["com.gatf.schedule.SchedulerTest#overlappingFireIsSkippedAndLogged", "com.gatf.schedule.SchedulerTest#queuePolicyKeepsOneWaitingRun", "com.gatf.ui.GatfScheduleTriggerIT#overlappingFireIsSkippedWith409"]},
+    {"id": "schedule.trigger.webhook-hmac", "kind": "backend", "tests": ["com.gatf.schedule.WebhookVerifierTest", "com.gatf.schedule.SchedulerTest#signedWebhookStartsARunAndUnsignedIsRefused", "com.gatf.ui.GatfScheduleTriggerIT#signedWebhookStartsARunThatAppearsInHistory", "com.gatf.ui.GatfScheduleTriggerIT#unsignedWrongStaleReplayedAndUnknownAreAll401"]},
+    {"id": "schedule.trigger.file-drop", "kind": "backend", "tests": ["com.gatf.schedule.TriggerPartsTest#fileDropNeedsTwoStableSightingsAndClaimsOnce", "com.gatf.schedule.SchedulerTest#fileDropFiresOnceWhenTheFileIsStable"]},
+    {"id": "schedule.trigger.git-ref", "kind": "backend", "tests": ["com.gatf.schedule.TriggerPartsTest#realGitLsRemoteAgainstALocalRepo", "com.gatf.schedule.TriggerPartsTest#gitArgumentsCannotBecomeOptionsOrHelpers", "com.gatf.schedule.SchedulerTest#gitRefFiresOnChangeOnlyNotOnFirstSight"]},
+    {"id": "schedule.run-history", "kind": "backend", "tests": ["com.gatf.schedule.TriggerPartsTest#historyPersistsTrimsAndClosesInterruptedRuns", "com.gatf.ui.GatfScheduleTriggerIT#signedWebhookStartsARunThatAppearsInHistory"]},
+    {"id": "schedule.run-listener", "kind": "backend", "tests": ["com.gatf.schedule.SchedulerTest#listenerSeesFailedThenRecoveredWithThePreviousRun", "com.gatf.schedule.SchedulerTest#skippedFiresNeverReachListeners"]},
+    {"id": "schedule.secrets-masked", "kind": "backend", "tests": ["com.gatf.schedule.SchedulerTest#secretsNeverReachHistoryLogsOrStatus", "com.gatf.schedule.TriggerPartsTest#secretReferencesResolveAndAreMasked"]},
+    {"id": "schedule.config-file", "kind": "backend", "tests": ["com.gatf.schedule.ScheduleServiceTest"]},
+    {"id": "ui.schedules-view", "kind": "frontend", "tests": ["frontend/src/views/SchedulesView.test.tsx"]}
+  ]
+}
