@@ -52,3 +52,5 @@ gatf import flow network.har --users 10 --duration 30 --engine wperfk
 ## Distributed load
 
 Start `gatf -listener` on each load machine, list them in `distributedNodes` (`host` or `host@port`, default port `9567`) and set `distributedLoadTests`. The coordinator splits the simulated users across the nodes and the console aggregates the results per node.
+
+To have GATF start the workers itself for one run, as Docker containers or a Kubernetes Job, see [Elastic load workers](elastic-workers.md).
