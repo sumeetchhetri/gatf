@@ -1,0 +1,52 @@
+{
+  "features": [
+    {
+      "id": "load.open-model.stages",
+      "kind": "backend",
+      "tests": [
+        "com.gatf.executor.perf.OpenModelPlanTest",
+        "com.gatf.executor.perf.OpenModelRunnerTest",
+        "com.gatf.executor.perf.OpenModelEnginesTest"
+      ]
+    },
+    {
+      "id": "load.open-model.engine-mapping",
+      "kind": "backend",
+      "tests": [
+        "com.gatf.executor.perf.OpenModelArgsTest",
+        "com.gatf.executor.perf.OpenModelEnginesTest"
+      ]
+    },
+    {
+      "id": "load.open-model.stage-summary",
+      "kind": "backend",
+      "tests": [
+        "com.gatf.executor.perf.WperfkJsonTest",
+        "com.gatf.executor.perf.OpenModelRunnerTest"
+      ]
+    },
+    {
+      "id": "load.wperfk-json",
+      "kind": "backend",
+      "tests": [
+        "com.gatf.executor.perf.WperfkJsonTest",
+        "com.gatf.executor.perf.OpenModelEnginesTest"
+      ]
+    },
+    {
+      "id": "load.flow.cookies",
+      "kind": "backend",
+      "tests": [
+        "com.gatf.imports.FlowToLoadTest"
+      ]
+    },
+    {
+      "id": "load.flow.load-config-overlay",
+      "kind": "backend",
+      "tests": [
+        "com.gatf.executor.perf.LoadConfigOverlayTest",
+        "com.gatf.imports.FlowToLoadTest"
+      ]
+    }
+  ]
+}

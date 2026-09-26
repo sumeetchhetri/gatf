@@ -103,6 +103,7 @@ public final class PerfEngines {
         if (context != null && !BUILTIN.containsKey(type)) {
             PluginRegistry.load(context.getResourceFile("plugins"), PerfEngines.class.getClassLoader());
         }
-        return PerfEngineRegistry.resolve(type, BUILTIN.containsKey(type) ? BUILTIN : current());
+        // Δ168: perfConfig.stages (open model) is handled in front of every engine; cases without stages pass through
+        return OpenModelRunner.wrap(PerfEngineRegistry.resolve(type, BUILTIN.containsKey(type) ? BUILTIN : current()));
     }
 }
