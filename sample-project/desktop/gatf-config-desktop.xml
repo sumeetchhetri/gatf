@@ -1,0 +1,26 @@
+<!-- Desktop app samples (Δ178): run from this folder with `gatf test gatf-config-desktop.xml`.
+     Windows runs notepad.sel; on macOS change seleniumScripts to textedit.sel. Setup: docs/how-to/desktop-apps.md -->
+<gatf-execute-config>
+  <testCaseDir>.</testCaseDir>
+  <outFilesDir>out</outFilesDir>
+  <enabled>true</enabled>
+  <isSeleniumExecutor>true</isSeleniumExecutor>
+  <seleniumScripts>
+    <string>notepad.sel</string>
+  </seleniumScripts>
+  <seleniumDriverConfigs>
+    <seleniumDriverConfigs>
+      <name>appium-windows</name>
+      <capabilities>
+        <!-- classic Notepad; on Windows 11 use the Store app: Microsoft.WindowsNotepad_8wekyb3d8bbwe!App -->
+        <app>C:\Windows\System32\notepad.exe</app>
+      </capabilities>
+    </seleniumDriverConfigs>
+    <seleniumDriverConfigs>
+      <name>appium-mac2</name>
+      <capabilities>
+        <bundleId>com.apple.TextEdit</bundleId>
+      </capabilities>
+    </seleniumDriverConfigs>
+  </seleniumDriverConfigs>
+</gatf-execute-config>

@@ -1,0 +1,10 @@
+// Desktop app sample (macOS): types into a new TextEdit document and checks the text, through Appium's Mac2 driver.
+// Setup and the gatf-config entry: docs/how-to/desktop-apps.md. Run: gatf test gatf-config-desktop.xml
+// TextEdit may open with its file panel: the if-block clicks New Document when it is there.
+open appium-mac2
+? xpath@"//XCUIElementTypeButton[@title='New Document']"
+{
+	click xpath@"//XCUIElementTypeButton[@title='New Document']"
+}
+type 'Hello from GATF' class@'XCUIElementTypeTextView'
+?? class@'XCUIElementTypeTextView' text ='Hello from GATF'

@@ -29,6 +29,7 @@ import org.openqa.selenium.remote.http.ClientConfig;
 
 import com.gatf.executor.core.AcceptanceTestContext;
 import com.gatf.selenium.cloud.CloudPresets;
+import com.gatf.selenium.desktop.DesktopPlatform;
 import com.gatf.selenium.mobile.AppiumCaps;
 import com.gatf.selenium.mobile.MobilePlatform;
 
@@ -68,6 +69,7 @@ final class AppiumDrivers {
 
 	static WebDriver create(String key, String configUrl, Map<String, String> configCaps, String version,
 			Map<String, String> env, Map<String, String> props) {
+		if (DesktopPlatform.ofKey(key) != null) return DesktopDrivers.create(key, configUrl, configCaps, env, props);   // Δ178
 		MobilePlatform p = MobilePlatform.ofKey(key);
 		if (p == null) throw new IllegalArgumentException("not an Appium browser key: " + key);
 		Map<String, Object> local = AppiumCaps.local(p, configCaps, version);

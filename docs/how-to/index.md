@@ -35,6 +35,7 @@ Short pages, one task each, with an example you can copy.
 - [Organise UI suites: subtests, hooks, markers, retries](organise-ui-suites.md)
 - [Isolate tests with browser contexts](browser-contexts.md)
 - [Mobile apps and device clouds](mobile-and-device-clouds.md)
+- [Desktop apps (Windows and macOS)](desktop-apps.md)
 - [OCR, QR codes, PDF and files](files-ocr-pdf.md)
 - [Check emails and callbacks with the simulators](mail-and-http-simulators.md)
 - [Performance budgets and security checks](budgets-and-security-checks.md)

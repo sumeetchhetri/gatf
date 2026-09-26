@@ -1,0 +1,6 @@
+// Desktop app sample (Windows): types into Notepad and checks the text, through Appium's Windows driver.
+// Setup and the gatf-config entry: docs/how-to/desktop-apps.md. Run: gatf test gatf-config-desktop.xml
+// id@ is the UI Automation AutomationId: 15 is classic Notepad's edit box. On Windows 11 Notepad use class@'RichEditD2DPT'.
+open appium-windows
+type 'Hello from GATF' id@'15'
+?? id@'15' text ='Hello from GATF'

@@ -1,0 +1,13 @@
+// Q1 codegen keyword corpus - transpiled by CodegenGoldenTest only (never executed).
+// Delta 178 desktop apps on Appium (Windows / Mac2): both keys, the desktop locators and the element steps.
+open appium-windows
+type 'Hello from GATF' id@'15'
+?? id@'15' text ='Hello from GATF'
+?? id@'15' attr@'Value.Value' ='Hello from GATF'
+click name@'Close'
+clear class@'Edit'
+?? tag@'edit'
+click xpath@"//Button[@Name='Save']"
+open appium-mac2 "textedit"
+type 'Hello' class@'XCUIElementTypeTextView'
+?? id@'First Text View' text ='Hello'
