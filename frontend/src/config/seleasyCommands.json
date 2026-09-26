@@ -1,8 +1,8 @@
 {
   "_generator": "tools/gen-commands/gen_commands.py",
   "_source": "alldep-jar/src/main/java/com/gatf/selenium/Command.java",
-  "_note": "seleasy statement keywords extracted from the parse() and handleActions() dispatch. match: 'prefix' = keyword begins the line (startsWith); 'exact' = whole-line keyword only; 'regex' = matched via a compiled Pattern (see qualifiers). requiresArg=true means the keyword must be followed by a space+argument and cannot stand alone (e.g. `open `). canBeBare=true means the keyword may appear as a whole line (e.g. `clear`, `submit`). bang=true means `<keyword>! ...` is accepted (auto-wait opt-out, like the `nowait` prefix). Regenerate with the generator above; do not hand-edit.",
-  "count": 146,
+  "_note": "seleasy statement keywords extracted from the parse() and handleActions() dispatch. match: 'prefix' = keyword begins the line (startsWith); 'exact' = whole-line keyword only; 'regex' = matched via a compiled Pattern (see qualifiers). requiresArg=true means the keyword must be followed by a space+argument and cannot stand alone (e.g. `open `). canBeBare=true means the keyword may appear as a whole line (e.g. `clear`, `submit`). bang=true means `<keyword>! ...` is accepted (auto-wait opt-out, like the `nowait` prefix). doc is the statement as a manual test step for `gatf docs` (templates in tools/gen-commands/doc-templates.json). Regenerate with the generator above; do not hand-edit.",
+  "count": 149,
   "commands": [
     {
       "keyword": "chord",
@@ -192,13 +192,6 @@
       "canBeBare": false,
       "class": "ReadFileCommand",
       "doc": "For each line of file {rest}:"
-    },
-    {
-      "keyword": "#readfile",
-      "match": "prefix",
-      "requiresArg": true,
-      "canBeBare": false,
-      "class": "ReadFileCommand"
     },
     {
       "keyword": "#sql",
@@ -630,8 +623,8 @@
     {
       "keyword": "exec",
       "match": "prefix",
-      "requiresArg": false,
-      "canBeBare": true,
+      "requiresArg": true,
+      "canBeBare": false,
       "class": "ExecCommand",
       "doc": "Run code: {rest}"
     },
@@ -712,7 +705,8 @@
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "GraphQLCommand"
+      "class": "GraphQLCommand",
+      "doc": "Send the GraphQL request {rest}"
     },
     {
       "keyword": "hidekeypad",
@@ -1074,7 +1068,8 @@
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "SseCommand"
+      "class": "SseCommand",
+      "doc": "Subscribe to the server-sent events stream and check: {rest}"
     },
     {
       "keyword": "state",
@@ -1219,7 +1214,8 @@
       "match": "prefix",
       "requiresArg": true,
       "canBeBare": false,
-      "class": "WsCommand"
+      "class": "WsCommand",
+      "doc": "On the WebSocket: {rest}"
     },
     {
       "keyword": "zoom",

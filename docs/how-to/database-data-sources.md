@@ -1,6 +1,6 @@
 ---
 title: Query databases safely
-sidebar_position: 30
+sidebar_position: 41
 ---
 
 # Query databases safely

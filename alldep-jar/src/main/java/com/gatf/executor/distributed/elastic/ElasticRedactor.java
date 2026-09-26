@@ -40,8 +40,8 @@ public final class ElasticRedactor {
     }
 
     public String redact(String s) {
-        if (s == null || secrets.isEmpty()) return s;
-        String r = s;
+        if (s == null) return s;
+        String r = com.gatf.secret.Redactor.mask(s);   // Δ174 (rewired at merge)
         for (String sec : secrets) {
             r = r.replace(sec, MASK);
         }

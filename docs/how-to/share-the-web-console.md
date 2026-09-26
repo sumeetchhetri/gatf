@@ -1,6 +1,6 @@
 ---
 title: Share the web console safely
-sidebar_position: 28
+sidebar_position: 42
 ---
 
 # Share the web console safely

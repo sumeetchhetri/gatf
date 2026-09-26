@@ -1,6 +1,6 @@
 ---
 title: Watch a filtered suite
-sidebar_position: 28
+sidebar_position: 43
 ---
 
 # Watch a filtered suite

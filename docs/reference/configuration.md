@@ -11,7 +11,7 @@ The executor configuration is one file, `gatf-config.json` or `gatf-config.xml` 
 
 **Default** is the value when the field is absent. For fields marked *(unset)* GATF falls back to the behaviour described.
 
-Types on this page: [`GatfExecutorConfig`](#gatfexecutorconfig) · [`GatfTestDataConfig`](#gatftestdataconfig) · [`GatfTestDataSource`](#gatftestdatasource) · [`GatfTestDataProvider`](#gatftestdataprovider) · [`GatfTestDataSourceHook`](#gatftestdatasourcehook) · [`SeleniumDriverConfig`](#seleniumdriverconfig) · [`MailSimulatorConfig`](#mailsimulatorconfig) · [`AiConfig`](#aiconfig) · [`HttpServerSimulatorConfig`](#httpserversimulatorconfig) · [`EnvProfile`](#envprofile)
+Types on this page: [`GatfExecutorConfig`](#gatfexecutorconfig) · [`GatfTestDataConfig`](#gatftestdataconfig) · [`GatfTestDataSource`](#gatftestdatasource) · [`GatfTestDataProvider`](#gatftestdataprovider) · [`GatfTestDataSourceHook`](#gatftestdatasourcehook) · [`SeleniumDriverConfig`](#seleniumdriverconfig) · [`MailSimulatorConfig`](#mailsimulatorconfig) · [`AiConfig`](#aiconfig) · [`HttpServerSimulatorConfig`](#httpserversimulatorconfig) · [`EnvProfile`](#envprofile) · [`SloConfig`](#sloconfig) · [`LoadMetricsConfig`](#loadmetricsconfig) · [`LoadMetricsExporterConfig`](#loadmetricsexporterconfig) · [`ElasticWorkersConfig`](#elasticworkersconfig)
 
 ## GatfExecutorConfig
 
@@ -122,6 +122,9 @@ The executor configuration: the root `gatf-execute-config` element of `gatf-conf
 | `waitOnFailException` | `long` | `0` | Time to wait after a subtest fails before the script goes on, in ms (checked in 1 s steps; stop and restart requests are honoured). Default 0 = no wait. |
 | `profiles` | [`EnvProfile[]`](#envprofile) | *(unset)* | Named environment profiles (`dev`, `staging`, `prod`, ...). The selected profile's `overrides` are overlaid on this config for the run: scalars replace, maps and nested objects merge key by key, lists replace. A run picks one with `gatf test --env NAME`, else the `GATF_ENV` environment variable, else `defaultProfile`; a name that is not declared fails the run before any test runs. See the how-to "Run one suite against several environments". |
 | `defaultProfile` | `String` | *(unset)* | Name of the profile used when neither `--env` nor `GATF_ENV` (nor the Execute view's environment choice) selects one. Unset = no profile unless one is selected. Must name a declared profile. |
+| `slo` | [`SloConfig`](#sloconfig) | *(unset)* | SLO thresholds evaluated on the load-engine results of an API run (see `SloConfig`). A breach exits `3` (`1` if tests also failed) and is listed in the report, `gatf-slo.json` and `gatf-slo-junit.xml`. Absent means off. |
+| `loadMetrics` | [`LoadMetricsConfig`](#loadmetricsconfig) | *(unset)* | Pushes load-engine metrics while a perfConfig case runs (see LoadMetricsConfig). Absent means nothing is pushed. |
+| `workers` | [`ElasticWorkersConfig`](#elasticworkersconfig) | *(unset)* | Opt-in elastic load workers: start `count` GATF listener workers as Docker containers or a Kubernetes Job for a distributed load run, then remove them (see `ElasticWorkersConfig`). Absent = no workers are started. |
 
 Also accepted when reading a file (setter names that differ from the field):
 
@@ -276,3 +279,64 @@ One named environment profile (dev, staging, prod, ...) declared in the executor
 | `description` | `String` | *(unset)* | Optional note shown next to the name in the Execute view's environment list. |
 | `protected` | `Boolean` | *(unset)* | Marks the profile as protected (for example production); a flag only for now, shown in the run header. |
 | `overrides` | `Overrides` | *(unset)* | Executor-config keys this profile sets, written as in the config itself (for example `baseUrl`, `gatfTestDataConfig`, `extraProperties`). `profiles` and `defaultProfile` cannot be set. |
+
+## SloConfig
+
+The executor config's `slo` block: SLO thresholds evaluated on the load-engine results (`PerfSummary`) of the run. Absent or without thresholds = off (no behaviour change). XML root element: `<slo>`. Source: [`SloConfig.java`](https://github.com/sumeetchhetri/gatf/blob/master/alldep-jar/src/main/java/com/gatf/executor/perf/slo/SloConfig.java).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `thresholds` | `String` | *(unset)* | Thresholds separated by `;`, `,` or new lines, each `[case-glob:] metric op value[unit]`, e.g. `p95 < 300ms; error_rate <= 1%`. Metrics: `p50`, `p90`, `p95`, `p99`, `avg`, `max` (latency; `ms` default, `s`, `us`), `error_rate` (fraction or `%`), `errors` (count), `rps`. Operators: `<`, `<=`, `>`, `>=` or `lt`, `le`, `gt`, `ge`. A bad threshold fails the run before any load starts. |
+| `abortEarly` | `Boolean` | *(unset)* | Opt-in (default `false`): once a threshold is lost for good (a percentile, `max`, `rps` or `errors` breach; never `avg` or `error_rate`), the remaining load-engine cases are skipped and no further load iteration starts. |
+| `onMissing` | `String` | *(unset)* | `fail` (default): a metric a load case's engine did not report (e.g. percentiles from the wrk family without `latency=true`) breaches its threshold. `ignore`: it is listed as not evaluated and does not fail the run. A threshold no load case matched never fails the run. |
+
+## LoadMetricsConfig
+
+The opt-in `<loadMetrics>` block of the executor config. While a load-engine test case (`perfConfig`) runs, GATF pushes its metrics (requests, throughput, latency percentiles, errors, active users) to each listed exporter: OTLP over HTTP/JSON, Prometheus remote-write, or InfluxDB line protocol. Absent (the default), or with no exporters, nothing is pushed and nothing behaves differently. A failing or slow exporter never fails the run: pushes go through a bounded queue, and what does not fit is dropped and counted. XML root element: `<loadMetrics>`. Source: [`LoadMetricsConfig.java`](https://github.com/sumeetchhetri/gatf/blob/master/alldep-jar/src/main/java/com/gatf/executor/perf/metrics/LoadMetricsConfig.java).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | `Boolean` | *(unset)* | Set to `false` to keep the block but push nothing. Default `true` when the block is present. |
+| `intervalMs` | `Integer` | *(unset)* | Push interval in milliseconds (default `5000`, minimum `250`). Progress is sampled at the same interval. |
+| `timeoutMs` | `Integer` | *(unset)* | Per-request timeout of a push in milliseconds (default `2000`). |
+| `queueCapacity` | `Integer` | *(unset)* | Snapshots queued for the exporters before new ones are dropped and counted (default `256`). |
+| `runId` | `String` | *(unset)* | The `run` tag on every metric. Default: the environment variable `GATF_RUN_ID`, else an id made once per process. |
+| `tags` | `Map<String, String>` | empty | Extra tags added to every metric. Never put a secret here: tag values are sent in clear text. |
+| `exporters` | [`LoadMetricsExporterConfig[]`](#loadmetricsexporterconfig) | *(unset)* | Where to push. Each entry is a `LoadMetricsExporterConfig`. |
+
+## LoadMetricsExporterConfig
+
+One destination of the `<loadMetrics>` block. Header values are never logged or reported; a value written `env:NAME` is read from the environment variable `NAME` when each load case starts. Source: [`LoadMetricsExporterConfig.java`](https://github.com/sumeetchhetri/gatf/blob/master/alldep-jar/src/main/java/com/gatf/executor/perf/metrics/LoadMetricsExporterConfig.java).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `type` | `String` | *(unset)* | `otlp` (OTLP HTTP/JSON, e.g. `http://collector:4318/v1/metrics`), `prometheus` (remote-write, e.g. `http://prometheus:9090/api/v1/write`) or `influx` (line protocol, e.g. `http://influx:8086/api/v2/write?org=o&bucket=b&precision=ns`). |
+| `url` | `String` | *(unset)* | The full push URL (http or https). |
+| `name` | `String` | *(unset)* | A label for logs and the run's `metrics_export` stats (default: the type). |
+| `headers` | `Map<String, String>` | empty | Request headers, for example `Authorization`. A value `env:NAME` is read from the environment. Values are treated as secrets. |
+
+## ElasticWorkersConfig
+
+The `workers` block. When set on a distributed load run, the coordinator starts `count` GATF listener workers as Docker containers or as one Kubernetes Job for the run, waits until they are ready, distributes to them like to `distributedNodes`, and always removes them at the end. There is deliberately no secret field: the shared secret is the coordinator's `gatf.dist.secret` (or a fresh one per run) and reaches the workers only as a mounted file; a TLS keystore password is read from the environment variable named here. XML root element: `<workers>`. Source: [`ElasticWorkersConfig.java`](https://github.com/sumeetchhetri/gatf/blob/master/alldep-jar/src/main/java/com/gatf/executor/distributed/elastic/ElasticWorkersConfig.java).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `mode` | `String` | *(unset)* | `docker` or `kubernetes` (alias `k8s`). Required. |
+| `count` | `Integer` | *(unset)* | Number of workers to start (1..256). Required. |
+| `image` | `String` | *(unset)* | Worker image. Docker default: `eclipse-temurin:21-jre` with the coordinator's own jar mounted. Required for Kubernetes: an image that holds the GATF jar at `imageJarPath`. |
+| `jar` | `String` | *(unset)* | Docker only: host path of the GATF jar to mount read-only into each worker. Default: the jar the coordinator runs from, when `image` is not set. |
+| `imageJarPath` | `String` | *(unset)* | Path of the GATF jar inside the worker (default `/opt/gatf/gatf.jar`). |
+| `port` | `Integer` | *(unset)* | Listener port inside each worker (default 9567). |
+| `network` | `String` | *(unset)* | Docker only: a network to attach the workers to; the coordinator then reaches them by container name (run the coordinator on the same network). Unset: each worker's port is published on `publishHost`. |
+| `publishHost` | `String` | *(unset)* | Docker only: host address the worker ports are published on when no `network` is set (default `127.0.0.1`). |
+| `namespace` | `String` | *(unset)* | Kubernetes only: namespace for the Job and its Secret (default `default`). |
+| `kubeContext` | `String` | *(unset)* | Kubernetes only: kubectl context to use. Default: the current context. |
+| `cpu` | `String` | *(unset)* | CPU limit per worker, e.g. `2` or `500m` (Kubernetes form; Docker gets the same value in cores). |
+| `memory` | `String` | *(unset)* | Memory limit per worker, e.g. `2Gi` or `512Mi` (Ki, Mi, Gi, k, M or G). |
+| `readyTimeoutSeconds` | `Integer` | *(unset)* | Seconds to wait for every worker to be ready (default 120, clamped to 5..1800). Fewer ready workers fail the run, after teardown. |
+| `maxLifetimeSeconds` | `Integer` | *(unset)* | Kubernetes only: the Job's `activeDeadlineSeconds`, a backstop if the coordinator dies before teardown (default 21600). |
+| `tlsKeyStore` | `String` | *(unset)* | Path, on the coordinator, of the keystore the workers serve TLS with. Required when the coordinator runs with `-Dgatf.dist.tls=true`. |
+| `tlsKeyStoreType` | `String` | *(unset)* | Keystore type of `tlsKeyStore` (default `PKCS12`). |
+| `tlsKeyStorePasswordEnv` | `String` | *(unset)* | Name of the coordinator's environment variable holding the keystore password. The password reaches the workers only as a mounted file. |
+| `dockerBinary` | `String` | *(unset)* | The Docker CLI to run: `docker`, `podman` or `nerdctl`, or a path to one (default `docker`). |
+| `kubectlBinary` | `String` | *(unset)* | The kubectl CLI to run: `kubectl` or `oc`, or a path to one (default `kubectl`). |

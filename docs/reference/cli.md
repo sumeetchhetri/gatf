@@ -70,7 +70,7 @@ gatf -selenium {selenium-config-file}.xml
 gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--focus RE]... [--reporter junit,json,github,docs|none]
           [--trace off|on|retain-on-failure|on-first-retry] [--retries N] [--workers N|N%] [--shard i/n] [--forbid-only]
           [--update-snapshots] [--watch] [--changed <git-range> [--explain] [--coverage-run dir] [--source-maps dir]]
-          [--env NAME]
+          [--env NAME] [--load-config file]
 ```
 
 | Flag | Description |

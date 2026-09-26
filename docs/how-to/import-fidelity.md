@@ -1,6 +1,6 @@
 ---
 title: Check what an import carried over
-sidebar_position: 189
+sidebar_position: 45
 ---
 
 # Check what an import carried over

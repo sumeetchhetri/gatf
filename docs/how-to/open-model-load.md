@@ -1,6 +1,6 @@
 ---
 title: Open-model load stages
-sidebar_position: 28
+sidebar_position: 32
 ---
 
 # Open-model load stages

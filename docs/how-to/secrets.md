@@ -1,6 +1,6 @@
 ---
 title: Use secrets from env, files or Vault
-sidebar_position: 174
+sidebar_position: 37
 ---
 
 # Use secrets from env, files or Vault

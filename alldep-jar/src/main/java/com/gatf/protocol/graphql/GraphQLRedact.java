@@ -32,8 +32,9 @@ public final class GraphQLRedact {
     }
 
     public static String mask(String text, List<String> secrets) {
-        if (text == null || secrets == null || secrets.isEmpty()) return text;
-        String out = text;
+        if (text == null) return text;
+        String out = com.gatf.secret.Redactor.mask(text);   // Δ174 (rewired at merge)
+        if (secrets == null || secrets.isEmpty()) return out;
         for (String s : secrets) {
             if (s == null || s.length() < 4) continue;
             out = out.replace(s, MASK);

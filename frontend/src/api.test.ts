@@ -322,7 +322,8 @@ describe('api.ts: debugger (Slice D2)', () => {
   it('debugStreamUrl carries the token; debugWsUrl follows the page protocol', () => {
     sessionStorage.setItem('token', 'tk');
     expect(api.debugStreamUrl('9 9')).toBe('/reports?action=debugStream&sessionId=9%209&token=tk');
-    expect(api.debugWsUrl()).toBe('ws://' + location.host + '/gatfjdb');
+    // Δ188: the WebSocket upgrade carries the token too (the upgrade is refused without it when a token is needed)
+    expect(api.debugWsUrl()).toBe('ws://' + location.host + '/gatfjdb?token=tk');
   });
 
   it('debugLinesFor flattens the nested line map for one file', () => {
