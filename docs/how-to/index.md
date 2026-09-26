@@ -15,6 +15,7 @@ Short pages, one task each, with an example you can copy.
 - [Compare two environments](compare-environments.md)
 - [Test gRPC services](grpc.md)
 - [Test WebSocket and server-sent events endpoints](websocket-sse.md)
+- [OpenAPI drift report](openapi-drift.md)
 - [Data-driven tests](../guide/concepts/data-providers.md)
 - [Query databases safely](database-data-sources.md): bind parameters, hooks, masking
 

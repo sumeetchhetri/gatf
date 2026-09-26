@@ -33,6 +33,7 @@ const MORE: { key: ViewKey; label: string }[] = [
   { key: 'crawl', label: 'Crawl' },
   { key: 'datasources', label: 'Data Sources' },
   { key: 'integrations', label: 'Integrations' },
+  { key: 'drift', label: 'API Drift' },
 ];
 
 export default function Nav({

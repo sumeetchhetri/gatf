@@ -51,6 +51,8 @@ import com.gatf.executor.core.WorkflowContextHandler;
  *   GET /api/testfile?path=<relative>   -> { path, kind, size, truncated, content }
  *   GET /api/coverage?report=<reports row name>[&crawl=<name>-coverage.json][&full=1]
  *                                       -> the run folder's coverage index (H6, Δ155) + { crawls:[names] }
+ *   GET /api/drift?report=<reports row name>[&spec=<relative spec>][&base=<path>]
+ *                                       -> OpenAPI drift of the run folder against the spec (Δ167, com.gatf.contract.LiveDrift)
  */
 public class GatfApiHandler extends HttpHandler {
 
@@ -101,6 +103,8 @@ public class GatfApiHandler extends HttpHandler {
                 testfile(request, response);
             } else if (sub.equals("coverage")) {
                 coverage(request, response);
+            } else if (sub.equals("drift")) {
+                drift(request, response);
             } else {
                 writeJson(response, HttpStatus.NOT_FOUND_404, err("unknown resource: " + sub));
             }
@@ -369,6 +373,20 @@ public class GatfApiHandler extends HttpHandler {
         Map<String, Object> out = new LinkedHashMap<>("1".equals(request.getParameter("full")) ? idx : com.gatf.coverage.CoverageMerge.summary(idx));
         out.put("crawls", crawls);
         writeJson(response, HttpStatus.OK_200, out);
+    }
+
+    // Δ167: GET /api/drift?report=<a /api/reports row name>&spec=<spec relative to the test dir>[&base=<path>] — the
+    // OpenAPI drift of that row's run folder (API report sidecars + trace HARs) against the spec. Without spec, the one
+    // spec the test files name in their contract values is used; none or several answer 400 with the candidates in "specs".
+    private void drift(Request request, Response response) throws Exception {
+        GatfExecutorConfig cfg = cfgFor(request);
+        String base = cfg.getOutFilesBasePath() == null ? mojo.getRootDir() : cfg.getOutFilesBasePath();
+        File outDir = new File(cfg.getOutFilesDir() != null ? base + File.separator + cfg.getOutFilesDir() : base).getCanonicalFile();
+        String tbase = cfg.getTestCasesBasePath() == null ? mojo.getRootDir() : cfg.getTestCasesBasePath();
+        File testDir = new File(cfg.getTestCaseDir() != null ? tbase + File.separator + cfg.getTestCaseDir() : tbase).getCanonicalFile();
+        com.gatf.contract.DriftRequest.Reply r = com.gatf.contract.DriftRequest.handle(outDir, testDir,
+                request.getParameter("report"), request.getParameter("spec"), request.getParameter("base"));
+        writeJson(response, r.status == 200 ? HttpStatus.OK_200 : HttpStatus.BAD_REQUEST_400, r.body);
     }
 
     // ---- helpers ---------------------------------------------------------

@@ -1,0 +1,176 @@
+{
+ "type": "api-report",
+ "suiteStats": {
+  "totalTestCount": 12
+ },
+ "testcaseStats": [],
+ "testcaseReports": {
+  "petstore-tests.xml": [
+   {
+    "testIdentifier": "petstore-tests.xml\naddPet",
+    "method": "POST",
+    "url": "https://petstore3.swagger.io/api/v3/pet",
+    "actualUrl": "https://petstore3.swagger.io/api/v3/pet",
+    "status": "Success",
+    "responseStatusCode": 200,
+    "responseContentType": "application/json",
+    "resHeaders": {
+     "Content-Type": [
+      "application/json; charset=utf-8"
+     ]
+    },
+    "responseContent": "{\"id\": 1, \"name\": \"doggie\", \"photoUrls\": [\"u\"], \"status\": \"available\"}"
+   },
+   {
+    "testIdentifier": "petstore-tests.xml\ngetPet10",
+    "method": "GET",
+    "url": "https://petstore3.swagger.io/api/v3/pet/10",
+    "actualUrl": "https://petstore3.swagger.io/api/v3/pet/10",
+    "status": "Success",
+    "responseStatusCode": 200,
+    "responseContentType": "application/json",
+    "resHeaders": {
+     "Content-Type": [
+      "application/json; charset=utf-8"
+     ]
+    },
+    "responseContent": "{\"id\": 10, \"name\": \"doggie\", \"photoUrls\": [\"u\"], \"status\": \"available\"}"
+   },
+   {
+    "testIdentifier": "petstore-tests.xml\ngetPet11",
+    "method": "GET",
+    "url": "https://petstore3.swagger.io/api/v3/pet/11",
+    "actualUrl": "https://petstore3.swagger.io/api/v3/pet/11",
+    "status": "Success",
+    "responseStatusCode": 200,
+    "responseContentType": "application/json",
+    "resHeaders": {
+     "Content-Type": [
+      "application/json; charset=utf-8"
+     ]
+    },
+    "responseContent": "{\"id\": 11, \"name\": \"rex\", \"status\": \"lost\"}"
+   },
+   {
+    "testIdentifier": "petstore-tests.xml\ngetPet12",
+    "method": "GET",
+    "url": "https://petstore3.swagger.io/api/v3/pet/12",
+    "actualUrl": "https://petstore3.swagger.io/api/v3/pet/12",
+    "status": "Success",
+    "responseStatusCode": 200,
+    "responseContentType": "application/json",
+    "resHeaders": {
+     "Content-Type": [
+      "application/json; charset=utf-8"
+     ]
+    },
+    "responseContent": "{\"id\": 12, \"name\": \"max\"}"
+   },
+   {
+    "testIdentifier": "petstore-tests.xml\ngetPet13 (reportResponseContent=false)",
+    "method": "GET",
+    "url": "https://petstore3.swagger.io/api/v3/pet/13",
+    "actualUrl": "https://petstore3.swagger.io/api/v3/pet/13",
+    "status": "Success",
+    "responseStatusCode": 200,
+    "responseContentType": "application/json",
+    "resHeaders": {
+     "Content-Type": [
+      "application/json; charset=utf-8"
+     ]
+    }
+   },
+   {
+    "testIdentifier": "petstore-tests.xml\nfindByStatus",
+    "method": "GET",
+    "url": "https://petstore3.swagger.io/api/v3/pet/findByStatus?status=available",
+    "actualUrl": "https://petstore3.swagger.io/api/v3/pet/findByStatus?status=available",
+    "status": "Success",
+    "responseStatusCode": 200,
+    "responseContentType": "application/json",
+    "resHeaders": {
+     "Content-Type": [
+      "application/json; charset=utf-8"
+     ]
+    },
+    "responseContent": "[{\"id\": 1, \"name\": \"doggie\", \"photoUrls\": [\"u\"], \"status\": \"available\"},{\"id\": 2, \"photoUrls\": []}]"
+   },
+   {
+    "testIdentifier": "petstore-tests.xml\ninventory",
+    "method": "GET",
+    "url": "https://petstore3.swagger.io/api/v3/store/inventory",
+    "actualUrl": "https://petstore3.swagger.io/api/v3/store/inventory",
+    "status": "Success",
+    "responseStatusCode": 200,
+    "responseContentType": "application/json",
+    "resHeaders": {
+     "Content-Type": [
+      "application/json; charset=utf-8"
+     ]
+    },
+    "responseContent": "{\"available\": 3}"
+   },
+   {
+    "testIdentifier": "petstore-tests.xml\nlogin",
+    "method": "GET",
+    "url": "https://petstore3.swagger.io/api/v3/user/login?username=u&password=secretpw",
+    "actualUrl": "https://petstore3.swagger.io/api/v3/user/login?username=u&password=secretpw",
+    "status": "Success",
+    "responseStatusCode": 200,
+    "responseContentType": "application/json",
+    "resHeaders": {
+     "Content-Type": [
+      "application/json; charset=utf-8"
+     ]
+    },
+    "responseContent": "{\"token\": \"hunter2-sekret\"}"
+   },
+   {
+    "testIdentifier": "petstore-tests.xml\nstats",
+    "method": "GET",
+    "url": "https://petstore3.swagger.io/api/v3/store/stats?api_key=SECRET123",
+    "actualUrl": "https://petstore3.swagger.io/api/v3/store/stats?api_key=SECRET123",
+    "status": "Success",
+    "responseStatusCode": 200,
+    "responseContentType": "application/json",
+    "resHeaders": {
+     "Content-Type": [
+      "application/json; charset=utf-8"
+     ]
+    },
+    "responseContent": "{\"pets\": 3}"
+   },
+   {
+    "testIdentifier": "petstore-tests.xml\npatchPet",
+    "method": "PATCH",
+    "url": "https://petstore3.swagger.io/api/v3/pet/10",
+    "actualUrl": "https://petstore3.swagger.io/api/v3/pet/10",
+    "status": "Success",
+    "responseStatusCode": 200,
+    "responseContentType": "application/json",
+    "resHeaders": {
+     "Content-Type": [
+      "application/json; charset=utf-8"
+     ]
+    },
+    "responseContent": "{\"id\": 10, \"name\": \"doggie\", \"photoUrls\": [\"u\"], \"status\": \"available\"}"
+   },
+   {
+    "testIdentifier": "petstore-tests.xml\ndeletePet",
+    "method": "DELETE",
+    "url": "https://petstore3.swagger.io/api/v3/pet/10",
+    "actualUrl": "https://petstore3.swagger.io/api/v3/pet/10",
+    "status": "Skipped"
+   },
+   {
+    "testIdentifier": "petstore-tests.xml\nlogout",
+    "method": "GET",
+    "url": "https://petstore3.swagger.io/api/v3/user/logout",
+    "actualUrl": "https://petstore3.swagger.io/api/v3/user/logout",
+    "status": "Success",
+    "responseStatusCode": 500
+   }
+  ]
+ },
+ "compareStats": null
+}

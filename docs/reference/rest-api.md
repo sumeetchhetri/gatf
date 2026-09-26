@@ -39,7 +39,7 @@ Root of the web console server. Any request answers `302` with `Location: /app/`
 Read-only JSON API used by the React console; every call is a `GET` (any other method answers `405`) and the sub-resource is the path segment after `/api/`. `/api` and `/api/health` return the health object, an unknown segment answers `404`, and most sub-resources accept `config=<relative config file>` to pick the config they read.
 
 - Handler: `GatfApiHandler`
-- Query parameters: `after`, `config`, `crawl`, `file`, `full`, `limit`, `path`, `report`
+- Query parameters: `after`, `base`, `config`, `crawl`, `file`, `full`, `limit`, `path`, `report`, `spec`
 
 Sub-resources (`/api/<name>`):
 
@@ -55,6 +55,7 @@ Sub-resources (`/api/<name>`):
 | `testfiles` | `GET /api/testfiles` lists the `.sel` and `.xml` files directly in the test directory (not sub-folders) as `dir` plus `files` with name, path, size, modified and `kind` (`sel` or `xml`). |
 | `testfile` | `GET /api/testfile?path=<relative>` returns one test file as `path`, `kind`, `size`, `truncated` and `content`; content is cut at 512 KB. A missing `path` or one that escapes the test directory answers `400`, an absent file `404`. |
 | `coverage` | `GET /api/coverage?report=<reports row name>` returns the coverage index of that row's run folder (built from its trace zips and merged with a crawl map from the test directory), as a summary unless `full=1`, plus `crawls`, the available crawl map names. `crawl=<name>-coverage.json` picks a map (default newest); a bad `report` or `crawl` answers `400`. It may write a `coverage-index.json` cache in the run folder. |
+| `drift` | `GET /api/drift?report=<reports row name>&spec=<spec>` returns the OpenAPI drift report (`type` `openapi-drift`) of that row's run folder: spec operations no executed case reached (`untested`), requests the spec does not document (`undocumented`), and response shape drift across the run (`shapes`), plus `summary`, the files `read` and `skipped`, and `specs`, the spec files the test files name in their `contract` values. `spec` is relative to the test directory and may be omitted when exactly one such spec exists; `base=<path>` overrides the spec's base paths. A bad `report` or `spec`, or a file that is not an OpenAPI/Swagger document, answers `400` (with `specs`). Nothing is written. |
 
 ## /app
 
