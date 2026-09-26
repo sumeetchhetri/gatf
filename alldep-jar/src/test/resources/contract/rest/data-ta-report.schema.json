@@ -1,0 +1,42 @@
+{
+  "type" : "object",
+  "properties" : {
+    "runTAReports" : {
+      "type" : "object",
+      "properties" : {
+        "All" : {
+          "type" : "array",
+          "items" : {
+            "type" : "number"
+          }
+        },
+        "cases.xml" : {
+          "type" : "array",
+          "items" : {
+            "type" : "number"
+          }
+        }
+      }
+    },
+    "testcaseTAReports" : {
+      "type" : "object",
+      "properties" : {
+        "bad" : {
+          "type" : "array",
+          "items" : {
+            "type" : "number"
+          }
+        },
+        "ok" : {
+          "type" : "array",
+          "items" : {
+            "type" : "number"
+          }
+        }
+      }
+    },
+    "type" : {
+      "type" : "string"
+    }
+  }
+}

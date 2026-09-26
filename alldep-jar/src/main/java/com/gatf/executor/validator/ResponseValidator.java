@@ -228,6 +228,8 @@ public abstract class ResponseValidator {
 		try
 		{
 			Object intObj = getInternalObject(testCaseReport);
+			// Δ187: store this response's cookies first, so #responseCookie[..] checks and captures see them
+			List<HttpCookie> cookies = context.getWorkflowContextHandler().storeCookies(testCase, response.headers("Set-Cookie"));
 			if(intObj!=null && testCase.getAexpectedNodes()!=null && !testCase.getAexpectedNodes().isEmpty())
 			{
 				for (String node : testCase.getAexpectedNodes()) {
@@ -261,8 +263,6 @@ public abstract class ResponseValidator {
 			}
 			
 			extractWorkflowVariables(testCase, testCaseReport, intObj, context);
-			
-			List<HttpCookie> cookies = context.getWorkflowContextHandler().storeCookies(testCase, response.headers("Set-Cookie"));
 			
 			boolean authEnabled = testCase.isServerApiAuth()?context.getGatfExecutorConfig().isServerLogsApiAuthEnabled()
 					:context.getGatfExecutorConfig().isAuthEnabled();

@@ -1,0 +1,173 @@
+{
+  "type" : "object",
+  "properties" : {
+    "compareStats" : {
+      "type" : "object",
+      "properties" : { }
+    },
+    "suiteStats" : {
+      "type" : "object",
+      "properties" : {
+        "actualExecutionTime" : {
+          "type" : "number"
+        },
+        "exStats" : {
+          "type" : "array"
+        },
+        "executionTime" : {
+          "type" : "number"
+        },
+        "failedRuns" : {
+          "type" : "number"
+        },
+        "failedTestCount" : {
+          "type" : "number"
+        },
+        "groupStats" : {
+          "type" : "array",
+          "items" : {
+            "type" : "object",
+            "properties" : {
+              "executionTime" : {
+                "type" : "number"
+              },
+              "failedRuns" : {
+                "type" : "number"
+              },
+              "failedTestCount" : {
+                "type" : "number"
+              },
+              "skippedTestCount" : {
+                "type" : "number"
+              },
+              "sourceFile" : {
+                "type" : "string"
+              },
+              "totalRuns" : {
+                "type" : "number"
+              },
+              "totalTestCount" : {
+                "type" : "number"
+              }
+            }
+          }
+        },
+        "skippedTestCount" : {
+          "type" : "number"
+        },
+        "totalRuns" : {
+          "type" : "number"
+        },
+        "totalSuiteRuns" : {
+          "type" : "number"
+        },
+        "totalTestCount" : {
+          "type" : "number"
+        },
+        "totalUserSuiteRuns" : {
+          "type" : "number"
+        }
+      }
+    },
+    "testcaseReports" : {
+      "type" : "object",
+      "properties" : {
+        "cases.xml" : {
+          "type" : "array",
+          "items" : {
+            "type" : "object",
+            "properties" : {
+              "actualUrl" : {
+                "type" : "string"
+              },
+              "aexpectedNodes" : {
+                "type" : "array",
+                "items" : {
+                  "type" : "string"
+                }
+              },
+              "curlCmd" : {
+                "type" : "string"
+              },
+              "error" : {
+                "type" : "string"
+              },
+              "errors" : {
+                "type" : "object",
+                "properties" : { }
+              },
+              "executionTime" : {
+                "type" : "number"
+              },
+              "executionTimes" : {
+                "type" : "array"
+              },
+              "failureReason" : {
+                "type" : "string"
+              },
+              "method" : {
+                "type" : "string"
+              },
+              "numberOfRuns" : {
+                "type" : "number"
+              },
+              "perfResult" : {
+                "type" : "array"
+              },
+              "requestHeaders" : {
+                "type" : "string"
+              },
+              "responseContent" : {
+                "type" : "string"
+              },
+              "responseContentType" : {
+                "type" : "string"
+              },
+              "responseHeaders" : {
+                "type" : "string"
+              },
+              "responseStatusCode" : {
+                "type" : "number"
+              },
+              "status" : {
+                "type" : "string"
+              },
+              "testIdentifier" : {
+                "type" : "string"
+              },
+              "url" : {
+                "type" : "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "testcaseStats" : {
+      "type" : "array",
+      "items" : {
+        "type" : "object",
+        "properties" : {
+          "executionTime" : {
+            "type" : "number"
+          },
+          "identifier" : {
+            "type" : "string"
+          },
+          "sourceFileName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "testCaseName" : {
+            "type" : "string"
+          }
+        }
+      }
+    },
+    "type" : {
+      "type" : "string"
+    }
+  }
+}

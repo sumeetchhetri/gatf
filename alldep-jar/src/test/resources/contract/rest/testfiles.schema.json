@@ -1,0 +1,31 @@
+{
+  "type" : "object",
+  "properties" : {
+    "dir" : {
+      "type" : "string"
+    },
+    "files" : {
+      "type" : "array",
+      "items" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "modified" : {
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "size" : {
+            "type" : "number"
+          }
+        }
+      }
+    }
+  }
+}
