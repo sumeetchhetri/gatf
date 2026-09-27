@@ -16,6 +16,7 @@
 import { useState } from 'react';
 import type { TestCaseReport } from '../api';
 import { fmtMs } from '../util';
+import DbChecks from './DbChecks';
 
 export function apiStatusClass(s: string): string {
   const u = (s || '').toLowerCase();
@@ -82,6 +83,7 @@ export default function ApiResult({ r, showStatus }: { r: TestCaseReport; showSt
           {contract && <pre className="body-pre">{contract}</pre>}
         </div>
       )}
+      <DbChecks checks={r.dbChecks} />
       {r.curlCmd && (
         <>
           <div className="hdr-title">

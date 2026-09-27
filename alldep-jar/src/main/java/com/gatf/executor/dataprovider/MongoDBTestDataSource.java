@@ -82,9 +82,9 @@ public class MongoDBTestDataSource extends TestDataSource {
 			GatfAssert.assertNotNull("mongodb-user cannot be empty", args[3]);
 			GatfAssert.assertFalse("mongodb-user cannot be empty", args[3].isEmpty());
 
-			username = args[3].trim();
+			username = com.gatf.secret.Secrets.expand(args[3].trim());   // Δ185: ${secret:...} refs resolve here (Δ174 masks them)
 			if(args.length>4 && args[4]!=null)
-				password = args[4].trim();
+				password = com.gatf.secret.Secrets.expand(args[4].trim());
 		}
 		DbMask.register(password);
 

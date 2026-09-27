@@ -192,6 +192,7 @@ export interface TestCaseReport {
   resHeaders?: string;
   curlCmd?: string;
   serverLogs?: string;
+  dbChecks?: DbCheck[]; // Δ185
   [k: string]: unknown;
 }
 export interface ApiReportData {
@@ -1216,4 +1217,25 @@ export interface TraceabilityModel {
   requirements: Array<{ id: string; title: string; module: string; tests: string[]; passed: number; failed: number; notRun: number; status: string; note: string }>;
   unlinked: string[];
   variants: string[];
+}
+
+// Δ185: one database assertion's outcome (TestCaseReport.dbChecks); every text is masked server-side.
+export interface DbCheck {
+  name?: string;
+  dataSource: string;
+  collection?: string;
+  query?: string;
+  binds?: Record<string, string>;
+  expected?: string[];
+  passed?: boolean;
+  skipped?: boolean;
+  message?: string;
+  mismatches?: string[];
+  rowCount?: number;
+  columns?: string[];
+  rows?: Array<Record<string, string | null>>;
+  durationMs?: number;
+  queryMs?: number;
+  attempts?: number;
+  withinMs?: number;
 }

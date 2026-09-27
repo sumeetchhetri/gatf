@@ -62,6 +62,7 @@
     "graphql": "Send the GraphQL request {rest}",
     "sse": "Subscribe to the server-sent events stream and check: {rest}",
     "ws": "On the WebSocket: {rest}",
+    "db": "Run the read-only database step {rest}",
     "dblclick": "Double-click {locator}",
     "doubleclick": "Double-click {locator}",
     "ds query": "Query data source {rest}",

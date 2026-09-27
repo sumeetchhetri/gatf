@@ -1,0 +1,13 @@
+// Q1 codegen keyword corpus - transpiled by CodegenGoldenTest only (never executed).
+// D185 database steps after a UI action: query into a variable, SQL and Mongo asserts, quoting, within/poll.
+open chrome
+goto http://shop.test/checkout
+click id@place-order
+db query shopdb "select id, status from orders where email = :email order by id desc" into orders
+db assert shopdb "select status, total from orders where id = :orderId" rows == 1 column status == "PAID" column total >= 10
+db assert shopdb "select * from outbox where order_id = :orderId" rows >= 1 within 10s poll 500ms
+db assert shopdb "select shipped_at, note from orders where id = :orderId" column shipped_at == null column note == "null"
+db assert shopdb "select email from orders where id = :orderId" column email ~ ".*@example\.com" column email != "${blocked}"
+db assert shopdb "select count(*) as n from orders where status = 'it''s'" rows 1 within 2s
+db assert events audit '{"orderId": ":orderId", "type": "PLACED"}' rows == 1 column $.actor.name ~ "adm.*"
+db query events audit '[{"$match": {"orderId": ":orderId"}}, {"$sort": {"at": -1}}]' into trail

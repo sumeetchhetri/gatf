@@ -121,6 +121,7 @@ public final class ExportCatalog {
         d("confirm", "ConfirmCommand", UNSUPPORTED, "");
         d("continue", "ContinueCommand", UNSUPPORTED, "");
         d("curl:", "NlpExecSubTestCommand", UNSUPPORTED, "");
+        d("db", "DbCommand", UNSUPPORTED, "Δ185: a database query/assert from the script; exported scripts have no GATF data sources (keep it as a GATF case or a dbAssertions block)");
         d("dblclick", "DoubleClickCommand", MAPPED, "");
         d("doubleclick", "DoubleClickCommand", MAPPED, "");
         d("ds query", "DSQueryCommand", UNSUPPORTED, "");
