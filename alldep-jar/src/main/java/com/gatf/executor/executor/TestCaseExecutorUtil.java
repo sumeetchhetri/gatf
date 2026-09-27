@@ -850,6 +850,7 @@ public class TestCaseExecutorUtil {
 				testCaseReport.setResHeaders(gresp.headersMultimap());
 				if(!testCase.isSoapBase() && contType.isEmpty()) {
 					noContentResponseValidator.validate(gresp, testCase, testCaseReport, context);
+					if(!noContentResponseValidator.nodeCheckFailed(testCaseReport))   // Δ187b
 					testCaseReport.setStatus(TestStatus.Success.status);
 				} else if(!testCase.isSoapBase()) {
 					if(isMatchesContentType(MediaType.APPLICATION_JSON_TYPE, testCase.getExpectedResContentType()))
@@ -869,6 +870,7 @@ public class TestCaseExecutorUtil {
 					else
 					{
 						noContentResponseValidator.validate(gresp, testCase, testCaseReport, context);
+						if(!noContentResponseValidator.nodeCheckFailed(testCaseReport))   // Δ187b
 						testCaseReport.setStatus(TestStatus.Success.status);
 					}
 				} else {

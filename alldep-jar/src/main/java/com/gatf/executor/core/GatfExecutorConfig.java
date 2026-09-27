@@ -273,6 +273,10 @@ public class GatfExecutorConfig implements Serializable, GatfPluginConfig {
 	/** Opt-in elastic load workers: start `count` GATF listener workers as Docker containers or a Kubernetes Job for a distributed load run, then remove them (see `ElasticWorkersConfig`). Absent = no workers are started. */
 	private com.gatf.executor.distributed.elastic.ElasticWorkersConfig workers;
 
+	// Δ187b: opt-out of value comparison for plain-path expectedNodes entries. Absent/false = compare.
+	/** Set `true` to restore the old behaviour (5.0.x and earlier): a plain-path `expectedNodes` entry with an operator (`path,==,value`) only checks that the node exists and does not compare its value. Same as `-Dgatf.assert.legacyExistsOnly=true`. Absent or `false` = the value is compared. */
+	private Boolean assertLegacyExistsOnly;
+
 	public String getBaseUrl() {
 		return baseUrl;
 	}
@@ -1150,5 +1154,14 @@ public class GatfExecutorConfig implements Serializable, GatfPluginConfig {
 
 	public void setWorkers(com.gatf.executor.distributed.elastic.ElasticWorkersConfig workers) {
 		this.workers = workers;
+	}
+
+	// Δ187b
+	public Boolean getAssertLegacyExistsOnly() {
+		return assertLegacyExistsOnly;
+	}
+
+	public void setAssertLegacyExistsOnly(Boolean assertLegacyExistsOnly) {
+		this.assertLegacyExistsOnly = assertLegacyExistsOnly;
 	}
 }

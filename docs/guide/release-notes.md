@@ -24,3 +24,7 @@ Found while writing these docs; the workarounds are in [Troubleshooting](trouble
 - `logicalValidations` do not fail a plain test case.
 - `#readfile` does not compile; write `readfile`.
 - `-validate-sel` exits `0` on `FAILURE`.
+
+## Next release: behaviour changes
+
+- **`expectedNodes` comparisons now compare.** A plain-path entry with an operator (`name,==,alice`, `count,>,0`, `id,regex,…`) used to check only that the node existed, so a wrong expected value passed. It now compares the value, for JSON, gRPC, XML, SOAP and form-text responses, with every operator. Suites that passed can fail. Also fixed with it: `isnull`, `isnotnull`, `isblank` and `isnotblank` now read the node (before, `isnull` always passed and `isnotnull` always failed); `<`, `>`, `<=` and `>=` compare numbers numerically and use the sign of a string comparison (before, `"a" < "c"` failed); a value keeps its commas (`csv,==,a,b`); a bare `#responseHeader[name]` or `#responseCookie[name]` checks that it exists; `==` and `!=` compare numbers as numbers (`1.5` equals `1.50`); header, cookie and operator entries are checked on responses without a body (a 204 or no `Content-Type`), which used to pass whatever they said; a form-text response with a single pair or a value containing `=` is read; `path,==` with no value and `path,isnull,x` fail as malformed. Opt out while you fix suites: `"assertLegacyExistsOnly": true` in the config, or `-Dgatf.assert.legacyExistsOnly=true`. See [Assert response values](../how-to/response-assertions.md).

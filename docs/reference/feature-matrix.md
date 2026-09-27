@@ -14,7 +14,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | Seleasy commands | 149 | 112 | 37 | 75.2 % |
 | CLI commands | 19 | 6 | 13 | 31.6 % |
 | CLI flags | 88 | 50 | 38 | 56.8 % |
-| Config fields | 202 | 81 | 121 | 40.1 % |
+| Config fields | 203 | 82 | 121 | 40.4 % |
 | REST endpoints | 65 | 30 | 35 | 46.2 % |
 | SPA routes | 12 | 12 | 0 | 100.0 % |
 | Importers | 7 | 7 | 0 | 100.0 % |
@@ -22,6 +22,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | Plugins | 9 | 6 | 3 | 66.7 % |
 | Declared by cards | 236 | 236 | 0 | 100.0 % |
 | **Total** | 789 | 542 | 247 | 68.7 % |
+| Declared by cards | 224 | 224 | 0 | 100.0 % |
+| **Total** | 778 | 531 | 247 | 68.3 % |
 
 ## Seleasy commands
 
@@ -404,6 +406,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `GatfExecutorConfig.slo` | `SloConfigBindingTest` |
 | `GatfExecutorConfig.loadMetrics` | `LoadMetricsRunIT` |
 | `GatfExecutorConfig.workers` | `ElasticTransportAndConfigTest`, `ElasticWorkerAdversarialTest` |
+| `GatfExecutorConfig.assertLegacyExistsOnly` | `ResponseValidatorCompareTest#theDefaultIsToCompare`, `ResponseValidatorCompareTest#theLegacyConfigFieldRestoresExistsOnly` |
 | `GatfTestDataConfig.globalVariables` | *gap* |
 | `GatfTestDataConfig.compareEnvBaseUrls` | *gap* |
 | `GatfTestDataConfig.dataSourceList` | *gap* |
@@ -780,6 +783,9 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `mcp summarise_trace` | `GatfMcpToolsIT` |
 | `mcp record` | `GatfMcpToolsIT` |
 | `mcp crawl` | `GatfMcpToolsIT` |
+| `expected-node-compare` | `ResponseValidatorCompareTest#aWrongSoapValueFails`, `ResponseValidatorCompareTest#aWrongTextValueFails`, `ResponseValidatorCompareTest#aWrongXmlValueFails`, `ResponseValidatorCompareTest#equalityIsNumericWhenBothSidesAreNumbers`, `ResponseValidatorCompareTest#everyBinaryOperatorComparesThePlainPathValue`, `ResponseValidatorCompareTest#noContentResponsesCheckHeadersCookiesAndOperatorEntries` |
+| `expected-node-unary` | `ResponseValidatorCompareTest#unaryOperatorsReadTheNodeValue`, `ResponseValidatorCompareTest#unaryOperatorsWorkOnHeadersAndCookiesToo` |
+| `gatf.assert.legacyExistsOnly` | `ResponseValidatorCompareTest#theLegacySystemPropertyRestoresExistsOnly` |
 | `ui.security.host-rule` | `UiGuardIT`, `UiSecurityTest` |
 | `ui.security.origin-rule` | `UiGuardIT`, `UiSecurityTest` |
 | `ui.security.cors-allowlist` | `UiGuardIT`, `UiSecurityTest` |

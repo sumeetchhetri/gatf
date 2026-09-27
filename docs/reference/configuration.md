@@ -125,6 +125,7 @@ The executor configuration: the root `gatf-execute-config` element of `gatf-conf
 | `slo` | [`SloConfig`](#sloconfig) | *(unset)* | SLO thresholds evaluated on the load-engine results of an API run (see `SloConfig`). A breach exits `3` (`1` if tests also failed) and is listed in the report, `gatf-slo.json` and `gatf-slo-junit.xml`. Absent means off. |
 | `loadMetrics` | [`LoadMetricsConfig`](#loadmetricsconfig) | *(unset)* | Pushes load-engine metrics while a perfConfig case runs (see LoadMetricsConfig). Absent means nothing is pushed. |
 | `workers` | [`ElasticWorkersConfig`](#elasticworkersconfig) | *(unset)* | Opt-in elastic load workers: start `count` GATF listener workers as Docker containers or a Kubernetes Job for a distributed load run, then remove them (see `ElasticWorkersConfig`). Absent = no workers are started. |
+| `assertLegacyExistsOnly` | `Boolean` | *(unset)* | Set `true` to restore the old behaviour (5.0.x and earlier): a plain-path `expectedNodes` entry with an operator (`path,==,value`) only checks that the node exists and does not compare its value. Same as `-Dgatf.assert.legacyExistsOnly=true`. Absent or `false` = the value is compared. |
 
 Also accepted when reading a file (setter names that differ from the field):
 

@@ -39,10 +39,11 @@ public class TextResponseValidator extends ResponseValidator {
 		String nvalue = null;
 		try {
 			String cont = (String)intObj;
-			if(cont!=null && cont.indexOf("&")!=-1) {
+			// Δ187b: a single pair (no '&') is read too, and a value keeps its '=' (token=abc==)
+			if(cont!=null && cont.indexOf("=")!=-1) {
 				String[] params = cont.split("&");
 				for (String pdef : params) {
-					String[] pv = pdef.split("=");
+					String[] pv = pdef.split("=", 2);
 					if(pv.length>1 && pv[0].equals(node)) {
 						nvalue = pv[1];
 						break;
