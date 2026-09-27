@@ -87,7 +87,7 @@ Every resolved value is replaced by `***`. GATF also masks:
 - its URL-encoded, HTML-escaped, JSON-escaped and shell-quoted forms;
 - the Vault token, the AppRole IDs and every other field of a Vault secret that was read.
 
-The masking covers API reports, CI results (`gatf-junit.xml`, `gatf-results.json`, the run history), UI traces (HAR headers, URLs and bodies, console, DOM snapshots), log files, stdout and stderr, the run console and MCP replies. In JSON outputs only string values are masked, so the JSON stays valid and keeps its shape.
+The masking covers API reports, CI results (`gatf-junit.xml`, `gatf-results.json`, the run history), UI traces (HAR headers, URLs and bodies, console, DOM snapshots), log files, stdout and stderr, the run console and MCP replies. It also covers what each feature writes on its own: GraphQL, gRPC (the `grpcurl` line and response metadata), WebSocket and SSE transcripts, load reports and metric tags, SLO labels, OpenAPI drift samples, database messages, `gatf docs` pages, `gatf import` output, elastic-worker logs, desktop-app session errors and schedule history ([more](secrets-in-exporters-and-schedules.md)). In JSON outputs only string values are masked, so the JSON stays valid and keeps its shape.
 
 Limits:
 

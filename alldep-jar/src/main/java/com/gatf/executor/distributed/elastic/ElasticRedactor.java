@@ -23,8 +23,9 @@ import java.util.concurrent.CopyOnWriteArraySet;
  * Δ196: masks this run's secrets (the shared secret, a keystore password) in every line the elastic launcher logs or
  * puts in an exception: CLI output, worker logs, error messages.
  *
- * TODO(Δ174): route through the global redactor in {@code com.gatf.secret} once it merges (register the values there
- * and delete this class).
+ * Δ174b: {@link #redact} masks resolved {@code ${secret:…}} values through the global {@link com.gatf.secret.Redactor}
+ * first; this run's own values stay in the local set on purpose (registering them globally would mask short or common
+ * values JVM-wide).
  */
 public final class ElasticRedactor {
 
@@ -41,7 +42,7 @@ public final class ElasticRedactor {
 
     public String redact(String s) {
         if (s == null) return s;
-        String r = com.gatf.secret.Redactor.mask(s);   // Δ174 (rewired at merge)
+        String r = com.gatf.secret.Redactor.mask(s);   // Δ174b
         for (String sec : secrets) {
             r = r.replace(sec, MASK);
         }

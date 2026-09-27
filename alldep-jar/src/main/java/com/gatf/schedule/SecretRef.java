@@ -25,7 +25,13 @@ import java.util.function.Function;
 /**
  * Δ197: resolves a secret reference ({@code env:NAME} or {@code file:/path}) to its value. A schedules file never holds
  * a secret itself. Every resolved value is registered with {@link ScheduleRedactor} so it can never reach history, logs or
- * an HTTP reply. TODO(Δ174): once Δ174 merges, delegate to its {@code com.gatf.secret} reference syntax.
+ * an HTTP reply.
+ * <p>
+ * Δ174b: a whole {@code ${secret:…}} reference ({@code NAME}, {@code env:NAME}, {@code file:PATH},
+ * {@code vault:MOUNT/PATH#KEY}) is accepted too and resolved by {@link com.gatf.secret.Secrets}, which registers the
+ * value with the global {@link com.gatf.secret.Redactor}; a relative {@code file:} path still resolves against the
+ * schedules root. Such a ref reads the process environment (or Vault) through {@code Secrets}, never the
+ * {@code env} function passed to {@link #resolve(String, File, Function)}, which serves {@code env:NAME} only.
  */
 public final class SecretRef {
 
@@ -33,6 +39,7 @@ public final class SecretRef {
 
     public static boolean isReference(String ref) {
         if (ref == null) return false;
+        if (global(ref) != null) return true;   // Δ174b
         if (ref.startsWith("env:")) return ref.length() > 4 && ref.substring(4).matches("[A-Za-z_][A-Za-z0-9_]*");
         if (ref.startsWith("file:")) return ref.length() > 5;
         return false;
@@ -44,9 +51,20 @@ public final class SecretRef {
     }
 
     static String resolve(String ref, File root, Function<String, String> env) throws IOException {
-        if (!isReference(ref)) throw new IOException("not a secret reference (use env:NAME or file:/path)");
+        if (!isReference(ref)) throw new IOException("not a secret reference (use env:NAME, file:/path or ${secret:…})");
         String v;
-        if (ref.startsWith("env:")) {
+        com.gatf.secret.SecretRef g = global(ref);
+        if (g != null) {   // Δ174b
+            String body = g.body;
+            if (g.source == com.gatf.secret.SecretRef.Source.FILE && !new File(g.locator).isAbsolute()) {
+                body = "file:" + new File(root, g.locator).getAbsolutePath();
+            }
+            try {
+                v = com.gatf.secret.Secrets.resolve(body);
+            } catch (com.gatf.secret.SecretException e) {
+                throw new IOException(e.getMessage());   // names the ref, never a value
+            }
+        } else if (ref.startsWith("env:")) {
             v = env.apply(ref.substring(4));
             if (v == null) throw new IOException("environment variable " + ref.substring(4) + " is not set");
         } else {
@@ -58,6 +76,17 @@ public final class SecretRef {
         if (v.length() < 16) throw new IOException("secret from " + ref + " is shorter than 16 characters");
         ScheduleRedactor.register(v);
         return v;
+    }
+
+    /** Δ174b: the parsed {@code ${secret:…}} ref when {@code ref} is exactly one such token, else null. */
+    static com.gatf.secret.SecretRef global(String ref) {
+        java.util.regex.Matcher m = com.gatf.secret.SecretRef.TOKEN.matcher(ref.trim());
+        if (!m.matches()) return null;
+        try {
+            return com.gatf.secret.SecretRef.parse(m.group(1));
+        } catch (com.gatf.secret.SecretException e) {
+            return null;
+        }
     }
 
     static String resolve(String ref, File root, Map<String, String> env) throws IOException {

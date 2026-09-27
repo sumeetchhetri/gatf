@@ -618,10 +618,11 @@ public final class LiveDrift {
 
     /**
      * A sample URL safe for the report: query/fragment values and user-info redacted, long token-like path
-     * segments redacted. TODO(Δ174): route through the global secret redactor once com.gatf.secret merges.
+     * segments redacted. Δ174b: resolved {@code ${secret:…}} values are masked first by the global
+     * {@link com.gatf.secret.Redactor}.
      */
     static String mask(String url) {
-        String u = TraceRedact.url(url);
+        String u = TraceRedact.url(com.gatf.secret.Redactor.mask(url));   // Δ174b
         StringBuilder b = new StringBuilder();
         int q = u.indexOf('?');
         String head = q >= 0 ? u.substring(0, q) : u, tail = q >= 0 ? u.substring(q) : "";

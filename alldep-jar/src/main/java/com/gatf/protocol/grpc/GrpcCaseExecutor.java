@@ -143,7 +143,7 @@ public final class GrpcCaseExecutor {
         report.setResponseContentType("application/json");
         report.setResponseContent(body);
         Map<String, List<String>> headers = headers(res);
-        report.setResHeaders(headers);
+        report.setResHeaders(reportHeaders(headers));   // Δ174b: the validators below read the real values
 
         GatfResponse gresp = new Response(code, headers, body);
         JSON_VALIDATOR.validate(gresp, testCase, report, context);
@@ -308,7 +308,7 @@ public final class GrpcCaseExecutor {
 
     /**
      * The equivalent grpcurl command, for the report (like the cURL line of an HTTP case). Sensitive metadata values
-     * are redacted. TODO(Δ174): route through the global secret redactor once it merges.
+     * are redacted; Δ174b: so is any resolved {@code ${secret:…}} value (global {@link com.gatf.secret.Redactor}).
      */
     static String grpcurl(GrpcTarget target, String authority, Descriptors.MethodDescriptor m, String body,
             Map<String, String> headers, GrpcConfig cfg) {
@@ -323,7 +323,19 @@ public final class GrpcCaseExecutor {
         }
         if (body != null && !body.trim().isEmpty()) b.append(" -d ").append(shq(body.trim()));
         b.append(' ').append(target.authority()).append(' ').append(m.getService().getFullName()).append('/').append(m.getName());
-        return b.toString();
+        return com.gatf.secret.Redactor.mask(b.toString());   // Δ174b
+    }
+
+    /** Δ174b: response metadata as the report keeps it, with resolved {@code ${secret:…}} values masked. */
+    static Map<String, List<String>> reportHeaders(Map<String, List<String>> headers) {
+        if (headers == null || !com.gatf.secret.Redactor.active()) return headers;
+        Map<String, List<String>> out = new LinkedHashMap<>();
+        for (Map.Entry<String, List<String>> e : headers.entrySet()) {
+            List<String> vs = new ArrayList<>();
+            if (e.getValue() != null) for (String v : e.getValue()) vs.add(com.gatf.secret.Redactor.mask(v));
+            out.put(e.getKey(), vs);
+        }
+        return out;
     }
 
     private static String shq(String s) {

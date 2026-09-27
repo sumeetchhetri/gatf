@@ -24,7 +24,7 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-/** Δ184: URL/credential masking (the TODO(Δ174) seam) and value mapping. */
+/** Δ184: URL/credential masking (the Δ174 seam, wired in Δ174b) and value mapping. */
 class DbMaskTest {
 
     @AfterEach

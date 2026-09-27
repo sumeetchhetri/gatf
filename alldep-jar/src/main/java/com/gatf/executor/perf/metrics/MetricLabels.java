@@ -31,8 +31,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * </ul>
  * Tag names are made valid Prometheus label names. Pure.
  * <p>
- * TODO(Δ174): route {@link #register} and {@link #mask} through the global redactor ({@code com.gatf.secret.Redactor})
- * once it merges, and drop the local registry.
+ * Δ174b: {@link #mask} (and so {@link #value}) runs the global {@link com.gatf.secret.Redactor} first, so resolved
+ * {@code ${secret:…}} values never reach a tag; {@link #register} stays local on purpose (exporter header values and
+ * URL credentials, which must not be masked JVM-wide).
  */
 public final class MetricLabels {
 
@@ -45,13 +46,13 @@ public final class MetricLabels {
 
     /** Marks {@code secret} so that no tag, log line or stat ever carries it. Blank or 1-3 char values are ignored. */
     public static void register(String secret) {
-        if (secret != null && secret.trim().length() >= 4) SECRETS.add(secret);   // Δ174 (merge): local registry; resolved secrets come in via Redactor.mask
+        if (secret != null && secret.trim().length() >= 4) SECRETS.add(secret);   // Δ174b: local registry; resolved secrets come in via Redactor.mask
     }
 
     /** {@code text} with every registered secret (and 12+ char slice of one) replaced. */
     public static String mask(String text) {
         if (text == null || text.isEmpty()) return text;
-        String out = com.gatf.secret.Redactor.mask(text);   // Δ174 (rewired at merge): resolved ${secret:…} values
+        String out = com.gatf.secret.Redactor.mask(text);   // Δ174b: resolved ${secret:…} values
         for (String s : SECRETS) {
             if (out.contains(s)) out = out.replace(s, MASK);
             if (s.length() > SLICE) {

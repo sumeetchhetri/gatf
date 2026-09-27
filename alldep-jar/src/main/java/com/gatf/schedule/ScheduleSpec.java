@@ -65,7 +65,7 @@ public class ScheduleSpec {
     }
 
     public static class Webhook {
-        /** Secret reference: {@code env:NAME} or {@code file:/path}. A literal secret is refused. */
+        /** Secret reference: {@code env:NAME}, {@code file:/path} or one {@code ${secret:…}} reference (env, file or Vault). A literal secret is refused. */
         public String secret;
         /** Also accept GitHub's {@code X-Hub-Signature-256} (HMAC over the body; replay guarded by {@code X-GitHub-Delivery}). */
         public boolean github;
@@ -113,7 +113,7 @@ public class ScheduleSpec {
             p.add(who + ": needs a cron expression or at least one trigger");
         }
         if (t.webhook != null && !SecretRef.isReference(t.webhook.secret)) {
-            p.add(who + ": webhook.secret must be a reference (env:NAME or file:/path), never the secret itself");
+            p.add(who + ": webhook.secret must be a reference (env:NAME, file:/path or ${secret:…}), never the secret itself");
         }
         if (t.fileDrop != null) {
             if (t.fileDrop.dir == null || t.fileDrop.dir.trim().isEmpty()) p.add(who + ": fileDrop.dir is required");

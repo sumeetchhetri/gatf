@@ -23,10 +23,10 @@ import java.util.regex.Pattern;
 /**
  * Δ184: masking for database URLs, credentials and bound values.
  *
- * <p>TODO(Δ174): this is the local seam the wave-1 rules ask for. At merge, {@link #register(String)} delegates to
- * {@code com.gatf.secret.Redactor.register(value)} and {@link #mask(String)} to {@code Redactor.mask(text)} (after
- * the URL patterns below, which the global redactor doesn't know). Nothing else in {@code com.gatf.db} masks on
- * its own, so this is the only class to rewire.
+ * <p>Δ174b: {@link #mask(String)} ends with the global {@link com.gatf.secret.Redactor#mask} (after the URL patterns
+ * below, which the global redactor doesn't know), so resolved {@code ${secret:…}} values are masked too.
+ * {@link #register(String)} stays local on purpose: registering globally would mask a short password JVM-wide.
+ * Nothing else in {@code com.gatf.db} masks on its own.
  */
 public final class DbMask {
 
@@ -62,7 +62,7 @@ public final class DbMask {
 
     /** Registers a secret (a password, a token) so every later {@link #mask} call hides it. */
     public static void register(String secret) {
-        // Δ174 (merge): kept local on purpose; registering here would mask the value JVM-wide (tests register "test")
+        // Δ174b: kept local on purpose; registering here would mask the value JVM-wide (tests register "test")
         if (secret != null && secret.length() >= MIN_SECRET_LEN) {
             SECRETS.add(secret);
         }
@@ -82,7 +82,7 @@ public final class DbMask {
                         .replaceAll(Matcher.quoteReplacement(MASK));
             }
         }
-        return com.gatf.secret.Redactor.mask(out);   // Δ174 (rewired at merge): plus every resolved ${secret:…} value
+        return com.gatf.secret.Redactor.mask(out);   // Δ174b: plus every resolved ${secret:…} value
     }
 
     /** A bound value for display: never the value itself, only its type and length. */

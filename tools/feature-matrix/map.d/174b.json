@@ -1,0 +1,133 @@
+{
+  "features": [
+    {
+      "id": "secret.seam.import",
+      "kind": "runtime",
+      "tests": [
+        "ImportSecretsSecretLeakTest#resolvedValueNeverInRedactedTextOrPrintedVariables"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.seam.docs",
+      "kind": "runtime",
+      "tests": [
+        "DocsRedactSecretLeakTest#resolvedValueNeverInAnyDocsOutput"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.seam.slo",
+      "kind": "runtime",
+      "tests": [
+        "SloRedactSecretLeakTest#resolvedValueNeverInSloLabel"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.seam.live-drift",
+      "kind": "runtime",
+      "tests": [
+        "LiveDriftSecretLeakTest#resolvedValueNeverInSampleUrl"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.seam.grpc-report",
+      "kind": "runtime",
+      "tests": [
+        "GrpcSecretLeakTest#resolvedValueNeverInGrpcurlOrReportHeaders"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.seam.desktop",
+      "kind": "runtime",
+      "tests": [
+        "DesktopDriversSecretLeakTest#resolvedValueNeverInSessionError"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.seam.metrics-exporter-ref",
+      "kind": "runtime",
+      "tests": [
+        "MetricsSecretLeakTest#secretRefHeaderIsResolvedAndNeverInTagsOrLogs",
+        "MetricsSecretLeakTest#tagsMaskAResolvedValueTheExporterNeverSaw"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.seam.metrics-exporter-ref-missing",
+      "kind": "runtime",
+      "tests": [
+        "MetricsSecretLeakTest#missingSecretRefIsAProblemThatNamesTheRefOnly",
+        "MetricsSecretLeakTest#malformedSecretRefIsAProblemNotALiteralHeader"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.seam.schedule-ref",
+      "kind": "runtime",
+      "tests": [
+        "ScheduleSecretLeakTest#secretRefResolvesAndNeverAppearsInScheduleMessages",
+        "ScheduleSecretLeakTest#historyMasksAResolvedValueTheSchedulerNeverSaw"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.seam.schedule-ref-errors",
+      "kind": "runtime",
+      "tests": [
+        "ScheduleSecretLeakTest#unresolvableRefFailsWithoutAValue"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.seam.elastic",
+      "kind": "runtime",
+      "tests": [
+        "ElasticRedactorSecretLeakTest#resolvedValueNeverInLauncherOutput"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.seam.perf",
+      "kind": "runtime",
+      "tests": [
+        "PerfSecretLeakTest#resolvedValueNeverInLoadReport"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.seam.graphql",
+      "kind": "runtime",
+      "tests": [
+        "GraphQLSecretLeakTest#resolvedValueNeverInGraphQLReport"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.seam.ws",
+      "kind": "runtime",
+      "tests": [
+        "WsSecretLeakTest#resolvedValueNeverInWsOutput"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.seam.db",
+      "kind": "runtime",
+      "tests": [
+        "DbMaskSecretLeakTest#resolvedValueNeverInDbMessages"
+      ],
+      "declared": true
+    },
+    {
+      "id": "config:LoadMetricsExporterConfig.headers",
+      "tests": [
+        "MetricsSecretLeakTest#secretRefHeaderIsResolvedAndNeverInTagsOrLogs"
+      ]
+    }
+  ]
+}

@@ -26,7 +26,8 @@ import com.fasterxml.jackson.annotation.JsonInclude.Include;
 
 /**
  * Δ170: one destination of the {@code <loadMetrics>} block. Header values are never logged or reported; a value
- * written {@code env:NAME} is read from the environment variable {@code NAME} when each load case starts.
+ * written {@code env:NAME} is read from the environment variable {@code NAME} when each load case starts, and
+ * `${secret:…}` references in a value (env, file or Vault) are resolved then too.
  */
 @JsonAutoDetect(getterVisibility = Visibility.NONE, fieldVisibility = Visibility.ANY, isGetterVisibility = Visibility.NONE)
 @JsonInclude(value = Include.NON_NULL)
@@ -43,7 +44,7 @@ public class LoadMetricsExporterConfig implements Serializable {
     /** A label for logs and the run's {@code metrics_export} stats (default: the type). */
     private String name;
 
-    /** Request headers, for example {@code Authorization}. A value {@code env:NAME} is read from the environment. Values are treated as secrets. */
+    /** Request headers, for example {@code Authorization}. A value {@code env:NAME} is read from the environment; `${secret:…}` references in a value (`Bearer ${secret:OTLP_TOKEN}`) are resolved and masked. Values are treated as secrets. */
     private Map<String, String> headers = new LinkedHashMap<String, String>();
 
     public String getType() { return type; }

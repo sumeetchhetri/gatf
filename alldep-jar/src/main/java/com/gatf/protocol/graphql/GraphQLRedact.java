@@ -22,7 +22,8 @@ import com.gatf.executor.report.TestCaseReport;
 /**
  * Δ164: masks the values of credential-like GraphQL variables ({@code password}, {@code token}, {@code apiKey}, …) in
  * what a report keeps: request body, cURL line, error texts and the response (servers echo input in errors).
- * TODO(Δ174): route through com.gatf.secret's global redactor once it merges, and drop this helper.
+ * Δ174b: resolved {@code ${secret:…}} values are masked first by the global {@link com.gatf.secret.Redactor}; the
+ * credential-named variable values stay local (registering them globally would mask them JVM-wide).
  */
 public final class GraphQLRedact {
 
@@ -33,7 +34,7 @@ public final class GraphQLRedact {
 
     public static String mask(String text, List<String> secrets) {
         if (text == null) return text;
-        String out = com.gatf.secret.Redactor.mask(text);   // Δ174 (rewired at merge)
+        String out = com.gatf.secret.Redactor.mask(text);   // Δ174b
         if (secrets == null || secrets.isEmpty()) return out;
         for (String s : secrets) {
             if (s == null || s.length() < 4) continue;
@@ -46,7 +47,7 @@ public final class GraphQLRedact {
     }
 
     static void report(TestCaseReport rep, List<String> secrets) {
-        if (secrets == null || secrets.isEmpty()) return;
+        if ((secrets == null || secrets.isEmpty()) && !com.gatf.secret.Redactor.active()) return;   // Δ174b: resolved ${secret:…} values too
         rep.setRequestContent(mask(rep.getRequestContent(), secrets));
         rep.setCurlCmd(mask(rep.getCurlCmd(), secrets));
         rep.setError(mask(rep.getError(), secrets));
