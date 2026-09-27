@@ -124,6 +124,7 @@ gatf docs [config...] [-o <dir>] [--format xlsx|csv|both] [--requirements <file.
 
 ```text
 gatf import <playwright|jmeter|curl|postman|har|openapi|flow> <file|-> [-o <out-file>] [--name <suite>] [--filter <url-regex>] [--negative] [--force]
+          postman: [--env <environment.json>] (a Postman environment export; its values join the collection variables)
           flow (a run's network.har → load test): [--users N] [--duration S] [--rate R] [--engine wperfk|vegeta|autocannon|wrk|wrk2] (default wperfk)
 ```
 
@@ -131,6 +132,7 @@ gatf import <playwright|jmeter|curl|postman|har|openapi|flow> <file|-> [-o <out-
 |---|---|
 | `--duration` | Load-test duration for the `flow` import type (a run's `network.har` converted to a load test); passed through as given. Ignored by the other types. |
 | `--engine` | Load tool for the `flow` import type: `wperfk`, `vegeta`, `autocannon`, `wrk` or `wrk2`; defaults to `wperfk`. |
+| `--env` | For the `postman` type: a Postman environment export whose enabled values are merged into the collection variables (an environment value wins). Secret values are not carried over. |
 | `--filter` | Regular expression on the request URL; only matching requests are imported. |
 | `--force` | Overwrites the output file (and any side files) if it already exists; without it an existing file exits 1. |
 | `--name` | Suite name for the generated file. Defaults to the input file name without extension, or `imported-<type>` for stdin. |

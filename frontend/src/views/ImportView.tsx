@@ -250,9 +250,17 @@ export default function ImportView({ onOpenTestFiles }: { onOpenTestFiles: () =>
           <div className="import-result-head">
             <strong>{result.fileName}</strong>
             <span className="muted small">
-              {Object.entries(result.stats).map(([k, v]) => `${k}: ${fmtStat(v)}`).join('  ·  ')}
+              {Object.entries(result.stats).filter(([k]) => k !== 'fidelity').map(([k, v]) => `${k}: ${fmtStat(v)}`).join('  ·  ')}
             </span>
           </div>
+
+          {result.fidelity && (
+            <div className="small" data-testid="import-fidelity" style={{ marginBottom: 6 }}>
+              fidelity: {result.fidelity.requests} {result.fidelity.unit}{result.fidelity.requests === 1 ? '' : 's'} —{' '}
+              <strong>{result.fidelity.converted}</strong> converted, <strong>{result.fidelity.partial}</strong> partial,{' '}
+              <strong>{result.fidelity.skipped}</strong> skipped
+            </div>
+          )}
 
           {result.validation && (
             <div className="muted small" style={{ marginBottom: 6 }}>parse-check: {result.validation}</div>
@@ -298,12 +306,12 @@ export default function ImportView({ onOpenTestFiles }: { onOpenTestFiles: () =>
               </div>
               <table className="tbl">
                 <thead>
-                  <tr><th style={{ width: 60 }}>Line</th><th>Construct</th><th>Reason</th></tr>
+                  <tr><th style={{ width: 160 }}>Where</th><th>Construct</th><th>Reason</th></tr>
                 </thead>
                 <tbody>
                   {result.unsupported.map((u, i) => (
                     <tr key={i}>
-                      <td>{u.line || '—'}</td>
+                      <td>{u.location || (u.line ? 'line ' + u.line : '—')}{u.impact === 'skipped' ? ' (skipped)' : ''}</td>
                       <td><code>{u.construct}</code></td>
                       <td className="muted">{u.reason}</td>
                     </tr>

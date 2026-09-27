@@ -33,12 +33,13 @@ final class ImportCli {
 
     static final String USAGE = "gatf import <" + String.join("|", Importers.TYPES) + "> <file|-> [-o <out-file>] "
             + "[--name <suite>] [--filter <url-regex>] [--negative] [--force]\n"
+            + "          postman: [--env <environment.json>] (a Postman environment export; its values join the collection variables)\n"
             + "          flow (a run's network.har → load test): [--users N] [--duration S] [--rate R] [--engine wperfk|vegeta|autocannon|wrk|wrk2] (default wperfk)";
 
     private ImportCli() {}
 
     static int run(String[] args, File cwd, PrintStream out, PrintStream err) {
-        String type = null, in = null, outFile = null, name = null, filter = null;
+        String type = null, in = null, outFile = null, name = null, filter = null, envFile = null;
         String users = null, duration = null, rate = null, engine = null;   // M17: flow → load
         File baseDir = null, specFile = null;
         boolean force = false, negative = false;
@@ -55,6 +56,7 @@ final class ImportCli {
                     case "--duration": duration = value(args, ++i, a); break;
                     case "--rate": rate = value(args, ++i, a); break;
                     case "--engine": engine = value(args, ++i, a); break;
+                    case "--env": envFile = value(args, ++i, a); break;   // Δ189: Postman environment
                     default:
                         if (a.startsWith("-") && !a.equals("-")) throw new IllegalArgumentException("unknown option " + a);
                         if (type == null) type = a;
@@ -79,6 +81,7 @@ final class ImportCli {
             if (name == null) name = "imported-" + type.toLowerCase();
 
             boolean openapi = type.equalsIgnoreCase("openapi") || type.equalsIgnoreCase("swagger");
+            if (envFile != null && !type.equalsIgnoreCase("postman")) throw new IllegalArgumentException("--env goes with postman imports only");
             ImportResult r;
             String drift = null;
             if (openapi) {
@@ -99,7 +102,13 @@ final class ImportCli {
             } else if (com.gatf.imports.FlowToLoad.TYPE.equalsIgnoreCase(type)) {
                 r = com.gatf.imports.FlowToLoad.convert(source, name, filter, com.gatf.imports.FlowToLoad.Options.of(users, duration, rate, engine));
             } else {
-                r = Importers.importSource(type, source, name, filter, baseDir);
+                String env = null;
+                if (envFile != null) {
+                    File ef = resolve(cwd, envFile);
+                    if (!ef.isFile()) throw new IllegalArgumentException("environment file not found: " + envFile);
+                    env = Files.readString(ef.toPath(), StandardCharsets.UTF_8);
+                }
+                r = Importers.importSource(type, source, name, filter, baseDir, env);
             }
             if (drift != null) out.println("drift vs the existing file:" + (drift.startsWith("   ") ? "\n" + drift : " " + drift));
             if ("xml".equals(r.kind) && r.testCases != null) {
@@ -121,11 +130,14 @@ final class ImportCli {
             out.println("Imported " + (n >= 0 ? n + " test case(s)" : "script") + " → " + target.getPath() + "  " + r.stats);
             for (File sf : side.keySet()) out.println("  also wrote " + sf.getPath());
             if (r.loadConfig != null) out.println("  load settings for gatf-config: " + r.loadConfig);
-            if (r.variables != null) out.println("  variables for gatf-config globalVariables: " + r.variables);
+            // Δ189: secret-looking values are masked (TODO(Δ174): the global redactor)
+            if (r.variables != null) out.println("  variables for gatf-config globalVariables: " + com.gatf.imports.ImportSecrets.masked(r.variables));
+            if (r.fidelity != null) out.println("  fidelity: " + r.fidelity.summary());
             if (!r.unsupported.isEmpty()) {
                 out.println("  " + r.unsupported.size() + " item(s) need review:");
                 for (ImportResult.Unsupported u : r.unsupported) {
-                    out.println("   ! " + (u.line > 0 ? "#" + u.line + " " : "") + u.construct + " — " + u.reason);
+                    String mark = ImportResult.Impact.SKIPPED.equals(u.impact) ? "x" : ImportResult.Impact.PARTIAL.equals(u.impact) ? "!" : "i";
+                    out.println("   " + mark + " " + u.describe());
                 }
             }
             return 0;

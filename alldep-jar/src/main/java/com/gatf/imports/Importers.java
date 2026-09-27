@@ -37,7 +37,8 @@ public final class Importers {
 
     /**
      * @param filter har / flow only: optional regex on the request URL
-     * @throws IllegalArgumentException unknown type, unreadable source, or nothing importable
+     * @throws IllegalArgumentException unknown type, unreadable source, or nothing importable (Δ189: an
+     *         {@link ImportException} for anything about the source itself)
      */
     public static ImportResult importSource(String type, String source, String suite, String filter) throws Exception {
         return importSource(type, source, suite, filter, null);
@@ -45,50 +46,119 @@ public final class Importers {
 
     /** @param baseDir openapi only: the spec's folder, so relative-file {@code $ref}s resolve (null = reported) */
     public static ImportResult importSource(String type, String source, String suite, String filter, java.io.File baseDir) throws Exception {
+        return importSource(type, source, suite, filter, baseDir, null);
+    }
+
+    /**
+     * Δ189: as {@link #importSource(String, String, String, String, java.io.File)}, plus a Postman environment export
+     * ({@code postmanEnv}, postman only) whose enabled values join (and override) the collection variables.
+     */
+    public static ImportResult importSource(String type, String source, String suite, String filter, java.io.File baseDir,
+            String postmanEnv) throws Exception {
         String t = type == null ? "" : type.trim().toLowerCase(Locale.ROOT);
+        if (!TYPES.contains(t) && !t.equals("swagger")) {
+            throw new IllegalArgumentException("unknown import type '" + type + "' (expected " + String.join("|", TYPES) + ")");
+        }
+        if (postmanEnv != null && !t.equals("postman")) throw new IllegalArgumentException("an environment file goes with postman imports only");
+        String src = source == null ? "" : source;
+        return finish(t, () -> dispatch(t, src, suite, filter, baseDir, postmanEnv));
+    }
+
+    private static ImportResult dispatch(String t, String source, String suite, String filter, java.io.File baseDir,
+            String postmanEnv) throws Exception {
         switch (t) {
             case "playwright":
                 return new PlaywrightImporter().importSource(source, suite);
-            case "jmeter":
-                return new JMeterImporter().importSource(source, suite);
+            case "jmeter": {
+                ImportResult res = new JMeterImporter().importSource(source, suite);
+                if (res.testCases.isEmpty()) {   // Δ189: like the other API importers, an empty result is an error
+                    throw new ImportException("nothing to import: the plan has no enabled HTTP sampler"
+                            + (res.unsupported.isEmpty() ? "" : " (" + res.unsupported.get(0).construct + ": " + res.unsupported.get(0).reason + ")"));
+                }
+                return res;
+            }
             case "openapi": case "swagger":
                 return new OpenApiImporter(baseDir).importSource(source, suite);
             case FlowToLoad.TYPE:   // M17: a run's network.har → a load test of the same flow (default load settings)
                 return FlowToLoad.convert(source, suite, filter, null);
-            case "curl": case "postman": case "har": {
+            default: {               // curl | postman | har
                 ImportResult res = new ImportResult();
                 res.type = t;
                 res.kind = "xml";
                 res.fileName = safeName(suite) + ".xml";
                 List<ApiRequest> reqs;
                 if (t.equals("curl")) reqs = readCurl(source, res);
-                else if (t.equals("postman")) reqs = new PostmanImporter().read(source, res);
-                else reqs = new HarImporter(filter).read(source, res);
+                else if (t.equals("postman")) {
+                    PostmanImporter pi = new PostmanImporter();
+                    reqs = pi.read(source, res);
+                    if (postmanEnv != null) pi.environment(postmanEnv, res);
+                } else reqs = new HarImporter(filter).read(source, res);
+                ImportSecrets.scrub(reqs, res);   // Δ189: literal credentials never reach the generated file
                 res.testCases = toTestCases(reqs, res);
                 if (res.testCases.isEmpty()) {
-                    throw new IllegalArgumentException("nothing to import: no " + t + " request could be converted"
+                    throw new ImportException("nothing to import: no " + t + " request could be converted"
                             + (res.unsupported.isEmpty() ? "" : " (" + res.unsupported.get(0).construct + ": " + res.unsupported.get(0).reason + ")"));
                 }
                 return res;
             }
-            default:
-                throw new IllegalArgumentException("unknown import type '" + type + "' (expected " + String.join("|", TYPES) + ")");
         }
+    }
+
+    /**
+     * Δ189: runs one import and normalises how it can fail: a syntax error of the source (JSON, YAML, XML) or an
+     * importer's own rejection becomes an {@link ImportException} with the location when known; any other runtime
+     * exception (a bug) becomes one flagged {@code internal}. Sets {@link ImportResult#fidelity}.
+     */
+    static ImportResult finish(String type, java.util.concurrent.Callable<ImportResult> c) throws Exception {
+        ImportResult res;
+        try {
+            res = c.call();
+        } catch (ImportException e) {
+            throw e;
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            com.fasterxml.jackson.core.JsonLocation l = e.getLocation();
+            throw new ImportException("not valid " + (type.equals("openapi") || type.equals("swagger") ? "JSON/YAML" : "JSON") + ": "
+                    + e.getOriginalMessage(), l == null || l.getLineNr() < 0 ? null : "line " + l.getLineNr() + ", column " + l.getColumnNr(), e, false);
+        } catch (org.xml.sax.SAXParseException e) {
+            throw new ImportException("not valid XML: " + e.getMessage(), "line " + e.getLineNumber() + ", column " + e.getColumnNumber(), e, false);
+        } catch (org.xml.sax.SAXException e) {
+            throw new ImportException("not valid XML: " + e.getMessage(), null, e, false);
+        } catch (java.io.IOException e) {
+            throw new ImportException("not readable: " + e.getMessage(), null, e, false);
+        } catch (IllegalArgumentException e) {
+            // a rejection raised by an importer that predates ImportException (openapi, flow): same message
+            throw new ImportException(e.getMessage(), null, e, false);
+        } catch (RuntimeException | StackOverflowError e) {
+            // a bug in an importer: still a clean error for the caller, but flagged so the fuzz test catches it
+            throw new ImportException(type + " import failed: " + e, null, e, true);
+        }
+        res.fidelity = res.computeFidelity();
+        res.stat("fidelity", res.fidelity.summary());
+        return res;
     }
 
     static List<ApiRequest> readCurl(String source, ImportResult res) {
         List<ApiRequest> out = new ArrayList<ApiRequest>();
         boolean insecure = false;
         for (CurlCommand.Parsed p : CurlCommand.parseAll(source)) {
-            res.unsupported.addAll(p.issues);
-            insecure |= p.insecure;
-            if (p.request != null) {
-                p.request.name = p.request.upperMethod() + " " + p.request.url.replaceAll("\\?.*$", "");
-                out.add(p.request);
+            if (p.request == null) {               // not a curl command, or one without a URL
+                boolean wasCurl = p.curl;
+                int src = wasCurl ? res.source() : 0;
+                for (ImportResult.Unsupported u : p.issues) {
+                    if (wasCurl) res.skipped(src, u.location, u.construct, u.reason);
+                    else res.warn(u.location, u.construct, u.reason);   // redacted by warn
+                }
+                continue;
             }
+            insecure |= p.insecure;
+            p.request.src = res.source();
+            p.request.location = "line " + p.request.line;
+            for (ImportResult.Unsupported u : p.issues) res.partial(p.request.src, u.location, u.construct, u.reason);   // redacted by warn
+            p.request.name = p.request.upperMethod() + " " + p.request.url.replaceAll("\\?.*$", "");
+            out.add(p.request);
         }
         if (insecure) {
-            res.unsupported(0, "-k / --insecure", "per-request TLS relaxation is not carried over — the executor's HTTP client settings apply");
+            res.warn(null, "-k / --insecure", "per-request TLS relaxation is not carried over — the executor's HTTP client settings apply");
         }
         res.stat("format", "curl");
         res.stat("requests", out.size());
@@ -101,8 +171,10 @@ public final class Importers {
         Set<String> names = new HashSet<String>();
         for (ApiRequest r : reqs) {
             String m = r.upperMethod();
+            if (r.src > 0 && res.isSkipped(r.src)) continue;
             if (!ApiRequest.SUPPORTED_METHODS.contains(m)) {
-                res.unsupported(r.line, m + " " + r.url, "GATF API tests support GET/POST/PUT/DELETE/PATCH only — skipped");
+                if (r.src > 0) res.skipped(r.src, r.location, m + " " + r.url, "GATF API tests support GET/POST/PUT/DELETE/PATCH only — skipped");
+                else res.unsupported(r.line, m + " " + r.url, "GATF API tests support GET/POST/PUT/DELETE/PATCH only — skipped");
                 continue;
             }
             TestCase tc = new TestCase();
@@ -120,6 +192,8 @@ public final class Importers {
             if (!r.formParts.isEmpty()) tc.setMultipartContent(new ArrayList<String>(r.formParts));
             if (r.expectedStatus > 0) tc.setExpectedResCode(r.expectedStatus);
             if (r.expectedContentType != null) tc.setExpectedResContentType(r.expectedContentType);
+            if (!r.expectedNodes.isEmpty()) tc.setExpectedNodes(new ArrayList<String>(r.expectedNodes));
+            if (!r.captures.isEmpty()) tc.setWorkflowContextParameterMap(new LinkedHashMap<String, String>(r.captures));
             if (r.contract != null) tc.setContract(r.contract);
             if (r.contractHash != null) tc.setContractHash(r.contractHash);
             if (r.graphql != null) tc.setGraphql(new com.gatf.protocol.graphql.GraphQLSpec(r.graphql));   // Δ164
@@ -136,13 +210,13 @@ public final class Importers {
      * @param negative also generate negative cases (missing required parameter / wrong body type → expect 4xx)
      */
     public static ImportResult importOpenApi(String source, String suite, java.io.File baseDir, String specRef, boolean negative) throws Exception {
-        return new OpenApiImporter(baseDir, specRef, negative).importSource(source, suite);
+        return finish("openapi", () -> new OpenApiImporter(baseDir, specRef, negative).importSource(source, suite));
     }
 
     /** {@link #importOpenApi} for an uploaded bundle: relative-file {@code $ref}s may not leave {@code confineTo}. */
     public static ImportResult importOpenApi(String source, String suite, java.io.File baseDir, String specRef, boolean negative,
             java.io.File confineTo) throws Exception {
-        return new OpenApiImporter(baseDir, specRef, negative).confineRefsTo(confineTo).importSource(source, suite);
+        return finish("openapi", () -> new OpenApiImporter(baseDir, specRef, negative).confineRefsTo(confineTo).importSource(source, suite));
     }
 
     /** OA2 — operation pointer → fingerprint of already generated cases (for the drift list on re-import). */

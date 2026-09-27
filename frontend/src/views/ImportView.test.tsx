@@ -55,6 +55,28 @@ describe('<ImportView>', () => {
     expect(screen.queryByText(/negative cases/)).toBeNull();
   });
 
+  it('shows the fidelity summary and where each item is (Δ189)', async () => {
+    importSource.mockResolvedValue(ok({
+      type: 'postman',
+      fidelity: { unit: 'request', requests: 3, converted: 1, partial: 1, skipped: 1, warnings: 2 },
+      stats: { format: 'postman v2', fidelity: '3 requests: 1 converted, 1 partial, 1 skipped (2 warnings)' },
+      unsupported: [
+        { line: 0, construct: 'Login test script: pm.expect(x)', reason: 'not translated', location: 'item[0].event[0].script.exec[3]', impact: 'partial' },
+        { line: 4, construct: 'HEAD /h', reason: 'skipped', impact: 'skipped' },
+      ],
+    }));
+    const { container } = render(<ImportView onOpenTestFiles={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Postman' }));
+    fireEvent.change(container.querySelector('textarea')!, { target: { value: '{}' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview import' }));
+    const f = await screen.findByTestId('import-fidelity');
+    expect(f.textContent).toContain('3 requests');
+    expect(f.textContent).toContain('1 converted, 1 partial,');
+    expect(screen.getByText('item[0].event[0].script.exec[3]')).toBeInTheDocument();
+    expect(screen.getByText('line 4 (skipped)')).toBeInTheDocument();
+    expect(container.textContent).not.toContain('fidelity: 3 requests: 1 converted');   // not repeated in the stats line
+  });
+
   it('renders drift (+ added, ~ changed, - removed) and "no drift"', async () => {
     importSource.mockResolvedValueOnce(ok({ drift: { added: ['GET /a'], removed: ['DELETE /c'], changed: ['POST /b'] } }));
     const { container } = render(<ImportView onOpenTestFiles={() => {}} />);

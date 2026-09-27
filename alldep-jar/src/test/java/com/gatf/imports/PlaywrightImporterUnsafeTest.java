@@ -46,7 +46,7 @@ class PlaywrightImporterUnsafeTest {
                 + "  await expect(page.locator('#o')).toHaveText('Total: $5');\n"
                 + "  await expect(page.locator('#v')).toHaveValue('$v');\n");
         assertTrue(r.content.contains("type \"#[[price $total #set($x=1)]]#\" id@q"), r.content);
-        assertTrue(r.content.contains("sendkeys \"#[[$]]#\" id@k"), r.content);
+        assertTrue(r.content.contains("type \"#[[$]]#\" id@k"), r.content);   // Δ189: a one-character key is typed
         assertTrue(r.content.contains("select text@\"#[[A $b]]#\" id@s"), r.content);
         assertTrue(r.content.contains("upload \"#[[/tmp/$HOME.txt]]#\" id@f"), r.content);
         assertTrue(r.content.contains("?? id@o text =\"#[[Total: $5]]#\""), r.content);
@@ -97,7 +97,8 @@ class PlaywrightImporterUnsafeTest {
                 + "  await page.locator('#s').selectOption({ index: 2 });\n"
                 + "  await page.locator('#s').selectOption('v1');\n");
         assertTrue(r.content.contains("goto https://x.test/login"), r.content);
-        assertTrue(r.content.contains("type \"Asha \\\"A\\\" \\\\\\\\ B\" css@\"input.name\""), r.content);
+        // Δ189: JS escapes are decoded ('\\\\' in the spec is one backslash), then escaped once for seleasy
+        assertTrue(r.content.contains("type \"Asha \\\"A\\\" \\\\ B\" css@\"input.name\""), r.content);
         assertTrue(r.content.contains("select index@2 id@s"), r.content);
         assertTrue(r.content.contains("select value@\"v1\" id@s"), r.content);
         assertTrue(r.unsupported.isEmpty(), String.valueOf(r.unsupported.size()));

@@ -1,0 +1,17 @@
+{
+  "features": [
+    { "id": "import.fidelity-summary", "kind": "cli+ui", "tests": ["com.gatf.imports.ImportCorpusTest#corpusFidelityIsPinned", "com.gatf.generator.core.ImportCliFidelityTest#postmanWithEnvironment", "frontend/src/views/ImportView.test.tsx#shows the fidelity summary and where each item is (Δ189)"] },
+    { "id": "import.warning-locations", "kind": "api", "tests": ["com.gatf.imports.ImportCorpusTest#everyWarningHasALocationExceptRunWideOnes"] },
+    { "id": "import.credentials-scrubbed", "kind": "security", "tests": ["com.gatf.imports.ImportCorpusTest#noFixtureCredentialReachesAnyOutput", "com.gatf.imports.ImportHelpersTest#scrubbingKeepsTemplatesAndReusesOneVariablePerValue", "com.gatf.generator.core.ImportCliFidelityTest#secretVariablesAreMaskedWhenPrinted"] },
+    { "id": "import.postman.scripts-to-nodes-and-captures", "kind": "api", "tests": ["com.gatf.imports.ImportCorpusTest#postmanMapsAssertionsCapturesAuthAndVariables", "com.gatf.imports.ImportHelpersTest#postmanTestScriptLines"] },
+    { "id": "import.postman.environment", "kind": "cli", "tests": ["com.gatf.generator.core.ImportCliFidelityTest#postmanWithEnvironment", "com.gatf.imports.ImportCorpusTest#postmanEnvironmentAloneIsRejectedWithAHint"] },
+    { "id": "import.postman.v20", "kind": "api", "tests": ["com.gatf.imports.ImportCorpusTest#postmanLegacyV20"] },
+    { "id": "import.har.chrome-firefox", "kind": "api", "tests": ["com.gatf.imports.ImportCorpusTest#harChromeAndFirefox"] },
+    { "id": "import.curl.corpus", "kind": "api", "tests": ["com.gatf.imports.ImportCorpusTest#curlCorpus"] },
+    { "id": "import.jmeter.scope-assertions-extractors", "kind": "api", "tests": ["com.gatf.imports.ImportCorpusTest#jmeterScopeAssertionsExtractorsAndVariables", "com.gatf.imports.ImportHelpersTest#jmeterRejectsExternalEntities"] },
+    { "id": "import.playwright.page-objects-fixtures", "kind": "ui", "tests": ["com.gatf.imports.ImportCorpusTest#playwrightPageObjectsAndFixtures"] },
+    { "id": "import.playwright.round-trip", "kind": "ui", "tests": ["com.gatf.imports.PlaywrightRoundTripTest#corpusRoundTripsThroughTheExporter", "com.gatf.imports.PlaywrightRoundTripTest#secondImportIsAFixedPoint"] },
+    { "id": "import.fuzz", "kind": "robustness", "tests": ["com.gatf.imports.ImportFuzzTest#randomAndMutatedInputNeverThrowsUnchecked", "com.gatf.imports.ImportFuzzTest#deepNestingAndHugeInputsAreRejectedNotCrashed"] },
+    { "id": "import.js-lexer", "kind": "unit", "tests": ["com.gatf.imports.ImportHelpersTest#lexesStringsWithEscapesTemplatesRegexAndComments", "com.gatf.imports.ImportHelpersTest#splitsStatementsLikeASI"] }
+  ]
+}
