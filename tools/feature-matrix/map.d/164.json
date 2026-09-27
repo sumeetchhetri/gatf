@@ -1,11 +1,87 @@
-{"features":[
- {"id":"api.graphql.request","kind":"api-case","tests":["com.gatf.protocol.graphql.GraphQLCaseExecutionTest","com.gatf.protocol.graphql.GraphQLRequestTest"]},
- {"id":"api.graphql.variables-templated-per-value","kind":"api-case","tests":["com.gatf.protocol.graphql.GraphQLRequestTest","com.gatf.protocol.graphql.GraphQLCaseExecutionTest"]},
- {"id":"api.graphql.errors-fail-unless-expected","kind":"assertion","tests":["com.gatf.protocol.graphql.GraphQLAssertionsTest","com.gatf.protocol.graphql.GraphQLCaseExecutionTest"]},
- {"id":"api.graphql.data-nodes","kind":"assertion","tests":["com.gatf.protocol.graphql.GraphQLAssertionsTest"]},
- {"id":"api.graphql.schema-check","kind":"api-case","tests":["com.gatf.protocol.graphql.GraphQLAssertionsTest","com.gatf.protocol.graphql.GraphQLStepTest","com.gatf.protocol.graphql.GraphQLCaseExecutionTest"]},
- {"id":"api.graphql.persisted-queries","kind":"api-case","tests":["com.gatf.protocol.graphql.GraphQLStepTest","com.gatf.protocol.graphql.GraphQLCaseExecutionTest"]},
- {"id":"api.graphql.secret-masking","kind":"security","tests":["com.gatf.protocol.graphql.GraphQLRequestTest","com.gatf.protocol.graphql.GraphQLCaseExecutionTest","com.gatf.protocol.graphql.GraphQLStepTest"]},
- {"id":"import.postman.graphql","kind":"importer","tests":["com.gatf.imports.ApiImportersTest","com.gatf.protocol.graphql.GraphQLRequestTest"]},
- {"id":"seleasy.graphql","kind":"seleasy-step","tests":["com.gatf.selenium.GraphQLCommandTest","com.gatf.protocol.graphql.GraphQLStepTest","com.gatf.selenium.CodegenGoldenTest"]}
-]}
+{
+  "features": [
+    {
+      "id": "api.graphql.request",
+      "kind": "api-case",
+      "tests": [
+        "GraphQLCaseExecutionTest",
+        "GraphQLRequestTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "api.graphql.variables-templated-per-value",
+      "kind": "api-case",
+      "tests": [
+        "GraphQLRequestTest",
+        "GraphQLCaseExecutionTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "api.graphql.errors-fail-unless-expected",
+      "kind": "assertion",
+      "tests": [
+        "GraphQLAssertionsTest",
+        "GraphQLCaseExecutionTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "api.graphql.data-nodes",
+      "kind": "assertion",
+      "tests": [
+        "GraphQLAssertionsTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "api.graphql.schema-check",
+      "kind": "api-case",
+      "tests": [
+        "GraphQLAssertionsTest",
+        "GraphQLStepTest",
+        "GraphQLCaseExecutionTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "api.graphql.persisted-queries",
+      "kind": "api-case",
+      "tests": [
+        "GraphQLStepTest",
+        "GraphQLCaseExecutionTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "api.graphql.secret-masking",
+      "kind": "security",
+      "tests": [
+        "GraphQLRequestTest",
+        "GraphQLCaseExecutionTest",
+        "GraphQLStepTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "import.postman.graphql",
+      "kind": "importer-feature",
+      "tests": [
+        "ApiImportersTest",
+        "GraphQLRequestTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "seleasy.graphql",
+      "kind": "seleasy-step",
+      "tests": [
+        "GraphQLCommandTest",
+        "GraphQLStepTest",
+        "CodegenGoldenTest"
+      ],
+      "declared": true
+    }
+  ]
+}

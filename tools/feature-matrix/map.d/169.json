@@ -1,8 +1,57 @@
-{"features":[
-  {"id":"load.slo.thresholds","kind":"config","tests":["alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloThresholdTest.java","alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloConfigBindingTest.java"]},
-  {"id":"load.slo.evaluate","kind":"engine","tests":["alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloEvaluatorTest.java"]},
-  {"id":"load.slo.exit-code","kind":"cli","tests":["alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloVerdictTest.java","alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloGateTest.java"]},
-  {"id":"load.slo.ci-output","kind":"report","tests":["alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloVerdictTest.java","alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloGateTest.java"]},
-  {"id":"load.slo.abort-early","kind":"engine","tests":["alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloGateTest.java","alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloEvaluatorTest.java"]},
-  {"id":"load.slo.report-section","kind":"ui","tests":["frontend/src/views/SloSection.test.tsx","alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloGateTest.java"]}
-]}
+{
+  "features": [
+    {
+      "id": "load.slo.thresholds",
+      "kind": "config-feature",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloThresholdTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloConfigBindingTest.java"
+      ],
+      "declared": true
+    },
+    {
+      "id": "load.slo.evaluate",
+      "kind": "engine",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloEvaluatorTest.java"
+      ],
+      "declared": true
+    },
+    {
+      "id": "load.slo.exit-code",
+      "kind": "cli-feature",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloVerdictTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloGateTest.java"
+      ],
+      "declared": true
+    },
+    {
+      "id": "load.slo.ci-output",
+      "kind": "report",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloVerdictTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloGateTest.java"
+      ],
+      "declared": true
+    },
+    {
+      "id": "load.slo.abort-early",
+      "kind": "engine",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloGateTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloEvaluatorTest.java"
+      ],
+      "declared": true
+    },
+    {
+      "id": "load.slo.report-section",
+      "kind": "ui",
+      "tests": [
+        "frontend/src/views/SloSection.test.tsx",
+        "alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloGateTest.java"
+      ],
+      "declared": true
+    }
+  ]
+}

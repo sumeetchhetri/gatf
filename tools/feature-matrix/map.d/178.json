@@ -4,47 +4,52 @@
       "id": "desktop.open.appium-windows",
       "kind": "driver",
       "tests": [
-        "com.gatf.selenium.DesktopDriversR2Test#notepadStepsBecomeWindowsDriverCalls",
-        "com.gatf.selenium.desktop.DesktopCapsTest#keyDecidesPlatformAndConfigSelectsTheApp",
-        "com.gatf.selenium.desktop.DesktopCapsTest#windowsNeedsAnAppOrAWindowMacDoesNot",
-        "com.gatf.selenium.DesktopDriversR2Test#windowsNeedsAnAppAndStartFailuresAreRedacted",
-        "com.gatf.selenium.CodegenGoldenTest#generatedJavaMatchesGoldens"
-      ]
+        "DesktopDriversR2Test#notepadStepsBecomeWindowsDriverCalls",
+        "DesktopCapsTest#keyDecidesPlatformAndConfigSelectsTheApp",
+        "DesktopCapsTest#windowsNeedsAnAppOrAWindowMacDoesNot",
+        "DesktopDriversR2Test#windowsNeedsAnAppAndStartFailuresAreRedacted",
+        "CodegenGoldenTest#generatedJavaMatchesGoldens"
+      ],
+      "declared": true
     },
     {
       "id": "desktop.open.appium-mac2",
       "kind": "driver",
       "tests": [
-        "com.gatf.selenium.DesktopDriversR2Test#textEditStepsBecomeMac2DriverCalls",
-        "com.gatf.selenium.desktop.DesktopCapsTest#labelsShowTheAppFileNameNeverItsPath",
-        "com.gatf.selenium.CodegenGoldenTest#generatedJavaMatchesGoldens"
-      ]
+        "DesktopDriversR2Test#textEditStepsBecomeMac2DriverCalls",
+        "DesktopCapsTest#labelsShowTheAppFileNameNeverItsPath",
+        "CodegenGoldenTest#generatedJavaMatchesGoldens"
+      ],
+      "declared": true
     },
     {
       "id": "desktop.locators",
       "kind": "locator",
       "tests": [
-        "com.gatf.selenium.desktop.DesktopLocatorsTest#idIsTheAccessibilityIdAndNameIsAppiumsName",
-        "com.gatf.selenium.desktop.DesktopLocatorsTest#webLocatorsAreRefusedWithTheAlternatives",
-        "com.gatf.selenium.DesktopDriversR2Test#notepadStepsBecomeWindowsDriverCalls"
-      ]
+        "DesktopLocatorsTest#idIsTheAccessibilityIdAndNameIsAppiumsName",
+        "DesktopLocatorsTest#webLocatorsAreRefusedWithTheAlternatives",
+        "DesktopDriversR2Test#notepadStepsBecomeWindowsDriverCalls"
+      ],
+      "declared": true
     },
     {
       "id": "desktop.web-only-step-errors",
       "kind": "guard",
       "tests": [
-        "com.gatf.selenium.DesktopDriversR2Test#webOnlyCommandsAreStepErrorsThatNameTheLine",
-        "com.gatf.selenium.desktop.DesktopPlatformTest#stepErrorsNameTheStepAndTheLine",
-        "com.gatf.selenium.desktop.DesktopPlatformTest#onlyTheDriversOwnExtensionsRun"
-      ]
+        "DesktopDriversR2Test#webOnlyCommandsAreStepErrorsThatNameTheLine",
+        "DesktopPlatformTest#stepErrorsNameTheStepAndTheLine",
+        "DesktopPlatformTest#onlyTheDriversOwnExtensionsRun"
+      ],
+      "declared": true
     },
     {
       "id": "desktop.not-mobile-cloud-ignored",
       "kind": "guard",
       "tests": [
-        "com.gatf.selenium.DesktopDriversR2Test#desktopIsNeverMobileAndDeviceCloudsAreIgnored",
-        "com.gatf.selenium.desktop.DesktopPlatformTest#keysAreDesktopNeverMobile"
-      ]
+        "DesktopDriversR2Test#desktopIsNeverMobileAndDeviceCloudsAreIgnored",
+        "DesktopPlatformTest#keysAreDesktopNeverMobile"
+      ],
+      "declared": true
     }
   ]
 }

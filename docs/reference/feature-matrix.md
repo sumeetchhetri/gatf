@@ -11,17 +11,17 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 
 | Area | Features | With tests | Gaps | Covered |
 |---|---|---|---|---|
-| Seleasy commands | 145 | 108 | 37 | 74.5 % |
-| CLI commands | 18 | 5 | 13 | 27.8 % |
-| CLI flags | 69 | 31 | 38 | 44.9 % |
-| Config fields | 159 | 38 | 121 | 23.9 % |
-| REST endpoints | 60 | 21 | 39 | 35.0 % |
-| SPA routes | 10 | 10 | 0 | 100.0 % |
+| Seleasy commands | 149 | 112 | 37 | 75.2 % |
+| CLI commands | 19 | 6 | 13 | 31.6 % |
+| CLI flags | 88 | 50 | 38 | 56.8 % |
+| Config fields | 202 | 81 | 121 | 40.1 % |
+| REST endpoints | 65 | 30 | 35 | 46.2 % |
+| SPA routes | 12 | 12 | 0 | 100.0 % |
 | Importers | 7 | 7 | 0 | 100.0 % |
 | Exporters | 2 | 2 | 0 | 100.0 % |
 | Plugins | 9 | 6 | 3 | 66.7 % |
-| Declared by cards | 1 | 1 | 0 | 100.0 % |
-| **Total** | 480 | 229 | 251 | 47.7 % |
+| Declared by cards | 221 | 221 | 0 | 100.0 % |
+| **Total** | 774 | 527 | 247 | 68.1 % |
 
 ## Seleasy commands
 
@@ -45,6 +45,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `#p-sf` | *gap* |
 | `#provider` | *gap* |
 | `#provider-sf` | *gap* |
+| `#readfile` | `Delta163oParseTest` |
 | `#sql` | *gap* |
 | `#tp` | `05-variables-code.sel`, `24-transpiler-fixes-3.sel` |
 | `#transient-provider` | *gap* |
@@ -108,6 +109,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `frame` | `01-navigation.sel`, `23-transpiler-fixes-2.sel`, `24-transpiler-fixes-3.sel` |
 | `func` | `06-structure.sel`, `17-hooks.sel`, `hooks.sel` |
 | `goto` | `01-navigation.sel`, `10-printpdf.sel`, `15-route.sel` |
+| `graphql` | `27-graphql.sel` |
 | `hidekeypad` | `25-mobile-touch.sel` |
 | `hover` | `02-elements.sel`, `12-autowait.sel`, `17-selenium.sel` |
 | `hoverclick` | `02-elements.sel`, `23-transpiler-fixes-2.sel`, `14-waits.sel` |
@@ -152,6 +154,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `shake` | `25-mobile-touch.sel` |
 | `skip` | `17-hooks.sel`, `hooks.sel`, `12-structure.sel` |
 | `sleep` | `02-elements.sel`, `14-waits.sel`, `14-waits.sel` |
+| `sse` | `28-ws-sse.sel` |
 | `state` | `16-state.sel`, `17-hooks.sel`, `hooks.sel` |
 | `submit` | `02-elements.sel`, `17-selenium.sel` |
 | `subtest` | `06-structure.sel`, `17-hooks.sel`, `checkout.sel` |
@@ -169,6 +172,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `warn` | `06-structure.sel`, `12-structure.sel`, `12-structure.sel` |
 | `window` | `01-navigation.sel` |
 | `wopensave` | `07-capture.sel` |
+| `ws` | `28-ws-sse.sel` |
 | `zoom` | `25-mobile-touch.sel` |
 | `{` | `04-control-flow.sel`, `06-structure.sel`, `08-plugins.sel` |
 | `}` | `04-control-flow.sel`, `06-structure.sel`, `08-plugins.sel` |
@@ -191,6 +195,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `plan` | `GenerateCliTest`, `PlanCliTest` |
 | `generate` | `AiKeyLeakTest`, `GenerateCliTest` |
 | `merge-reports` | `DistributedTracesTwoWorkerTest`, `CiReportsTest` |
+| `drift` | `DriftRequestTest`, `LiveDriftTest` |
 | `mcp` | *gap* |
 | `-configtool` | *gap* |
 | `-listener` | *gap* |
@@ -202,10 +207,13 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 |---|---|
 | `test:--changed` | `ChangedCliTest`, `TestCommandArgsChangedTest` |
 | `test:--coverage-run` | `ChangedCliTest`, `TestCommandArgsChangedTest` |
+| `test:--env` | `EnvProfileReportsTest` |
 | `test:--explain` | `ChangedCliTest`, `TestCommandArgsChangedTest` |
+| `test:--focus` | `WatchFocusFilterTest` |
 | `test:--forbid-only` | `TestCommandArgsTest` |
 | `test:--grep` | `TestCommandArgsTest`, `WatchPlannerTest` |
 | `test:--grep-invert` | `WatchPlannerTest` |
+| `test:--load-config` | `LoadConfigOverlayTest` |
 | `test:--reporter` | `TestCommandArgsTest`, `WatchPlannerTest` |
 | `test:--retries` | `TestCommandArgsTest` |
 | `test:--shard` | `TestCommandArgsTest` |
@@ -219,15 +227,25 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `test:-j` | `TestCommandArgsTest` |
 | `test:-t` | `TestCommandArgsTest`, `WatchPlannerTest` |
 | `test:-u` | *gap* |
+| `docs:--ai` | `DataRowsAndIdsTest`, `SelSkeletonTest`, `ToolExportsTest` |
+| `docs:--azure-area-path` | `DataRowsAndIdsTest`, `SelSkeletonTest`, `ToolExportsTest` |
+| `docs:--data-rows` | `DataRowsAndIdsTest`, `SelSkeletonTest`, `ToolExportsTest` |
+| `docs:--export` | `DataRowsAndIdsTest`, `SelSkeletonTest`, `ToolExportsTest` |
 | `docs:--format` | *gap* |
+| `docs:--ids` | `DataRowsAndIdsTest`, `SelSkeletonTest`, `ToolExportsTest` |
+| `docs:--no-views` | `DataRowsAndIdsTest`, `SelSkeletonTest`, `ToolExportsTest` |
 | `docs:--out` | *gap* |
 | `docs:--req-pattern` | *gap* |
 | `docs:--requirements` | *gap* |
 | `docs:--requirements-jql` | *gap* |
 | `docs:--results` | *gap* |
+| `docs:--strict` | `DataRowsAndIdsTest`, `SelSkeletonTest`, `ToolExportsTest` |
+| `docs:--tm-ids` | `DataRowsAndIdsTest`, `SelSkeletonTest`, `ToolExportsTest` |
+| `docs:--to-sel` | `DataRowsAndIdsTest`, `SelSkeletonTest`, `ToolExportsTest` |
 | `docs:-o` | *gap* |
 | `import:--duration` | *gap* |
 | `import:--engine` | *gap* |
+| `import:--env` | `ImportCliFidelityTest` |
 | `import:--filter` | *gap* |
 | `import:--force` | *gap* |
 | `import:--name` | *gap* |
@@ -265,6 +283,12 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `generate:-o` | `AiKeyLeakTest`, `GenerateCliTest` |
 | `merge-reports:--out` | *gap* |
 | `merge-reports:-o` | `DistributedTracesTwoWorkerTest`, `CiReportsTest`, `ReportMergerTest` |
+| `drift:--base` | `DriftRequestTest` |
+| `drift:--fail-on-drift` | `DriftRequestTest` |
+| `drift:--help` | `DriftRequestTest` |
+| `drift:--out` | `DriftRequestTest` |
+| `drift:-h` | `DriftRequestTest` |
+| `drift:-o` | `DriftRequestTest` |
 | `mcp:--help` | *gap* |
 | `mcp:--root` | *gap* |
 | `mcp:-h` | *gap* |
@@ -375,6 +399,11 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `GatfExecutorConfig.autoPauseOnElNotFound` | *gap* |
 | `GatfExecutorConfig.waitOnWarnException` | *gap* |
 | `GatfExecutorConfig.waitOnFailException` | *gap* |
+| `GatfExecutorConfig.profiles` | `EnvProfilesTest` |
+| `GatfExecutorConfig.defaultProfile` | `EnvProfilesTest` |
+| `GatfExecutorConfig.slo` | `SloConfigBindingTest` |
+| `GatfExecutorConfig.loadMetrics` | `LoadMetricsRunIT` |
+| `GatfExecutorConfig.workers` | `ElasticTransportAndConfigTest`, `ElasticWorkerAdversarialTest` |
 | `GatfTestDataConfig.globalVariables` | *gap* |
 | `GatfTestDataConfig.compareEnvBaseUrls` | *gap* |
 | `GatfTestDataConfig.dataSourceList` | *gap* |
@@ -386,6 +415,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `GatfTestDataSource.poolSize` | *gap* |
 | `GatfTestDataSource.newResourceCheckoutTimeMs` | *gap* |
 | `GatfTestDataSource.args` | *gap* |
+| `GatfTestDataSource.queryTimeoutSec` | `DataSourceLifecycleTest` |
 | `GatfTestDataProvider.dataSourceName` | *gap* |
 | `GatfTestDataProvider.providerName` | *gap* |
 | `GatfTestDataProvider.providerClass` | *gap* |
@@ -433,27 +463,66 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `HttpServerSimulatorConfig.port` | *gap* |
 | `HttpServerSimulatorConfig.body` | *gap* |
 | `HttpServerSimulatorConfig.headers` | *gap* |
+| `EnvProfile.name` | `EnvProfilesTest`, `EnvProfileReportsTest` |
+| `EnvProfile.description` | `EnvProfilesTest` |
+| `EnvProfile.protected` | `EnvProfilesTest` |
+| `EnvProfile.overrides` | `EnvProfilesTest` |
+| `SloConfig.thresholds` | `SloConfigBindingTest`, `SloGateTest` |
+| `SloConfig.abortEarly` | `SloConfigBindingTest`, `SloGateTest` |
+| `SloConfig.onMissing` | `SloGateTest` |
+| `LoadMetricsConfig.enabled` | `MetricsPipelineTest` |
+| `LoadMetricsConfig.intervalMs` | `LoadMetricsReceiversTest`, `MetricsPipelineTest` |
+| `LoadMetricsConfig.timeoutMs` | `MetricsPipelineTest` |
+| `LoadMetricsConfig.queueCapacity` | `MetricsPipelineTest` |
+| `LoadMetricsConfig.runId` | `LoadMetricsReceiversTest` |
+| `LoadMetricsConfig.tags` | `LoadMetricsReceiversTest` |
+| `LoadMetricsConfig.exporters` | `LoadMetricsReceiversTest`, `MetricsPipelineTest` |
+| `LoadMetricsExporterConfig.type` | `LoadMetricsReceiversTest`, `MetricsPipelineTest` |
+| `LoadMetricsExporterConfig.url` | `LoadMetricsReceiversTest`, `MetricsPipelineTest` |
+| `LoadMetricsExporterConfig.name` | `LoadMetricsReceiversTest`, `MetricsPipelineTest` |
+| `LoadMetricsExporterConfig.headers` | `LoadMetricsReceiversTest`, `MetricsPipelineTest` |
+| `ElasticWorkersConfig.mode` | `ElasticWorkerAdversarialTest`, `ElasticWorkerPlanTest` |
+| `ElasticWorkersConfig.count` | `ElasticWorkerAdversarialTest`, `ElasticWorkerPlanTest` |
+| `ElasticWorkersConfig.image` | `ElasticWorkerAdversarialTest`, `ElasticWorkerPlanTest` |
+| `ElasticWorkersConfig.jar` | `ElasticWorkerAdversarialTest` |
+| `ElasticWorkersConfig.imageJarPath` | `ElasticWorkerPlanTest` |
+| `ElasticWorkersConfig.port` | `ElasticWorkerAdversarialTest` |
+| `ElasticWorkersConfig.network` | `ElasticWorkerPlanTest` |
+| `ElasticWorkersConfig.publishHost` | `ElasticWorkerAdversarialTest`, `ElasticWorkerPlanTest` |
+| `ElasticWorkersConfig.namespace` | `ElasticWorkerPlanTest`, `KubernetesWorkersTest` |
+| `ElasticWorkersConfig.kubeContext` | `ElasticWorkerAdversarialTest`, `ElasticWorkerPlanTest` |
+| `ElasticWorkersConfig.cpu` | `ElasticWorkerPlanTest` |
+| `ElasticWorkersConfig.memory` | `ElasticWorkerAdversarialTest`, `ElasticWorkerPlanTest` |
+| `ElasticWorkersConfig.readyTimeoutSeconds` | `ElasticWorkerAdversarialTest`, `ElasticWorkerPlanTest` |
+| `ElasticWorkersConfig.maxLifetimeSeconds` | `ElasticWorkerPlanTest` |
+| `ElasticWorkersConfig.tlsKeyStore` | `ElasticWorkerPlanTest`, `ElasticWorkerSessionDockerTest` |
+| `ElasticWorkersConfig.tlsKeyStoreType` | `ElasticWorkerPlanTest` |
+| `ElasticWorkersConfig.tlsKeyStorePasswordEnv` | `ElasticWorkerPlanTest`, `ElasticWorkerSessionDockerTest` |
+| `ElasticWorkersConfig.dockerBinary` | `ElasticWorkerAdversarialTest`, `ElasticWorkerSessionDockerTest` |
+| `ElasticWorkersConfig.kubectlBinary` | `ElasticWorkerAdversarialTest` |
 
 ## REST endpoints
 
 | Feature | Tests |
 |---|---|
 | `/` | *gap* |
-| `/api` | `GatfServerContractIT` |
-| `/app` | `app-a11y-163p.spec.ts`, `app-bugfixes-163n.spec.ts`, `app-bugfixes-163o.spec.ts` |
-| `/configure` | `GatfServerContractIT`, `GatfServerWriteIT`, `OutDirPreservedIT` |
-| `/crawl` | *gap* |
-| `/execute` | `GatfApiExecutionIT`, `app-bugfixes-163o.spec.ts` |
+| `/api` | `GatfServerContractIT`, `GatfUiEndpointsIT`, `RestContractIT` |
+| `/app` | `GatfUiEndpointsIT`, `app-a11y-163p.spec.ts`, `app-bugfixes-163n.spec.ts`, `app-bugfixes-163o.spec.ts` |
+| `/configure` | `GatfServerContractIT`, `GatfServerWriteIT`, `GatfUiEndpointsIT`, `OutDirPreservedIT` |
+| `/crawl` | `GatfUiEndpointsIT` |
+| `/execute` | `GatfApiExecutionIT`, `GatfUiEndpointsIT`, `app-bugfixes-163o.spec.ts` |
 | `/gatfjdb` | `app-debugger.spec.ts` |
-| `/import` | *gap* |
-| `/login` | `GatfServerWriteIT` |
-| `/misc` | `GatfServerContractIT`, `GatfServerWriteIT` |
-| `/profile` | `OutDirPreservedIT` |
-| `/projectZip` | *gap* |
-| `/record` | *gap* |
-| `/reports` | `OutDirPreservedIT`, `app-bugfixes-163o.spec.ts`, `app-bugfixes-163p.spec.ts` |
-| `/testcasefiles` | `GatfServerContractIT`, `OutDirPreservedIT`, `app-bugfixes-163n.spec.ts` |
-| `/testcases` | `app-bugfixes-163n.spec.ts`, `app-bugfixes-163o.spec.ts`, `app-bugfixes-163p.spec.ts` |
+| `/import` | `GatfUiEndpointsIT` |
+| `/login` | `GatfServerWriteIT`, `GatfUiEndpointsIT` |
+| `/misc` | `GatfServerContractIT`, `GatfServerWriteIT`, `GatfUiEndpointsIT` |
+| `/profile` | `GatfUiEndpointsIT`, `OutDirPreservedIT` |
+| `/projectZip` | `GatfUiEndpointsIT` |
+| `/record` | `GatfUiEndpointsIT` |
+| `/reports` | `GatfUiEndpointsIT`, `OutDirPreservedIT`, `app-bugfixes-163o.spec.ts`, `app-bugfixes-163p.spec.ts` |
+| `/schedules` | `GatfScheduleTriggerIT` |
+| `/testcasefiles` | `GatfServerContractIT`, `GatfUiEndpointsIT`, `OutDirPreservedIT`, `app-bugfixes-163n.spec.ts` |
+| `/testcases` | `GatfUiEndpointsIT`, `app-bugfixes-163n.spec.ts`, `app-bugfixes-163o.spec.ts`, `app-bugfixes-163p.spec.ts` |
+| `/trigger` | `GatfScheduleTriggerIT` |
 | `/api#health` | `GatfServerContractIT` |
 | `/api#plugins` | *gap* |
 | `/api#history` | *gap* |
@@ -464,6 +533,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `/api#testfiles` | *gap* |
 | `/api#testfile` | `GatfServerContractIT` |
 | `/api#coverage` | *gap* |
+| `/api#drift` | `DriftRequestTest`, `DriftView.test.tsx` |
 | `/configure#executor` | `GatfServerContractIT`, `GatfServerWriteIT`, `OutDirPreservedIT` |
 | `/configure#generator` | *gap* |
 | `/crawl#start` | *gap* |
@@ -496,6 +566,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `/reports#restartSubtest` | *gap* |
 | `/reports#stop` | *gap* |
 | `/reports#pausedLineNo` | *gap* |
+| `/schedules#history` | `GatfScheduleTriggerIT` |
+| `/schedules#run` | `GatfScheduleTriggerIT` |
 | `/testcases#loggingapi` | *gap* |
 | `/testcases#issuetrackerapi` | *gap* |
 
@@ -503,16 +575,18 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 
 | Feature | Tests |
 |---|---|
-| `#/reports` | `app-a11y-163p.spec.ts`, `app-bugfixes-163p.spec.ts`, `testFilesState.test.ts` |
-| `#/viewer` | `app-a11y-163p.spec.ts` |
-| `#/config` | `app-a11y-163p.spec.ts` |
-| `#/testfiles` | `app-a11y-163p.spec.ts`, `app-bugfixes-163n.spec.ts`, `testFilesState.test.ts` |
-| `#/execute` | `app-a11y-163p.spec.ts`, `testFilesState.test.ts` |
-| `#/datasources` | `app-a11y-163p.spec.ts` |
-| `#/integrations` | `app-a11y-163p.spec.ts` |
-| `#/import` | `app-a11y-163p.spec.ts`, `app-bugfixes-163n.spec.ts`, `app-import.spec.ts` |
-| `#/record` | `app-a11y-163p.spec.ts` |
-| `#/crawl` | `app-a11y-163p.spec.ts` |
+| `#/reports` | `app-a11y-163p.spec.ts`, `app-bugfixes-163p.spec.ts`, `app-routes-202.spec.ts`, `shell.test.tsx`, `testFilesState.test.ts` |
+| `#/viewer` | `app-a11y-163p.spec.ts`, `app-routes-202.spec.ts`, `app-trace-viewer-202.spec.ts`, `App.test.tsx`, `shell.test.tsx` |
+| `#/config` | `app-a11y-163p.spec.ts`, `app-routes-202.spec.ts`, `shell.test.tsx` |
+| `#/testfiles` | `app-a11y-163p.spec.ts`, `app-bugfixes-163n.spec.ts`, `app-routes-202.spec.ts`, `shell.test.tsx`, `testFilesState.test.ts` |
+| `#/execute` | `app-a11y-163p.spec.ts`, `app-routes-202.spec.ts`, `shell.test.tsx`, `testFilesState.test.ts` |
+| `#/datasources` | `app-a11y-163p.spec.ts`, `app-routes-202.spec.ts`, `shell.test.tsx` |
+| `#/integrations` | `app-a11y-163p.spec.ts`, `app-routes-202.spec.ts`, `shell.test.tsx` |
+| `#/import` | `app-a11y-163p.spec.ts`, `app-bugfixes-163n.spec.ts`, `app-import.spec.ts`, `app-routes-202.spec.ts`, `shell.test.tsx` |
+| `#/record` | `app-a11y-163p.spec.ts`, `app-routes-202.spec.ts`, `shell.test.tsx` |
+| `#/crawl` | `app-a11y-163p.spec.ts`, `app-routes-202.spec.ts`, `shell.test.tsx` |
+| `#/drift` | `DriftView.test.tsx` |
+| `#/schedules` | `SchedulesView.test.tsx` |
 
 ## Importers
 
@@ -551,7 +625,227 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 
 | Feature | Tests |
 |---|---|
+| `api.graphql.request` | `GraphQLCaseExecutionTest`, `GraphQLRequestTest` |
+| `api.graphql.variables-templated-per-value` | `GraphQLCaseExecutionTest`, `GraphQLRequestTest` |
+| `api.graphql.errors-fail-unless-expected` | `GraphQLAssertionsTest`, `GraphQLCaseExecutionTest` |
+| `api.graphql.data-nodes` | `GraphQLAssertionsTest` |
+| `api.graphql.schema-check` | `GraphQLAssertionsTest`, `GraphQLCaseExecutionTest`, `GraphQLStepTest` |
+| `api.graphql.persisted-queries` | `GraphQLCaseExecutionTest`, `GraphQLStepTest` |
+| `api.graphql.secret-masking` | `GraphQLCaseExecutionTest`, `GraphQLRequestTest`, `GraphQLStepTest` |
+| `import.postman.graphql` | `ApiImportersTest`, `GraphQLRequestTest` |
+| `seleasy.graphql` | `GraphQLStepTest`, `CodegenGoldenTest`, `GraphQLCommandTest` |
+| `api.grpc.unary` | `GrpcEndToEndTest#unaryCasePassesWithJsonAssertions` |
+| `api.grpc.server-stream` | `GrpcEndToEndTest#endlessStreamIsCappedByMaxMessages`, `GrpcEndToEndTest#serverStreamCasePasses` |
+| `api.grpc.status-assertion` | `GrpcEndToEndTest#anUnexpectedStatusFailsTheCase`, `GrpcEndToEndTest#notFoundIsAssertableAsTheExpectedStatus` |
+| `api.grpc.reflection` | `GrpcEndToEndTest#reflectionAgainstAServerWithoutItSaysWhatToDo`, `GrpcEndToEndTest#reflectionV1alphaOnlyServerWorks`, `GrpcEndToEndTest#unknownServiceByReflectionListsWhatTheServerHas` |
+| `api.grpc.descriptor-set` | `GrpcEndToEndTest#descriptorSetWorksWithoutReflection`, `GrpcPureTest#descriptorSetAloneIsEnough` |
+| `api.grpc.proto-files` | `GrpcEndToEndTest#protoFilesWorkWithoutReflection`, `GrpcPureTest#parserHandlesProto2CommentsOptionsAndEscapes`, `GrpcPureTest#parsesTheFixtureAndLinksImportsAndWellKnownTypes` |
+| `api.grpc.json-mapping` | `GrpcPureTest#jsonRoundTripUsesCanonicalMappingAndDefaults` |
+| `api.grpc.tls` | `GrpcEndToEndTest#tlsWithCaCertAndMetadataAndRedactedSecrets`, `GrpcEndToEndTest#tlsWithoutTrustFailsAndInsecureSkipVerifyWorks` |
+| `api.grpc.metadata` | `GrpcPureTest#headersBecomeMetadataAndReservedOnesAreDropped` |
+| `api.grpc.deadline` | `GrpcEndToEndTest#deadlineIsEnforced` |
+| `api.grpc.case-model` | `GrpcEndToEndTest#validationSkipsHttpChecksButChecksTheBlock`, `GrpcEndToEndTest#xmlAndJsonCaseFilesBindTheGrpcBlock` |
+| `seleasy.ws` | `StreamFixturesTest`, `StreamStepSpecTest`, `WsSseCommandTest` |
+| `seleasy.sse` | `SseParserTest`, `StreamFixturesTest`, `WsSseCommandTest` |
+| `api.case.stream.ws` | `StreamCaseTest` |
+| `api.case.stream.sse` | `StreamCaseTest` |
+| `protocol.ws.matcher` | `MessageMatcherTest` |
+| `protocol.ws.transcript-masking` | `InboxTranscriptTest`, `StreamFixturesTest` |
+| `openapi-drift.compute` | `LiveDriftTest#concretePathsWinOverTemplatesAndMethodsMatter`, `LiveDriftTest#limitsBoundTheReport`, `LiveDriftTest#petstoreRunListsUndocumentedEndpointAndUntestedOperation`, `LiveDriftTest#secretsNeverReachTheReport`, `LiveDriftTest#shapeDriftIsAggregatedAcrossTheRun` |
+| `openapi-drift.sources` | `LiveDriftTest`, `LiveDriftTest#plainHarWithInlineBodiesAndSizeCaps`, `LiveDriftTest#unreadableAndForeignFilesAreSkippedNotFatal` |
+| `openapi-drift.cli` | `DriftCliTest#failOnDriftExitsTwo`, `DriftCliTest#usageErrorsExitOne`, `DriftCliTest#writesJsonAndHtml` |
+| `openapi-drift.html` | `LiveDriftTest#htmlIsEscaped` |
+| `openapi-drift.ui` | `openapiDrift.test.ts`, `DriftView.test.tsx` |
+| `openapi-drift.rest` | `DriftRequestTest` |
+| `load.open-model.stages` | `OpenModelEnginesTest`, `OpenModelPlanTest`, `OpenModelRunnerTest` |
+| `load.open-model.engine-mapping` | `OpenModelArgsTest`, `OpenModelEnginesTest` |
+| `load.open-model.stage-summary` | `OpenModelRunnerTest`, `WperfkJsonTest` |
+| `load.wperfk-json` | `OpenModelEnginesTest`, `WperfkJsonTest` |
+| `load.flow.cookies` | `FlowToLoadTest` |
+| `load.flow.load-config-overlay` | `LoadConfigOverlayTest`, `FlowToLoadTest` |
+| `load.slo.thresholds` | `SloConfigBindingTest`, `SloThresholdTest` |
+| `load.slo.evaluate` | `SloEvaluatorTest` |
+| `load.slo.exit-code` | `SloGateTest`, `SloVerdictTest` |
+| `load.slo.ci-output` | `SloGateTest`, `SloVerdictTest` |
+| `load.slo.abort-early` | `SloEvaluatorTest`, `SloGateTest` |
+| `load.slo.report-section` | `SloGateTest`, `SloSection.test.tsx` |
+| `load.metrics.otlp` | `LoadMetricsReceiversTest#aLoadCaseStreamsToEachProtocolAndTheFinalValuesMatchTheSummary`, `MetricsEncodersTest#otlpJsonIsAValidExportRequest` |
+| `load.metrics.prometheus-remote-write` | `LoadMetricsReceiversTest#aLoadCaseStreamsToEachProtocolAndTheFinalValuesMatchTheSummary`, `MetricsEncodersTest#promRemoteWriteDecodesToSortedLabeledSeries`, `MetricsEncodersTest#snappyRoundTripsAndCompresses` |
+| `load.metrics.influx` | `LoadMetricsReceiversTest#aLoadCaseStreamsToEachProtocolAndTheFinalValuesMatchTheSummary`, `MetricsEncodersTest#influxLinesParseBackWithEscapesAndTypes` |
+| `load.metrics.bounded-queue` | `MetricsPipelineTest#fullQueueDropsAndCountsButNeverBlocksAndTheFinalSnapshotStillArrives`, `MetricsPipelineTest#hungExporterBoundsClose` |
+| `load.metrics.exporter-failure-isolation` | `MetricsPipelineTest#failingExportersNeverThrowAndAreCountedAndLoggedWithoutSecrets` |
+| `load.metrics.label-redaction` | `MetricLabelsTest#endpointKeepsMethodAndPathOnly`, `MetricLabelsTest#secretsAndTheirSlicesAreMaskedInTags` |
+| `load.metrics.listener` | `MetricsPipelineTest#listenersGetEverySnapshotOffTheRunThreadAndTheirErrorsAreSwallowed` |
+| `load.metrics.off-by-default` | `LoadMetricsReceiversTest#offByDefaultIsANoOp` |
+| `env-profiles.overlay` | `EnvProfilesTest` |
+| `env-profiles.select` | `EnvProfilesTest` |
+| `env-profiles.cli-env` | `EnvProfileReportsTest` |
+| `env-profiles.report-metadata` | `EnvProfileReportsTest`, `RunInsightsEnv.test.tsx` |
+| `env-profiles.ui-dropdown` | `EnvPicker.test.tsx` |
+| `secret.ref.env` | `SecretsTest#parsesEveryForm`, `SecretsTest#resolvesEnvAndFileAndRegisters` |
+| `secret.ref.file` | `SecretsTest#authoredRowsResolveOnLoad`, `SecretsTest#resolvesEnvAndFileAndRegisters` |
+| `secret.ref.vault.token` | `VaultClientTest#tokenAuthReadsKvV2AndRegistersEveryField` |
+| `secret.ref.vault.approle` | `VaultClientTest#appRoleLogsInThenReads` |
+| `secret.preflight` | `SecretsTest#preflightCollectsRefsFromSuiteFiles`, `VaultClientTest#unreachableVaultStopsTheRunBeforeAnyTest` |
+| `secret.template.once` | `SecretsTest#outerResolvesOnceAcrossPasses`, `SecretsTest#rowSecretIsNeverReTemplated`, `SecretsTest#velocityResolvesAfterTemplatingAndNeverTemplatesTheValue`, `SecretsTest#workflowHandlerUsesTheSecretEngine` |
+| `secret.redactor` | `RedactorTest#encodedFormsAreMasked`, `RedactorTest#guardMasksPrintStreams`, `RedactorTest#maskJsonIsTokenAware`, `RedactorTest#maskedJsonStillParsesForAwkwardValues`, `RedactorTest#wholeValueAndSlicesAreMasked` |
+| `secret.leak` | `SecretLeakTest#aVaultPasswordNeverReachesAnyOutput` |
+| `secret.export.envref` | `SecretsTest#exportsMapRefsToEnvironmentNames` |
+| `desktop.open.appium-windows` | `CodegenGoldenTest#generatedJavaMatchesGoldens`, `DesktopDriversR2Test#notepadStepsBecomeWindowsDriverCalls`, `DesktopDriversR2Test#windowsNeedsAnAppAndStartFailuresAreRedacted`, `DesktopCapsTest#keyDecidesPlatformAndConfigSelectsTheApp`, `DesktopCapsTest#windowsNeedsAnAppOrAWindowMacDoesNot` |
+| `desktop.open.appium-mac2` | `CodegenGoldenTest#generatedJavaMatchesGoldens`, `DesktopDriversR2Test#textEditStepsBecomeMac2DriverCalls`, `DesktopCapsTest#labelsShowTheAppFileNameNeverItsPath` |
+| `desktop.locators` | `DesktopDriversR2Test#notepadStepsBecomeWindowsDriverCalls`, `DesktopLocatorsTest#idIsTheAccessibilityIdAndNameIsAppiumsName`, `DesktopLocatorsTest#webLocatorsAreRefusedWithTheAlternatives` |
+| `desktop.web-only-step-errors` | `DesktopDriversR2Test#webOnlyCommandsAreStepErrorsThatNameTheLine`, `DesktopPlatformTest#onlyTheDriversOwnExtensionsRun`, `DesktopPlatformTest#stepErrorsNameTheStepAndTheLine` |
+| `desktop.not-mobile-cloud-ignored` | `DesktopDriversR2Test#desktopIsNeverMobileAndDeviceCloudsAreIgnored`, `DesktopPlatformTest#keysAreDesktopNeverMobile` |
+| `plugin.builtin-shadowing` | `PluginTableTest` |
+| `plugin.jar-content-hash-reload` | `PluginReloadHashTest` |
+| `cli.test.--focus` | `WatchFocusFilterTest` |
+| `cli.test.--watch.filter-and` | `WatchFocusFilterTest` |
+| `release.tag-v-prefix` | `ReleaseHygieneTest` |
+| `release.single-dist-zip` | `ReleaseHygieneTest` |
+| `ci.actions-v5` | `ReleaseHygieneTest` |
+| `ci.dependabot-selenium` | `ReleaseHygieneTest` |
+| `ci.smoke-sample-project` | `ReleaseHygieneTest` |
+| `db.spi.provider-lookup` | `DbProvidersTest` |
+| `db.jdbc.bind-parameters` | `JdbcDbProviderTest#boundInjectionValueIsDataNotSql`, `SqlBinderTest`, `SQLDatabaseTestDataSourceTest#injectionStringIsBoundFromWorkflowVariables` |
+| `db.jdbc.statement-kind` | `SqlKindTest` |
+| `db.jdbc.query-failure-fails` | `JdbcDbProviderTest#brokenQueryFailsWithTheCause`, `DataSourceLifecycleTest`, `SQLDatabaseTestDataSourceTest#brokenQueryFailsInsteadOfYieldingZeroRows` |
+| `db.jdbc.type-mapping` | `DbMaskTest#valuesMapToTextAndJson`, `JdbcDbProviderTest#everyColumnTypeMapsInTextAndTypedMode` |
+| `db.jdbc.pool` | `JdbcDbProviderTest#closeClosesIdleAndReturnedConnections`, `JdbcDbProviderTest#poolReplacesDeadConnectionsAndClosesTemporaries` |
+| `db.read-only` | `JdbcDbProviderTest#queryRefusesWritesAndReadOnlyRefusesExecute`, `MongoDbProviderTest#aggregateAndReadOnlyRules` |
+| `db.masking` | `DbMaskTest`, `SQLDatabaseTestDataSourceTest#noPasswordInLogsOrReports` |
+| `db.mongo.provider` | `MongoDbProviderTest`, `MongoDBTestDataSourceTest` |
+| `db.lifecycle.hooks-shutdown` | `DataSourceLifecycleTest` |
+| `seleasy.mongo-loop-parse` | `DbProviderCommandParseTest` |
 | `feature-matrix` | `FeatureMatrixDriftTest` |
+| `GET /` | `GatfUiEndpointsIT` |
+| `api-report data (ApiReportData)` | `RestContractIT` |
+| `ta-report data (TAReportData)` | `RestContractIT` |
+| `gatf -executor` | `GatfCliIT` |
+| `gatf test` | `GatfCliIT` |
+| `gatf test --grep` | `GatfCliIT` |
+| `gatf test --reporter` | `GatfCliIT` |
+| `gatf docs` | `GatfCliIT` |
+| `gatf import` | `GatfCliIT` |
+| `gatf export` | `GatfCliIT` |
+| `gatf plan` | `GatfCliIT` |
+| `gatf generate` | `GatfCliIT` |
+| `gatf merge-reports` | `GatfCliIT` |
+| `gatf mcp` | `GatfCliIT` |
+| `gatf -validate-sel` | `GatfCliIT` |
+| `gatf (usage)` | `GatfCliIT` |
+| `JSONResponseValidator` | `ApiSuiteEndToEndIT`, `ResponseValidatorsTest` |
+| `XMLResponseValidator` | `ApiSuiteEndToEndIT`, `ResponseValidatorsTest` |
+| `SOAPResponseValidator` | `ApiSuiteEndToEndIT`, `ResponseValidatorsTest` |
+| `TextResponseValidator` | `ApiSuiteEndToEndIT`, `ResponseValidatorsTest` |
+| `NoContentResponseValidator` | `ApiSuiteEndToEndIT`, `ResponseValidatorsTest` |
+| `InlineValueTestDataProvider` | `ApiSuiteEndToEndIT`, `DataProvidersTest` |
+| `RandomValueTestDataProvider` | `ApiSuiteEndToEndIT`, `DataProvidersTest` |
+| `FileTestDataProvider` | `ApiSuiteEndToEndIT`, `DataProvidersTest` |
+| `StateFulFileTestDataProvider` | `ApiSuiteEndToEndIT`, `DataProvidersTest` |
+| `GatfFunctionHandler (#number/#alpha/date(...) …)` | `GatfFunctionHandlerTest`, `ResponseValidatorsTest` |
+| `workflowContextParameterMap captures (node, #responseHeader, #responseCookie, #responseMappedValue, #responseMappedCount)` | `ApiSuiteEndToEndIT`, `ResponseValidatorsTest` |
+| `expectedNodes` | `ApiSuiteEndToEndIT`, `ResponseValidatorsTest` |
+| `repeatScenarioProviderName` | `ApiSuiteEndToEndIT` |
+| `executeOnCondition` | `ApiSuiteEndToEndIT` |
+| `skipTest` | `ApiSuiteEndToEndIT` |
+| `logicalValidations` | `ResponseValidatorsTest` |
+| `TestCase CSV/JSON/XML formats` | `ApiSuiteEndToEndIT`, `TestCaseModelTest` |
+| `concurrentUserSimulationNum` | `ApiRunModesIT` |
+| `compareEnabled / compareEnvBaseUrls` | `ApiRunModesIT` |
+| `loadTestingEnabled / loadTestingTime / loadTestingReportSamples` | `ApiRunModesIT` |
+| `htttpServerSimulator` | `SimulatorsIT` |
+| `mailSimulator` | `SimulatorsIT` |
+| `seleasy mail / http steps (simulators)` | `SimulatorsIT` |
+| `seleasy randomize` | `RandomValuesTest` |
+| `generator (gatf-generator.xml: testPaths, testCaseFormat, postmanCollectionVersion)` | `GatfTestGeneratorTest` |
+| `mcp list_tests` | `GatfMcpToolsIT` |
+| `mcp lint` | `GatfMcpToolsIT` |
+| `mcp run` | `GatfMcpToolsIT` |
+| `mcp get_report` | `GatfMcpToolsIT` |
+| `mcp summarise_trace` | `GatfMcpToolsIT` |
+| `mcp record` | `GatfMcpToolsIT` |
+| `mcp crawl` | `GatfMcpToolsIT` |
+| `ui.security.host-rule` | `UiGuardIT`, `UiSecurityTest` |
+| `ui.security.origin-rule` | `UiGuardIT`, `UiSecurityTest` |
+| `ui.security.cors-allowlist` | `UiGuardIT`, `UiSecurityTest` |
+| `ui.security.guard-all-handlers` | `UiGuardIT`, `UiGuardWiringTest` |
+| `ui.security.access-token` | `UiGuardIT`, `urlToken.test.ts` |
+| `ui.security.debug-socket-guard` | `UiGuardIT` |
+| `ui.security.webhook-hmac` | `UiSecurityTest` |
+| `xml.safe-parsing` | `XxeHardeningTest` |
+| `import.fidelity-summary` | `ImportCliFidelityTest#postmanWithEnvironment`, `ImportCorpusTest#corpusFidelityIsPinned`, `ImportView.test.tsx#shows the fidelity summary and where each item is (Δ189)` |
+| `import.warning-locations` | `ImportCorpusTest#everyWarningHasALocationExceptRunWideOnes` |
+| `import.credentials-scrubbed` | `ImportCliFidelityTest#secretVariablesAreMaskedWhenPrinted`, `ImportCorpusTest#noFixtureCredentialReachesAnyOutput`, `ImportHelpersTest#scrubbingKeepsTemplatesAndReusesOneVariablePerValue` |
+| `import.postman.scripts-to-nodes-and-captures` | `ImportCorpusTest#postmanMapsAssertionsCapturesAuthAndVariables`, `ImportHelpersTest#postmanTestScriptLines` |
+| `import.postman.environment` | `ImportCliFidelityTest#postmanWithEnvironment`, `ImportCorpusTest#postmanEnvironmentAloneIsRejectedWithAHint` |
+| `import.postman.v20` | `ImportCorpusTest#postmanLegacyV20` |
+| `import.har.chrome-firefox` | `ImportCorpusTest#harChromeAndFirefox` |
+| `import.curl.corpus` | `ImportCorpusTest#curlCorpus` |
+| `import.jmeter.scope-assertions-extractors` | `ImportCorpusTest#jmeterScopeAssertionsExtractorsAndVariables`, `ImportHelpersTest#jmeterRejectsExternalEntities` |
+| `import.playwright.page-objects-fixtures` | `ImportCorpusTest#playwrightPageObjectsAndFixtures` |
+| `import.playwright.round-trip` | `PlaywrightRoundTripTest#corpusRoundTripsThroughTheExporter`, `PlaywrightRoundTripTest#secondImportIsAFixedPoint` |
+| `import.fuzz` | `ImportFuzzTest#deepNestingAndHugeInputsAreRejectedNotCrashed`, `ImportFuzzTest#randomAndMutatedInputNeverThrowsUnchecked` |
+| `import.js-lexer` | `ImportHelpersTest#lexesStringsWithEscapesTemplatesRegexAndComments`, `ImportHelpersTest#splitsStatementsLikeASI` |
+| `docs.seldocs-on-selparser` | `SelDocsParityTest`, `TestDocsTest` |
+| `docs.step-doc-templates` | `SelDocsParityTest#everyCatalogKeywordHasADocTemplateAndTheClasspathCopyMatches` |
+| `docs.stable-ids` | `DataRowsAndIdsTest#explicitIdTagWinsAndSeparatorsDoNotMatter`, `DataRowsAndIdsTest#idsStayStableWhenCasesAreReorderedOrAdded` |
+| `docs.data-rows` | `DataRowsAndIdsTest#dataLoopsGiveATableOrOneCasePerRow`, `DataRowsAndIdsTest#providerRangeAndUnknownProviders` |
+| `docs.traceability-matrices` | `TraceabilityMatrixTest#jiraMatrixCoverageAndReverseMatrixCounts`, `TraceabilityMatrixTest#sameBaseNameInTwoFoldersDoesNotShareResults` |
+| `docs.matrix-rows-hook` | `TraceabilityMatrixTest#matrixRowsHookExpandsCasesPerVariant` |
+| `docs.jira-search-jql` | `JiraRequirementsTest`, `TraceabilityMatrixTest#jiraCloudPagesWithTokensAndServerFallback` |
+| `docs.tool-exports` | `ToolExportsTest` |
+| `docs.secret-masking` | `ToolExportsTest#everyOutputIsFreeOfSecrets`, `ToolExportsTest#redaction` |
+| `docs.sel-skeleton` | `SelSkeletonTest` |
+| `ui.traceability-view` | `TraceabilityView.test.tsx` |
+| `load.elastic-workers.docker` | `ElasticWorkerAdversarialTest`, `ElasticWorkerSessionDockerTest`, `WorkerCommandsTest` |
+| `load.elastic-workers.kubernetes` | `KubernetesWorkersTest`, `WorkerCommandsTest` |
+| `load.elastic-workers.config` | `ElasticTransportAndConfigTest`, `ElasticWorkerAdversarialTest`, `ElasticWorkerPlanTest` |
+| `distributed.secret-file-and-keystore` | `ElasticTransportAndConfigTest`, `ElasticWorkerAdversarialTest` |
+| `schedule.cron-timezone` | `CronExpressionTest`, `SchedulerTest#cronIsReadInTheScheduleTimezone`, `SchedulerTest#cronScheduleStartsARunThatAppearsInHistory` |
+| `schedule.overlap-skip-queue` | `SchedulerTest#overlappingFireIsSkippedAndLogged`, `SchedulerTest#queuePolicyKeepsOneWaitingRun`, `GatfScheduleTriggerIT#overlappingFireIsSkippedWith409` |
+| `schedule.trigger.webhook-hmac` | `SchedulerTest#signedWebhookStartsARunAndUnsignedIsRefused`, `WebhookVerifierTest`, `GatfScheduleTriggerIT#signedWebhookStartsARunThatAppearsInHistory`, `GatfScheduleTriggerIT#unsignedWrongStaleReplayedAndUnknownAreAll401` |
+| `schedule.trigger.file-drop` | `SchedulerTest#fileDropFiresOnceWhenTheFileIsStable`, `TriggerPartsTest#fileDropNeedsTwoStableSightingsAndClaimsOnce` |
+| `schedule.trigger.git-ref` | `SchedulerTest#gitRefFiresOnChangeOnlyNotOnFirstSight`, `TriggerPartsTest#gitArgumentsCannotBecomeOptionsOrHelpers`, `TriggerPartsTest#realGitLsRemoteAgainstALocalRepo` |
+| `schedule.run-history` | `TriggerPartsTest#historyPersistsTrimsAndClosesInterruptedRuns`, `GatfScheduleTriggerIT#signedWebhookStartsARunThatAppearsInHistory` |
+| `schedule.run-listener` | `SchedulerTest#listenerSeesFailedThenRecoveredWithThePreviousRun`, `SchedulerTest#skippedFiresNeverReachListeners` |
+| `schedule.secrets-masked` | `SchedulerTest#secretsNeverReachHistoryLogsOrStatus`, `TriggerPartsTest#secretReferencesResolveAndAreMasked` |
+| `schedule.config-file` | `ScheduleServiceTest` |
+| `ui.schedules-view` | `SchedulesView.test.tsx` |
+| `?report=` | `app-routes-202.spec.ts`, `shell.test.tsx`, `ReportViewer.test.tsx` |
+| `?trace=` | `app-trace-viewer-202.spec.ts`, `App.test.tsx`, `shell.test.tsx` |
+| `frontend:api-client` | `api.test.ts` |
+| `frontend:auth-login` | `api.test.ts`, `shell.test.tsx` |
+| `frontend:config-picker` | `app-load-run-202.spec.ts`, `shell.test.tsx` |
+| `frontend:theme` | `shell.test.tsx` |
+| `frontend:Timeline` | `traceTabs.test.tsx` |
+| `frontend:NetworkTab` | `traceTabs.test.tsx` |
+| `frontend:ConsoleTab` | `traceTabs.test.tsx` |
+| `frontend:EventsTab` | `traceTabs.test.tsx` |
+| `frontend:CpuTab` | `traceTabs.test.tsx` |
+| `frontend:CoverageTab` | `traceTabs.test.tsx` |
+| `frontend:Dropzone` | `traceTabs.test.tsx` |
+| `frontend:DebugCodeView` | `traceTabs.test.tsx` |
+| `frontend:SelDebugger` | `editors.test.tsx` |
+| `frontend:SelRunner` | `editors.test.tsx` |
+| `frontend:TestCaseEditor` | `editors.test.tsx` |
+| `frontend:CodeEditor` | `editors.test.tsx` |
+| `frontend:ReportViewer` | `ReportViewer.test.tsx` |
+| `frontend:ApiReportView` | `ReportViewer.test.tsx` |
+| `frontend:LoadReportView` | `ReportViewer.test.tsx` |
+| `frontend:DistributedLoadView` | `ReportViewer.test.tsx` |
+| `frontend:TAReportView` | `ReportViewer.test.tsx` |
+| `frontend:editor/pastePick` | `editorWiring.test.ts` |
+| `frontend:editor/seleasyNav` | `editorWiring.test.ts` |
+| `feature:trace-viewer` | `app-trace-viewer-202.spec.ts`, `App.test.tsx`, `traceTabs.test.tsx` |
+| `feature:load-run` | `app-load-run-202.spec.ts` |
+| `feature:import` | `app-import-export-202.spec.ts`, `app-import.spec.ts` |
+| `feature:export-testdocs` | `app-import-export-202.spec.ts`, `api.test.ts` |
+| `activation` | `extension.test.mjs` |
+| `debug-config-provider` | `extension.test.mjs` |
+| `language-server` | `server.test.mjs` |
+| `debug-adapter` | `debug.test.mjs` |
+| `grammar` | `grammar-catalog.test.mjs`, `grammar.test.mjs` |
+| `plugin-completion` | `plugins.test.mjs`, `server.test.mjs` |
 
 ## Gap list
 
@@ -768,10 +1062,6 @@ config:HttpServerSimulatorConfig.port
 config:HttpServerSimulatorConfig.body
 config:HttpServerSimulatorConfig.headers
 rest:/
-rest:/crawl
-rest:/import
-rest:/projectZip
-rest:/record
 rest:/api#plugins
 rest:/api#history
 rest:/api#live

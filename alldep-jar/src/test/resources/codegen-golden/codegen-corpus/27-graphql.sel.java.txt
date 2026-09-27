@@ -43,7 +43,7 @@ import ru.yandex.qatools.ashot.shooting.ShootingStrategies;
 @SuppressWarnings({"unused", "unchecked", "serial"})
 /*GATF_ST_CLASS_START_*/public class STC_<N> extends SeleniumTest implements Serializable {
 public STC_<N>(AcceptanceTestContext ___cxt___, int index) {
-/*GATF_ST_CLASS_INIT_*/super("<ROOT>/tests/26-graphql.sel", ___cxt___, index);
+/*GATF_ST_CLASS_INIT_*/super("<ROOT>/tests/27-graphql.sel", ___cxt___, index);
 }
 public void close() {
 /*GATF_ST_CLASS_CLOSE_*/if(get___d___()!=null)get___d___().close();
@@ -70,7 +70,7 @@ this.setOutPath(outPath);
 
 setSession(null, 0, true);
 quit();
-/*GATF_OP_LINE@<ROOT>/tests/26-graphql.sel:3*/__set__cln__("<ROOT>/tests/26-graphql.sel:3");setupDriverchrome(___lp___);
+/*GATF_OP_LINE@<ROOT>/tests/27-graphql.sel:3*/__set__cln__("<ROOT>/tests/27-graphql.sel:3");setupDriverchrome(___lp___);
 _execute(___lp___);
 return get__sessions__();
 }
@@ -86,16 +86,16 @@ ___ocw___ = ___cw___;
 List<WebElement> ___ce___ = null;
 // Q1 codegen keyword corpus - transpiled by CodegenGoldenTest only (never executed).
 // D164 graphql step: inline query (never evaluated), variables per value, options, @file query.
-/*GATF_LINE@<ROOT>/tests/26-graphql.sel:4*/__set__cln__("<ROOT>/tests/26-graphql.sel:4");Object ___vd___1 = com.gatf.protocol.graphql.GraphQLStep.run(get___cxt___(), ___vd___2 -> evaluate(___vd___2), "https://api.shop.test/graphql", "eyB2aWV3ZXIgeyBsb2dpbiB9IH0=", "", "", new String[] {}, new String[] {}, new String[] {}, "", 0);
+/*GATF_LINE@<ROOT>/tests/27-graphql.sel:4*/__set__cln__("<ROOT>/tests/27-graphql.sel:4");Object ___vd___1 = com.gatf.protocol.graphql.GraphQLStep.run(get___cxt___(), ___vd___2 -> evaluate(___vd___2), "https://api.shop.test/graphql", "eyB2aWV3ZXIgeyBsb2dpbiB9IH0=", "", "", new String[] {}, new String[] {}, new String[] {}, "", 0);
 
-/*GATF_LINE@<ROOT>/tests/26-graphql.sel:5*/__set__cln__("<ROOT>/tests/26-graphql.sel:5");Object ___vd___3 = com.gatf.protocol.graphql.GraphQLStep.run(get___cxt___(), ___vd___4 -> evaluate(___vd___4), "https://api.shop.test/graphql", "cXVlcnkgVXNlcigkaWQ6IElEISkgeyB1c2VyKGlkOiAkaWQpIHsgbmFtZSB0YWdzIH0gfQ==", "eyJpZCI6ICIke3VzZXJJZH0iLCAibiI6ICIke259OjppbnQifQ==", "User", new String[] {"Authorization: Bearer ${token}"}, new String[] {"user.name == Alice", "user.tags contains vip"}, new String[] {}, "", 0);
+/*GATF_LINE@<ROOT>/tests/27-graphql.sel:5*/__set__cln__("<ROOT>/tests/27-graphql.sel:5");Object ___vd___3 = com.gatf.protocol.graphql.GraphQLStep.run(get___cxt___(), ___vd___4 -> evaluate(___vd___4), "https://api.shop.test/graphql", "cXVlcnkgVXNlcigkaWQ6IElEISkgeyB1c2VyKGlkOiAkaWQpIHsgbmFtZSB0YWdzIH0gfQ==", "eyJpZCI6ICIke3VzZXJJZH0iLCAibiI6ICIke259OjppbnQifQ==", "User", new String[] {"Authorization: Bearer ${token}"}, new String[] {"user.name == Alice", "user.tags contains vip"}, new String[] {}, "", 0);
 ___add_var__("user", ___vd___3);
 
-/*GATF_LINE@<ROOT>/tests/26-graphql.sel:6*/__set__cln__("<ROOT>/tests/26-graphql.sel:6");Object ___vd___5 = com.gatf.protocol.graphql.GraphQLStep.run(get___cxt___(), ___vd___6 -> evaluate(___vd___6), "https://api.shop.test/graphql", "eyBzZWNyZXQobm90ZTogImFcImJcXGMiKSB9", "", "", new String[] {}, new String[] {}, new String[] {"Not authorised"}, "", 1);
+/*GATF_LINE@<ROOT>/tests/27-graphql.sel:6*/__set__cln__("<ROOT>/tests/27-graphql.sel:6");Object ___vd___5 = com.gatf.protocol.graphql.GraphQLStep.run(get___cxt___(), ___vd___6 -> evaluate(___vd___6), "https://api.shop.test/graphql", "eyBzZWNyZXQobm90ZTogImFcImJcXGMiKSB9", "", "", new String[] {}, new String[] {}, new String[] {"Not authorised"}, "", 1);
 
-/*GATF_LINE@<ROOT>/tests/26-graphql.sel:7*/__set__cln__("<ROOT>/tests/26-graphql.sel:7");Object ___vd___7 = com.gatf.protocol.graphql.GraphQLStep.run(get___cxt___(), ___vd___8 -> evaluate(___vd___8), "https://api.shop.test/graphql", "QHF1ZXJpZXMvb3JkZXJzLmdyYXBocWw=", "", "", new String[] {}, new String[] {}, new String[] {}, "", 6);
+/*GATF_LINE@<ROOT>/tests/27-graphql.sel:7*/__set__cln__("<ROOT>/tests/27-graphql.sel:7");Object ___vd___7 = com.gatf.protocol.graphql.GraphQLStep.run(get___cxt___(), ___vd___8 -> evaluate(___vd___8), "https://api.shop.test/graphql", "QHF1ZXJpZXMvb3JkZXJzLmdyYXBocWw=", "", "", new String[] {}, new String[] {}, new String[] {}, "", 6);
 
-/*GATF_LINE@<ROOT>/tests/26-graphql.sel:8*/__set__cln__("<ROOT>/tests/26-graphql.sel:8");Object ___vd___9 = com.gatf.protocol.graphql.GraphQLStep.run(get___cxt___(), ___vd___10 -> evaluate(___vd___10), "https://api.shop.test/graphql", "eyBtZSB7IGlkIH0gfQ==", "", "", new String[] {}, new String[] {}, new String[] {}, "ecf4edb46db40b5132295c0291d62fb65d6759a9eedfa4d5d612dd5ec54a6b38", 0);
+/*GATF_LINE@<ROOT>/tests/27-graphql.sel:8*/__set__cln__("<ROOT>/tests/27-graphql.sel:8");Object ___vd___9 = com.gatf.protocol.graphql.GraphQLStep.run(get___cxt___(), ___vd___10 -> evaluate(___vd___10), "https://api.shop.test/graphql", "eyBtZSB7IGlkIH0gfQ==", "", "", new String[] {}, new String[] {}, new String[] {}, "ecf4edb46db40b5132295c0291d62fb65d6759a9eedfa4d5d612dd5ec54a6b38", 0);
 
 pushResult(new SeleniumTestResult(get___d___(), this, ___lp___));
 }

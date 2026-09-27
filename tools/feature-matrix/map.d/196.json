@@ -2,29 +2,32 @@
   "features": [
     {
       "id": "load.elastic-workers.docker",
-      "kind": "config",
+      "kind": "config-feature",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerSessionDockerTest.java",
         "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/WorkerCommandsTest.java",
         "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerAdversarialTest.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "load.elastic-workers.kubernetes",
-      "kind": "config",
+      "kind": "config-feature",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/KubernetesWorkersTest.java",
         "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/WorkerCommandsTest.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "load.elastic-workers.config",
-      "kind": "config",
+      "kind": "config-feature",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerPlanTest.java",
         "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticTransportAndConfigTest.java",
         "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerAdversarialTest.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "distributed.secret-file-and-keystore",
@@ -32,7 +35,8 @@
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticTransportAndConfigTest.java",
         "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerAdversarialTest.java"
-      ]
+      ],
+      "declared": true
     }
   ]
 }

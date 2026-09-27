@@ -37,7 +37,7 @@ Out of scope: an attacker who can already write to the project folder or run com
 - **CORS.** There is no wildcard. `Access-Control-Allow-Origin` is sent only to an origin in `GATF_UI_CORS_ORIGINS`.
 - **Auth.** With users in `auth.props`, every API route needs a session token; `/login`, `/` and the console pages under `/app/` don't. Anonymous mode on a non-loopback address needs an access token (see below). Anonymous mode on loopback needs neither.
 
-The console's own pages (`/app/` and `/`) apply the `Host` rule only, so a link to the console from another site still opens it. The debugger WebSocket (`/gatfjdb`) applies all the rules and needs the token when one is required.
+The console's own pages (`/app/` and `/`) apply the `Host` rule only, so a link to the console from another site still opens it. The schedule webhook (`/trigger/<id>`) also applies the `Host` rule only: it needs no session or access token because every call must carry a valid HMAC signature, and an unsigned or wrongly signed call is refused with `401` (see [Schedules and triggers](how-to/schedules-and-triggers.md)). The debugger WebSocket (`/gatfjdb`) applies all the rules and needs the token when one is required.
 
 ### Settings
 

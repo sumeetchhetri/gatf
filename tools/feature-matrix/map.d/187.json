@@ -1,279 +1,295 @@
 {
   "features": [
     {
-      "id": "GET POST /configure",
-      "kind": "rest-endpoint",
+      "id": "rest:/configure",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/GatfUiEndpointsIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
-      "id": "GET PUT /reports",
-      "kind": "rest-endpoint",
+      "id": "rest:/reports",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/GatfUiEndpointsIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
-      "id": "GET /misc",
-      "kind": "rest-endpoint",
+      "id": "rest:/misc",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/GatfUiEndpointsIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
-      "id": "GET POST PUT DELETE /testcasefiles",
-      "kind": "rest-endpoint",
+      "id": "rest:/testcasefiles",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/GatfUiEndpointsIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
-      "id": "GET POST PUT DELETE /testcases",
-      "kind": "rest-endpoint",
+      "id": "rest:/testcases",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/GatfUiEndpointsIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
-      "id": "GET PUT DELETE /execute",
-      "kind": "rest-endpoint",
+      "id": "rest:/execute",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/GatfUiEndpointsIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
-      "id": "GET /profile",
-      "kind": "rest-endpoint",
+      "id": "rest:/profile",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/GatfUiEndpointsIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
-      "id": "PUT /import",
-      "kind": "rest-endpoint",
+      "id": "rest:/import",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/GatfUiEndpointsIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
-      "id": "GET POST /record",
-      "kind": "rest-endpoint",
+      "id": "rest:/record",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/GatfUiEndpointsIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
-      "id": "GET POST /crawl",
-      "kind": "rest-endpoint",
+      "id": "rest:/crawl",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/GatfUiEndpointsIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
-      "id": "GET /projectZip",
-      "kind": "rest-endpoint",
+      "id": "rest:/projectZip",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/GatfUiEndpointsIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
-      "id": "POST /login",
-      "kind": "rest-endpoint",
+      "id": "rest:/login",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/GatfUiEndpointsIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
       "id": "GET /",
-      "kind": "rest-endpoint",
+      "kind": "feature",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/GatfUiEndpointsIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
-      "id": "GET /app",
-      "kind": "rest-endpoint",
+      "id": "rest:/app",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/GatfUiEndpointsIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
-      "id": "GET /api/health",
-      "kind": "rest-endpoint",
+      "id": "rest:/api",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/GatfUiEndpointsIT.java",
         "alldep-jar/src/test/java/com/gatf/ui/RestContractIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
-      "id": "GET /api/plugins",
-      "kind": "rest-endpoint",
+      "id": "rest:/api",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/RestContractIT.java",
         "alldep-jar/src/test/java/com/gatf/ui/RestContractIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
-      "id": "GET /api/history",
-      "kind": "rest-endpoint",
+      "id": "rest:/api",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/RestContractIT.java",
         "alldep-jar/src/test/java/com/gatf/ui/RestContractIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
-      "id": "GET /api/reports",
-      "kind": "rest-endpoint",
+      "id": "rest:/api",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/RestContractIT.java",
         "alldep-jar/src/test/java/com/gatf/ui/RestContractIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
-      "id": "GET /api/configs",
-      "kind": "rest-endpoint",
+      "id": "rest:/api",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/GatfUiEndpointsIT.java",
         "alldep-jar/src/test/java/com/gatf/ui/RestContractIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
-      "id": "GET /api/config",
-      "kind": "rest-endpoint",
+      "id": "rest:/api",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/RestContractIT.java",
         "alldep-jar/src/test/java/com/gatf/ui/RestContractIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
-      "id": "GET /api/testfiles",
-      "kind": "rest-endpoint",
+      "id": "rest:/api",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/RestContractIT.java",
         "alldep-jar/src/test/java/com/gatf/ui/RestContractIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
-      "id": "GET /api/testfile",
-      "kind": "rest-endpoint",
+      "id": "rest:/api",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/RestContractIT.java",
         "alldep-jar/src/test/java/com/gatf/ui/RestContractIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
-      "id": "GET /api/live",
-      "kind": "rest-endpoint",
+      "id": "rest:/api",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/RestContractIT.java",
         "alldep-jar/src/test/java/com/gatf/ui/RestContractIT.java"
-      ]
+      ],
+      "_tried": true
     },
     {
       "id": "api-report data (ApiReportData)",
       "kind": "rest-contract",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/RestContractIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "ta-report data (TAReportData)",
       "kind": "rest-contract",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/RestContractIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "gatf -executor",
       "kind": "cli-subcommand",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/generator/core/GatfCliIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "gatf test",
       "kind": "cli-subcommand",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/generator/core/GatfCliIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "gatf test --grep",
       "kind": "cli-subcommand",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/generator/core/GatfCliIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "gatf test --reporter",
       "kind": "cli-subcommand",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/generator/core/GatfCliIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "gatf docs",
       "kind": "cli-subcommand",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/generator/core/GatfCliIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "gatf import",
       "kind": "cli-subcommand",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/generator/core/GatfCliIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "gatf export",
       "kind": "cli-subcommand",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/generator/core/GatfCliIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "gatf plan",
       "kind": "cli-subcommand",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/generator/core/GatfCliIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "gatf generate",
       "kind": "cli-subcommand",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/generator/core/GatfCliIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "gatf merge-reports",
       "kind": "cli-subcommand",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/generator/core/GatfCliIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "gatf mcp",
       "kind": "cli-subcommand",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/generator/core/GatfCliIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "gatf -validate-sel",
       "kind": "cli-subcommand",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/generator/core/GatfCliIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "gatf (usage)",
       "kind": "cli-subcommand",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/generator/core/GatfCliIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "JSONResponseValidator",
@@ -281,7 +297,8 @@
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/validator/ResponseValidatorsTest.java",
         "alldep-jar/src/test/java/com/gatf/executor/core/ApiSuiteEndToEndIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "XMLResponseValidator",
@@ -289,7 +306,8 @@
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/validator/ResponseValidatorsTest.java",
         "alldep-jar/src/test/java/com/gatf/executor/core/ApiSuiteEndToEndIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "SOAPResponseValidator",
@@ -297,7 +315,8 @@
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/validator/ResponseValidatorsTest.java",
         "alldep-jar/src/test/java/com/gatf/executor/core/ApiSuiteEndToEndIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "TextResponseValidator",
@@ -305,7 +324,8 @@
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/validator/ResponseValidatorsTest.java",
         "alldep-jar/src/test/java/com/gatf/executor/core/ApiSuiteEndToEndIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "NoContentResponseValidator",
@@ -313,7 +333,8 @@
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/validator/ResponseValidatorsTest.java",
         "alldep-jar/src/test/java/com/gatf/executor/core/ApiSuiteEndToEndIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "InlineValueTestDataProvider",
@@ -321,7 +342,8 @@
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/dataprovider/DataProvidersTest.java",
         "alldep-jar/src/test/java/com/gatf/executor/core/ApiSuiteEndToEndIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "RandomValueTestDataProvider",
@@ -329,7 +351,8 @@
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/dataprovider/DataProvidersTest.java",
         "alldep-jar/src/test/java/com/gatf/executor/core/ApiSuiteEndToEndIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "FileTestDataProvider",
@@ -337,7 +360,8 @@
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/dataprovider/DataProvidersTest.java",
         "alldep-jar/src/test/java/com/gatf/executor/core/ApiSuiteEndToEndIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "StateFulFileTestDataProvider",
@@ -345,15 +369,17 @@
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/dataprovider/DataProvidersTest.java",
         "alldep-jar/src/test/java/com/gatf/executor/core/ApiSuiteEndToEndIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
-      "id": "GatfFunctionHandler (#number/#alpha/date(...) \u2026)",
+      "id": "GatfFunctionHandler (#number/#alpha/date(...) …)",
       "kind": "workflow-function",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/core/GatfFunctionHandlerTest.java",
         "alldep-jar/src/test/java/com/gatf/executor/validator/ResponseValidatorsTest.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "workflowContextParameterMap captures (node, #responseHeader, #responseCookie, #responseMappedValue, #responseMappedCount)",
@@ -361,7 +387,8 @@
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/validator/ResponseValidatorsTest.java",
         "alldep-jar/src/test/java/com/gatf/executor/core/ApiSuiteEndToEndIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "expectedNodes",
@@ -369,35 +396,40 @@
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/validator/ResponseValidatorsTest.java",
         "alldep-jar/src/test/java/com/gatf/executor/core/ApiSuiteEndToEndIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "repeatScenarioProviderName",
       "kind": "api-test-case-field",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/core/ApiSuiteEndToEndIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "executeOnCondition",
       "kind": "api-test-case-field",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/core/ApiSuiteEndToEndIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "skipTest",
       "kind": "api-test-case-field",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/core/ApiSuiteEndToEndIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "logicalValidations",
       "kind": "api-test-case-field",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/validator/ResponseValidatorsTest.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "TestCase CSV/JSON/XML formats",
@@ -405,120 +437,136 @@
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/core/TestCaseModelTest.java",
         "alldep-jar/src/test/java/com/gatf/executor/core/ApiSuiteEndToEndIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "concurrentUserSimulationNum",
-      "kind": "config-field",
+      "kind": "feature",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/core/ApiRunModesIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "compareEnabled / compareEnvBaseUrls",
-      "kind": "config-field",
+      "kind": "feature",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/core/ApiRunModesIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "loadTestingEnabled / loadTestingTime / loadTestingReportSamples",
-      "kind": "config-field",
+      "kind": "feature",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/executor/core/ApiRunModesIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "htttpServerSimulator",
-      "kind": "config-field",
+      "kind": "feature",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/simulators/SimulatorsIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "mailSimulator",
-      "kind": "config-field",
+      "kind": "feature",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/simulators/SimulatorsIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "seleasy mail / http steps (simulators)",
-      "kind": "seleasy-command",
+      "kind": "feature",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/simulators/SimulatorsIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "seleasy randomize",
-      "kind": "seleasy-command",
+      "kind": "feature",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/selenium/RandomValuesTest.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "generator (gatf-generator.xml: testPaths, testCaseFormat, postmanCollectionVersion)",
       "kind": "generator",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/generator/core/GatfTestGeneratorTest.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "mcp list_tests",
       "kind": "mcp-tool",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/mcp/GatfMcpToolsIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "mcp lint",
       "kind": "mcp-tool",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/mcp/GatfMcpToolsIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "mcp run",
       "kind": "mcp-tool",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/mcp/GatfMcpToolsIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "mcp get_report",
       "kind": "mcp-tool",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/mcp/GatfMcpToolsIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "mcp summarise_trace",
       "kind": "mcp-tool",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/mcp/GatfMcpToolsIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "mcp record",
       "kind": "mcp-tool",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/mcp/GatfMcpToolsIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "mcp crawl",
       "kind": "mcp-tool",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/mcp/GatfMcpToolsIT.java"
-      ]
+      ],
+      "declared": true
     },
     {
-      "id": "GET /api/coverage",
-      "kind": "rest-endpoint",
+      "id": "rest:/api",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/ui/RestContractIT.java",
         "alldep-jar/src/test/java/com/gatf/ui/GatfUiEndpointsIT.java"
-      ]
+      ],
+      "_tried": true
     }
   ]
 }

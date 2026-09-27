@@ -1,7 +1,45 @@
-{"features":[
-  {"id": "env-profiles.overlay", "kind": "config", "tests": ["alldep-jar/src/test/java/com/gatf/executor/env/EnvProfilesTest.java"]},
-  {"id": "env-profiles.select", "kind": "config", "tests": ["alldep-jar/src/test/java/com/gatf/executor/env/EnvProfilesTest.java"]},
-  {"id": "env-profiles.cli-env", "kind": "cli", "tests": ["alldep-jar/src/test/java/com/gatf/log/EnvProfileReportsTest.java"]},
-  {"id": "env-profiles.report-metadata", "kind": "report", "tests": ["alldep-jar/src/test/java/com/gatf/log/EnvProfileReportsTest.java", "frontend/src/components/RunInsightsEnv.test.tsx"]},
-  {"id": "env-profiles.ui-dropdown", "kind": "ui", "tests": ["frontend/src/components/EnvPicker.test.tsx"]}
-]}
+{
+  "features": [
+    {
+      "id": "env-profiles.overlay",
+      "kind": "config-feature",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/env/EnvProfilesTest.java"
+      ],
+      "declared": true
+    },
+    {
+      "id": "env-profiles.select",
+      "kind": "config-feature",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/env/EnvProfilesTest.java"
+      ],
+      "declared": true
+    },
+    {
+      "id": "env-profiles.cli-env",
+      "kind": "cli-feature",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/log/EnvProfileReportsTest.java"
+      ],
+      "declared": true
+    },
+    {
+      "id": "env-profiles.report-metadata",
+      "kind": "report",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/log/EnvProfileReportsTest.java",
+        "frontend/src/components/RunInsightsEnv.test.tsx"
+      ],
+      "declared": true
+    },
+    {
+      "id": "env-profiles.ui-dropdown",
+      "kind": "ui",
+      "tests": [
+        "frontend/src/components/EnvPicker.test.tsx"
+      ],
+      "declared": true
+    }
+  ]
+}

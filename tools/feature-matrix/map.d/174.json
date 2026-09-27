@@ -1,11 +1,86 @@
-{"features":[
-  {"id": "secret.ref.env", "kind": "config", "tests": ["com.gatf.secret.SecretsTest#resolvesEnvAndFileAndRegisters", "com.gatf.secret.SecretsTest#parsesEveryForm"]},
-  {"id": "secret.ref.file", "kind": "config", "tests": ["com.gatf.secret.SecretsTest#resolvesEnvAndFileAndRegisters", "com.gatf.secret.SecretsTest#authoredRowsResolveOnLoad"]},
-  {"id": "secret.ref.vault.token", "kind": "config", "tests": ["com.gatf.secret.VaultClientTest#tokenAuthReadsKvV2AndRegistersEveryField"]},
-  {"id": "secret.ref.vault.approle", "kind": "config", "tests": ["com.gatf.secret.VaultClientTest#appRoleLogsInThenReads"]},
-  {"id": "secret.preflight", "kind": "runtime", "tests": ["com.gatf.secret.VaultClientTest#unreachableVaultStopsTheRunBeforeAnyTest", "com.gatf.secret.SecretsTest#preflightCollectsRefsFromSuiteFiles"]},
-  {"id": "secret.template.once", "kind": "runtime", "tests": ["com.gatf.secret.SecretsTest#velocityResolvesAfterTemplatingAndNeverTemplatesTheValue", "com.gatf.secret.SecretsTest#outerResolvesOnceAcrossPasses", "com.gatf.secret.SecretsTest#workflowHandlerUsesTheSecretEngine", "com.gatf.secret.SecretsTest#rowSecretIsNeverReTemplated"]},
-  {"id": "secret.redactor", "kind": "api", "tests": ["com.gatf.secret.RedactorTest#wholeValueAndSlicesAreMasked", "com.gatf.secret.RedactorTest#maskedJsonStillParsesForAwkwardValues", "com.gatf.secret.RedactorTest#guardMasksPrintStreams", "com.gatf.secret.RedactorTest#maskJsonIsTokenAware", "com.gatf.secret.RedactorTest#encodedFormsAreMasked"]},
-  {"id": "secret.leak", "kind": "runtime", "tests": ["com.gatf.secret.SecretLeakTest#aVaultPasswordNeverReachesAnyOutput"]},
-  {"id": "secret.export.envref", "kind": "export", "tests": ["com.gatf.secret.SecretsTest#exportsMapRefsToEnvironmentNames"]}
-]}
+{
+  "features": [
+    {
+      "id": "secret.ref.env",
+      "kind": "config-feature",
+      "tests": [
+        "SecretsTest#resolvesEnvAndFileAndRegisters",
+        "SecretsTest#parsesEveryForm"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.ref.file",
+      "kind": "config-feature",
+      "tests": [
+        "SecretsTest#resolvesEnvAndFileAndRegisters",
+        "SecretsTest#authoredRowsResolveOnLoad"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.ref.vault.token",
+      "kind": "config-feature",
+      "tests": [
+        "VaultClientTest#tokenAuthReadsKvV2AndRegistersEveryField"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.ref.vault.approle",
+      "kind": "config-feature",
+      "tests": [
+        "VaultClientTest#appRoleLogsInThenReads"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.preflight",
+      "kind": "runtime",
+      "tests": [
+        "VaultClientTest#unreachableVaultStopsTheRunBeforeAnyTest",
+        "SecretsTest#preflightCollectsRefsFromSuiteFiles"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.template.once",
+      "kind": "runtime",
+      "tests": [
+        "SecretsTest#velocityResolvesAfterTemplatingAndNeverTemplatesTheValue",
+        "SecretsTest#outerResolvesOnceAcrossPasses",
+        "SecretsTest#workflowHandlerUsesTheSecretEngine",
+        "SecretsTest#rowSecretIsNeverReTemplated"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.redactor",
+      "kind": "api-feature",
+      "tests": [
+        "RedactorTest#wholeValueAndSlicesAreMasked",
+        "RedactorTest#maskedJsonStillParsesForAwkwardValues",
+        "RedactorTest#guardMasksPrintStreams",
+        "RedactorTest#maskJsonIsTokenAware",
+        "RedactorTest#encodedFormsAreMasked"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.leak",
+      "kind": "runtime",
+      "tests": [
+        "SecretLeakTest#aVaultPasswordNeverReachesAnyOutput"
+      ],
+      "declared": true
+    },
+    {
+      "id": "secret.export.envref",
+      "kind": "export-feature",
+      "tests": [
+        "SecretsTest#exportsMapRefsToEnvironmentNames"
+      ],
+      "declared": true
+    }
+  ]
+}

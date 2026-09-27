@@ -1,12 +1,74 @@
 {
   "features": [
-    { "id": "load.metrics.otlp", "kind": "load", "tests": ["alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsEncodersTest.java#otlpJsonIsAValidExportRequest", "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/LoadMetricsReceiversTest.java#aLoadCaseStreamsToEachProtocolAndTheFinalValuesMatchTheSummary"] },
-    { "id": "load.metrics.prometheus-remote-write", "kind": "load", "tests": ["alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsEncodersTest.java#promRemoteWriteDecodesToSortedLabeledSeries", "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsEncodersTest.java#snappyRoundTripsAndCompresses", "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/LoadMetricsReceiversTest.java#aLoadCaseStreamsToEachProtocolAndTheFinalValuesMatchTheSummary"] },
-    { "id": "load.metrics.influx", "kind": "load", "tests": ["alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsEncodersTest.java#influxLinesParseBackWithEscapesAndTypes", "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/LoadMetricsReceiversTest.java#aLoadCaseStreamsToEachProtocolAndTheFinalValuesMatchTheSummary"] },
-    { "id": "load.metrics.bounded-queue", "kind": "load", "tests": ["alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsPipelineTest.java#fullQueueDropsAndCountsButNeverBlocksAndTheFinalSnapshotStillArrives", "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsPipelineTest.java#hungExporterBoundsClose"] },
-    { "id": "load.metrics.exporter-failure-isolation", "kind": "load", "tests": ["alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsPipelineTest.java#failingExportersNeverThrowAndAreCountedAndLoggedWithoutSecrets"] },
-    { "id": "load.metrics.label-redaction", "kind": "load", "tests": ["alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricLabelsTest.java#secretsAndTheirSlicesAreMaskedInTags", "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricLabelsTest.java#endpointKeepsMethodAndPathOnly"] },
-    { "id": "load.metrics.listener", "kind": "load", "tests": ["alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsPipelineTest.java#listenersGetEverySnapshotOffTheRunThreadAndTheirErrorsAreSwallowed"] },
-    { "id": "load.metrics.off-by-default", "kind": "load", "tests": ["alldep-jar/src/test/java/com/gatf/executor/perf/metrics/LoadMetricsReceiversTest.java#offByDefaultIsANoOp"] }
+    {
+      "id": "load.metrics.otlp",
+      "kind": "load",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsEncodersTest.java#otlpJsonIsAValidExportRequest",
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/LoadMetricsReceiversTest.java#aLoadCaseStreamsToEachProtocolAndTheFinalValuesMatchTheSummary"
+      ],
+      "declared": true
+    },
+    {
+      "id": "load.metrics.prometheus-remote-write",
+      "kind": "load",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsEncodersTest.java#promRemoteWriteDecodesToSortedLabeledSeries",
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsEncodersTest.java#snappyRoundTripsAndCompresses",
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/LoadMetricsReceiversTest.java#aLoadCaseStreamsToEachProtocolAndTheFinalValuesMatchTheSummary"
+      ],
+      "declared": true
+    },
+    {
+      "id": "load.metrics.influx",
+      "kind": "load",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsEncodersTest.java#influxLinesParseBackWithEscapesAndTypes",
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/LoadMetricsReceiversTest.java#aLoadCaseStreamsToEachProtocolAndTheFinalValuesMatchTheSummary"
+      ],
+      "declared": true
+    },
+    {
+      "id": "load.metrics.bounded-queue",
+      "kind": "load",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsPipelineTest.java#fullQueueDropsAndCountsButNeverBlocksAndTheFinalSnapshotStillArrives",
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsPipelineTest.java#hungExporterBoundsClose"
+      ],
+      "declared": true
+    },
+    {
+      "id": "load.metrics.exporter-failure-isolation",
+      "kind": "load",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsPipelineTest.java#failingExportersNeverThrowAndAreCountedAndLoggedWithoutSecrets"
+      ],
+      "declared": true
+    },
+    {
+      "id": "load.metrics.label-redaction",
+      "kind": "load",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricLabelsTest.java#secretsAndTheirSlicesAreMaskedInTags",
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricLabelsTest.java#endpointKeepsMethodAndPathOnly"
+      ],
+      "declared": true
+    },
+    {
+      "id": "load.metrics.listener",
+      "kind": "load",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsPipelineTest.java#listenersGetEverySnapshotOffTheRunThreadAndTheirErrorsAreSwallowed"
+      ],
+      "declared": true
+    },
+    {
+      "id": "load.metrics.off-by-default",
+      "kind": "load",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/LoadMetricsReceiversTest.java#offByDefaultIsANoOp"
+      ],
+      "declared": true
+    }
   ]
 }

@@ -82,6 +82,9 @@ public final class UiGuard {
             for (org.glassfish.grizzly.http.server.HttpHandlerRegistration r : e.getValue()) {
                 String path = r.getContextPath() == null ? "" : r.getContextPath();
                 if (path.isEmpty() || path.equals("/") || path.equals("/app")) navigable = true;
+                // Δ197a (wave-1 merge): webhooks authenticate by their own HMAC signature (refused unsigned) and come
+                // from CI with no browser Origin and no console token, so they get the Host rule only, like the pages.
+                if (path.equals("/trigger")) navigable = true;
             }
             cfg.removeHttpHandler(e.getKey());
             cfg.addHttpHandler(wrap(e.getKey(), navigable), e.getValue());
