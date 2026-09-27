@@ -22,11 +22,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
+import io.grpc.ChannelCredentials;
+import io.grpc.InsecureChannelCredentials;
 import io.grpc.ManagedChannel;
-import io.grpc.netty.shaded.io.grpc.netty.GrpcSslContexts;
-import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder;
-import io.grpc.netty.shaded.io.netty.handler.ssl.SslContextBuilder;
-import io.grpc.netty.shaded.io.netty.handler.ssl.util.InsecureTrustManagerFactory;
+import io.grpc.TlsChannelCredentials;
+import io.grpc.okhttp.OkHttpChannelBuilder;
 
 /**
  * Δ165: shared, long-lived channels, one per distinct address + TLS setup (a channel multiplexes every call to that
@@ -127,22 +127,35 @@ public final class GrpcChannels {
         }
     }
 
+    /**
+     * Δ165a (wave-1 merge): the OkHttp transport (about 1 MB) instead of grpc-netty-shaded (about 11 MB); GATF is only
+     * ever a gRPC client. TLS goes through grpc's own {@link TlsChannelCredentials}: a CA file, a client certificate +
+     * key (PEM; the key must be PKCS#8 "BEGIN PRIVATE KEY", as with `openssl pkcs8 -topk8 -nocrypt`), or insecure.
+     */
     static ManagedChannel build(GrpcTarget target, String authority, Tls tls) throws Exception {
-        NettyChannelBuilder b = NettyChannelBuilder.forAddress(target.host, target.port)
+        ChannelCredentials creds;
+        if (target.tls) {
+            TlsChannelCredentials.Builder t = TlsChannelCredentials.newBuilder();
+            if (tls != null && tls.insecure) t.trustManager(TRUST_ALL);
+            else if (tls != null && tls.caCert != null) t.trustManager(tls.caCert);
+            if (tls != null && tls.clientCert != null) t.keyManager(tls.clientCert, tls.clientKey);
+            creds = t.build();
+        } else {
+            creds = InsecureChannelCredentials.create();
+        }
+        OkHttpChannelBuilder b = OkHttpChannelBuilder.forAddress(target.host, target.port, creds)
                 .idleTimeout(60, TimeUnit.SECONDS)
                 .userAgent("gatf");
         if (authority != null) b.overrideAuthority(authority);
-        if (target.tls) {
-            SslContextBuilder ssl = GrpcSslContexts.forClient();
-            if (tls != null && tls.insecure) ssl.trustManager(InsecureTrustManagerFactory.INSTANCE);
-            else if (tls != null && tls.caCert != null) ssl.trustManager(tls.caCert);
-            if (tls != null && tls.clientCert != null) ssl.keyManager(tls.clientCert, tls.clientKey);
-            b.useTransportSecurity().sslContext(ssl.build());
-        } else {
-            b.usePlaintext();
-        }
         return b.build();
     }
+
+    /** {@code tls.insecure}: accept any server certificate (test servers with self-signed certs). */
+    private static final javax.net.ssl.X509TrustManager TRUST_ALL = new javax.net.ssl.X509TrustManager() {
+        @Override public void checkClientTrusted(java.security.cert.X509Certificate[] c, String a) { }
+        @Override public void checkServerTrusted(java.security.cert.X509Certificate[] c, String a) { }
+        @Override public java.security.cert.X509Certificate[] getAcceptedIssuers() { return new java.security.cert.X509Certificate[0]; }
+    };
 
     private static String blankToNull(String s) {
         return s == null || s.trim().isEmpty() ? null : s.trim();
