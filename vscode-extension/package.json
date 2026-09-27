@@ -140,6 +140,11 @@
     "typecheck": "tsc --noEmit",
     "test:grammar": "node test/grammar.test.mjs",
     "test:plugins": "node test/plugins.test.mjs",
+    "test:grammar-catalog": "node test/grammar-catalog.test.mjs",
+    "test:extension": "node test/extension.test.mjs",
+    "test:server": "node test/server.test.mjs",
+    "test:debug": "node test/debug.test.mjs",
+    "test": "node test/grammar.test.mjs && node test/grammar-catalog.test.mjs && node test/plugins.test.mjs && node test/extension.test.mjs && node test/server.test.mjs && node test/debug.test.mjs",
     "vscode:prepublish": "npm run gen && npm run compile"
   },
   "dependencies": {

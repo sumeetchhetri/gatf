@@ -34,6 +34,7 @@ npm run gen        # regenerate the grammar + bundled catalog from the repo sour
 npm run compile    # esbuild -> dist/extension.js + dist/server.js
 npm run typecheck  # tsc --noEmit
 npm run test:grammar
+npm test           # every suite below (grammar, grammar-catalog, plugins, extension, server, debug)
 ```
 
 `npm run gen` runs `tools/gen-tmgrammar/gen_tmgrammar.py` (stdlib Python 3). Do not hand-edit
@@ -85,5 +86,10 @@ vscode-extension/
     seleasyDebug.ts          inline DAP bridging /reports?action=debug
     commands.json            generated catalog (bundled for the LSP)
   test/grammar.test.mjs      tokenises sample lines under real Oniguruma
+  test/grammar-catalog.test.mjs   every catalog keyword is highlighted; bundled catalog == docs copy
+  test/plugins.test.mjs      plugin completions from GET /api/plugins
+  test/extension.test.mjs    activate + the F5 debug-config provider (vscode API stubbed)
+  test/server.test.mjs       the language server over LSP stdio (diagnostics, completion, hover)
+  test/debug.test.mjs        the debug adapter over DAP against a fake GATF debug endpoint
   esbuild.mjs                bundles extension.js + server.js
 ```
