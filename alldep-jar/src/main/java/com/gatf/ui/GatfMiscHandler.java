@@ -166,6 +166,14 @@ public class GatfMiscHandler extends HttpHandler {
 			}
 			o.resultsFile = DocsCli.defaultResults(gatfConfig, root);
 			TestDocsGenerator.write(docs, o);
+			if("json".equalsIgnoreCase(request.getParameter("format"))) {   // Δ190: the console's Traceability view
+				byte[] js = Files.readAllBytes(tmp.resolve("gatf-traceability.json"));
+				response.setContentType("application/json");
+				response.setContentLength(js.length);
+				response.getOutputStream().write(js);
+				response.setStatus(HttpStatus.OK_200);
+				return;
+			}
 			byte[] body;
 			String name;
 			if(!csv) {
@@ -176,7 +184,7 @@ public class GatfMiscHandler extends HttpHandler {
 				name = "gatf-testdocs-csv.zip";
 				ByteArrayOutputStream bos = new ByteArrayOutputStream();
 				try(ZipOutputStream zos = new ZipOutputStream(bos)) {
-					for(String n : new String[] {"gatf-testcases.csv", "gatf-traceability.csv", "gatf-coverage.csv"}) {
+					for(String n : new String[] {"gatf-testcases.csv", "gatf-traceability.csv", "gatf-coverage.csv", "gatf-unlinked.csv"}) {
 						zos.putNextEntry(new ZipEntry(n));
 						zos.write(Files.readAllBytes(tmp.resolve(n)));
 						zos.closeEntry();

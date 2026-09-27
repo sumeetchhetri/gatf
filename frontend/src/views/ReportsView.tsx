@@ -20,6 +20,7 @@ import type { RunResults } from '../report/results';
 import type { HistoryRun } from '../report/history';
 import RunTrends from '../components/RunTrends';
 import CoverageReportView from './CoverageReportView';
+import TraceabilityView from '../components/TraceabilityView';
 import { fmtBytes } from '../util';
 
 function fmtDate(ms: number): string {
@@ -107,7 +108,10 @@ export default function ReportsView({
 
   // H6 (Δ155): a run's untested routes/scripts, shown in place of the list
   const [coverageOf, setCoverageOf] = useState<ReportArtifact | null>(null);
+  const [traceOpen, setTraceOpen] = useState(false);
   if (coverageOf) return <CoverageReportView report={coverageOf} onBack={() => setCoverageOf(null)} />;
+  // Δ190: requirement × test × last result for the selected config
+  if (traceOpen) return <TraceabilityView onBack={() => setTraceOpen(false)} />;
 
   return (
     <div className="view">
@@ -128,6 +132,9 @@ export default function ReportsView({
             title="Test-case workbook (Test Cases, Traceability, Coverage sheets), as gatf docs writes it"
           >
             {'\u2193'} Test cases (xlsx)
+          </button>
+          <button className="btn ghost small" onClick={() => setTraceOpen(true)} title="Requirement coverage, tests with no requirement, results per browser">
+            Traceability
           </button>
           {docsMsg && <span className="muted small">{docsMsg}</span>}
           <button

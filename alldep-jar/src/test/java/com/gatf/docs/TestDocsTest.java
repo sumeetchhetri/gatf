@@ -54,9 +54,13 @@ class TestDocsTest {
         assertThat(pay.requirements).containsExactly("REQ-101", "REQ-102", "PAY-CARD");
         assertThat(pay.steps).startsWith("Click #cart", "Enter \"4111 1111\" into \"input.card\" (css)");
         assertThat(pay.expected).containsExactly("(step 2) \"div.ok\" (css) has text \"Paid, thanks\"");
+        // Δ190: an if block is a heading step with its body indented under it
+        assertThat(pay.steps).endsWith("If \"//x\" (xpath) is present:", "\u21b3 Click #x");
         // include'd subtest expanded through @call
         assertThat(refund.steps).containsExactly("[login] Enter \"bob\" into #u", "[login] Click #go", "Click text \"Refund\"");
-        assertThat(refund.expected).containsExactly("(step 2) [login] #home is displayed (within 5s)", "(step 3) #status contains Refunded");
+        // Δ190: ??5 waits until the element is found (it does not check visibility): "present", not "displayed"
+        assertThat(refund.expected).containsExactly("(step 2) [login] #home is present (within 5s)", "(step 3) #status text contains \"Refunded\"");
+        assertThat(refund.expectedStep).containsExactly(2, 3);
     }
 
     @Test
@@ -186,7 +190,10 @@ class TestDocsTest {
         TestDocsGenerator.Options o = new TestDocsGenerator.Options();
         o.outDir = dir.resolve("out");
         TestDocsGenerator.Outcome r = TestDocsGenerator.write(checkout(), o);
-        assertThat(r.written).hasSize(4);
+        // Δ190: xlsx + 4 csv (test cases, traceability, coverage, unlinked) + the traceability json and html views
+        assertThat(r.written).hasSize(7);
+        assertThat(o.outDir.resolve("gatf-traceability.html")).exists();
+        assertThat(o.outDir.resolve("gatf-unlinked.csv")).exists();
         assertThat(r.testCases).isEqualTo(3);
         assertThat(r.requirements).isEqualTo(3);
         assertThat(o.outDir.resolve("gatf-testcases.xlsx")).exists();

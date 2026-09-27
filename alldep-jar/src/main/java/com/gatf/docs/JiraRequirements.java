@@ -26,7 +26,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 
 /**
  * Jira search JSON → requirement rows (pure): id = issue key, title = summary, module = first component, else the
- * project key. Paging follows {@code startAt / maxResults / total}. Networking lives in {@link JiraClient}.
+ * project key. Networking lives in {@link JiraClient}.
+ *
+ * <p>Δ190: Jira Cloud removed {@code /rest/api/2/search} (it answers 410 Gone, Atlassian CHANGE-2046); its
+ * replacement {@code /rest/api/3/search/jql} pages with {@code nextPageToken} / {@code isLast} and has no
+ * {@code total}. Jira Data Center / Server keeps {@code /rest/api/2/search} with {@code startAt / total} paging.
  */
 public final class JiraRequirements {
 
@@ -57,6 +61,20 @@ public final class JiraRequirements {
             out.add(new Traceability.Req(key, f.path("summary").asText("").trim(), module));
         }
         return out;
+    }
+
+    /** Δ190: Jira Cloud {@code <base>/rest/api/3/search/jql?jql=…&maxResults=…&fields=…[&nextPageToken=…]}. */
+    public static URI searchJqlUri(String baseUrl, String jql, String nextPageToken, int maxResults) {
+        String b = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
+        return URI.create(b + "/rest/api/3/search/jql?jql=" + URLEncoder.encode(jql, StandardCharsets.UTF_8) + "&maxResults=" + maxResults
+                + "&fields=" + FIELDS + (nextPageToken == null ? "" : "&nextPageToken=" + URLEncoder.encode(nextPageToken, StandardCharsets.UTF_8)));
+    }
+
+    /** Δ190: the next page's token of a {@code search/jql} page, or null when it was the last (or empty). */
+    public static String nextPageToken(JsonNode page) {
+        if (page.path("isLast").asBoolean(false) || page.path("issues").size() == 0) return null;
+        String t = page.path("nextPageToken").asText("");
+        return t.isEmpty() ? null : t;
     }
 
     /** The next page's {@code startAt}, or -1 when this page was the last (or empty). */

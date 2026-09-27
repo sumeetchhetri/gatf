@@ -168,7 +168,7 @@ public final class ExportCatalog {
         d("printpdf", "PrintPDFCommand", UNSUPPORTED, "");
         d("qrcode", "ReadQRCodeBarCodeCommand", UNSUPPORTED, "");
         d("readfile", "ReadFileCommand", UNSUPPORTED, "");
-        d("#readfile", "ReadFileCommand", UNSUPPORTED, "");   // Δ163o keyword; first appears in commands.json with the Δ166 regeneration
+        d("#readfile", "ReadFileCommand", UNSUPPORTED, "");   // Δ190: the Δ163o spelling, now in the regenerated commands.json
         d("readimgtext", "ReadImageTextCommand", UNSUPPORTED, "");
         d("readqrbar", "ReadQRCodeBarCodeCommand", UNSUPPORTED, "");
         d("refresh", "RefreshCommand", MAPPED, "");

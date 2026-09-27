@@ -44,13 +44,29 @@ public final class Traceability {
     /** One result record from gatf-results.json. */
     public static final class Result {
         public final String suite, name, status, error;
+        /**
+         * Δ190: the run variant: the browser of a UI record ({@code [chrome] …}), plus the record's {@code profile} /
+         * {@code row} fields when a run has them (Δ175 data-matrix runs, Δ190a), e.g. {@code staging/chrome/row 2}.
+         */
+        public final String variant;
+        /** Δ190: the variant came from the record's own fields (not a {@code [name]} prefix, which is a UI browser only). */
+        public final boolean explicitVariant;
 
         public Result(String suite, String name, String status, String error) {
+            this(suite, name, status, error, null);
+        }
+
+        public Result(String suite, String name, String status, String error, String variant) {
             this.suite = suite == null ? "" : suite;
             this.name = name == null ? "" : name;
             this.status = status == null ? "" : status.toLowerCase(Locale.ROOT);
             this.error = error == null ? "" : error;
+            java.util.regex.Matcher b = BROWSER.matcher(this.name);
+            this.explicitVariant = variant != null && !variant.isEmpty();
+            this.variant = explicitVariant ? variant : b.lookingAt() ? b.group(1) : "";
         }
+
+        private static final java.util.regex.Pattern BROWSER = java.util.regex.Pattern.compile("\\[([^\\]]*)\\]");
     }
 
     private Traceability() {}
@@ -65,10 +81,11 @@ public final class Traceability {
         return s.substring(s.lastIndexOf('/') + 1);
     }
 
-    private static boolean sameFile(String a, String b) {
+    /** Δ190: the same file: equal, or one path ends with the other at a folder boundary. */
+    static boolean sameFile(String a, String b) {
         if (a == null || b == null || a.isEmpty() || b.isEmpty()) return false;
-        String x = a.replace('\\', '/'), y = b.replace('\\', '/');
-        return x.equals(y) || x.endsWith("/" + y) || y.endsWith("/" + x) || (base(x).equals(base(y)) && !base(x).isEmpty());
+        String x = a.replace('\\', '/').replaceAll("^\\./", ""), y = b.replace('\\', '/').replaceAll("^\\./", "");
+        return x.equals(y) || x.endsWith("/" + y) || y.endsWith("/" + x);
     }
 
     private static int rank(String s) {
@@ -81,12 +98,30 @@ public final class Traceability {
         }
     }
 
-    /** Joins run results onto the docs: the worst status over matching records (e.g. several browsers) wins. */
+    /**
+     * Joins run results onto the docs: the worst status over matching records (e.g. several browsers) wins.
+     *
+     * <p>Δ190: a record's file matches a doc's source by path (equal, or a folder-boundary suffix) when that names
+     * exactly one source, else by base name when exactly one source has it; an ambiguous record is ignored, so
+     * {@code ui/a/login.sel} and {@code ui/b/login.sel} no longer take each other's results. A doc expanded for a
+     * matrix variant only takes records of that variant. Statuses per variant are kept for the Run Matrix sheet.
+     */
     public static void applyResults(List<TestDoc> docs, List<Result> results) {
+        Map<String, java.util.Set<String>> byBase = new LinkedHashMap<String, java.util.Set<String>>();
+        for (TestDoc d : docs) if (d.source != null) byBase.computeIfAbsent(base(d.source), k -> new java.util.HashSet<String>()).add(d.source.replace('\\', '/'));
+        // a record matches the doc sources it names; a suffix that names two different sources is ambiguous: ignored
+        Map<Result, String> owner = new java.util.IdentityHashMap<Result, String>();
+        for (Result r : results) {
+            java.util.Set<String> hits = new java.util.LinkedHashSet<String>();
+            for (TestDoc d : docs) if (sameFile(d.source, r.suite)) hits.add(d.source.replace('\\', '/'));
+            if (hits.size() == 1) owner.put(r, hits.iterator().next());
+            else if (hits.isEmpty() && byBase.containsKey(base(r.suite)) && byBase.get(base(r.suite)).size() == 1) owner.put(r, byBase.get(base(r.suite)).iterator().next());
+        }
         for (TestDoc d : docs) {
             String best = null, err = "";
             for (Result r : results) {
-                if (!sameFile(d.source, r.suite)) continue;
+                String src = owner.get(r);
+                if (src == null || d.source == null || !src.equals(d.source.replace('\\', '/'))) continue;
                 boolean match;
                 if ("API".equals(d.type)) {
                     match = r.name.equals(d.name);
@@ -95,6 +130,12 @@ public final class Traceability {
                     match = d.name == null ? !sub : sub && r.name.endsWith("] " + d.name);
                 }
                 if (!match) continue;
+                if (!d.variant.isEmpty() && !d.variant.equals(r.variant)) continue;
+                // an API case named "[smoke] x" has no browser: only a UI record's [browser] prefix is a variant
+                if (!r.variant.isEmpty() && (r.explicitVariant || !"API".equals(d.type))) {
+                    String prev = d.variantStatus.get(r.variant);
+                    if (prev == null || rank(r.status) > rank(prev)) d.variantStatus.put(r.variant, r.status);
+                }
                 if (best == null || rank(r.status) > rank(best)) {
                     best = r.status;
                     if (r.status.equals("failed")) err = r.error;
@@ -124,7 +165,7 @@ public final class Traceability {
     }
 
     public static final String[] MATRIX_COLUMNS = { "Requirement ID", "Requirement", "Module", "Test Cases", "Tests", "Passed",
-            "Failed", "Not Run", "Coverage Status", "Note" };
+            "Failed", "Not Run", "Coverage Status", "Note", "Passing %" };
 
     /** Traceability sheet rows. */
     public static List<String[]> matrix(List<Req> reqs, List<TestDoc> docs) {
@@ -140,7 +181,8 @@ public final class Traceability {
                 else notRun++;
             }
             rows.add(new String[] { r.id, r.title, r.module, String.join(", ", ids), String.valueOf(ids.size()), String.valueOf(passed),
-                    String.valueOf(failed), String.valueOf(notRun), status(ids.size(), failed, notRun), r.inFile ? "" : "not in requirements file" });
+                    String.valueOf(failed), String.valueOf(notRun), status(ids.size(), failed, notRun), r.inFile ? "" : "not in requirements file",
+                    ids.isEmpty() ? "" : pct(passed, ids.size()) });
         }
         return rows;
     }
@@ -179,6 +221,7 @@ public final class Traceability {
         }
         rows.add(new String[] { "Test cases", String.valueOf(docs.size()), "", "", "", "" });
         rows.add(new String[] { "Test cases linked to a requirement", linked + " (" + pct(linked, docs.size()) + ")", "", "", "", "" });
+        rows.add(new String[] { "Test cases with no requirement", String.valueOf(docs.size() - linked), "", "", "", "" });
         if (haveResults) {
             rows.add(new String[] { "Test cases passed", String.valueOf(passed), "", "", "", "" });
             rows.add(new String[] { "Test cases failed", String.valueOf(failed), "", "", "", "" });
@@ -201,6 +244,47 @@ public final class Traceability {
             int[] c = e.getValue();
             rows.add(new String[] { e.getKey(), String.valueOf(c[0]), String.valueOf(c[1]), String.valueOf(c[2]), String.valueOf(c[3]),
                     String.valueOf(modReqs.get(e.getKey()).size()) });
+        }
+        return rows;
+    }
+
+    /** Δ190: the reverse matrix: test cases linked to no requirement. */
+    public static final String[] UNLINKED_COLUMNS = { "Test Case ID", "Title", "Type", "Module", "Source", "Last Status" };
+
+    public static List<String[]> unlinked(List<TestDoc> docs) {
+        List<String[]> rows = new ArrayList<String[]>();
+        for (TestDoc d : docs) {
+            if (!d.requirements.isEmpty()) continue;
+            rows.add(new String[] { d.id, d.title, d.type, d.module, d.source, d.status });
+        }
+        return rows;
+    }
+
+    /** Δ190: the variants (browsers; Δ175 profiles / data rows) seen in the applied results, in first-seen order. */
+    public static List<String> variants(List<TestDoc> docs) {
+        java.util.Set<String> v = new java.util.LinkedHashSet<String>();
+        for (TestDoc d : docs) v.addAll(d.variantStatus.keySet());
+        return new ArrayList<String>(v);
+    }
+
+    /** Δ190: test × run variant (browser, Δ175 profile / data row) → last status; header first. */
+    public static List<String[]> runMatrix(List<TestDoc> docs) {
+        List<String> vs = variants(docs);
+        List<String[]> rows = new ArrayList<String[]>();
+        String[] h = new String[vs.size() + 2];
+        h[0] = "Test Case ID";
+        h[1] = "Title";
+        for (int i = 0; i < vs.size(); i++) h[i + 2] = vs.get(i);
+        rows.add(h);
+        for (TestDoc d : docs) {
+            String[] r = new String[vs.size() + 2];
+            r[0] = d.id;
+            r[1] = d.title;
+            for (int i = 0; i < vs.size(); i++) {
+                String st = d.variantStatus.get(vs.get(i));
+                r[i + 2] = st == null ? "" : st;
+            }
+            rows.add(r);
         }
         return rows;
     }

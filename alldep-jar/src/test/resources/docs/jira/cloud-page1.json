@@ -1,0 +1,9 @@
+{
+  "issues": [
+    { "key": "SHOP-1", "fields": { "summary": "Checkout with a card", "components": [ { "name": "Payments" } ], "project": { "key": "SHOP" } } },
+    { "key": "SHOP-2", "fields": { "summary": "Refund an order", "components": [], "project": { "key": "SHOP" } } },
+    { "key": "SHOP-3", "fields": { "summary": "Wallet top-up", "components": [ { "name": "Wallet" } ], "project": { "key": "SHOP" } } }
+  ],
+  "nextPageToken": "page-2",
+  "isLast": false
+}
