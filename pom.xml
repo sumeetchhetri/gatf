@@ -581,7 +581,7 @@
 			<dependency>
 				<groupId>com.google.protobuf</groupId>
 				<artifactId>protobuf-java</artifactId>
-				<version>3.25.5</version>
+				<version>${protobuf.version}</version><!-- D188 pin (>= 3.25.5), shared with D165 -->
 			</dependency>
 		</dependencies>
 	</dependencyManagement>

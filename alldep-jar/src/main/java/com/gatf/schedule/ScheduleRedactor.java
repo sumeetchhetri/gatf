@@ -42,6 +42,6 @@ public final class ScheduleRedactor {
         for (String s : SECRETS) {
             if (t.contains(s)) t = t.replace(s, MASK);
         }
-        return URL_USERINFO.matcher(t).replaceAll("$1" + MASK + "@");
+        return com.gatf.secret.Redactor.mask(URL_USERINFO.matcher(t).replaceAll("$1" + MASK + "@"));   // Δ174 (rewired at merge)
     }
 }

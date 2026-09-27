@@ -1,6 +1,6 @@
 ---
 title: Stream load metrics
-sidebar_position: 28
+sidebar_position: 34
 ---
 
 # Stream load metrics to Grafana, Prometheus or InfluxDB

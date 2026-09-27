@@ -1,6 +1,6 @@
 ---
 title: SLO thresholds
-sidebar_position: 28
+sidebar_position: 33
 ---
 
 # Fail a load run on SLO thresholds

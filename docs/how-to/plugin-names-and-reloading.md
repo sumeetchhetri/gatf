@@ -1,6 +1,6 @@
 ---
 title: Plugin names and reloading
-sidebar_position: 29
+sidebar_position: 40
 ---
 
 # Plugin names and reloading

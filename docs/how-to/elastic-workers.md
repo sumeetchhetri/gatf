@@ -1,6 +1,6 @@
 ---
 title: Elastic load workers (Docker / Kubernetes)
-sidebar_position: 28
+sidebar_position: 35
 ---
 
 # Elastic load workers (Docker / Kubernetes)

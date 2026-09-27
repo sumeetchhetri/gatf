@@ -1,6 +1,6 @@
 ---
 title: Traceability views and test-management exports
-sidebar_position: 28
+sidebar_position: 44
 ---
 
 # Traceability views, test-management exports and skeletons

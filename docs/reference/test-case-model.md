@@ -9,7 +9,7 @@ sidebar_position: 3
 
 A test file under `testCaseDir` holds API test cases: XML (`<TestCases>` with `<TestCase>` children), a JSON array of objects, or CSV rows. Each case is one HTTP (or SOAP) call with its assertions. In XML a field is a child element of the same name (lists are wrapper elements, maps are child elements named after the key); in JSON it is a key. The [test case concept page](../guide/concepts/test-cases.md) shows the common patterns; this page lists every field.
 
-Types on this page: [`TestCase`](#testcase) · [`PerformanceConfig`](#performanceconfig) · [`GraphQLSpec`](#graphqlspec)
+Types on this page: [`TestCase`](#testcase) · [`PerformanceConfig`](#performanceconfig) · [`LoadStage`](#loadstage) · [`GraphQLSpec`](#graphqlspec) · [`GrpcConfig`](#grpcconfig) · [`StreamSpec`](#streamspec) · [`StreamStep`](#streamstep)
 
 ## TestCase
 
@@ -62,6 +62,8 @@ One API test case: a request, the assertions on its response, and the variables 
 | `contract` | `String` | *(unset)* | `<spec file>#<operation pointer>`; the response is validated against that OpenAPI operation. |
 | `contractHash` | `String` | *(unset)* | Fingerprint of the operation when the case was generated (drift on re-import). |
 | `graphql` | [`GraphQLSpec`](#graphqlspec) | *(unset)* | GraphQL request (`query`, `variables`, `operationName`, persisted query, assertions). When set, the case is sent as a GraphQL POST built from it and `content` is ignored; the method must be `POST`. |
+| `grpc` | [`GrpcConfig`](#grpcconfig) | *(unset)* | Makes this a gRPC call instead of an HTTP request (`GrpcConfig`): `content` is the request message as JSON, `headers` are sent as metadata, and the response message (an array of messages for a server stream) is the JSON body that `expectedNodes` and workflow variables read. `expectedResCode` is not used; the gRPC status must equal `grpc.expectedStatus` (default `OK`). |
+| `stream` | [`StreamSpec`](#streamspec) | *(unset)* | A WebSocket (`type: ws`) or server-sent events (`type: sse`) conversation on the case's URL and headers instead of one HTTP request; the transcript is the response content. |
 
 Also accepted when reading a file (setter names that differ from the field):
 
@@ -92,6 +94,19 @@ Load-test settings for one case, mapped onto the command line of the chosen engi
 | `timeout` | `int` | `0` | Request timeout in seconds, passed to the engine only when positive (`--timeout`, `-timeout` or `-t`). |
 | `latency` | `boolean` | `false` | When `true`, adds `--latency` (latency distribution) to `wrk`, `wrk2` and `wperfk`; not read by `vegeta` or `autocannon`. |
 | `extras` | `String` | *(unset)* | Read by the `vegeta` engine only: `closed=1` runs a closed loop of `connections` workers when no `rate` is set, and `plot=1` also produces an HTML plot. The flags are looked up as substrings of the string (`closed=1` must be delimited by space, comma, semicolon or `&`). |
+| `stages` | [`List<LoadStage>`](#loadstage) | *(unset)* | Open-model arrival-rate stages (`ramp`, `constant`, `spike`, `step`), run in order. When set, `rate` and `durationSeconds` come from each stage, a blank `type` means `wperfk`, and `none` still turns the load test off; the engine must have a rate mode (`wperfk`, `wrk2`, `vegeta`, `autocannon`), and `wrk` or a plugin engine fails the case. In XML: `<stages><stage>…</stage></stages>`. |
+
+## LoadStage
+
+One arrival-rate stage of an open-model load test (`perfConfig.stages`). Rates are requests per second that the engine starts regardless of how fast the server answers (open model), unlike `connections`, which caps concurrency (closed model). The stages run in order; `OpenModelPlan` turns them into constant-rate segments. Source: [`LoadStage.java`](https://github.com/sumeetchhetri/gatf/blob/master/alldep-jar/src/main/java/com/gatf/executor/perf/LoadStage.java).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `type` | `String` | *(unset)* | Stage shape: `constant` (hold `rate`), `ramp` (linear from `from` to `rate`), `step` (`steps` equal stairs from `from` to `rate`) or `spike` (jump straight to `rate`, usually short). |
+| `durationSeconds` | `int` | `0` | Stage length in seconds, 1 to 86400. |
+| `rate` | `int` | `0` | Target arrival rate in requests per second (1 to 10000000): the held rate for `constant` and `spike`, the end rate for `ramp` and `step`. |
+| `from` | `int` | `0` | Start rate for `ramp` and `step`; zero or negative = the previous stage's last rate (1 for the first stage). Ignored by `constant` and `spike`. |
+| `steps` | `int` | `0` | Number of stairs for `step`, 2 to 100; zero or negative = 4. Ignored by the other types. |
 
 ## GraphQLSpec
 
@@ -108,3 +123,56 @@ The GraphQL request of an API test case (`<graphql>` in XML, `"graphql"` in JSON
 | `errorsContain` | `List<String>` | *(unset)* | Texts that must each appear in at least one GraphQL error message; implies `expectErrors`. |
 | `dataNodes` | `List<String>` | *(unset)* | Assertions on `data`, one per entry: `path`, `path == value`, `path != value`, `path contains value`, `path matches regex`, `path isnull` or `path notnull`. `path` is a JSONPath relative to `data` (`user.name`, `$.users[0].id`); values accept `${var}`. |
 | `schemaCheck` | `Boolean` | *(unset)* | When `true`, the top-level fields of the operation are checked against the server's schema (one introspection request per endpoint and run, cached) and unknown fields fail the case. Default `false`. |
+
+## GrpcConfig
+
+The `grpc` block of an API test case. When present, the case is a gRPC call instead of an HTTP request: `content` is the request message as JSON, `headers` are sent as gRPC metadata, and the response message (an array of messages for a server stream) is the JSON body that `expectedNodes` and workflow variables read. Plain data only: no gRPC types here, so loading a case never loads the gRPC runtime. XML root element: `<grpc>`. Source: [`GrpcConfig.java`](https://github.com/sumeetchhetri/gatf/blob/master/alldep-jar/src/main/java/com/gatf/protocol/grpc/GrpcConfig.java).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `target` | `String` | *(unset)* | Server address: `host:port`, `grpc://host:port` (plaintext) or `grpcs://host:port` (TLS). Unset: the case's `baseUrl` host and port (`https` means TLS). Templated like other case values. |
+| `method` | `String` | *(unset)* | The method to call, `package.Service/Method` (also accepted: `package.Service.Method`, or `Service/Method` when that service name is unique). |
+| `descriptorSet` | `String` | *(unset)* | Descriptor set file (`protoc --include_imports --descriptor_set_out=...`) describing the service. Resolved like other test resources. |
+| `protoFiles` | `List<String>` | *(unset)* | `.proto` files describing the service, parsed without `protoc`. Imports are looked up in `importPaths`, then next to the listed files; the well-known `google/protobuf` files are built in. |
+| `importPaths` | `List<String>` | *(unset)* | Extra directories searched for `import`ed `.proto` files. |
+| `reflection` | `Boolean` | *(unset)* | Use server reflection to find the method. Unset: on when neither `descriptorSet` nor `protoFiles` is given, off otherwise. |
+| `tls` | `Boolean` | *(unset)* | Force TLS on (`true`) or off (`false`); unset: taken from the target scheme (`grpcs`/`https` = TLS). |
+| `caCert` | `String` | *(unset)* | PEM file of the CA certificate(s) that sign the server certificate; unset uses the JVM trust store. |
+| `clientCert` | `String` | *(unset)* | PEM client certificate chain for mutual TLS (with `clientKey`). |
+| `clientKey` | `String` | *(unset)* | PEM (PKCS#8) client private key for mutual TLS (with `clientCert`). |
+| `insecureSkipVerify` | `boolean` | `false` | Skip server certificate verification (test servers with self-signed certificates only). |
+| `authority` | `String` | *(unset)* | Overrides the `:authority` (and TLS host name) sent to the server. |
+| `deadlineMs` | `long` | `0` | Call deadline in milliseconds. Zero or unset: the executor's `httpRequestTimeout`, else 30000. |
+| `expectedStatus` | `String` | *(unset)* | Expected gRPC status: a code name such as `OK` or `NOT_FOUND`, or its number. Default `OK`; any other status fails the case. |
+| `maxMessages` | `int` | `0` | Server streams: keep at most this many messages; if more arrive, cancel the stream and treat it as complete. Zero or unset = 1000. |
+| `protoFieldNames` | `boolean` | `false` | Response JSON keeps the `.proto` field names (`user_id`) instead of lowerCamelCase (`userId`). |
+| `omitDefaults` | `boolean` | `false` | Response JSON leaves out fields that hold their default value (zero, empty, false); by default they are printed so assertions can see them. |
+| `ignoreUnknownFields` | `boolean` | `false` | Request JSON may contain fields the message does not define (they are dropped); by default an unknown field fails the case. |
+
+## StreamSpec
+
+The `stream` block of an API test case. With it, the case opens a WebSocket (`type: ws`) or an SSE subscription (`type: sse`) on the case's URL (http→ws, https→wss for WebSocket) with the case's headers, runs the steps in order and puts the transcript in the report as the response content. Source: [`StreamSpec.java`](https://github.com/sumeetchhetri/gatf/blob/master/alldep-jar/src/main/java/com/gatf/protocol/ws/StreamSpec.java).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `type` | `String` | *(unset)* | `ws` (WebSocket) or `sse` (server-sent events). |
+| `protocols` | `List<String>` | *(unset)* | WebSocket subprotocols to offer. XML: `<protocols><protocol>…</protocol></protocols>`. |
+| `events` | `List<String>` | *(unset)* | SSE event types to keep (all when empty). XML: `<events><event>…</event></events>`. |
+| `timeoutMs` | `Long` | *(unset)* | Handshake / subscribe timeout and send timeout in ms (default 10000). |
+| `maxMessages` | `Integer` | *(unset)* | Messages buffered per connection (default 1000, oldest dropped first). |
+| `steps` | [`List<StreamStep>`](#streamstep) | empty | The steps, run in order (see `StreamStep`). XML: `<steps><step>…</step></steps>`. |
+
+## StreamStep
+
+One step of a `stream` block: exactly one of `send`, `expect`, `close` or `expectClose`. Source: [`StreamStep.java`](https://github.com/sumeetchhetri/gatf/blob/master/alldep-jar/src/main/java/com/gatf/protocol/ws/StreamStep.java).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `send` | `String` | *(unset)* | Text message to send (WebSocket). |
+| `expect` | `String` | *(unset)* | Pattern a received message must match. |
+| `match` | `String` | *(unset)* | `json`, `regex` or `text` (default `text`). |
+| `event` | `String` | *(unset)* | SSE: the event type the expected event must have. |
+| `within` | `Long` | *(unset)* | Wait for expect / expectClose, in ms (default 10000). |
+| `close` | `Integer` | *(unset)* | Close with this code (WebSocket: 1000 or 3000-4999; SSE: any value just closes). |
+| `reason` | `String` | *(unset)* | Close reason sent with `close` (WebSocket). |
+| `expectClose` | `Integer` | *(unset)* | WebSocket: wait for the server to close with this code (0 = any code). |

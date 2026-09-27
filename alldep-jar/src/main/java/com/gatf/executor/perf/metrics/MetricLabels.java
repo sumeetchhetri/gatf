@@ -45,13 +45,13 @@ public final class MetricLabels {
 
     /** Marks {@code secret} so that no tag, log line or stat ever carries it. Blank or 1-3 char values are ignored. */
     public static void register(String secret) {
-        if (secret != null && secret.trim().length() >= 4) SECRETS.add(secret);   // TODO(Δ174): Redactor.register(secret)
+        if (secret != null && secret.trim().length() >= 4) SECRETS.add(secret);   // Δ174 (merge): local registry; resolved secrets come in via Redactor.mask
     }
 
     /** {@code text} with every registered secret (and 12+ char slice of one) replaced. */
     public static String mask(String text) {
-        if (text == null || text.isEmpty() || SECRETS.isEmpty()) return text;   // TODO(Δ174): Redactor.mask(text)
-        String out = text;
+        if (text == null || text.isEmpty()) return text;
+        String out = com.gatf.secret.Redactor.mask(text);   // Δ174 (rewired at merge): resolved ${secret:…} values
         for (String s : SECRETS) {
             if (out.contains(s)) out = out.replace(s, MASK);
             if (s.length() > SLICE) {

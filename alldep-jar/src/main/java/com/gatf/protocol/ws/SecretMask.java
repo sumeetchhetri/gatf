@@ -94,7 +94,7 @@ public final class SecretMask {
      */
     public static String text(String text) {
         if (text == null || text.isEmpty()) return text;
-        String t = text;
+        String t = com.gatf.secret.Redactor.mask(text);   // Δ174 (rewired at merge)
         if (t.indexOf('"') >= 0) t = jsonFields(t);
         Matcher a = AUTH_SCHEME.matcher(t);
         if (a.find()) {

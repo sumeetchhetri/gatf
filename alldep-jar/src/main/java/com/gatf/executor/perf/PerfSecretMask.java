@@ -44,8 +44,9 @@ public final class PerfSecretMask {
      * happens to equal it) is left alone.
      */
     public static String mask(String text, Map<String, String> headers) {
-        if (text == null || text.isEmpty() || headers == null) return text;
-        String s = text;
+        if (text == null || text.isEmpty()) return text;
+        String s = com.gatf.secret.Redactor.mask(text);   // Δ174 (rewired at merge)
+        if (headers == null) return s;
         for (Map.Entry<String, String> h : headers.entrySet()) {
             if (!isSecretHeader(h.getKey()) || h.getValue() == null || h.getValue().trim().isEmpty()) continue;
             Pattern p = Pattern.compile("(?i)(" + Pattern.quote(h.getKey().trim()) + "[\"']?\\s*[:=]\\s*[\"']?)" + Pattern.quote(h.getValue().trim()));

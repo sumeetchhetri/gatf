@@ -62,7 +62,7 @@ public final class DbMask {
 
     /** Registers a secret (a password, a token) so every later {@link #mask} call hides it. */
     public static void register(String secret) {
-        // TODO(Δ174): com.gatf.secret.Redactor.register(secret);
+        // Δ174 (merge): kept local on purpose; registering here would mask the value JVM-wide (tests register "test")
         if (secret != null && secret.length() >= MIN_SECRET_LEN) {
             SECRETS.add(secret);
         }
@@ -82,8 +82,7 @@ public final class DbMask {
                         .replaceAll(Matcher.quoteReplacement(MASK));
             }
         }
-        // TODO(Δ174): return com.gatf.secret.Redactor.mask(out);
-        return out;
+        return com.gatf.secret.Redactor.mask(out);   // Δ174 (rewired at merge): plus every resolved ${secret:…} value
     }
 
     /** A bound value for display: never the value itself, only its type and length. */

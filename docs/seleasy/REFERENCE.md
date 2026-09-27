@@ -1469,12 +1469,14 @@ goto "https://shop.example.com/?token=${secret:SHOP_TOKEN}"
 
 ### Send a GraphQL query or mutation (fails on GraphQL errors unless expected)
 
+```sel
 	graphql {url} {query|@query-file} {vars='{json}'}? {op=Name}? {header='Name: value'}* {data='path == value'}* {errors-contain='text'}* {expect-errors}? {persisted}? {hash=sha256}? {schema-check}? {save=var}?
 Examples :-
 	graphql 'https://api.example.com/graphql' '{ viewer { login } }' header='Authorization: Bearer ${token}' data='viewer.login == octocat'
 	graphql 'https://api.example.com/graphql' 'query User($id: ID!) { user(id: $id) { name } }' vars='{"id": "${userId}"}' save=user
 	graphql 'https://api.example.com/graphql' '@queries/create-order.graphql' vars='{"qty": "${qty}::int"}' op=CreateOrder
 	graphql 'https://api.example.com/graphql' '{ secret }' expect-errors errors-contain='Not authorised'
+```
 
 - The query is sent exactly as written: `$id` stays GraphQL syntax and `${...}` is **not** resolved in it. Values go
   in `vars`, where each string value is resolved on its own and stays a string; end it with `::int`, `::float`,

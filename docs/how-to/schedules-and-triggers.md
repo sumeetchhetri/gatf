@@ -1,6 +1,6 @@
 ---
 title: Schedules and triggers
-sidebar_position: 28
+sidebar_position: 38
 ---
 
 # Run suites on a schedule or from a trigger

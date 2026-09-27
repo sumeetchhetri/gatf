@@ -1,6 +1,6 @@
 ---
 title: WebSocket and SSE tests
-sidebar_position: 28
+sidebar_position: 30
 ---
 
 # Test WebSocket and server-sent events endpoints
