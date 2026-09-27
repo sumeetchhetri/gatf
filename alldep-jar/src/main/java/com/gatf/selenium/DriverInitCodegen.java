@@ -302,7 +302,8 @@ final class DriverInitCodegen {
                     }
                 }
                 b.append("set___d___(new RemoteWebDriver(new java.net.URL(\""+rUrl+"\"), ___dc___));\n");
-            } else if(config.getName().equalsIgnoreCase("appium-android") || config.getName().equalsIgnoreCase("appium-ios")) {
+            } else if(config.getName().equalsIgnoreCase("appium-android") || config.getName().equalsIgnoreCase("appium-ios")
+                    || com.gatf.selenium.desktop.DesktopPlatform.ofKey(config.getName()) != null) {   // Δ178: appium-windows / appium-mac2
                 // Δ158 (H5): Appium 2 (UiAutomator2 / XCUITest) via SeleniumTest.getAppiumDriver: local server or, with
                 // GATF_CLOUD, a real-device cloud. The old branches emitted removed Selenium 3 / Appium 1 APIs.
                 b.append("Map<String, String> ___ac___ = new java.util.LinkedHashMap<String, String>();\n");

@@ -101,7 +101,7 @@ The executor configuration: the root `gatf-execute-config` element of `gatf-conf
 | `seleniumScripts` | `String[]` | *(unset)* | The seleasy scripts to run, as paths relative to the test-case directory. Replaced by the expansion of `seleniumScript` when that is set. |
 | `seleniumScript` | `String` | *(unset)* | One entry that expands to the script list: a folder under the test-case directory (every `*.sel` in it), a single `.sel`, or a list file with one script per line. When set it replaces `seleniumScripts`. |
 | `seleniumScriptRetryCount` | `Integer` | `0` | Re-run failed UI scripts for up to this many extra rounds (default 0). Above 0 it turns load testing and simulated users off; `globalTeardown` runs after the last round. |
-| `seleniumDriverConfigs` | [`SeleniumDriverConfig[]`](#seleniumdriverconfig) | empty | Per-browser driver settings (see `SeleniumDriverConfig`). Only entries named `chrome`, `firefox`, `ie`, `opera`, `edge`, `safari`, `appium-android`, `appium-ios`, `selendroid` or `ios-driver` are used for `open`; other browser keys get built-in defaults. |
+| `seleniumDriverConfigs` | [`SeleniumDriverConfig[]`](#seleniumdriverconfig) | empty | Per-browser driver settings (see `SeleniumDriverConfig`). Only entries named `chrome`, `firefox`, `ie`, `opera`, `edge`, `safari`, `appium-android`, `appium-ios`, `appium-windows`, `appium-mac2`, `selendroid` or `ios-driver` are used for `open`; other browser keys get built-in defaults. |
 | `seleniumLoggerPreferences` | `String` | *(unset)* | Legacy WebDriver logging preferences such as `browser(OFF),driver(OFF),performance(OFF)`. Parsed when a browser is set up, but in 5.0.0 no value enables any log type. |
 | `javaHome` | `String` | *(unset)* | JDK home directory, overridable with `D_JAVA_HOME`. In 5.0.0 it is only copied into distributed-run contexts; nothing uses it to choose a JVM. |
 | `gatfJarPath` | `String` | *(unset)* | GATF jar added to the class path used to compile generated seleasy Java; unset means the jar GATF is running from. `D_GATF_JAR` overrides it in memory. |
@@ -207,7 +207,7 @@ One entry of `seleniumDriverConfigs`: the settings `open <name>` uses to create 
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `name` | `String` | *(unset)* | Browser key this entry configures, as written after `open` (e.g. `chrome`, `firefox`, `edge`, `appium-android`). |
-| `version` | `String` | *(unset)* | Appium entries only: the device platform version (sent as `appium:platformVersion`). |
+| `version` | `String` | *(unset)* | Appium mobile entries only: the device platform version (sent as `appium:platformVersion`); not sent for `appium-windows` / `appium-mac2`. |
 | `platform` | `String` | *(unset)* | Not read by the executor in 5.0.0. |
 | `driverName` | `String` | *(unset)* | JVM system property that points the driver at its binary (e.g. `webdriver.chrome.driver`); it is set to `path` when that file exists. |
 | `path` | `String` | *(unset)* | Path to the driver binary (e.g. chromedriver), applied through `driverName` when the file exists. `D_CHROME_DRIVER` / `D_FF_DRIVER` override it for Chrome and Firefox in the web console. |

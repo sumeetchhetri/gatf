@@ -863,7 +863,7 @@ public abstract class SeleniumTest {
 		try {
 			___d___.manage().timeouts().pageLoadTimeout(Duration.ofSeconds(100));
 		} catch (org.openqa.selenium.WebDriverException e) {
-			if (AppiumTouch.platform(___d___) == null) throw e;   // Δ158: Appium native contexts have no pageLoad timeout
+			if (AppiumTouch.platform(___d___) == null && !DesktopDrivers.isDesktop(___d___)) throw e;   // Δ158 / Δ178: Appium native and desktop sessions have no pageLoad timeout
 		}
 		getSession().___d___.add(___d___);
 		getSession().___dqs___.add(false);
@@ -1744,7 +1744,7 @@ public abstract class SeleniumTest {
 
 	/** Δ158 (H5): {@code open appium-android | appium-ios}: local Appium 2, or a real device when GATF_CLOUD is set. */
 	protected WebDriver getAppiumDriver(String key, String configUrl, Map<String, String> caps, String version) {
-		return AppiumDrivers.create(key, configUrl, caps, version, ___cxt___);
+		return DesktopDrivers.bind(AppiumDrivers.create(key, configUrl, caps, version, ___cxt___), this::__mwhere__);   // Δ178: desktop step errors name the line
 	}
 
 	/** The current statement as file:line (relative to the project), for step errors. */
@@ -1999,6 +1999,7 @@ public abstract class SeleniumTest {
 		} else if(classifier.trim().isEmpty()) {
 			throw new RuntimeException("Invalid element selector specified " + finder);
 		}
+		if(DesktopDrivers.isDesktop(d)) return DesktopDrivers.find(d, sc, by, classifier, finder1, relative);   // Δ178: id@ = accessibility id, name@ = Appium name
 		
 		List< WebElement> el = null;
 		if(SemanticLocators.isSemantic(by, classifier)) {
@@ -2899,7 +2900,7 @@ public abstract class SeleniumTest {
 	 *  config sets autoWait, for a {@code nowait} statement, or on a driver that cannot run scripts. */
 	protected void awaitActionable(WebDriver wd, WebElement we, String mode) {
 		GatfExecutorConfig cfg = ___cxt___ != null ? ___cxt___.getGatfExecutorConfig() : null;
-		if (cfg == null || !cfg.autoWaitEnabled() || we == null || !(wd instanceof JavascriptExecutor)) return;
+		if (cfg == null || !cfg.autoWaitEnabled() || we == null || !(wd instanceof JavascriptExecutor) || DesktopDrivers.isDesktop(wd)) return;   // Δ178: the probe is page JS
 		if (__nowaitAt__ != null && state != null && __nowaitAt__.equals(state.cfileName + ":" + state.line)) return;
 		final JavascriptExecutor js = (JavascriptExecutor) wd;
 		long waited = Actionability.await(mode, cfg.effectiveActionTimeoutMs(), m -> {
@@ -3040,6 +3041,7 @@ public abstract class SeleniumTest {
 	
 	protected static void jsEvent(WebDriver wd, WebElement we, String qualifier) {
 		if(StringUtils.isBlank(qualifier)) return;
+		if(DesktopDrivers.isDesktop(wd)) { DesktopDrivers.event(wd, we, qualifier); return; }   // Δ178
 		switch (qualifier) {
 			case "bl":
 				jsBlur(wd, we);
@@ -3070,7 +3072,7 @@ public abstract class SeleniumTest {
 	}
 	
 	protected static void jsChange(WebDriver wd, WebElement we) {
-		if (wd instanceof JavascriptExecutor) {
+		if (wd instanceof JavascriptExecutor && !DesktopDrivers.isDesktop(wd)) {   // Δ178: a desktop control has no DOM change event
 			((JavascriptExecutor)wd).executeScript("arguments[0].dispatchEvent(new Event('change', {bubbles: true}));", we);
 		}
 	}
@@ -3082,7 +3084,7 @@ public abstract class SeleniumTest {
 	}
 	
 	protected static void jsFocus(WebDriver wd, WebElement we) {
-		if (wd instanceof JavascriptExecutor) {
+		if (wd instanceof JavascriptExecutor && !DesktopDrivers.isDesktop(wd)) {   // Δ178: clicking/typing focuses a desktop control
 			((JavascriptExecutor)wd).executeScript("arguments[0].focus();", we);
 		}
 	}
@@ -3260,6 +3262,7 @@ public abstract class SeleniumTest {
 
 	public static String getAttributeValue(WebDriver driver, WebElement el, String atName) {
 		String value = null;
+		if(el!=null && DesktopDrivers.isDesktop(driver)) return DesktopDrivers.attribute(el, atName);   // Δ178: no page JS on a desktop app
 		if(el!=null) {
 			if(driver instanceof JavascriptExecutor) {
 				value = (String)((JavascriptExecutor)driver).executeScript("return window.GatfUtil.getElementAttrValue(arguments[0], arguments[1])", el, atName);
@@ -3644,6 +3647,8 @@ public abstract class SeleniumTest {
 					// M1: auto-wait gave up. A detached element is searched for again by the caller's wait loop (WL path).
 					if(e.isDetached() && !isVisible && timeOutInSeconds<=0) return null;
 					throw e.withLocator(by[0]+"@"+classifier[0]);
+				} catch (com.gatf.selenium.desktop.DesktopPlatform.DesktopStepError e) {
+					throw e;   // Δ178: a web-only step on a desktop app (typebl / typech / typebk) fails the step; the catch below would swallow it
 				} catch (WebDriverException e) {
 					String exMsg = ExceptionUtils.getStackTrace(e);
 					boolean isInvClk = exMsg.contains("org.openqa.selenium.ElementClickInterceptedException") 
@@ -3857,7 +3862,7 @@ public abstract class SeleniumTest {
 						return element;
 					}
 					//element.isDisplayed() && (!enabledCheck || (enabledCheck && element.isEnabled()));
-					if(telement!=null && layers!=null && layers.length>0) {
+					if(telement!=null && layers!=null && layers.length>0 && !DesktopDrivers.isDesktop(driver)) {   // Δ178: layers are page overlays (CSS z-index)
 						int tzl = getZIndex(telement);
 						Rectangle trec = getRect(telement);
 						List<WebElement> ce = new ArrayList<WebElement>();
@@ -4498,6 +4503,7 @@ public abstract class SeleniumTest {
 		state.logdebug = logdebug;
 		state.lognw = lognw;
 		state.hasNetapixCommand = hasNetapixCommand;
+		if(DesktopDrivers.isDesktop(driver)) { DRV_FEATURES.put(((RemoteWebDriver)driver).getSessionId().toString(), new ConcurrentHashMap<String, String>()); return; }   // Δ178: no storage state, DevTools or trace transport for a desktop app
 		// M5: every UI script starts from the project's saved login state (not the loginOnce run that produces it)
 		GatfExecutorConfig __lcfg = ___cxt___ != null ? ___cxt___.getGatfExecutorConfig() : null;
 		if(__lcfg != null && StringUtils.isNotBlank(__lcfg.getStorageState()) && !Boolean.TRUE.equals(LOGIN_ONCE_RUN.get()) && !Boolean.TRUE.equals(SKIP_STATE_LOAD.get())) {
@@ -4690,6 +4696,7 @@ public abstract class SeleniumTest {
 	}
 	
 	protected void initJs(WebDriver driver) {
+		if(DesktopDrivers.isDesktop(driver)) return;   // Δ178: a desktop app has no page to inject into
 		try {
 			if(driver instanceof JavascriptExecutor) {
 				if("Success".equalsIgnoreCase((String)((JavascriptExecutor)driver).executeScript("return window.GatfUtil.check()"))) {

@@ -45,6 +45,7 @@ The catalog of statement keywords used by the editor and linter is generated fro
 - [Mail & HTTP simulator checks](#mail--http-simulator-checks)
 - [WebSocket & server-sent events](#websocket--server-sent-events)
 - [Mobile (Appium)](#mobile-appium)
+- [Desktop apps (Appium)](#desktop-apps-appium)
 - [Plugins](#plugins)
 - [Secret references](#secret-references)
 - [GraphQL](#graphql)
@@ -1339,6 +1340,29 @@ Examples :-
 Examples :-
 	pinch 123 234
 	pinch id@'ele'
+```
+
+## Desktop apps (Appium)
+
+`open appium-windows` and `open appium-mac2` drive a desktop app through Appium's Windows driver (Windows 10/11) or Mac2 driver (macOS), on a local Appium server: `GATF_APPIUM_URL`, the driver config's `url`, or `http://127.0.0.1:4723`. `GATF_CLOUD` is ignored for these keys. The app comes from the driver config's capabilities: `app` (an `.exe` path, an AUMID, or `Root`) or `appTopLevelWindow` (a window handle in hex) on Windows, `bundleId` (default Finder) or `appPath` on macOS; names get the `appium:` prefix. Setup: [Desktop apps](../how-to/desktop-apps.md).
+
+The element commands (`click`, `type`, `clear`, `??` with `text` or `attr@`, `if`, loops, waits, screenshots) work as on the web. Locators map to Appium strategies:
+
+| seleasy | Appium strategy | Windows | macOS (Mac2) |
+|---|---|---|---|
+| `id@x` | accessibility id | AutomationId | identifier |
+| `name@x` | name | Name | identifier |
+| `class@x` | class name | ClassName | element type (`XCUIElementTypeTextView`) |
+| `tag@x` | tag name | LocalizedControlType | not available |
+| `xpath@x` | xpath | the UI Automation tree | the page source |
+
+Web-only steps are a step error that names the step and its line: `goto`, `back`, `forward`, `refresh`, frames, tabs and alerts, cookies and `state save/load`, page JavaScript (`execjs`, `execjsfile`, `typebl` / `typech` / `typebk`, semantic and CSS/text/link/jQuery locators, relative locators), `printpdf`, and the touch commands of [Mobile (Appium)](#mobile-appium). The driver's own extensions run through JavaScript execution: `windows: …` (and `powerShell`, when the Appium server allows it) on Windows, `macos: …` on macOS.
+
+```sel
+open appium-windows
+type 'Hello from GATF' id@'15'
+?? id@'15' text ='Hello from GATF'
+click name@'Close'
 ```
 
 ## Plugins

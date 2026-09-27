@@ -856,7 +856,7 @@ public class GatfExecutorConfig implements Serializable, GatfPluginConfig {
 	    Map<String, SeleniumDriverConfig> mp = new HashMap<String, SeleniumDriverConfig>();
 	    for (SeleniumDriverConfig sc : seleniumDriverConfigs)
         {
-            if(!mp.containsKey(sc.getDriverName()) && sc.getName().matches("chrome|firefox|ie|opera|edge|safari|appium-android|appium-ios|selendroid|ios-driver"))
+            if(!mp.containsKey(sc.getDriverName()) && sc.getName().matches("chrome|firefox|ie|opera|edge|safari|appium-android|appium-ios|appium-windows|appium-mac2|selendroid|ios-driver"))
             {
                 mp.put(sc.getName(), sc);
             }
