@@ -25,6 +25,7 @@ import java.util.List;
  *   gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--focus RE]... [--reporter junit,json,github,docs|none]
  *             [--trace off|on|retain-on-failure|on-first-retry] [--retries N] [--workers N|N%] [--shard i/n] [--forbid-only] [--update-snapshots]
  *             [--watch] [--changed git-range [--explain] [--coverage-run dir] [--source-maps dir]] [--env NAME]
+ *             [--matrix spec.json|profiles=a,b;browsers=x,y]
  * </pre>
  * The config defaults to gatf-config.json, else gatf-config.xml, in the working directory. Whether the suite is
  * API or UI comes from the config's isSeleniumExecutor, exactly as for -executor / -selenium. Pure parsing; no side
@@ -62,12 +63,14 @@ public final class TestCommandArgs {
     public String env;
     /** Δ168: --load-config &lt;file&gt;: a flow load test's concurrent-users settings (.loadconfig), for this run only. */
     public String loadConfig;
+    /** Δ175: --matrix &lt;spec&gt;: run once per matrix row (profiles × browsers × data rows), see MatrixSpec; null = a normal run. */
+    public String matrix;
 
     public static final String USAGE =
             "gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--focus RE]... [--reporter junit,json,github,docs|none]\n"
           + "          [--trace off|on|retain-on-failure|on-first-retry] [--retries N] [--workers N|N%] [--shard i/n] [--forbid-only]\n"
           + "          [--update-snapshots] [--watch] [--changed <git-range> [--explain] [--coverage-run dir] [--source-maps dir]]\n"
-          + "          [--env NAME] [--load-config file]";
+          + "          [--env NAME] [--load-config file] [--matrix <spec.json|profiles=a,b;browsers=x,y>]";
 
     /** Parses {@code args} (everything after "test"). Throws IllegalArgumentException with a usage message on error. */
     public static TestCommandArgs parse(String[] args, File cwd) {
@@ -99,6 +102,7 @@ public final class TestCommandArgs {
                 case "--load-config":              a.loadConfig = val(args, i, s, v); break;       // Δ168: run-scoped load settings
                 case "--explain":                  a.explain = v == null || Boolean.parseBoolean(v.trim()); continue;   // a flag
                 case "--env":                      a.env = com.gatf.executor.env.EnvProfiles.checkName(val(args, i, s, v), "--env"); break;   // Δ173
+                case "--matrix":                   a.matrix = val(args, i, s, v); break;          // Δ175: data-matrix run
                 default:
                     if (s.startsWith("-")) throw new IllegalArgumentException("Unknown option " + s + "\n" + USAGE);
                     if (a.config != null) throw new IllegalArgumentException("Only one config file may be given (got " + a.config + " and " + s + ")\n" + USAGE);
@@ -122,6 +126,8 @@ public final class TestCommandArgs {
         }
         if (a.changed != null && a.watch) throw new IllegalArgumentException("--changed and --watch can't be combined");
         if (a.watch && !a.focus.isEmpty()) throw new IllegalArgumentException("--focus can't be combined with --watch (watch sets it for each re-run)");
+        if (a.matrix != null && a.matrix.trim().isEmpty()) throw new IllegalArgumentException("--matrix needs a spec file or profiles=..;browsers=..\n" + USAGE);
+        if (a.matrix != null && a.watch) throw new IllegalArgumentException("--matrix and --watch can't be combined");
         return a;
     }
 

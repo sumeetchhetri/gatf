@@ -64,7 +64,7 @@ public final class TestDocsGenerator {
         public ToolExports.Options exportOptions = new ToolExports.Options();
         /** Δ190: also write gatf-traceability.html / .json (the report and console views). */
         public boolean views = true;
-        /** Δ190a hook: Δ175 data-matrix rows. */
+        /** Δ190a hook: Δ175 data-matrix rows (NONE: with {@code dataRows = expand}, read from the results file's matrix records). */
         public DataRows.MatrixRows matrix = DataRows.MatrixRows.NONE;
     }
 
@@ -266,7 +266,12 @@ public final class TestDocsGenerator {
     }
 
     public static Model model(List<TestDoc> in, Options o) throws Exception {
-        List<TestDoc> docs = expandMatrix(in, o.matrix);
+        DataRows.MatrixRows mx = o.matrix;
+        // Δ175: --data-rows expand + a matrix run's results: one case per matrix row (MatrixRunRows)
+        if ((mx == null || mx == DataRows.MatrixRows.NONE) && "expand".equals(o.dataRows) && o.resultsFile != null && Files.isRegularFile(o.resultsFile)) {
+            mx = MatrixRunRows.fromResults(o.resultsFile);
+        }
+        List<TestDoc> docs = expandMatrix(in, mx);
         if ("sequential".equals(o.ids)) Traceability.number(docs);
         else StableIds.assign(docs);
         boolean applied = false;

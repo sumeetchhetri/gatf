@@ -66,18 +66,23 @@ export default function MergedReportView({
       live = false;
     };
   }, [baseDir, data.results]);
+  // Δ175: a matrix run (gatf test --matrix) lists one line per row, by its label
+  const matrix = data.summary.matrix;
   return (
     <div className="rv-merged">
       <SummaryTiles s={data.summary} />
       <div className="muted small">
-        {data.shards.length} shard(s) merged{data.generated ? ' \u00b7 ' + new Date(data.generated).toLocaleString() : ''}
+        {matrix
+          ? `${data.shards.length} of ${matrix.total} matrix row(s), ${matrix.mode}` + (matrix.axes.length ? ': ' + matrix.axes.join(' \u00d7 ') : '')
+          : `${data.shards.length} shard(s) merged`}
+        {data.generated ? ' \u00b7 ' + new Date(data.generated).toLocaleString() : ''}
       </div>
 
-      <h3>Shards</h3>
+      <h3>{matrix ? 'Matrix rows' : 'Shards'}</h3>
       <table className="grid-table">
         <thead>
           <tr>
-            <th>Shard</th>
+            <th>{matrix ? 'Row' : 'Shard'}</th>
             <th className="num">Passed</th>
             <th className="num">Failed</th>
             <th className="num">Flaky</th>
@@ -88,8 +93,8 @@ export default function MergedReportView({
         <tbody>
           {data.shards.map((sh) => (
             <tr key={sh.name} className={sh.summary && sh.summary.failed > 0 ? 'st-fail' : ''}>
-              <td className="mono" title={sh.source}>
-                {sh.name}
+              <td className="mono" title={sh.summary?.matrixLabel ? sh.name : sh.source}>
+                {sh.summary?.matrixLabel ?? sh.name}
               </td>
               <td className="num mono">{sh.summary?.passed ?? '\u2014'}</td>
               <td className="num mono">{sh.summary?.failed ?? '\u2014'}</td>

@@ -245,6 +245,19 @@ export interface RunSummary {
   workers?: number;
   shard?: string | null;
   shards?: number;
+  // Δ175: a matrix row's own summary (matrixRow, matrixLabel), and the merged matrix run (matrix)
+  matrixRow?: string;
+  matrixLabel?: string;
+  exitCode?: number;
+  matrix?: MatrixRunSummary;
+}
+// Δ175: gatf test --matrix: summary.matrix of the merged gatf-results.json / index.data.json
+export interface MatrixRunSummary {
+  mode: 'cartesian' | 'zip';
+  total: number;
+  axes: string[];
+  idColumn?: string;
+  rows: { matrixRow: string; label: string; profile?: string; browser?: string; row?: string; dir: string; exitCode: number }[];
 }
 export interface MergedShard {
   name: string;

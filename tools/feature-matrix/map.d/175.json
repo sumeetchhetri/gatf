@@ -1,0 +1,88 @@
+{
+  "features": [
+    {
+      "id": "flag:test:--matrix",
+      "tests": [
+        "TestCommandArgsMatrixTest",
+        "MatrixCliIT",
+        "MatrixRunnerTest"
+      ]
+    },
+    {
+      "id": "matrix.expansion.cartesian-zip",
+      "kind": "workflow",
+      "declared": true,
+      "tests": [
+        "MatrixSpecTest",
+        "MatrixCliIT"
+      ]
+    },
+    {
+      "id": "matrix.rows.profile-browser-data",
+      "kind": "workflow",
+      "declared": true,
+      "tests": [
+        "MatrixRowOverlayTest",
+        "MatrixCliIT#aThreeByTwoMatrixRunsSixRowsAndTheFailingRowsDontStopTheOthers"
+      ]
+    },
+    {
+      "id": "matrix.failing-row-isolation",
+      "kind": "workflow",
+      "declared": true,
+      "tests": [
+        "MatrixRunnerTest#threeByTwoRunsSixRowsGroupsThemAndAFailingRowNeverStopsTheOthers",
+        "MatrixCliIT",
+        "MatrixVerifierFindingsTest"
+      ]
+    },
+    {
+      "id": "matrix.shard-split",
+      "kind": "workflow",
+      "declared": true,
+      "tests": [
+        "MatrixSpecTest#shardingSplitsRowsDeterministicallyAndCompletely",
+        "MatrixRunnerTest#aShardedRunSplitsRowsDeterministicallyAndMergeReportsKeepsThemApart",
+        "MatrixCliIT#shardsSplitTheRowsAndMergeReportsJoinsThem",
+        "MatrixVerifierFindingsTest"
+      ]
+    },
+    {
+      "id": "matrix.report.per-row-grouping",
+      "kind": "report-view",
+      "declared": true,
+      "tests": [
+        "MatrixRunnerTest",
+        "frontend/src/views/MergedReportMatrix.test.tsx",
+        "MatrixVerifierFindingsTest"
+      ]
+    },
+    {
+      "id": "matrix.safe-row-file-names",
+      "kind": "workflow",
+      "declared": true,
+      "tests": [
+        "SafeNamesTest"
+      ]
+    },
+    {
+      "id": "matrix.secret-masking",
+      "kind": "security",
+      "declared": true,
+      "tests": [
+        "MatrixRunnerTest#dataValuesAndSecretsNeverReachTheReportsOrTheConsole",
+        "MatrixSpecTest#badSpecsFailBeforeAnyRowWithoutLeakingValues",
+        "MatrixVerifierFindingsTest"
+      ]
+    },
+    {
+      "id": "docs.matrix-row-expansion",
+      "kind": "report-view",
+      "declared": true,
+      "tests": [
+        "MatrixRunRowsTest",
+        "MatrixCliIT#aThreeByTwoMatrixRunsSixRowsAndTheFailingRowsDontStopTheOthers"
+      ]
+    }
+  ]
+}

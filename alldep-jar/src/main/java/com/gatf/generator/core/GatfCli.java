@@ -128,6 +128,14 @@ public final class GatfCli {
     			if (t != null && t.watch) {
     				// M15: `gatf test --watch` — each run is a child JVM; this process only watches
     				exitCode = WatchMode.run(java.util.Arrays.copyOfRange(args, 1, args.length), new java.io.File(System.getProperty("user.dir")), System.in, System.out);
+    			} else if (t != null && t.matrix != null) {
+    				// Δ175: --matrix: one child run per row (profile x browser x data row), merged into <out>/
+    				com.gatf.executor.matrix.MatrixRunner.Outcome mo = com.gatf.executor.matrix.MatrixRunner.run(t.config, t.matrix, t.shard, t.env,
+    						java.util.Arrays.copyOfRange(args, 1, args.length), new java.io.File(System.getProperty("user.dir")), System.out, System.err);
+    				exitCode = mo.exitCode;
+    				if (mo.mergedDir != null && t.reporters != null && t.reporters.toLowerCase().contains("docs")) {
+    					postMatrixDocs(t.config, mo.mergedDir);
+    				}
     			} else if (t != null) {
     				exitCode = runSuite(new String[] { "-executor", t.config });
     				if (t.reporters != null && t.reporters.toLowerCase().contains("docs")) {
@@ -238,6 +246,18 @@ public final class GatfCli {
     		DocsCli.generate(java.util.Collections.singletonList(config), new java.io.File(System.getProperty("user.dir")), o, GatfLogging.out());
     	} catch (Exception e) {
     		System.err.println("gatf test: docs not written: " + e.getMessage());
+    	}
+    }
+
+    /** Δ175: `--matrix … --reporter …,docs`: documents with the merged matrix results into <out>/docs. Never changes the exit code. */
+    private static void postMatrixDocs(String config, java.io.File mergedDir) {
+    	try {
+    		com.gatf.docs.TestDocsGenerator.Options o = new com.gatf.docs.TestDocsGenerator.Options();
+    		o.outDir = new java.io.File(mergedDir, "docs").toPath();
+    		o.resultsFile = new java.io.File(mergedDir, "gatf-results.json").toPath();
+    		DocsCli.generate(java.util.Collections.singletonList(config), new java.io.File(System.getProperty("user.dir")), o, System.out);
+    	} catch (Exception e) {
+    		System.err.println("gatf test: docs not written: " + com.gatf.secret.Redactor.mask(String.valueOf(e.getMessage())));
     	}
     }
 
