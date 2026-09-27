@@ -60,16 +60,14 @@ public class EmbHttpServer implements SimulatorInt {
 					Map<String, Object> r = new HashMap<>();
 					r.put("method", rw.method());
 					for (String name : hw.names()) {
-						r.put(name, hw.header(name));
+						r.put(name, hw.single(name)); // Δ187: header() is an Iterable, so from/to read "[x]"
 					}
-					r.put("content", rw.body()!=null?"":IOUtils.toString(rw.body(), "UTF-8"));
-					synchronized (requests) {
-						requests.add(r);
-					}
+					r.put("content", IOUtils.toString(new org.takes.rq.RqLengthAware(req).body(), "UTF-8")); // Δ187: was always ""
+					requests.add(r); // Δ187: no lock; isEventReceived holds it while polling, so a request waited out the timeout
 					Map<String, String> hdrs = WorkflowContextHandler.OM.readValue(headersJson, Map.class);
 					RsFluent rf = new RsFluent().withStatus(200).withBody(body);
 					for (String key : hdrs.keySet()) {
-						rf.withHeader(key, hdrs.get(key));
+						rf = rf.withHeader(key, hdrs.get(key)); // Δ187: RsFluent is immutable; headers were dropped
 					}
 					return rf;
 				}
@@ -121,6 +119,7 @@ public class EmbHttpServer implements SimulatorInt {
 				if(req!=null) {
 					if(req.get("from")!=null && req.get("from").toString().equalsIgnoreCase(from) && 
 						req.get("to")!=null && req.get("to").toString().equalsIgnoreCase(to)) {
+						if(StringUtils.isBlank(content)) return true; // Δ187: a from/to-only check never matched
 						if(StringUtils.isNotBlank(content)) {
 							if(req.get("content")!=null && StringUtils.isNotBlank(req.get("content").toString())) {
 								try {

@@ -1,0 +1,14 @@
+{
+  "type" : "object",
+  "properties" : {
+    "api" : {
+      "type" : "string"
+    },
+    "ok" : {
+      "type" : "boolean"
+    },
+    "service" : {
+      "type" : "string"
+    }
+  }
+}

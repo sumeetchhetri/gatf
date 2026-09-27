@@ -1,0 +1,14 @@
+{
+  "type" : "object",
+  "properties" : {
+    "config" : {
+      "type" : "object"
+    },
+    "outDir" : {
+      "type" : "string"
+    },
+    "testDir" : {
+      "type" : "string"
+    }
+  }
+}

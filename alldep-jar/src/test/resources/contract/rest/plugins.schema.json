@@ -1,0 +1,35 @@
+{
+  "type" : "array",
+  "items" : {
+    "type" : "object",
+    "properties" : {
+      "args" : {
+        "type" : "array"
+      },
+      "examples" : {
+        "type" : "array",
+        "items" : {
+          "type" : "string"
+        }
+      },
+      "kind" : {
+        "type" : "string"
+      },
+      "name" : {
+        "type" : "string"
+      },
+      "source" : {
+        "type" : "string"
+      },
+      "summary" : {
+        "type" : "string"
+      },
+      "usage" : {
+        "type" : "array",
+        "items" : {
+          "type" : "string"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "type" : "object",
+  "properties" : {
+    "configs" : {
+      "type" : "array",
+      "items" : {
+        "type" : "object",
+        "properties" : {
+          "file" : {
+            "type" : "string"
+          },
+          "modified" : {
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "size" : {
+            "type" : "number"
+          },
+          "source" : {
+            "type" : "string"
+          }
+        }
+      }
+    }
+  }
+}

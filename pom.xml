@@ -28,7 +28,10 @@
 		<selenium.version>4.48.0</selenium.version>
 		<!-- T0-5: JaCoCo line-coverage floor (bundle). Δ163a: set from the Tier 3 green run (54.07 % lines, so 0.52);
 		     only ever raise it (ratchet). A targeted run (-Dtest=...) measures less: add -Djacoco.skip=true to it. -->
-		<gatf.coverage.line.min>0.52</gatf.coverage.line.min>
+		<gatf.coverage.line.min>0.65</gatf.coverage.line.min>
+		<!-- Δ187: the backend test wave raised the line floor 0.52 -> 0.65 (66.68 % lines on the Δ187 R0 run) and added a
+		     bundle branch floor (56.58 % measured, floor 0.55 for merge headroom); ratchet both, never lower them. -->
+		<gatf.coverage.branch.min>0.55</gatf.coverage.branch.min>
 		<!-- Δ165: gRPC request type. protobuf is pinned so mysql-connector-j (3.25.1) and grpc agree; both are
 		     relocated under com.gatf.shaded in the fat jar (alldep-jar shade config). -->
 		<grpc.version>1.85.1</grpc.version>
@@ -665,6 +668,11 @@
 											<counter>LINE</counter>
 											<value>COVEREDRATIO</value>
 											<minimum>${gatf.coverage.line.min}</minimum>
+										</limit>
+										<limit>
+											<counter>BRANCH</counter>
+											<value>COVEREDRATIO</value>
+											<minimum>${gatf.coverage.branch.min}</minimum>
 										</limit>
 									</limits>
 								</rule>

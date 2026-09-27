@@ -1,0 +1,40 @@
+{
+  "type" : "object",
+  "properties" : {
+    "dir" : {
+      "type" : "string"
+    },
+    "reports" : {
+      "type" : "array",
+      "items" : {
+        "type" : "object",
+        "properties" : {
+          "dataUrl" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "modified" : {
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "size" : {
+            "type" : "number"
+          },
+          "traces" : {
+            "type" : "array"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        }
+      }
+    }
+  }
+}

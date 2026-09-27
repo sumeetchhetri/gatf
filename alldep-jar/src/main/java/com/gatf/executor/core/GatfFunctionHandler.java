@@ -75,7 +75,7 @@ public class GatfFunctionHandler {
 		if(function.equals(BOOLEAN)) {
 			Random rand = new Random();
 			return String.valueOf(rand.nextBoolean());
-		} else if(function.matches(DT_FMT_REGEX)) {
+		} else if(function.matches(DT_FMT_REGEX) && !function.matches(DT_FUNC_FMT_REGEX)) { // Δ187: "fmt - 1d" matched as a format
 			Matcher match = datePattern.matcher(function);
 			match.matches();
 			SimpleDateFormat format = new SimpleDateFormat(match.group(1));
@@ -116,8 +116,8 @@ public class GatfFunctionHandler {
 		} else if(function.matches(DECIMAL_REGEX)) {
 			Matcher match = decimalPattern.matcher(function);
 			match.matches();
-			if(match.groupCount()==1) {
-				double maxVal = Double.valueOf(match.group(1).substring(1, match.group(1).length()-1));
+			if(match.group(1)!=null) { // Δ187: groupCount() is always 1; a bare 'number'/'alpha' NPE'd
+				double maxVal = Double.valueOf(match.group(1).substring(1, match.group(1).length()-1).trim());
 				return String.valueOf(rng.nextDouble(0, maxVal));
 			} else {
 				return String.valueOf(rng.nextFloat());
@@ -137,8 +137,8 @@ public class GatfFunctionHandler {
 		} else if(function.matches(ALPHA_REGEX)) {
 			Matcher match = alphaPattern.matcher(function);
 			match.matches();
-			if(match.groupCount()==1) {
-				int maxCount = Integer.valueOf(match.group(1).substring(1, match.group(1).length()-1));
+			if(match.group(1)!=null) { // Δ187: groupCount() is always 1; a bare 'number'/'alpha' NPE'd
+				int maxCount = Integer.valueOf(match.group(1).substring(1, match.group(1).length()-1).trim());
 				return RandomStringUtils.insecure().nextAlphabetic(maxCount);
 			} else {
 				return RandomStringUtils.insecure().nextAlphabetic(10);
@@ -146,8 +146,8 @@ public class GatfFunctionHandler {
 		} else if(function.matches(ALPHANUM_REGEX)) {
 			Matcher match = alphanumericPattern.matcher(function);
 			match.matches();
-			if(match.groupCount()==1) {
-				int maxCount = Integer.valueOf(match.group(1).substring(1, match.group(1).length()-1));
+			if(match.group(1)!=null) { // Δ187: groupCount() is always 1; a bare 'number'/'alpha' NPE'd
+				int maxCount = Integer.valueOf(match.group(1).substring(1, match.group(1).length()-1).trim());
 				return RandomStringUtils.insecure().nextAlphanumeric(maxCount);
 			} else {
 				return RandomStringUtils.insecure().nextAlphanumeric(10);
@@ -155,26 +155,26 @@ public class GatfFunctionHandler {
 		} else if(function.matches(NUMBER_PLUS_REGEX)) {
 			Matcher match = pnumberPattern.matcher(function);
 			match.matches();
-			if(match.groupCount()==1) {
-				long maxVal = Long.valueOf(match.group(1).substring(1, match.group(1).length()-1));
+			if(match.group(1)!=null) { // Δ187: groupCount() is always 1; a bare 'number'/'alpha' NPE'd
+				long maxVal = Long.valueOf(match.group(1).substring(1, match.group(1).length()-1).trim());
 				return String.valueOf(rng.nextLong(0, maxVal));
 			} else {
-				return String.valueOf(rng.nextLong());
+				return String.valueOf(rng.nextLong(0, Long.MAX_VALUE)); // Δ187: was signed
 			}
 		} else if(function.matches(NUMBER_MINUS_REGEX)) {
 			Matcher match = mnumberPattern.matcher(function);
 			match.matches();
-			if(match.groupCount()==1) {
-				long maxVal = Long.valueOf(match.group(1).substring(1, match.group(1).length()-1));
+			if(match.group(1)!=null) { // Δ187: groupCount() is always 1; a bare 'number'/'alpha' NPE'd
+				long maxVal = Long.valueOf(match.group(1).substring(1, match.group(1).length()-1).trim());
 				return String.valueOf(-rng.nextLong(0, maxVal));
 			} else {
-				return String.valueOf(-rng.nextLong());
+				return String.valueOf(-rng.nextLong(0, Long.MAX_VALUE)); // Δ187: was signed
 			}
 		} else if(function.matches(NUMBER_REGEX)) {
 			Matcher match = numberPattern.matcher(function);
 			match.matches();
-			if(match.groupCount()==1) {
-				long maxVal = Long.valueOf(match.group(1).substring(1, match.group(1).length()-1));
+			if(match.group(1)!=null) { // Δ187: groupCount() is always 1; a bare 'number'/'alpha' NPE'd
+				long maxVal = Long.valueOf(match.group(1).substring(1, match.group(1).length()-1).trim());
 				long randVal = rng.nextLong(0, maxVal);
 				if(rng.nextBoolean()) {
 					randVal = -randVal;
