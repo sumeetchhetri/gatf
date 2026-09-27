@@ -60,7 +60,7 @@ public class FeatureMatrix {
     static final String PAGE = "docs/reference/feature-matrix.md";
 
     /** Seeded by Δ186 from that day's gaps. Ratchet: only ever lower it, together with the allowlist. */
-    public static final int ALLOWLIST_CEILING = 251;
+    public static final int ALLOWLIST_CEILING = 247;
 
     /** kind -> area title, in page order. A kind outside this map is a feature a card declares in its fragment. */
     static final Map<String, String> AREAS = new LinkedHashMap<>();
