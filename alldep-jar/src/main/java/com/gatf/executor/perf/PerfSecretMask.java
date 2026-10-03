@@ -22,8 +22,8 @@ import java.util.regex.Pattern;
 
 /**
  * Δ168: masks secret request-header values (cookies, authorization, API keys) in load-engine report text; some engines
- * print their argv, and autocannon passes headers as {@code -H name=value}. TODO(Δ174): route through com.gatf.secret's
- * global redactor once it merges.
+ * print their argv, and autocannon passes headers as {@code -H name=value}. Δ174b: resolved {@code ${secret:…}} values
+ * are masked first by the global {@link com.gatf.secret.Redactor}, wherever they appear.
  */
 public final class PerfSecretMask {
 
@@ -45,7 +45,7 @@ public final class PerfSecretMask {
      */
     public static String mask(String text, Map<String, String> headers) {
         if (text == null || text.isEmpty()) return text;
-        String s = com.gatf.secret.Redactor.mask(text);   // Δ174 (rewired at merge)
+        String s = com.gatf.secret.Redactor.mask(text);   // Δ174b
         if (headers == null) return s;
         for (Map.Entry<String, String> h : headers.entrySet()) {
             if (!isSecretHeader(h.getKey()) || h.getValue() == null || h.getValue().trim().isEmpty()) continue;

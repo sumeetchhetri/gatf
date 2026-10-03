@@ -25,8 +25,8 @@ import java.util.regex.Pattern;
  * a URL. Test cases are documents that get shared, so a header value such as {@code Authorization: Bearer …} must
  * never reach them.
  *
- * <p>TODO(Δ174): route through the global redactor of {@code com.gatf.secret} once it merges (also masks resolved
- * secret values by value); the orchestrator rewires this class at merge.
+ * <p>Δ174b: every entry point also passes the text through the global redactor ({@link com.gatf.secret.Redactor#mask}),
+ * so a resolved {@code ${secret:…}} value is masked by value wherever it appears, whatever its name.
  */
 public final class DocsRedact {
 
@@ -56,7 +56,7 @@ public final class DocsRedact {
     /** Auth-scheme tokens and JWTs in any text, masked. */
     public static String tokens(String s) {
         if (s == null) return "";
-        Matcher m = TOKEN_VALUE.matcher(s);
+        Matcher m = TOKEN_VALUE.matcher(com.gatf.secret.Redactor.mask(s));   // Δ174b
         StringBuffer b = new StringBuffer();
         while (m.find()) m.appendReplacement(b, Matcher.quoteReplacement(m.group(1) != null ? m.group(1) + m.group(2) + MASK : MASK));
         m.appendTail(b);
@@ -69,7 +69,8 @@ public final class DocsRedact {
     /** A URL with credential query values and user:password@ masked. */
     public static String url(String url) {
         if (url == null) return "";
-        String u = USERINFO.matcher(url).replaceAll("$1$2:" + MASK + "@");
+        String u = USERINFO.matcher(com.gatf.secret.Redactor.mask(url))   // Δ174b
+               .replaceAll("$1$2:" + MASK + "@");
         Matcher m = QUERY.matcher(u);
         StringBuffer b = new StringBuffer();
         while (m.find()) {
@@ -91,7 +92,7 @@ public final class DocsRedact {
     /** A request / response body summary: JSON, XML (elements and attributes) and form fields with credential names masked. */
     public static String body(String body) {
         if (body == null) return "";
-        String s = body;
+        String s = com.gatf.secret.Redactor.mask(body);   // Δ174b
         s = replace(JSON_FIELD, s, m -> sensitive(m.group(2)) ? m.group(1) + "\"" + MASK + "\"" : m.group());
         s = replace(XML_FIELD, s, m -> sensitive(local(m.group(2))) ? m.group(1) + MASK + m.group(4) : m.group());
         s = replace(XML_ATTR, s, m -> sensitive(local(m.group(2))) ? m.group(1) + "\"" + MASK + "\"" : m.group());

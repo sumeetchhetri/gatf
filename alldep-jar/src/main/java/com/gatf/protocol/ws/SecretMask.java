@@ -22,8 +22,9 @@ import java.util.regex.Pattern;
 /**
  * Δ166: masks secret-looking values before they reach a transcript, a report, a trace or a log.
  * <p>
- * TODO(Δ174): route every value through the global redactor in {@code com.gatf.secret} once Δ174 merges; this local
- * helper only knows secret-looking names (headers, query parameters, JSON fields).
+ * Δ174b: {@link #text} (and so {@link #header} and {@link #redact}) and {@link #url} pass every value through the
+ * global {@link com.gatf.secret.Redactor} first, so resolved {@code ${secret:…}} values are masked whatever their name;
+ * the name rules below cover literal secrets.
  */
 public final class SecretMask {
 
@@ -68,7 +69,7 @@ public final class SecretMask {
     /** The URL with secret-looking query parameter values and any user-info masked. */
     public static String url(String url) {
         if (url == null) return null;
-        String u = url;
+        String u = com.gatf.secret.Redactor.mask(url);   // Δ174b
         int scheme = u.indexOf("://");
         if (scheme > 0) {
             int hostStart = scheme + 3;
@@ -94,7 +95,7 @@ public final class SecretMask {
      */
     public static String text(String text) {
         if (text == null || text.isEmpty()) return text;
-        String t = com.gatf.secret.Redactor.mask(text);   // Δ174 (rewired at merge)
+        String t = com.gatf.secret.Redactor.mask(text);   // Δ174b
         if (t.indexOf('"') >= 0) t = jsonFields(t);
         Matcher a = AUTH_SCHEME.matcher(t);
         if (a.find()) {

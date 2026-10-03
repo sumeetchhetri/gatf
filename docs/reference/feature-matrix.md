@@ -20,8 +20,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | Importers | 7 | 7 | 0 | 100.0 % |
 | Exporters | 2 | 2 | 0 | 100.0 % |
 | Plugins | 9 | 6 | 3 | 66.7 % |
-| Declared by cards | 221 | 221 | 0 | 100.0 % |
-| **Total** | 774 | 527 | 247 | 68.1 % |
+| Declared by cards | 236 | 236 | 0 | 100.0 % |
+| **Total** | 789 | 542 | 247 | 68.7 % |
 
 ## Seleasy commands
 
@@ -480,7 +480,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `LoadMetricsExporterConfig.type` | `LoadMetricsReceiversTest`, `MetricsPipelineTest` |
 | `LoadMetricsExporterConfig.url` | `LoadMetricsReceiversTest`, `MetricsPipelineTest` |
 | `LoadMetricsExporterConfig.name` | `LoadMetricsReceiversTest`, `MetricsPipelineTest` |
-| `LoadMetricsExporterConfig.headers` | `LoadMetricsReceiversTest`, `MetricsPipelineTest` |
+| `LoadMetricsExporterConfig.headers` | `LoadMetricsReceiversTest`, `MetricsPipelineTest`, `MetricsSecretLeakTest#secretRefHeaderIsResolvedAndNeverInTagsOrLogs` |
 | `ElasticWorkersConfig.mode` | `ElasticWorkerAdversarialTest`, `ElasticWorkerPlanTest` |
 | `ElasticWorkersConfig.count` | `ElasticWorkerAdversarialTest`, `ElasticWorkerPlanTest` |
 | `ElasticWorkersConfig.image` | `ElasticWorkerAdversarialTest`, `ElasticWorkerPlanTest` |
@@ -691,6 +691,21 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `secret.redactor` | `RedactorTest#encodedFormsAreMasked`, `RedactorTest#guardMasksPrintStreams`, `RedactorTest#maskJsonIsTokenAware`, `RedactorTest#maskedJsonStillParsesForAwkwardValues`, `RedactorTest#wholeValueAndSlicesAreMasked` |
 | `secret.leak` | `SecretLeakTest#aVaultPasswordNeverReachesAnyOutput` |
 | `secret.export.envref` | `SecretsTest#exportsMapRefsToEnvironmentNames` |
+| `secret.seam.import` | `ImportSecretsSecretLeakTest#resolvedValueNeverInRedactedTextOrPrintedVariables` |
+| `secret.seam.docs` | `DocsRedactSecretLeakTest#resolvedValueNeverInAnyDocsOutput` |
+| `secret.seam.slo` | `SloRedactSecretLeakTest#resolvedValueNeverInSloLabel` |
+| `secret.seam.live-drift` | `LiveDriftSecretLeakTest#resolvedValueNeverInSampleUrl` |
+| `secret.seam.grpc-report` | `GrpcSecretLeakTest#resolvedValueNeverInGrpcurlOrReportHeaders` |
+| `secret.seam.desktop` | `DesktopDriversSecretLeakTest#resolvedValueNeverInSessionError` |
+| `secret.seam.metrics-exporter-ref` | `MetricsSecretLeakTest#secretRefHeaderIsResolvedAndNeverInTagsOrLogs`, `MetricsSecretLeakTest#tagsMaskAResolvedValueTheExporterNeverSaw` |
+| `secret.seam.metrics-exporter-ref-missing` | `MetricsSecretLeakTest#malformedSecretRefIsAProblemNotALiteralHeader`, `MetricsSecretLeakTest#missingSecretRefIsAProblemThatNamesTheRefOnly` |
+| `secret.seam.schedule-ref` | `ScheduleSecretLeakTest#historyMasksAResolvedValueTheSchedulerNeverSaw`, `ScheduleSecretLeakTest#secretRefResolvesAndNeverAppearsInScheduleMessages` |
+| `secret.seam.schedule-ref-errors` | `ScheduleSecretLeakTest#unresolvableRefFailsWithoutAValue` |
+| `secret.seam.elastic` | `ElasticRedactorSecretLeakTest#resolvedValueNeverInLauncherOutput` |
+| `secret.seam.perf` | `PerfSecretLeakTest#resolvedValueNeverInLoadReport` |
+| `secret.seam.graphql` | `GraphQLSecretLeakTest#resolvedValueNeverInGraphQLReport` |
+| `secret.seam.ws` | `WsSecretLeakTest#resolvedValueNeverInWsOutput` |
+| `secret.seam.db` | `DbMaskSecretLeakTest#resolvedValueNeverInDbMessages` |
 | `desktop.open.appium-windows` | `CodegenGoldenTest#generatedJavaMatchesGoldens`, `DesktopDriversR2Test#notepadStepsBecomeWindowsDriverCalls`, `DesktopDriversR2Test#windowsNeedsAnAppAndStartFailuresAreRedacted`, `DesktopCapsTest#keyDecidesPlatformAndConfigSelectsTheApp`, `DesktopCapsTest#windowsNeedsAnAppOrAWindowMacDoesNot` |
 | `desktop.open.appium-mac2` | `CodegenGoldenTest#generatedJavaMatchesGoldens`, `DesktopDriversR2Test#textEditStepsBecomeMac2DriverCalls`, `DesktopCapsTest#labelsShowTheAppFileNameNeverItsPath` |
 | `desktop.locators` | `DesktopDriversR2Test#notepadStepsBecomeWindowsDriverCalls`, `DesktopLocatorsTest#idIsTheAccessibilityIdAndNameIsAppiumsName`, `DesktopLocatorsTest#webLocatorsAreRefusedWithTheAlternatives` |

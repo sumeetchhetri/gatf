@@ -31,7 +31,8 @@ import java.util.regex.Pattern;
  * environment variable or secret reference. Variables whose name looks secret (or that Postman marks
  * {@code type: secret}) keep their name but lose their value. The value itself is never written anywhere.
  *
- * <p>TODO(Δ174): route {@link #mask} through the global redactor ({@code com.gatf.secret}) once it merges.
+ * <p>Δ174b: {@link #masked} and {@link #redactText} also pass through the global redactor
+ * ({@link com.gatf.secret.Redactor#mask}), so a resolved {@code ${secret:…}} value is hidden wherever it sits.
  */
 public final class ImportSecrets {
 
@@ -59,9 +60,16 @@ public final class ImportSecrets {
         Map<String, Object> m = new LinkedHashMap<String, Object>();
         for (Map.Entry<String, Object> e : vars.entrySet()) {
             Object v = e.getValue();
-            m.put(e.getKey(), isSecretName(e.getKey()) && v != null ? mask(String.valueOf(v)) : v);
+            m.put(e.getKey(), isSecretName(e.getKey()) && v != null ? mask(String.valueOf(v)) : global(v));
         }
         return m;
+    }
+
+    /** Δ174b: a value under a harmless name that holds a resolved {@code ${secret:…}} value, masked by the global redactor. */
+    private static Object global(Object v) {
+        if (v == null) return null;
+        String s = String.valueOf(v), r = com.gatf.secret.Redactor.mask(s);
+        return r.equals(s) ? v : r;
     }
 
     /** True when {@code v} already is (or holds) a template reference, so nothing literal is left to hide. */
@@ -258,7 +266,7 @@ public final class ImportSecrets {
      */
     public static String redactText(String t) {
         if (t == null || t.isEmpty()) return t;
-        String x = R_USERINFO.matcher(t).replaceAll("$1****@");
+        String x = R_USERINFO.matcher(com.gatf.secret.Redactor.mask(t)).replaceAll("$1****@");   // Δ174b
         x = R_SCHEME.matcher(x).replaceAll(mr -> Matcher.quoteReplacement(mr.group(1) + mr.group(2) + (templated(mr.group(3)) ? mr.group(3) : "****")));
         x = R_SET.matcher(x).replaceAll(mr -> Matcher.quoteReplacement(mr.group(1) + mr.group(3) + (mr.group(4).isEmpty() ? "" : "****") + mr.group(3)));
         x = R_KV.matcher(x).replaceAll(mr -> Matcher.quoteReplacement(isSecretName(mr.group(2)) && !templated(mr.group(5))

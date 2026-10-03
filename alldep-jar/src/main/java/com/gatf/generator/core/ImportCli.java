@@ -129,15 +129,15 @@ final class ImportCli {
             int n = r.testCases != null ? r.testCases.size() : -1;
             out.println("Imported " + (n >= 0 ? n + " test case(s)" : "script") + " → " + target.getPath() + "  " + r.stats);
             for (File sf : side.keySet()) out.println("  also wrote " + sf.getPath());
-            if (r.loadConfig != null) out.println("  load settings for gatf-config: " + r.loadConfig);
-            // Δ189: secret-looking values are masked (TODO(Δ174): the global redactor)
+            if (r.loadConfig != null) out.println("  load settings for gatf-config: " + com.gatf.secret.Redactor.mask(String.valueOf(r.loadConfig)));   // Δ174b
+            // Δ189: secret-looking values are masked; Δ174b: resolved ${secret:…} values too (com.gatf.secret.Redactor)
             if (r.variables != null) out.println("  variables for gatf-config globalVariables: " + com.gatf.imports.ImportSecrets.masked(r.variables));
             if (r.fidelity != null) out.println("  fidelity: " + r.fidelity.summary());
             if (!r.unsupported.isEmpty()) {
                 out.println("  " + r.unsupported.size() + " item(s) need review:");
                 for (ImportResult.Unsupported u : r.unsupported) {
                     String mark = ImportResult.Impact.SKIPPED.equals(u.impact) ? "x" : ImportResult.Impact.PARTIAL.equals(u.impact) ? "!" : "i";
-                    out.println("   " + mark + " " + u.describe());
+                    out.println("   " + mark + " " + com.gatf.secret.Redactor.mask(u.describe()));   // Δ174b
                 }
             }
             return 0;

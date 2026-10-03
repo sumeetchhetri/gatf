@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 
 /**
  * Δ169: masks secret-looking values in the case labels the SLO outputs carry (report, JSON, JUnit, annotations).
- * TODO(Δ174): route through the global {@code com.gatf.secret} redactor once it merges. Pure.
+ * Δ174b: resolved {@code ${secret:…}} values are masked first by the global {@link com.gatf.secret.Redactor}. Pure.
  */
 final class SloRedact {
 
@@ -32,7 +32,7 @@ final class SloRedact {
 
     static String mask(String s) {
         if (s == null) return null;
-        String r = USERINFO.matcher(s).replaceAll("$1***@");
+        String r = USERINFO.matcher(com.gatf.secret.Redactor.mask(s)).replaceAll("$1***@");
         r = BEARER.matcher(r).replaceAll("$1 ***");
         r = KV.matcher(r).replaceAll("$1$2***");
         return r;

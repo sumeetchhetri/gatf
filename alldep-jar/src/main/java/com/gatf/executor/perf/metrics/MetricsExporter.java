@@ -81,13 +81,25 @@ public final class MetricsExporter {
                 if (e.getKey() == null || e.getKey().isBlank() || e.getValue() == null) continue;
                 String v = e.getValue().trim();
                 boolean fromEnv = v.startsWith("env:");
-                if (fromEnv) {   // TODO(Δ174): accept ${secret:NAME} through com.gatf.secret
+                if (fromEnv) {
                     String var = v.substring(4).trim();
                     v = env.apply(var);
                     if (v == null || v.isEmpty()) {
                         problems.add(name + ": header " + e.getKey() + " reads environment variable " + var + ", which is not set");
                         continue;
                     }
+                } else if (com.gatf.secret.SecretRef.present(v)) {   // Δ174b: ${secret:NAME|env:|file:|vault:…}, e.g. "Bearer ${secret:OTLP_TOKEN}"
+                    if (com.gatf.secret.SecretRef.present(com.gatf.secret.SecretRef.TOKEN.matcher(v).replaceAll(""))) {
+                        problems.add(name + ": header " + e.getKey() + " has a malformed ${secret:…} reference");
+                        continue;
+                    }
+                    try {
+                        v = com.gatf.secret.Secrets.expand(v);   // registers each value with the global Redactor
+                    } catch (com.gatf.secret.SecretException se) {
+                        problems.add(name + ": header " + e.getKey() + ": " + se.getMessage());   // names the ref, never a value
+                        continue;
+                    }
+                    fromEnv = true;
                 }
                 if (fromEnv || SENSITIVE.matcher(e.getKey().trim()).matches()) MetricLabels.register(v);   // not e.g. X-Org: load
                 headers.put(e.getKey().trim(), v);

@@ -306,14 +306,14 @@ The opt-in `<loadMetrics>` block of the executor config. While a load-engine tes
 
 ## LoadMetricsExporterConfig
 
-One destination of the `<loadMetrics>` block. Header values are never logged or reported; a value written `env:NAME` is read from the environment variable `NAME` when each load case starts. Source: [`LoadMetricsExporterConfig.java`](https://github.com/sumeetchhetri/gatf/blob/master/alldep-jar/src/main/java/com/gatf/executor/perf/metrics/LoadMetricsExporterConfig.java).
+One destination of the `<loadMetrics>` block. Header values are never logged or reported; a value written `env:NAME` is read from the environment variable `NAME` when each load case starts, and `${secret:…}` references in a value (env, file or Vault) are resolved then too. Source: [`LoadMetricsExporterConfig.java`](https://github.com/sumeetchhetri/gatf/blob/master/alldep-jar/src/main/java/com/gatf/executor/perf/metrics/LoadMetricsExporterConfig.java).
 
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `type` | `String` | *(unset)* | `otlp` (OTLP HTTP/JSON, e.g. `http://collector:4318/v1/metrics`), `prometheus` (remote-write, e.g. `http://prometheus:9090/api/v1/write`) or `influx` (line protocol, e.g. `http://influx:8086/api/v2/write?org=o&bucket=b&precision=ns`). |
 | `url` | `String` | *(unset)* | The full push URL (http or https). |
 | `name` | `String` | *(unset)* | A label for logs and the run's `metrics_export` stats (default: the type). |
-| `headers` | `Map<String, String>` | empty | Request headers, for example `Authorization`. A value `env:NAME` is read from the environment. Values are treated as secrets. |
+| `headers` | `Map<String, String>` | empty | Request headers, for example `Authorization`. A value `env:NAME` is read from the environment; `${secret:…}` references in a value (`Bearer ${secret:OTLP_TOKEN}`) are resolved and masked. Values are treated as secrets. |
 
 ## ElasticWorkersConfig
 

@@ -122,7 +122,7 @@ class OpenModelRunnerTest {
             String text = tcr.getResponseContent();
             assertTrue(text.startsWith("Open-model stages on " + e), text);
             assertTrue(text.contains(String.join(" ", OpenModelArgs.rateFlags(e, OpenModelPlan.plan(tc.getPerfConfig().getStages()).get(5)))), text);
-            assertFalse(text.contains("s3cr3t-value") || text.contains("tok-123456"), text);   // TODO(Δ174) masking
+            assertFalse(text.contains("s3cr3t-value") || text.contains("tok-123456"), text);   // PerfSecretMask (Δ174b: plus the global Redactor)
             assertEquals(8000L, tcr.getExecutionTime());
             assertEquals(3, tc.getPerfConfig().getStages().size());   // the case is not changed
         }

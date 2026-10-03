@@ -65,7 +65,7 @@ Open **More → Schedules** in the console to see each schedule's next fire time
 | `files` | everything | The test files to run, as in the Execute view. |
 | `grep`, `grepInvert`, `tag` | | The same filters as the CLI's `--grep`, `--grep-invert` and `--tag`. |
 | `overlap` | `SKIP` | What to do with a fire while this schedule has a run in flight. `SKIP` drops it. `QUEUE` keeps at most one run waiting behind the running one. A dropped fire appears in the history as `SKIPPED` with the reason. |
-| `triggers.webhook.secret` | | A secret reference, `env:NAME` or `file:path` (relative to the server folder). It must be at least 16 characters. A literal secret in the file is refused. |
+| `triggers.webhook.secret` | | A secret reference: `env:NAME`, `file:path` (relative to the server folder), or one [`${secret:...}` reference](secrets.md) such as `${secret:vault:kv/ci#hook}` (a relative `file:` path again starts at the server folder). It must be at least 16 characters. A literal secret in the file is refused. |
 | `triggers.webhook.github` | `false` | Also accept GitHub's `X-Hub-Signature-256` header. |
 | `triggers.fileDrop.dir` / `glob` / `pollSeconds` | — / `*` / `5` | The watched folder, which file names count, and how often to look. |
 | `triggers.gitRef.repo` / `ref` / `pollSeconds` | — / `main` / `60` | The repository as `git ls-remote` takes it (https, http, ssh, git or file), the branch or tag to watch, and how often to poll (at least 10 seconds). |

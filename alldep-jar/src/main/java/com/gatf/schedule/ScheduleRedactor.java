@@ -20,8 +20,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /**
- * Δ197: local masking helper. TODO(Δ174): the orchestrator rewires {@link #register} and {@link #mask} to Δ174's global
- * redactor ({@code com.gatf.secret.Redactor}) at merge; keep this API tiny so that is a two-line change.
+ * Δ197: local masking helper. Δ174b: {@link #mask} ends with the global {@link com.gatf.secret.Redactor#mask}, so
+ * resolved {@code ${secret:…}} values are masked too; {@link #register} stays local on purpose (no JVM-wide masking).
  * Besides registered secrets it also strips credentials from URLs ({@code https://user:token@host} → {@code https://***@host}).
  */
 public final class ScheduleRedactor {
@@ -42,6 +42,6 @@ public final class ScheduleRedactor {
         for (String s : SECRETS) {
             if (t.contains(s)) t = t.replace(s, MASK);
         }
-        return com.gatf.secret.Redactor.mask(URL_USERINFO.matcher(t).replaceAll("$1" + MASK + "@"));   // Δ174 (rewired at merge)
+        return com.gatf.secret.Redactor.mask(URL_USERINFO.matcher(t).replaceAll("$1" + MASK + "@"));   // Δ174b
     }
 }

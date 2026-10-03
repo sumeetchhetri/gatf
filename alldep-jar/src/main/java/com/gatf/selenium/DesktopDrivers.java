@@ -86,8 +86,8 @@ final class DesktopDrivers {
         String missing = DesktopCaps.missingApp(p, caps);
         if (missing != null) throw new IllegalStateException(missing);
         String url = AppiumCaps.url(configUrl, env, props);
-        String shown = CloudPresets.redact(url, Collections.<String>emptyList());
-        List<String> secrets = CloudPresets.allSecrets(env);   // TODO(Δ174): route through com.gatf.secret's redactor
+        String shown = com.gatf.secret.Redactor.mask(CloudPresets.redact(url, Collections.<String>emptyList()));   // Δ174b
+        List<String> secrets = CloudPresets.allSecrets(env);   // Δ174b: cloud keys locally, resolved ${secret:…} values globally
         ClientConfig cc;
         try {
             cc = ClientConfig.defaultConfig().baseUri(URI.create(url)).readTimeout(Duration.ofMinutes(5));   // app launch can be slow
@@ -100,9 +100,10 @@ final class DesktopDrivers {
             d = FACTORY.create(p, cc, new MutableCapabilities(caps));
         } catch (RuntimeException e) {
             String m = String.valueOf(e.getMessage()).split("\n")[0];
-            throw new IllegalStateException("Could not start an " + what + " session via " + shown + ": " + CloudPresets.redact(m, secrets), e);
+            throw new IllegalStateException(com.gatf.secret.Redactor.mask("Could not start an " + what + " session via " + shown + ": "
+                    + CloudPresets.redact(m, secrets)), e);   // Δ174b
         }
-        System.out.println("[gatf] " + what + " via " + shown + " (session " + sessionId(d) + ")");
+        System.out.println(com.gatf.secret.Redactor.mask("[gatf] " + what + " via " + shown + " (session " + sessionId(d) + ")"));   // Δ174b
         return d;
     }
 

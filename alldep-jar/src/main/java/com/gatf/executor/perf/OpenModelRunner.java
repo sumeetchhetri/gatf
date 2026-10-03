@@ -64,7 +64,8 @@ public final class OpenModelRunner {
         }
     }
 
-    // TODO(Δ174): the global redactor. The engines print argv (autocannon -H Name=value) and the case's curl command.
+    // The engines print argv (autocannon -H Name=value) and the case's curl command. Δ174b: PerfSecretMask masks resolved
+    // ${secret:…} values through the global Redactor, then the case's secret headers.
     static void mask(TestCaseReport tcr, TestCase tc) {
         tcr.setResponseContent(PerfSecretMask.mask(tcr.getResponseContent(), tc.getHeaders()));
         tcr.setErrorText(PerfSecretMask.mask(tcr.getErrorText(), tc.getHeaders()));
