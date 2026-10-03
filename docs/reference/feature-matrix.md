@@ -18,6 +18,11 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | CLI flags | 89 | 51 | 38 | 57.3 % |
 | Config fields | 202 | 81 | 121 | 40.1 % |
 | REST endpoints | 65 | 30 | 35 | 46.2 % |
+| Seleasy commands | 154 | 117 | 37 | 76.0 % |
+| CLI commands | 19 | 6 | 13 | 31.6 % |
+| CLI flags | 88 | 50 | 38 | 56.8 % |
+| Config fields | 206 | 85 | 121 | 41.3 % |
+| REST endpoints | 68 | 33 | 35 | 48.5 % |
 | SPA routes | 12 | 12 | 0 | 100.0 % |
 | Importers | 7 | 7 | 0 | 100.0 % |
 | Exporters | 2 | 2 | 0 | 100.0 % |
@@ -30,6 +35,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | **Total** | 783 | 536 | 247 | 68.5 % |
 | Declared by cards | 228 | 228 | 0 | 100.0 % |
 | **Total** | 781 | 534 | 247 | 68.4 % |
+| Declared by cards | 225 | 225 | 0 | 100.0 % |
+| **Total** | 790 | 543 | 247 | 68.7 % |
 
 ## Seleasy commands
 
@@ -97,6 +104,11 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `continue` | *gap* |
 | `curl:` | *gap* |
 | `db` | `DbAssertionsCaseTest#seleasyRuntimeQueriesIntoRowsAndAssertsReadOnly`, `DbCommandTest`, `29-db.sel` |
+| `db diff` | `DbDiffTest`, `DbStepsAcceptTest`, `DbFixtureCommandTest`, `32-db-fixtures.sel` |
+| `db restore` | `DbStepsAcceptTest#suiteSeedsRunsDiffAssertsOneInsertedRowAndTearsDown`, `DbFixtureCommandTest`, `32-db-fixtures.sel` |
+| `db seed` | `DbStepsAcceptTest`, `DbFixtureCommandTest`, `32-db-fixtures.sel` |
+| `db snapshot` | `DbStepsAcceptTest`, `DbFixtureCommandTest`, `32-db-fixtures.sel` |
+| `db teardown` | `DbStepsAcceptTest#writesAreRefusedWithoutAllowWritesOrUnderAProtectedProfile`, `DbFixtureCommandTest`, `32-db-fixtures.sel` |
 | `dblclick` | `12-autowait.sel`, `23-transpiler-fixes-2.sel`, `17-selenium.sel` |
 | `doubleclick` | `02-elements.sel`, `23-transpiler-fixes-2.sel` |
 | `ds query` | *gap* |
@@ -427,6 +439,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `GatfTestDataSource.newResourceCheckoutTimeMs` | *gap* |
 | `GatfTestDataSource.args` | *gap* |
 | `GatfTestDataSource.queryTimeoutSec` | `DataSourceLifecycleTest` |
+| `GatfTestDataSource.allowWrites` | `DbFixturesH2Test#writesNeedAllowWritesAndNeverRunUnderAProtectedProfile`, `DbStepsAcceptTest#writesAreRefusedWithoutAllowWritesOrUnderAProtectedProfile` |
 | `GatfTestDataProvider.dataSourceName` | *gap* |
 | `GatfTestDataProvider.providerName` | *gap* |
 | `GatfTestDataProvider.providerClass` | *gap* |
@@ -442,6 +455,9 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `GatfTestDataSourceHook.queryStrs` | *gap* |
 | `GatfTestDataSourceHook.executeOnStart` | *gap* |
 | `GatfTestDataSourceHook.executeOnShutdown` | *gap* |
+| `GatfTestDataSourceHook.fixture` | `DbStepsAcceptTest#badStepsAndHooksFailClearly`, `DbStepsAcceptTest#suiteSeedsRunsDiffAssertsOneInsertedRowAndTearsDown` |
+| `GatfTestDataSourceHook.fixtureFiles` | `DbStepsAcceptTest#suiteSeedsRunsDiffAssertsOneInsertedRowAndTearsDown`, `FixtureLoaderTest` |
+| `GatfTestDataSourceHook.fixtureTables` | `DbDiffTest#tableSpecs`, `DbStepsAcceptTest` |
 | `SeleniumDriverConfig.name` | `CommandTest` |
 | `SeleniumDriverConfig.version` | *gap* |
 | `SeleniumDriverConfig.platform` | *gap* |
@@ -521,6 +537,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `/app` | `GatfUiEndpointsIT`, `app-a11y-163p.spec.ts`, `app-bugfixes-163n.spec.ts`, `app-bugfixes-163o.spec.ts` |
 | `/configure` | `GatfServerContractIT`, `GatfServerWriteIT`, `GatfUiEndpointsIT`, `OutDirPreservedIT` |
 | `/crawl` | `GatfUiEndpointsIT` |
+| `/datasources` | `DataSourceConsoleTest#listNeverCarriesThePassword`, `GatfDataSourceHandlerIT#everyRouteNeedsTheLogin`, `GatfDataSourceHandlerIT#listsWithoutPasswords` |
 | `/execute` | `GatfApiExecutionIT`, `GatfUiEndpointsIT`, `app-bugfixes-163o.spec.ts` |
 | `/gatfjdb` | `app-debugger.spec.ts` |
 | `/import` | `GatfUiEndpointsIT` |
@@ -552,6 +569,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `/crawl#stop` | *gap* |
 | `/crawl#result` | *gap* |
 | `/crawl#save` | *gap* |
+| `/datasources#test` | `DataSourceConsoleTest#testConnectionReportsSuccessAndFailureWithoutThePassword`, `GatfDataSourceHandlerIT#testConnectionSuccessAndFailure` |
+| `/datasources#query` | `DataSourceConsoleTest#consoleRefusesAnythingButASelect`, `GatfDataSourceHandlerIT#consoleRunsASelectAndRefusesTheRest` |
 | `/execute#executor-api` | `GatfApiExecutionIT` |
 | `/record#start` | *gap* |
 | `/record#rank` | *gap* |
@@ -870,6 +889,10 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `db.neo4j.provider` | `CypherGuardTest`, `Neo4jDbProviderTest` |
 | `db.store-data-source` | `StoreArgsTest`, `StoreTestDataSourceTest` |
 | `db.http-stores.masking` | `HttpStoresLeakTest` |
+| `db.fixtures.engine` | `DbFixturesH2Test`, `FixtureLoaderTest`, `MongoFixturesTest` |
+| `db.state-diff` | `DbDiffTest`, `DbFixturesH2Test#acceptSeedRunDiffOneInsertedRowAndTearDownToTheSeededState` |
+| `ui.data-source-panel` | `DataSourcePanel.test.tsx` |
+| `ui.db-assertion-editor` | `DbAssertionEditor.test.tsx`, `TestCaseEditor.db.test.tsx` |
 | `?report=` | `app-routes-202.spec.ts`, `shell.test.tsx`, `ReportViewer.test.tsx` |
 | `?trace=` | `app-trace-viewer-202.spec.ts`, `App.test.tsx`, `shell.test.tsx` |
 | `frontend:api-client` | `api.test.ts` |

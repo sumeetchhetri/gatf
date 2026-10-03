@@ -43,6 +43,15 @@ public class GatfTestDataSourceHook implements Serializable {
 	
 	private boolean executeOnShutdown;
 	
+	/** Δ201: make this a fixture hook: seed, restore or teardown (instead of queryStrs). The data source needs allowWrites: true. */
+	private String fixture;
+	
+	/** Δ201: for a seed hook, the .sql, .json or .csv fixture files, applied in order (resolved like any test resource). */
+	private String[] fixtureFiles;
+	
+	/** Δ201: seed: more tables to track; restore: the tables to reset (default: every seeded table). Comma-separated, an explicit key as orders(id) or lines(order_id+no). */
+	private String fixtureTables;
+	
 	public String getHookName() {
 		return hookName;
 	}
@@ -89,5 +98,29 @@ public class GatfTestDataSourceHook implements Serializable {
 
 	public void setExecuteOnShutdown(boolean executeOnShutdown) {
 		this.executeOnShutdown = executeOnShutdown;
+	}
+
+	public String getFixture() {
+		return fixture;
+	}
+
+	public void setFixture(String fixture) {
+		this.fixture = fixture;
+	}
+
+	public String[] getFixtureFiles() {
+		return fixtureFiles;
+	}
+
+	public void setFixtureFiles(String[] fixtureFiles) {
+		this.fixtureFiles = fixtureFiles;
+	}
+
+	public String getFixtureTables() {
+		return fixtureTables;
+	}
+
+	public void setFixtureTables(String fixtureTables) {
+		this.fixtureTables = fixtureTables;
 	}
 }

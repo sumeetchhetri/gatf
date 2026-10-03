@@ -75,6 +75,11 @@ Every statement keyword the seleasy parser recognises, from [`commands.json`](..
 | `continue` | exact | no | yes |  | `ContinueCommand` |
 | `curl:` | prefix | yes | no |  | `NlpExecSubTestCommand` |
 | `db` | prefix | yes | no |  | `DbCommand` |
+| `db diff` | prefix | yes | no |  | `DbFixtureCommand` |
+| `db restore` | prefix | yes | no |  | `DbFixtureCommand` |
+| `db seed` | prefix | yes | no |  | `DbFixtureCommand` |
+| `db snapshot` | prefix | yes | no |  | `DbFixtureCommand` |
+| `db teardown` | prefix | yes | no |  | `DbFixtureCommand` |
 | `dblclick` | prefix | no | yes | yes | `DoubleClickCommand` |
 | `doubleclick` | prefix | no | yes | yes | `DoubleClickCommand` |
 | `ds query` | prefix | yes | no |  | `DSQueryCommand` |

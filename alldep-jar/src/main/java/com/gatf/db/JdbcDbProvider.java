@@ -264,6 +264,85 @@ public class JdbcDbProvider implements DbProvider {
         return false;
     }
 
+    /**
+     * Δ201: the primary-key columns of {@code table} ({@code schema.table} allowed) from {@code DatabaseMetaData},
+     * in key order; the name is tried as given, upper-cased and lower-cased. Empty when the table has no primary key.
+     */
+    public List<String> primaryKey(String table) {
+        String schema = null;
+        String name = table;
+        int dot = table.lastIndexOf('.');
+        if (dot > 0) {
+            schema = table.substring(0, dot);
+            name = table.substring(dot + 1);
+        }
+        JdbcPool.Lease lease = checkout(null);
+        boolean broken = false;
+        try {
+            java.sql.DatabaseMetaData md = lease.connection().getMetaData();
+            for (String n : new String[] {name, name.toUpperCase(java.util.Locale.ROOT), name.toLowerCase(java.util.Locale.ROOT)}) {
+                String s = schema == null ? null : (n.equals(name) ? schema
+                        : n.equals(name.toUpperCase(java.util.Locale.ROOT)) ? schema.toUpperCase(java.util.Locale.ROOT)
+                        : schema.toLowerCase(java.util.Locale.ROOT));
+                java.util.TreeMap<Short, String> cols = new java.util.TreeMap<>();
+                try (ResultSet rs = md.getPrimaryKeys(null, s, n)) {
+                    while (rs.next()) cols.put(rs.getShort("KEY_SEQ"), rs.getString("COLUMN_NAME"));
+                }
+                if (!cols.isEmpty()) return new ArrayList<>(cols.values());
+            }
+            return new ArrayList<>();
+        } catch (SQLException | RuntimeException e) {
+            broken = isConnectionError(e);
+            throw new DbException("Reading the primary key of " + table + " on " + config.name() + " failed", e);
+        } finally {
+            lease.release(broken);
+        }
+    }
+
+    /**
+     * Δ201: the columns of {@code table} the database computes and won't accept a value for
+     * ({@code IS_GENERATEDCOLUMN = YES} in {@code DatabaseMetaData.getColumns}); a restore never writes them.
+     */
+    public java.util.Set<String> generatedColumns(String table) {
+        String schema = null;
+        String name = table;
+        int dot = table.lastIndexOf('.');
+        if (dot > 0) {
+            schema = table.substring(0, dot);
+            name = table.substring(dot + 1);
+        }
+        JdbcPool.Lease lease = checkout(null);
+        boolean broken = false;
+        try {
+            java.sql.DatabaseMetaData md = lease.connection().getMetaData();
+            java.util.Locale r = java.util.Locale.ROOT;
+            for (String n : new String[] {name, name.toUpperCase(r), name.toLowerCase(r)}) {
+                String s = schema == null ? null : (n.equals(name) ? schema : n.equals(name.toUpperCase(r)) ? schema.toUpperCase(r) : schema.toLowerCase(r));
+                java.util.Set<String> out = new java.util.LinkedHashSet<>();
+                boolean any = false;
+                try (ResultSet rs = md.getColumns(null, s, n, null)) {
+                    while (rs.next()) {
+                        any = true;
+                        String g = null;
+                        try {
+                            g = rs.getString("IS_GENERATEDCOLUMN");
+                        } catch (SQLException noSuchColumn) {
+                            // an old driver without the JDBC 4.1 column: nothing is generated
+                        }
+                        if ("YES".equalsIgnoreCase(g)) out.add(rs.getString("COLUMN_NAME"));
+                    }
+                }
+                if (any) return out;
+            }
+            return new java.util.LinkedHashSet<>();
+        } catch (SQLException | RuntimeException e) {
+            broken = isConnectionError(e);
+            throw new DbException("Reading the columns of " + table + " on " + config.name() + " failed", e);
+        } finally {
+            lease.release(broken);
+        }
+    }
+
     @Override
     public String describe() {
         return config == null ? "jdbc (not open)" : "jdbc " + config;

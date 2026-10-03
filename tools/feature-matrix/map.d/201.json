@@ -1,0 +1,20 @@
+{
+  "features": [
+    { "id": "command:db seed", "tests": ["DbFixtureCommandTest", "DbStepsAcceptTest", "alldep-jar/src/test/resources/codegen-corpus/tests/32-db-fixtures.sel"] },
+    { "id": "command:db restore", "tests": ["DbFixtureCommandTest", "DbStepsAcceptTest#suiteSeedsRunsDiffAssertsOneInsertedRowAndTearsDown", "alldep-jar/src/test/resources/codegen-corpus/tests/32-db-fixtures.sel"] },
+    { "id": "command:db teardown", "tests": ["DbFixtureCommandTest", "DbStepsAcceptTest#writesAreRefusedWithoutAllowWritesOrUnderAProtectedProfile", "alldep-jar/src/test/resources/codegen-corpus/tests/32-db-fixtures.sel"] },
+    { "id": "command:db snapshot", "tests": ["DbFixtureCommandTest", "DbStepsAcceptTest", "alldep-jar/src/test/resources/codegen-corpus/tests/32-db-fixtures.sel"] },
+    { "id": "command:db diff", "tests": ["DbFixtureCommandTest", "DbDiffTest", "DbStepsAcceptTest", "alldep-jar/src/test/resources/codegen-corpus/tests/32-db-fixtures.sel"] },
+    { "id": "config:GatfTestDataSource.allowWrites", "tests": ["DbStepsAcceptTest#writesAreRefusedWithoutAllowWritesOrUnderAProtectedProfile", "DbFixturesH2Test#writesNeedAllowWritesAndNeverRunUnderAProtectedProfile"] },
+    { "id": "config:GatfTestDataSourceHook.fixture", "tests": ["DbStepsAcceptTest#suiteSeedsRunsDiffAssertsOneInsertedRowAndTearsDown", "DbStepsAcceptTest#badStepsAndHooksFailClearly"] },
+    { "id": "config:GatfTestDataSourceHook.fixtureFiles", "tests": ["DbStepsAcceptTest#suiteSeedsRunsDiffAssertsOneInsertedRowAndTearsDown", "FixtureLoaderTest"] },
+    { "id": "config:GatfTestDataSourceHook.fixtureTables", "tests": ["DbStepsAcceptTest", "DbDiffTest#tableSpecs"] },
+    { "id": "rest:/datasources", "tests": ["GatfDataSourceHandlerIT#listsWithoutPasswords", "GatfDataSourceHandlerIT#everyRouteNeedsTheLogin", "DataSourceConsoleTest#listNeverCarriesThePassword"] },
+    { "id": "rest:/datasources#test", "tests": ["GatfDataSourceHandlerIT#testConnectionSuccessAndFailure", "DataSourceConsoleTest#testConnectionReportsSuccessAndFailureWithoutThePassword"] },
+    { "id": "rest:/datasources#query", "tests": ["GatfDataSourceHandlerIT#consoleRunsASelectAndRefusesTheRest", "DataSourceConsoleTest#consoleRefusesAnythingButASelect"] },
+    { "id": "db.fixtures.engine", "kind": "backend", "declared": true, "tests": ["DbFixturesH2Test", "MongoFixturesTest", "FixtureLoaderTest"] },
+    { "id": "db.state-diff", "kind": "backend", "declared": true, "tests": ["DbDiffTest", "DbFixturesH2Test#acceptSeedRunDiffOneInsertedRowAndTearDownToTheSeededState"] },
+    { "id": "ui.data-source-panel", "kind": "ui", "declared": true, "tests": ["frontend/src/components/DataSourcePanel.test.tsx"] },
+    { "id": "ui.db-assertion-editor", "kind": "ui", "declared": true, "tests": ["frontend/src/components/DbAssertionEditor.test.tsx", "frontend/src/components/TestCaseEditor.db.test.tsx"] }
+  ]
+}

@@ -150,6 +150,11 @@
     "wopensave": "Capture the URL a new window opens {rest}",
     "zoom": "Zoom {rest}",
     "{": "",
-    "}": ""
+    "}": "",
+    "db seed": "Seed the database: {rest}",
+    "db restore": "Reset the seeded tables to the seeded state: {rest}",
+    "db teardown": "Tear the database fixture down: {rest}",
+    "db snapshot": "Snapshot database tables: {rest}",
+    "db diff": "expect: the database changes since the snapshot are {rest}"
   }
 }

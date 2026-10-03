@@ -43,6 +43,9 @@ public class GatfTestDataSource implements Serializable {
 	
 	// Δ184: per-statement timeout in seconds for SQL data sources; 0 (the default) keeps the driver's (none)
 	private int queryTimeoutSec;
+	
+	/** Δ201: let fixtures (db seed / restore / teardown and fixture hooks) write to this data source. Default false; a protected environment profile refuses writes whatever this says. */
+	private boolean allowWrites;
 
 	public String getDataSourceName() {
 		return dataSourceName;
@@ -90,5 +93,13 @@ public class GatfTestDataSource implements Serializable {
 
 	public void setQueryTimeoutSec(int queryTimeoutSec) {
 		this.queryTimeoutSec = queryTimeoutSec;
+	}
+
+	public boolean isAllowWrites() {
+		return allowWrites;
+	}
+
+	public void setAllowWrites(boolean allowWrites) {
+		this.allowWrites = allowWrites;
 	}
 }

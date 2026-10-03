@@ -19,6 +19,7 @@ import type { ApiTestCase, TestCaseReport } from '../api';
 import { testcaseSchema } from '../config/testcaseSchema';
 import SchemaForm, { type EnumMap } from './SchemaForm';
 import ApiResult from './ApiResult';
+import DbAssertionEditor, { DB_ASSERTION_FIELDS, cleanAssertions, type DbAssertion } from './DbAssertionEditor';
 
 function asStrArr(v: unknown): string[] {
   if (!Array.isArray(v)) return [];
@@ -51,6 +52,19 @@ export default function TestCaseEditor({
   const [playBusy, setPlayBusy] = useState<string | null>(null);
   const [playResult, setPlayResult] = useState<TestCaseReport | null>(null);
   const [playErr, setPlayErr] = useState<string | null>(null);
+  // Δ201: after saving DB assertions, check the server kept them (a build without the Δ185 case model drops them)
+  const [dbPending, setDbPending] = useState<string | null>(null);
+  const [dbWarn, setDbWarn] = useState<string | null>(null);
+  useEffect(() => {
+    if (!dbPending) return;
+    const saved = cases.find((c) => c.name === dbPending) as Record<string, unknown> | undefined;
+    if (!saved) return;
+    const kept = saved[DB_ASSERTION_FIELDS.list];
+    if (!Array.isArray(kept) || kept.length === 0) {
+      setDbWarn(`The server did not keep the database assertions of ${dbPending}: this GATF build's test cases have no ${DB_ASSERTION_FIELDS.list}.`);
+    }
+    setDbPending(null);
+  }, [cases, dbPending]);
 
   const playOne = (name: string) => {
     if (!name) return;
@@ -100,11 +114,18 @@ export default function TestCaseEditor({
   const save = () => {
     setSaving(true);
     setSaveErr(null);
+    // Δ201: empty DB assertion rows are dropped, and an empty list is not sent at all
+    const body: Record<string, unknown> = { ...tc };
+    const dbList = Array.isArray(body[DB_ASSERTION_FIELDS.list]) ? cleanAssertions(body[DB_ASSERTION_FIELDS.list] as DbAssertion[]) : [];
+    if (dbList.length) body[DB_ASSERTION_FIELDS.list] = dbList;
+    else delete body[DB_ASSERTION_FIELDS.list];
     const op =
       mode === 'new'
-        ? api.addCase(filePath, tc as ApiTestCase, configType)
-        : api.updateCase(filePath, editingName || '', tc as ApiTestCase, configType);
+        ? api.addCase(filePath, body as ApiTestCase, configType)
+        : api.updateCase(filePath, editingName || '', body as ApiTestCase, configType);
+    setDbWarn(null);
     op.then(() => {
+      if (dbList.length && typeof body.name === 'string') setDbPending(body.name);
       setView('list');
       onReload();
     })
@@ -165,6 +186,13 @@ export default function TestCaseEditor({
         </div>
         {playPanel}
         <SchemaForm key={ver} schema={testcaseSchema} value={tc} onChange={setTc} enums={enums} />
+        {canPlay && (
+          <DbAssertionEditor
+            value={tc[DB_ASSERTION_FIELDS.list]}
+            onChange={(v) => setTc((cur) => ({ ...cur, [DB_ASSERTION_FIELDS.list]: v }))}
+            dataSources={asStrArr(misc.datasources)}
+          />
+        )}
       </div>
     );
   }
@@ -178,6 +206,11 @@ export default function TestCaseEditor({
         </button>
       </div>
       {saveErr && <div className="view-error">{saveErr}</div>}
+      {dbWarn && (
+        <div className="view-error" role="alert">
+          {dbWarn}
+        </div>
+      )}
       {playPanel}
       {cases.length === 0 ? (
         <div className="view-note muted">No cases yet. Add one with “+ Add case”.</div>

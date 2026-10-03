@@ -240,6 +240,9 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
         server.getServerConfiguration().addHttpHandler(new GatfScheduleHandler(mojo, schedules), "/schedules");
         server.getServerConfiguration().addHttpHandler(new GatfTriggerHandler(schedules), "/trigger");
 
+        // Δ201: data-source panel (list, test connection, read-only query console); guarded below like the rest
+        server.getServerConfiguration().addHttpHandler(new GatfDataSourceHandler(mojo), "/datasources");
+
         // WebSocket push channel for the debugger (delta-041): mount /gatfjdb + attach the WS add-on to
         // every listener before start(). The SSE stream (/reports?action=debugStream) stays as the client
         // fallback, so a WS init failure degrades gracefully.

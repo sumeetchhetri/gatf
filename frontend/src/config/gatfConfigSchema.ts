@@ -535,6 +535,9 @@ export const executorSchema: CfgSchema = {
                   "nolabel": true,
                   "type": "string"
                 }
+              },
+              "allowWrites": {
+                "type": "boolean"
               }
             }
           }
@@ -649,6 +652,20 @@ export const executorSchema: CfgSchema = {
               "executeOnShutdown": {
                 "type": "boolean",
                 "required": true
+              },
+              "fixture": {
+                "type": "string",
+                "options": ["seed", "restore", "teardown"]
+              },
+              "fixtureFiles": {
+                "type": "array",
+                "items": {
+                  "nolabel": true,
+                  "type": "string"
+                }
+              },
+              "fixtureTables": {
+                "type": "string"
               }
             }
           }

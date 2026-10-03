@@ -125,6 +125,11 @@ public final class ExportCatalog {
         d("dblclick", "DoubleClickCommand", MAPPED, "");
         d("doubleclick", "DoubleClickCommand", MAPPED, "");
         d("ds query", "DSQueryCommand", UNSUPPORTED, "");
+        d("db seed", "DbFixtureCommand", UNSUPPORTED, "Δ201: database fixtures and state diffs need a GATF data source; keep them in the seleasy script or an API-case hook");
+        d("db restore", "DbFixtureCommand", UNSUPPORTED, "Δ201: database fixtures and state diffs need a GATF data source; keep them in the seleasy script or an API-case hook");
+        d("db teardown", "DbFixtureCommand", UNSUPPORTED, "Δ201: database fixtures and state diffs need a GATF data source; keep them in the seleasy script or an API-case hook");
+        d("db snapshot", "DbFixtureCommand", UNSUPPORTED, "Δ201: database fixtures and state diffs need a GATF data source; keep them in the seleasy script or an API-case hook");
+        d("db diff", "DbFixtureCommand", UNSUPPORTED, "Δ201: database fixtures and state diffs need a GATF data source; keep them in the seleasy script or an API-case hook");
         d("dsq", "DSQueryCommand", UNSUPPORTED, "");
         d("dynprops", "DynPropsCommand", UNSUPPORTED, "");
         d("ele-screenshot", "EleScreenshotCommand", MAPPED, "");
