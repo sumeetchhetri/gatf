@@ -1,0 +1,490 @@
+{
+  "features": [
+    {
+      "id": "command:graphql",
+      "tests": [
+        "alldep-jar/src/test/resources/codegen-corpus/tests/27-graphql.sel"
+      ]
+    },
+    {
+      "id": "command:sse",
+      "tests": [
+        "alldep-jar/src/test/resources/codegen-corpus/tests/28-ws-sse.sel"
+      ]
+    },
+    {
+      "id": "command:ws",
+      "tests": [
+        "alldep-jar/src/test/resources/codegen-corpus/tests/28-ws-sse.sel"
+      ]
+    },
+    {
+      "id": "flag:test:--env",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/log/EnvProfileReportsTest.java"
+      ]
+    },
+    {
+      "id": "flag:test:--focus",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/generator/core/WatchFocusFilterTest.java"
+      ]
+    },
+    {
+      "id": "flag:import:--env",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/generator/core/ImportCliFidelityTest.java"
+      ]
+    },
+    {
+      "id": "config:GatfExecutorConfig.profiles",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/env/EnvProfilesTest.java"
+      ]
+    },
+    {
+      "id": "config:GatfExecutorConfig.defaultProfile",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/env/EnvProfilesTest.java"
+      ]
+    },
+    {
+      "id": "config:GatfExecutorConfig.slo",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloConfigBindingTest.java"
+      ]
+    },
+    {
+      "id": "config:GatfExecutorConfig.loadMetrics",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/LoadMetricsRunIT.java"
+      ]
+    },
+    {
+      "id": "config:GatfExecutorConfig.workers",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticTransportAndConfigTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerAdversarialTest.java"
+      ]
+    },
+    {
+      "id": "config:GatfTestDataSource.queryTimeoutSec",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/dataprovider/DataSourceLifecycleTest.java"
+      ]
+    },
+    {
+      "id": "config:EnvProfile.name",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/env/EnvProfilesTest.java",
+        "alldep-jar/src/test/java/com/gatf/log/EnvProfileReportsTest.java"
+      ]
+    },
+    {
+      "id": "config:EnvProfile.protected",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/env/EnvProfilesTest.java"
+      ]
+    },
+    {
+      "id": "config:SloConfig.thresholds",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloConfigBindingTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloGateTest.java"
+      ]
+    },
+    {
+      "id": "config:SloConfig.abortEarly",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloConfigBindingTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloGateTest.java"
+      ]
+    },
+    {
+      "id": "config:SloConfig.onMissing",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/slo/SloGateTest.java"
+      ]
+    },
+    {
+      "id": "config:LoadMetricsConfig.enabled",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsPipelineTest.java"
+      ]
+    },
+    {
+      "id": "config:LoadMetricsConfig.intervalMs",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/LoadMetricsReceiversTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsPipelineTest.java"
+      ]
+    },
+    {
+      "id": "config:LoadMetricsConfig.queueCapacity",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsPipelineTest.java"
+      ]
+    },
+    {
+      "id": "config:LoadMetricsConfig.runId",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/LoadMetricsReceiversTest.java"
+      ]
+    },
+    {
+      "id": "config:LoadMetricsConfig.tags",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/LoadMetricsReceiversTest.java"
+      ]
+    },
+    {
+      "id": "config:LoadMetricsConfig.exporters",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/LoadMetricsReceiversTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsPipelineTest.java"
+      ]
+    },
+    {
+      "id": "config:LoadMetricsExporterConfig.type",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/LoadMetricsReceiversTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsPipelineTest.java"
+      ]
+    },
+    {
+      "id": "config:LoadMetricsExporterConfig.url",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/LoadMetricsReceiversTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsPipelineTest.java"
+      ]
+    },
+    {
+      "id": "config:LoadMetricsExporterConfig.name",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/LoadMetricsReceiversTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsPipelineTest.java"
+      ]
+    },
+    {
+      "id": "config:LoadMetricsExporterConfig.headers",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/LoadMetricsReceiversTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/perf/metrics/MetricsPipelineTest.java"
+      ]
+    },
+    {
+      "id": "config:ElasticWorkersConfig.mode",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerAdversarialTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerPlanTest.java"
+      ]
+    },
+    {
+      "id": "config:ElasticWorkersConfig.count",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerAdversarialTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerPlanTest.java"
+      ]
+    },
+    {
+      "id": "config:ElasticWorkersConfig.image",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerAdversarialTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerPlanTest.java"
+      ]
+    },
+    {
+      "id": "config:ElasticWorkersConfig.jar",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerAdversarialTest.java"
+      ]
+    },
+    {
+      "id": "config:ElasticWorkersConfig.imageJarPath",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerPlanTest.java"
+      ]
+    },
+    {
+      "id": "config:ElasticWorkersConfig.port",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerAdversarialTest.java"
+      ]
+    },
+    {
+      "id": "config:ElasticWorkersConfig.network",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerPlanTest.java"
+      ]
+    },
+    {
+      "id": "config:ElasticWorkersConfig.publishHost",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerAdversarialTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerPlanTest.java"
+      ]
+    },
+    {
+      "id": "config:ElasticWorkersConfig.namespace",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerPlanTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/KubernetesWorkersTest.java"
+      ]
+    },
+    {
+      "id": "config:ElasticWorkersConfig.kubeContext",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerAdversarialTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerPlanTest.java"
+      ]
+    },
+    {
+      "id": "config:ElasticWorkersConfig.cpu",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerPlanTest.java"
+      ]
+    },
+    {
+      "id": "config:ElasticWorkersConfig.memory",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerAdversarialTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerPlanTest.java"
+      ]
+    },
+    {
+      "id": "config:ElasticWorkersConfig.readyTimeoutSeconds",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerAdversarialTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerPlanTest.java"
+      ]
+    },
+    {
+      "id": "config:ElasticWorkersConfig.maxLifetimeSeconds",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerPlanTest.java"
+      ]
+    },
+    {
+      "id": "config:ElasticWorkersConfig.tlsKeyStore",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerPlanTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerSessionDockerTest.java"
+      ]
+    },
+    {
+      "id": "config:ElasticWorkersConfig.tlsKeyStoreType",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerPlanTest.java"
+      ]
+    },
+    {
+      "id": "config:ElasticWorkersConfig.tlsKeyStorePasswordEnv",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerPlanTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerSessionDockerTest.java"
+      ]
+    },
+    {
+      "id": "config:ElasticWorkersConfig.dockerBinary",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerAdversarialTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerSessionDockerTest.java"
+      ]
+    },
+    {
+      "id": "config:ElasticWorkersConfig.kubectlBinary",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/elastic/ElasticWorkerAdversarialTest.java"
+      ]
+    },
+    {
+      "id": "rest:/schedules",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/ui/GatfScheduleTriggerIT.java"
+      ]
+    },
+    {
+      "id": "rest:/trigger",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/ui/GatfScheduleTriggerIT.java"
+      ]
+    },
+    {
+      "id": "rest:/schedules#run",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/ui/GatfScheduleTriggerIT.java"
+      ]
+    },
+    {
+      "id": "route:#/drift",
+      "tests": [
+        "frontend/src/views/DriftView.test.tsx"
+      ]
+    },
+    {
+      "id": "command:#readfile",
+      "tests": [
+        "Delta163oParseTest"
+      ]
+    },
+    {
+      "id": "cli:drift",
+      "tests": [
+        "DriftRequestTest",
+        "LiveDriftTest"
+      ]
+    },
+    {
+      "id": "flag:test:--load-config",
+      "tests": [
+        "LoadConfigOverlayTest"
+      ]
+    },
+    {
+      "id": "config:EnvProfile.description",
+      "tests": [
+        "EnvProfilesTest"
+      ]
+    },
+    {
+      "id": "config:EnvProfile.overrides",
+      "tests": [
+        "EnvProfilesTest"
+      ]
+    },
+    {
+      "id": "config:LoadMetricsConfig.timeoutMs",
+      "tests": [
+        "MetricsPipelineTest"
+      ]
+    },
+    {
+      "id": "rest:/api#drift",
+      "tests": [
+        "DriftRequestTest",
+        "DriftView.test.tsx"
+      ]
+    },
+    {
+      "id": "rest:/schedules#history",
+      "tests": [
+        "GatfScheduleTriggerIT"
+      ]
+    },
+    {
+      "id": "route:#/schedules",
+      "tests": [
+        "SchedulesView.test.tsx"
+      ]
+    },
+    {
+      "id": "flag:drift:--base",
+      "tests": [
+        "DriftRequestTest"
+      ]
+    },
+    {
+      "id": "flag:drift:--fail-on-drift",
+      "tests": [
+        "DriftRequestTest"
+      ]
+    },
+    {
+      "id": "flag:drift:--help",
+      "tests": [
+        "DriftRequestTest"
+      ]
+    },
+    {
+      "id": "flag:drift:--out",
+      "tests": [
+        "DriftRequestTest"
+      ]
+    },
+    {
+      "id": "flag:drift:-h",
+      "tests": [
+        "DriftRequestTest"
+      ]
+    },
+    {
+      "id": "flag:drift:-o",
+      "tests": [
+        "DriftRequestTest"
+      ]
+    },
+    {
+      "id": "flag:docs:--ai",
+      "tests": [
+        "DataRowsAndIdsTest",
+        "ToolExportsTest",
+        "SelSkeletonTest"
+      ]
+    },
+    {
+      "id": "flag:docs:--azure-area-path",
+      "tests": [
+        "DataRowsAndIdsTest",
+        "ToolExportsTest",
+        "SelSkeletonTest"
+      ]
+    },
+    {
+      "id": "flag:docs:--data-rows",
+      "tests": [
+        "DataRowsAndIdsTest",
+        "ToolExportsTest",
+        "SelSkeletonTest"
+      ]
+    },
+    {
+      "id": "flag:docs:--export",
+      "tests": [
+        "DataRowsAndIdsTest",
+        "ToolExportsTest",
+        "SelSkeletonTest"
+      ]
+    },
+    {
+      "id": "flag:docs:--ids",
+      "tests": [
+        "DataRowsAndIdsTest",
+        "ToolExportsTest",
+        "SelSkeletonTest"
+      ]
+    },
+    {
+      "id": "flag:docs:--no-views",
+      "tests": [
+        "DataRowsAndIdsTest",
+        "ToolExportsTest",
+        "SelSkeletonTest"
+      ]
+    },
+    {
+      "id": "flag:docs:--strict",
+      "tests": [
+        "DataRowsAndIdsTest",
+        "ToolExportsTest",
+        "SelSkeletonTest"
+      ]
+    },
+    {
+      "id": "flag:docs:--tm-ids",
+      "tests": [
+        "DataRowsAndIdsTest",
+        "ToolExportsTest",
+        "SelSkeletonTest"
+      ]
+    },
+    {
+      "id": "flag:docs:--to-sel",
+      "tests": [
+        "DataRowsAndIdsTest",
+        "ToolExportsTest",
+        "SelSkeletonTest"
+      ]
+    }
+  ],
+  "_note": "Wave-1 merge (orchestrator): inventory ids the card fragments named differently; tests chosen from FeatureMatrix suggest + the cards' own test classes. Review and tighten."
+}

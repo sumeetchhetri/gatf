@@ -9,7 +9,8 @@
         "alldep-jar/src/test/java/com/gatf/contract/LiveDriftTest.java#concretePathsWinOverTemplatesAndMethodsMatter",
         "alldep-jar/src/test/java/com/gatf/contract/LiveDriftTest.java#limitsBoundTheReport",
         "alldep-jar/src/test/java/com/gatf/contract/LiveDriftTest.java#secretsNeverReachTheReport"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "openapi-drift.sources",
@@ -17,24 +18,27 @@
       "tests": [
         "alldep-jar/src/test/java/com/gatf/contract/LiveDriftTest.java#unreadableAndForeignFilesAreSkippedNotFatal",
         "alldep-jar/src/test/java/com/gatf/contract/LiveDriftTest.java#plainHarWithInlineBodiesAndSizeCaps",
-        "alldep-jar/src/test/java/com/gatf/contract/LiveDriftTest.java#contractSpecsAreCollected"
-      ]
+        "alldep-jar/src/test/java/com/gatf/contract/LiveDriftTest.java"
+      ],
+      "declared": true
     },
     {
       "id": "openapi-drift.cli",
-      "kind": "cli",
+      "kind": "cli-feature",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/generator/core/DriftCliTest.java#writesJsonAndHtml",
         "alldep-jar/src/test/java/com/gatf/generator/core/DriftCliTest.java#failOnDriftExitsTwo",
         "alldep-jar/src/test/java/com/gatf/generator/core/DriftCliTest.java#usageErrorsExitOne"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "openapi-drift.html",
       "kind": "backend",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/contract/LiveDriftTest.java#htmlIsEscaped"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "openapi-drift.ui",
@@ -42,14 +46,16 @@
       "tests": [
         "frontend/src/views/DriftView.test.tsx",
         "frontend/src/report/openapiDrift.test.ts"
-      ]
+      ],
+      "declared": true
     },
     {
       "id": "openapi-drift.rest",
-      "kind": "rest",
+      "kind": "rest-feature",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/contract/DriftRequestTest.java"
-      ]
+      ],
+      "declared": true
     }
   ]
 }

@@ -1,11 +1,76 @@
-{"features":[
-  {"id":"plugin.builtin-shadowing","kind":"plugin","tests":["com.gatf.selenium.plugins.PluginTableTest"]},
-  {"id":"plugin.jar-content-hash-reload","kind":"plugin","tests":["com.gatf.selenium.plugins.sdk.PluginReloadHashTest"]},
-  {"id":"cli.test.--focus","kind":"cli-flag","tests":["com.gatf.generator.core.WatchFocusFilterTest"]},
-  {"id":"cli.test.--watch.filter-and","kind":"cli-flag","tests":["com.gatf.generator.core.WatchFocusFilterTest"]},
-  {"id":"release.tag-v-prefix","kind":"release","tests":["com.gatf.release.ReleaseHygieneTest"]},
-  {"id":"release.single-dist-zip","kind":"release","tests":["com.gatf.release.ReleaseHygieneTest"]},
-  {"id":"ci.actions-v5","kind":"ci","tests":["com.gatf.release.ReleaseHygieneTest"]},
-  {"id":"ci.dependabot-selenium","kind":"ci","tests":["com.gatf.release.ReleaseHygieneTest"]},
-  {"id":"ci.smoke-sample-project","kind":"ci","tests":["com.gatf.release.ReleaseHygieneTest"]}
-]}
+{
+  "features": [
+    {
+      "id": "plugin.builtin-shadowing",
+      "kind": "plugin-feature",
+      "tests": [
+        "PluginTableTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "plugin.jar-content-hash-reload",
+      "kind": "plugin-feature",
+      "tests": [
+        "PluginReloadHashTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "cli.test.--focus",
+      "kind": "feature",
+      "tests": [
+        "WatchFocusFilterTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "cli.test.--watch.filter-and",
+      "kind": "feature",
+      "tests": [
+        "WatchFocusFilterTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "release.tag-v-prefix",
+      "kind": "release",
+      "tests": [
+        "ReleaseHygieneTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "release.single-dist-zip",
+      "kind": "release",
+      "tests": [
+        "ReleaseHygieneTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "ci.actions-v5",
+      "kind": "ci",
+      "tests": [
+        "ReleaseHygieneTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "ci.dependabot-selenium",
+      "kind": "ci",
+      "tests": [
+        "ReleaseHygieneTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "ci.smoke-sample-project",
+      "kind": "ci",
+      "tests": [
+        "ReleaseHygieneTest"
+      ],
+      "declared": true
+    }
+  ]
+}

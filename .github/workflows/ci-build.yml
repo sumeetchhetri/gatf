@@ -71,7 +71,7 @@ jobs:
 
     - name: Upload backend coverage (JaCoCo html, xml, csv)
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v5
       with:
         name: backend-coverage
         path: alldep-jar/target/site/jacoco/
@@ -79,7 +79,7 @@ jobs:
 
     - name: Upload frontend coverage (vitest html, lcov, json-summary)
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v5
       with:
         name: frontend-coverage
         path: frontend/coverage/

@@ -1,14 +1,101 @@
-{"features":[
-  {"id":"db.spi.provider-lookup","kind":"backend","tests":["com.gatf.db.DbProvidersTest"]},
-  {"id":"db.jdbc.bind-parameters","kind":"backend","tests":["com.gatf.db.SqlBinderTest","com.gatf.db.JdbcDbProviderTest#boundInjectionValueIsDataNotSql","com.gatf.executor.dataprovider.SQLDatabaseTestDataSourceTest#injectionStringIsBoundFromWorkflowVariables"]},
-  {"id":"db.jdbc.statement-kind","kind":"backend","tests":["com.gatf.db.SqlKindTest"]},
-  {"id":"db.jdbc.query-failure-fails","kind":"backend","tests":["com.gatf.db.JdbcDbProviderTest#brokenQueryFailsWithTheCause","com.gatf.executor.dataprovider.SQLDatabaseTestDataSourceTest#brokenQueryFailsInsteadOfYieldingZeroRows","com.gatf.executor.dataprovider.DataSourceLifecycleTest"]},
-  {"id":"db.jdbc.type-mapping","kind":"backend","tests":["com.gatf.db.JdbcDbProviderTest#everyColumnTypeMapsInTextAndTypedMode","com.gatf.db.DbMaskTest#valuesMapToTextAndJson"]},
-  {"id":"db.jdbc.pool","kind":"backend","tests":["com.gatf.db.JdbcDbProviderTest#poolReplacesDeadConnectionsAndClosesTemporaries","com.gatf.db.JdbcDbProviderTest#closeClosesIdleAndReturnedConnections"]},
-  {"id":"db.read-only","kind":"backend","tests":["com.gatf.db.JdbcDbProviderTest#queryRefusesWritesAndReadOnlyRefusesExecute","com.gatf.db.MongoDbProviderTest#aggregateAndReadOnlyRules"]},
-  {"id":"db.masking","kind":"backend","tests":["com.gatf.db.DbMaskTest","com.gatf.executor.dataprovider.SQLDatabaseTestDataSourceTest#noPasswordInLogsOrReports"]},
-  {"id":"db.mongo.provider","kind":"backend","tests":["com.gatf.db.MongoDbProviderTest","com.gatf.executor.dataprovider.MongoDBTestDataSourceTest"]},
-  {"id":"db.lifecycle.hooks-shutdown","kind":"backend","tests":["com.gatf.executor.dataprovider.DataSourceLifecycleTest"]},
-  {"id":"seleasy.mongo-loop-parse","kind":"seleasy","tests":["com.gatf.selenium.DbProviderCommandParseTest"]},
-  {"id":"db.it.containers","kind":"integration","tests":["com.gatf.db.it.DbContainersIT"]}
-]}
+{
+  "features": [
+    {
+      "id": "db.spi.provider-lookup",
+      "kind": "backend",
+      "tests": [
+        "DbProvidersTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.jdbc.bind-parameters",
+      "kind": "backend",
+      "tests": [
+        "SqlBinderTest",
+        "JdbcDbProviderTest#boundInjectionValueIsDataNotSql",
+        "SQLDatabaseTestDataSourceTest#injectionStringIsBoundFromWorkflowVariables"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.jdbc.statement-kind",
+      "kind": "backend",
+      "tests": [
+        "SqlKindTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.jdbc.query-failure-fails",
+      "kind": "backend",
+      "tests": [
+        "JdbcDbProviderTest#brokenQueryFailsWithTheCause",
+        "SQLDatabaseTestDataSourceTest#brokenQueryFailsInsteadOfYieldingZeroRows",
+        "DataSourceLifecycleTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.jdbc.type-mapping",
+      "kind": "backend",
+      "tests": [
+        "JdbcDbProviderTest#everyColumnTypeMapsInTextAndTypedMode",
+        "DbMaskTest#valuesMapToTextAndJson"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.jdbc.pool",
+      "kind": "backend",
+      "tests": [
+        "JdbcDbProviderTest#poolReplacesDeadConnectionsAndClosesTemporaries",
+        "JdbcDbProviderTest#closeClosesIdleAndReturnedConnections"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.read-only",
+      "kind": "backend",
+      "tests": [
+        "JdbcDbProviderTest#queryRefusesWritesAndReadOnlyRefusesExecute",
+        "MongoDbProviderTest#aggregateAndReadOnlyRules"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.masking",
+      "kind": "backend",
+      "tests": [
+        "DbMaskTest",
+        "SQLDatabaseTestDataSourceTest#noPasswordInLogsOrReports"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.mongo.provider",
+      "kind": "backend",
+      "tests": [
+        "MongoDbProviderTest",
+        "MongoDBTestDataSourceTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.lifecycle.hooks-shutdown",
+      "kind": "backend",
+      "tests": [
+        "DataSourceLifecycleTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "seleasy.mongo-loop-parse",
+      "kind": "seleasy-feature",
+      "tests": [
+        "DbProviderCommandParseTest"
+      ],
+      "declared": true
+    }
+  ]
+}

@@ -93,7 +93,8 @@ class ConfigRoundTripTest {
      * not round-trip is a bug.
      */
     static final Set<String> CONFIG_SKIP = Set.of(
-            "compareBaseUrlsNum", "retryCounter");   // run state: @JsonIgnore/@XmlTransient on purpose
+            "compareBaseUrlsNum", "retryCounter",   // run state: @JsonIgnore/@XmlTransient on purpose
+            "activeProfile", "activeProfileProtected", "profilesResolved");   // Δ173 run state (merge)
 
     @Test
     void everySimpleConfigPropertySurvivesJson() throws Exception {

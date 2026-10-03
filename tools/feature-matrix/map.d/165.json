@@ -1,15 +1,101 @@
 {
   "features": [
-    {"id": "api.grpc.unary", "kind": "api", "tests": ["com.gatf.protocol.grpc.GrpcEndToEndTest#unaryCasePassesWithJsonAssertions"]},
-    {"id": "api.grpc.server-stream", "kind": "api", "tests": ["com.gatf.protocol.grpc.GrpcEndToEndTest#serverStreamCasePasses", "com.gatf.protocol.grpc.GrpcEndToEndTest#endlessStreamIsCappedByMaxMessages"]},
-    {"id": "api.grpc.status-assertion", "kind": "api", "tests": ["com.gatf.protocol.grpc.GrpcEndToEndTest#notFoundIsAssertableAsTheExpectedStatus", "com.gatf.protocol.grpc.GrpcEndToEndTest#anUnexpectedStatusFailsTheCase"]},
-    {"id": "api.grpc.reflection", "kind": "api", "tests": ["com.gatf.protocol.grpc.GrpcEndToEndTest#reflectionV1alphaOnlyServerWorks", "com.gatf.protocol.grpc.GrpcEndToEndTest#reflectionAgainstAServerWithoutItSaysWhatToDo", "com.gatf.protocol.grpc.GrpcEndToEndTest#unknownServiceByReflectionListsWhatTheServerHas"]},
-    {"id": "api.grpc.descriptor-set", "kind": "api", "tests": ["com.gatf.protocol.grpc.GrpcEndToEndTest#descriptorSetWorksWithoutReflection", "com.gatf.protocol.grpc.GrpcPureTest#descriptorSetAloneIsEnough"]},
-    {"id": "api.grpc.proto-files", "kind": "api", "tests": ["com.gatf.protocol.grpc.GrpcEndToEndTest#protoFilesWorkWithoutReflection", "com.gatf.protocol.grpc.GrpcPureTest#parsesTheFixtureAndLinksImportsAndWellKnownTypes", "com.gatf.protocol.grpc.GrpcPureTest#parserHandlesProto2CommentsOptionsAndEscapes"]},
-    {"id": "api.grpc.json-mapping", "kind": "api", "tests": ["com.gatf.protocol.grpc.GrpcPureTest#jsonRoundTripUsesCanonicalMappingAndDefaults"]},
-    {"id": "api.grpc.tls", "kind": "api", "tests": ["com.gatf.protocol.grpc.GrpcEndToEndTest#tlsWithCaCertAndMetadataAndRedactedSecrets", "com.gatf.protocol.grpc.GrpcEndToEndTest#tlsWithoutTrustFailsAndInsecureSkipVerifyWorks"]},
-    {"id": "api.grpc.metadata", "kind": "api", "tests": ["com.gatf.protocol.grpc.GrpcPureTest#headersBecomeMetadataAndReservedOnesAreDropped"]},
-    {"id": "api.grpc.deadline", "kind": "api", "tests": ["com.gatf.protocol.grpc.GrpcEndToEndTest#deadlineIsEnforced"]},
-    {"id": "api.grpc.case-model", "kind": "config", "tests": ["com.gatf.protocol.grpc.GrpcEndToEndTest#xmlAndJsonCaseFilesBindTheGrpcBlock", "com.gatf.protocol.grpc.GrpcEndToEndTest#validationSkipsHttpChecksButChecksTheBlock"]}
+    {
+      "id": "api.grpc.unary",
+      "kind": "api-feature",
+      "tests": [
+        "GrpcEndToEndTest#unaryCasePassesWithJsonAssertions"
+      ],
+      "declared": true
+    },
+    {
+      "id": "api.grpc.server-stream",
+      "kind": "api-feature",
+      "tests": [
+        "GrpcEndToEndTest#serverStreamCasePasses",
+        "GrpcEndToEndTest#endlessStreamIsCappedByMaxMessages"
+      ],
+      "declared": true
+    },
+    {
+      "id": "api.grpc.status-assertion",
+      "kind": "api-feature",
+      "tests": [
+        "GrpcEndToEndTest#notFoundIsAssertableAsTheExpectedStatus",
+        "GrpcEndToEndTest#anUnexpectedStatusFailsTheCase"
+      ],
+      "declared": true
+    },
+    {
+      "id": "api.grpc.reflection",
+      "kind": "api-feature",
+      "tests": [
+        "GrpcEndToEndTest#reflectionV1alphaOnlyServerWorks",
+        "GrpcEndToEndTest#reflectionAgainstAServerWithoutItSaysWhatToDo",
+        "GrpcEndToEndTest#unknownServiceByReflectionListsWhatTheServerHas"
+      ],
+      "declared": true
+    },
+    {
+      "id": "api.grpc.descriptor-set",
+      "kind": "api-feature",
+      "tests": [
+        "GrpcEndToEndTest#descriptorSetWorksWithoutReflection",
+        "GrpcPureTest#descriptorSetAloneIsEnough"
+      ],
+      "declared": true
+    },
+    {
+      "id": "api.grpc.proto-files",
+      "kind": "api-feature",
+      "tests": [
+        "GrpcEndToEndTest#protoFilesWorkWithoutReflection",
+        "GrpcPureTest#parsesTheFixtureAndLinksImportsAndWellKnownTypes",
+        "GrpcPureTest#parserHandlesProto2CommentsOptionsAndEscapes"
+      ],
+      "declared": true
+    },
+    {
+      "id": "api.grpc.json-mapping",
+      "kind": "api-feature",
+      "tests": [
+        "GrpcPureTest#jsonRoundTripUsesCanonicalMappingAndDefaults"
+      ],
+      "declared": true
+    },
+    {
+      "id": "api.grpc.tls",
+      "kind": "api-feature",
+      "tests": [
+        "GrpcEndToEndTest#tlsWithCaCertAndMetadataAndRedactedSecrets",
+        "GrpcEndToEndTest#tlsWithoutTrustFailsAndInsecureSkipVerifyWorks"
+      ],
+      "declared": true
+    },
+    {
+      "id": "api.grpc.metadata",
+      "kind": "api-feature",
+      "tests": [
+        "GrpcPureTest#headersBecomeMetadataAndReservedOnesAreDropped"
+      ],
+      "declared": true
+    },
+    {
+      "id": "api.grpc.deadline",
+      "kind": "api-feature",
+      "tests": [
+        "GrpcEndToEndTest#deadlineIsEnforced"
+      ],
+      "declared": true
+    },
+    {
+      "id": "api.grpc.case-model",
+      "kind": "config-feature",
+      "tests": [
+        "GrpcEndToEndTest#xmlAndJsonCaseFilesBindTheGrpcBlock",
+        "GrpcEndToEndTest#validationSkipsHttpChecksButChecksTheBlock"
+      ],
+      "declared": true
+    }
   ]
 }

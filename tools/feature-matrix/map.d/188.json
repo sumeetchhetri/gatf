@@ -1,13 +1,73 @@
 {
   "features": [
-    { "id": "ui.security.host-rule", "kind": "server", "tests": ["alldep-jar/src/test/java/com/gatf/ui/UiSecurityTest.java", "alldep-jar/src/test/java/com/gatf/ui/UiGuardIT.java"] },
-    { "id": "ui.security.origin-rule", "kind": "server", "tests": ["alldep-jar/src/test/java/com/gatf/ui/UiSecurityTest.java", "alldep-jar/src/test/java/com/gatf/ui/UiGuardIT.java"] },
-    { "id": "ui.security.cors-allowlist", "kind": "server", "tests": ["alldep-jar/src/test/java/com/gatf/ui/UiSecurityTest.java", "alldep-jar/src/test/java/com/gatf/ui/UiGuardIT.java"] },
-    { "id": "ui.security.guard-all-handlers", "kind": "server", "tests": ["alldep-jar/src/test/java/com/gatf/ui/UiGuardIT.java", "alldep-jar/src/test/java/com/gatf/ui/UiGuardWiringTest.java"] },
-    { "id": "ui.security.access-token", "kind": "server", "tests": ["alldep-jar/src/test/java/com/gatf/ui/UiGuardIT.java", "frontend/src/urlToken.test.ts"] },
-    { "id": "ui.security.debug-socket-guard", "kind": "server", "tests": ["alldep-jar/src/test/java/com/gatf/ui/UiGuardIT.java"] },
-    { "id": "ui.security.webhook-hmac", "kind": "server", "tests": ["alldep-jar/src/test/java/com/gatf/ui/UiSecurityTest.java"] },
-    { "id": "xml.safe-parsing", "kind": "engine", "tests": ["alldep-jar/src/test/java/com/gatf/executor/validator/XxeHardeningTest.java"] },
-    { "id": "ci.security-scan", "kind": "ci", "tests": [".github/workflows/security.yml"] }
+    {
+      "id": "ui.security.host-rule",
+      "kind": "server",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/ui/UiSecurityTest.java",
+        "alldep-jar/src/test/java/com/gatf/ui/UiGuardIT.java"
+      ],
+      "declared": true
+    },
+    {
+      "id": "ui.security.origin-rule",
+      "kind": "server",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/ui/UiSecurityTest.java",
+        "alldep-jar/src/test/java/com/gatf/ui/UiGuardIT.java"
+      ],
+      "declared": true
+    },
+    {
+      "id": "ui.security.cors-allowlist",
+      "kind": "server",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/ui/UiSecurityTest.java",
+        "alldep-jar/src/test/java/com/gatf/ui/UiGuardIT.java"
+      ],
+      "declared": true
+    },
+    {
+      "id": "ui.security.guard-all-handlers",
+      "kind": "server",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/ui/UiGuardIT.java",
+        "alldep-jar/src/test/java/com/gatf/ui/UiGuardWiringTest.java"
+      ],
+      "declared": true
+    },
+    {
+      "id": "ui.security.access-token",
+      "kind": "server",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/ui/UiGuardIT.java",
+        "frontend/src/urlToken.test.ts"
+      ],
+      "declared": true
+    },
+    {
+      "id": "ui.security.debug-socket-guard",
+      "kind": "server",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/ui/UiGuardIT.java"
+      ],
+      "declared": true
+    },
+    {
+      "id": "ui.security.webhook-hmac",
+      "kind": "server",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/ui/UiSecurityTest.java"
+      ],
+      "declared": true
+    },
+    {
+      "id": "xml.safe-parsing",
+      "kind": "engine",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/validator/XxeHardeningTest.java"
+      ],
+      "declared": true
+    }
   ]
 }
