@@ -1,0 +1,65 @@
+{
+  "features": [
+    {
+      "id": "db.elasticsearch.provider",
+      "kind": "backend",
+      "tests": [
+        "ElasticDbProviderTest",
+        "JsonBindsTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.opensearch.provider",
+      "kind": "backend",
+      "tests": [
+        "ElasticDbProviderTest#sqlIsReadOnlyAndOpenSearchRefusesBindsRatherThanSplicing",
+        "StoreArgsTest#newKindsAreBuiltIn"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.clickhouse.http-provider",
+      "kind": "backend",
+      "tests": [
+        "ClickHouseDbProviderTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.dynamodb.provider",
+      "kind": "backend",
+      "tests": [
+        "DynamoDbProviderTest",
+        "SigV4Test"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.neo4j.provider",
+      "kind": "backend",
+      "tests": [
+        "Neo4jDbProviderTest",
+        "CypherGuardTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.store-data-source",
+      "kind": "backend",
+      "tests": [
+        "StoreTestDataSourceTest",
+        "StoreArgsTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.http-stores.masking",
+      "kind": "backend",
+      "tests": [
+        "HttpStoresLeakTest"
+      ],
+      "declared": true
+    }
+  ]
+}

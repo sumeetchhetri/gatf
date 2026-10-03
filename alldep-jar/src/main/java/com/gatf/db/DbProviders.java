@@ -39,6 +39,11 @@ public final class DbProviders {
         BUILT_IN.put("mongo", MongoDbProvider::new);
         BUILT_IN.put("cassandra", CassandraDbProvider::new);   // Δ199: driver from the project class path
         BUILT_IN.put("redis", RedisDbProvider::new);           // Δ199: Jedis from the project class path
+        BUILT_IN.put("elasticsearch", ElasticDbProvider::new);   // Δ200
+        BUILT_IN.put("opensearch", () -> new ElasticDbProvider(true));   // Δ200
+        BUILT_IN.put("clickhouse", ClickHouseDbProvider::new);   // Δ200
+        BUILT_IN.put("dynamodb", DynamoDbProvider::new);   // Δ200
+        BUILT_IN.put("neo4j", Neo4jDbProvider::new);   // Δ200
     }
 
     private DbProviders() {

@@ -863,6 +863,13 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `db.redis.read-only-and-allow-writes` | `RedisDbProviderTest#onlyReadCommandsQueryAndWritesNeedAllowWrites`, `ProviderTestDataSourceTest#hooksWriteOnlyWithAllowWrites` |
 | `db.store-data-sources` | `ProviderTestDataSourceTest` |
 | `db.store-masking` | `CassandraDbProviderTest#noPasswordInErrorsOrDescriptions`, `RedisDbProviderTest#serverErrorsFailWithoutThePassword`, `ProviderTestDataSourceTest#noPasswordInLogsOrReports` |
+| `db.elasticsearch.provider` | `ElasticDbProviderTest`, `JsonBindsTest` |
+| `db.opensearch.provider` | `ElasticDbProviderTest#sqlIsReadOnlyAndOpenSearchRefusesBindsRatherThanSplicing`, `StoreArgsTest#newKindsAreBuiltIn` |
+| `db.clickhouse.http-provider` | `ClickHouseDbProviderTest` |
+| `db.dynamodb.provider` | `DynamoDbProviderTest`, `SigV4Test` |
+| `db.neo4j.provider` | `CypherGuardTest`, `Neo4jDbProviderTest` |
+| `db.store-data-source` | `StoreArgsTest`, `StoreTestDataSourceTest` |
+| `db.http-stores.masking` | `HttpStoresLeakTest` |
 | `?report=` | `app-routes-202.spec.ts`, `shell.test.tsx`, `ReportViewer.test.tsx` |
 | `?trace=` | `app-trace-viewer-202.spec.ts`, `App.test.tsx`, `shell.test.tsx` |
 | `frontend:api-client` | `api.test.ts` |
