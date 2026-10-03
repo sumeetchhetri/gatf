@@ -242,6 +242,8 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 
         // Δ201: data-source panel (list, test connection, read-only query console); guarded below like the rest
         server.getServerConfiguration().addHttpHandler(new GatfDataSourceHandler(mojo), "/datasources");
+        // Δ195: live load view feed (SSE from the Δ170 metric stream); guarded by UiGuard.guardAll below.
+        server.getServerConfiguration().addHttpHandler(new GatfLoadLiveHandler(mojo), "/loadlive");
 
         // WebSocket push channel for the debugger (delta-041): mount /gatfjdb + attach the WS add-on to
         // every listener before start(). The SSE stream (/reports?action=debugStream) stays as the client

@@ -23,6 +23,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | CLI flags | 88 | 50 | 38 | 56.8 % |
 | Config fields | 206 | 85 | 121 | 41.3 % |
 | REST endpoints | 68 | 33 | 35 | 48.5 % |
+| REST endpoints | 67 | 32 | 35 | 47.8 % |
 | SPA routes | 12 | 12 | 0 | 100.0 % |
 | Importers | 7 | 7 | 0 | 100.0 % |
 | Exporters | 2 | 2 | 0 | 100.0 % |
@@ -37,6 +38,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | **Total** | 781 | 534 | 247 | 68.4 % |
 | Declared by cards | 225 | 225 | 0 | 100.0 % |
 | **Total** | 790 | 543 | 247 | 68.7 % |
+| Declared by cards | 223 | 223 | 0 | 100.0 % |
+| **Total** | 778 | 531 | 247 | 68.3 % |
 
 ## Seleasy commands
 
@@ -541,6 +544,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `/execute` | `GatfApiExecutionIT`, `GatfUiEndpointsIT`, `app-bugfixes-163o.spec.ts` |
 | `/gatfjdb` | `app-debugger.spec.ts` |
 | `/import` | `GatfUiEndpointsIT` |
+| `/loadlive` | `GatfLoadLiveHandlerTest#aReconnectWithLastEventIdGetsWhatItMissed`, `GatfLoadLiveHandlerTest#anotherSitesPageIsRefusedByTheGuard`, `GatfLoadLiveHandlerTest#openStreamsHoldNoWorkerAndAGoneClientIsDetached`, `GatfLoadLiveHandlerTest#theStreamSendsHelloThenTheCaseFramesAndTheFinalEqualsTheSummary`, `GatfLoadLiveHandlerTest#withoutTheTokenItIs401AndNothingIsStreamed` |
 | `/login` | `GatfServerWriteIT`, `GatfUiEndpointsIT` |
 | `/misc` | `GatfServerContractIT`, `GatfServerWriteIT`, `GatfUiEndpointsIT` |
 | `/profile` | `GatfUiEndpointsIT`, `OutDirPreservedIT` |
@@ -572,6 +576,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `/datasources#test` | `DataSourceConsoleTest#testConnectionReportsSuccessAndFailureWithoutThePassword`, `GatfDataSourceHandlerIT#testConnectionSuccessAndFailure` |
 | `/datasources#query` | `DataSourceConsoleTest#consoleRefusesAnythingButASelect`, `GatfDataSourceHandlerIT#consoleRunsASelectAndRefusesTheRest` |
 | `/execute#executor-api` | `GatfApiExecutionIT` |
+| `/loadlive#snapshot` | `GatfLoadLiveHandlerTest#theSnapshotFallbackReturnsFramesAfterN` |
 | `/record#start` | *gap* |
 | `/record#rank` | *gap* |
 | `/record#tid` | *gap* |
@@ -861,6 +866,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `docs.secret-masking` | `ToolExportsTest#everyOutputIsFreeOfSecrets`, `ToolExportsTest#redaction` |
 | `docs.sel-skeleton` | `SelSkeletonTest` |
 | `ui.traceability-view` | `TraceabilityView.test.tsx` |
+| `load.live-metrics-hub` | `LiveLoadFramesTest#finalFrameEqualsThePerfSummaryKeys`, `LiveLoadFramesTest#secretsNeverReachAFrameOrItsJson`, `LiveLoadFramesTest#thresholdsCarryCanonicalLimitsForTheLines`, `LiveLoadHubTest#framesComeFromTheDelta170StreamAndTheFinalEqualsTheSummary`, `LiveLoadHubTest#subscribedOnlyWhileAViewIsAttached` |
+| `ui.live-load-view` | `LiveLoadView.test.tsx`, `liveLoad.test.ts` |
 | `load.elastic-workers.docker` | `ElasticWorkerAdversarialTest`, `ElasticWorkerSessionDockerTest`, `WorkerCommandsTest` |
 | `load.elastic-workers.kubernetes` | `KubernetesWorkersTest`, `WorkerCommandsTest` |
 | `load.elastic-workers.config` | `ElasticTransportAndConfigTest`, `ElasticWorkerAdversarialTest`, `ElasticWorkerPlanTest` |

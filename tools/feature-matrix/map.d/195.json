@@ -1,0 +1,41 @@
+{
+  "features": [
+    {
+      "id": "rest:/loadlive",
+      "tests": [
+        "GatfLoadLiveHandlerTest#theStreamSendsHelloThenTheCaseFramesAndTheFinalEqualsTheSummary",
+        "GatfLoadLiveHandlerTest#aReconnectWithLastEventIdGetsWhatItMissed",
+        "GatfLoadLiveHandlerTest#withoutTheTokenItIs401AndNothingIsStreamed",
+        "GatfLoadLiveHandlerTest#anotherSitesPageIsRefusedByTheGuard",
+        "GatfLoadLiveHandlerTest#openStreamsHoldNoWorkerAndAGoneClientIsDetached"
+      ]
+    },
+    {
+      "id": "rest:/loadlive#snapshot",
+      "tests": [
+        "GatfLoadLiveHandlerTest#theSnapshotFallbackReturnsFramesAfterN"
+      ]
+    },
+    {
+      "id": "load.live-metrics-hub",
+      "kind": "backend",
+      "declared": true,
+      "tests": [
+        "LiveLoadHubTest#framesComeFromTheDelta170StreamAndTheFinalEqualsTheSummary",
+        "LiveLoadHubTest#subscribedOnlyWhileAViewIsAttached",
+        "LiveLoadFramesTest#finalFrameEqualsThePerfSummaryKeys",
+        "LiveLoadFramesTest#secretsNeverReachAFrameOrItsJson",
+        "LiveLoadFramesTest#thresholdsCarryCanonicalLimitsForTheLines"
+      ]
+    },
+    {
+      "id": "ui.live-load-view",
+      "kind": "frontend",
+      "declared": true,
+      "tests": [
+        "frontend/src/views/liveLoad.test.ts",
+        "frontend/src/views/LiveLoadView.test.tsx"
+      ]
+    }
+  ]
+}

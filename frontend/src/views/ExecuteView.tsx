@@ -20,6 +20,7 @@ import { fmtMs } from '../util';
 import { buildExecRows, visibleRows, dirState, execFilterError, execFilterQuery, describeExecFilter } from './execTree';
 import type { ExecFilter } from './execTree';
 import EnvPicker, { envQuery } from '../components/EnvPicker';
+import LiveLoadView from './LiveLoadView'; // Δ195
 
 type Mode = 'api' | 'sel';
 type RunState = 'idle' | 'starting' | 'running' | 'paused' | 'done' | 'failed';
@@ -244,6 +245,8 @@ export default function ExecuteView({
   const filterDesc = describeExecFilter(filter);
   // Δ173: environment profile for the run ('' = GATF_ENV, else the config's defaultProfile)
   const [env, setEnv] = useState('');
+  // Δ195: a new run clears the live load charts
+  const [liveRunKey, setLiveRunKey] = useState(0);
 
   const pollRef = useRef<number | null>(null);
   const selectedRef = useRef(selected);
@@ -367,6 +370,7 @@ export default function ExecuteView({
     setFileStatus({});
     setLive(emptyLive());
     setLiveEnabled(false);
+    setLiveRunKey((k) => k + 1); // Δ195
     markFiles(sel, 'running');
     setRunState('starting');
     setStatusMsg('Starting…');
@@ -531,6 +535,8 @@ export default function ExecuteView({
           )}
 
           {(liveEnabled || live.seq > 0) && <LiveLoadPanel live={live} />}
+          {/* Δ195: API runs only (load cases are API cases); open before Run so the run is sampled */}
+          {mode === 'api' && <LiveLoadView runKey={liveRunKey} />}
 
           <section className="view-section">
             {visible.length === 0 ? (
