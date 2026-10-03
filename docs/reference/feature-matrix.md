@@ -40,6 +40,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | **Total** | 790 | 543 | 247 | 68.7 % |
 | Declared by cards | 223 | 223 | 0 | 100.0 % |
 | **Total** | 778 | 531 | 247 | 68.3 % |
+| Declared by cards | 230 | 230 | 0 | 100.0 % |
+| **Total** | 783 | 536 | 247 | 68.5 % |
 
 ## Seleasy commands
 
@@ -900,6 +902,15 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `db.state-diff` | `DbDiffTest`, `DbFixturesH2Test#acceptSeedRunDiffOneInsertedRowAndTearDownToTheSeededState` |
 | `ui.data-source-panel` | `DataSourcePanel.test.tsx` |
 | `ui.db-assertion-editor` | `DbAssertionEditor.test.tsx`, `TestCaseEditor.db.test.tsx` |
+| `notify.rules-fail-recover-always` | `NotifyAcceptanceTest#failingThenPassingRunSendsFailedThenRecoveredWithNoSecret`, `NotifyRuleTest` |
+| `notify.templates` | `NotifyMessageTest#customTemplateIsOnePassAndNeverReExpandsValues`, `NotifyMessageTest#defaultTextHasSummaryFailedTestsLinksAndProfile`, `NotifyMessageTest#failedTestsAreCappedAndCounted`, `RunDetailsTest` |
+| `notify.email` | `NotifyAcceptanceTest#failingThenPassingRunSendsFailedThenRecoveredWithNoSecret` |
+| `notify.slack` | `HttpNotifierTest#slackAndTeamsPostTheirJson`, `NotifyMessageTest#slackEscapesValuesAndIsJson` |
+| `notify.teams` | `HttpNotifierTest#slackAndTeamsPostTheirJson`, `NotifyMessageTest#teamsIsAnAdaptiveCardWithOpenUrlActionsForAbsoluteLinksOnly`, `NotifyMessageTest#teamsValuesCannotAddLinksOrFormatting` |
+| `notify.webhook` | `HttpNotifierTest#clientErrorsArePermanentServerErrorsAreRetryable`, `HttpNotifierTest#redirectsAreNotFollowed`, `NotifyAcceptanceTest#failingThenPassingRunSendsFailedThenRecoveredWithNoSecret`, `NotifyMessageTest#webhookJsonCarriesEveryField` |
+| `notify.secrets-masked` | `NotifyAcceptanceTest#failingThenPassingRunSendsFailedThenRecoveredWithNoSecret`, `NotifyConfigTest#credentialHeadersMustBeReferences`, `NotifyConfigTest#literalSmtpPasswordIsRefused`, `NotifyConfigTest#literalWebhookUrlIsRefused`, `NotifyConfigTest#readErrorsNameTheFieldNeverTheValue`, `NotifyMessageTest#registeredSecretsAndControlCharactersNeverReachAnyRendering` |
+| `notify.delivery-retries-timeouts` | `NotifyAcceptanceTest#aMissingSecretIsReportedAtStartAndEachSendFailsWithoutRetrying`, `NotifyDispatcherTest` |
+| `notify.config-file` | `NotifyAcceptanceTest#noFileMeansNoListenerAndABadFileIsLoggedNotFatal`, `NotifyConfigTest` |
 | `?report=` | `app-routes-202.spec.ts`, `shell.test.tsx`, `ReportViewer.test.tsx` |
 | `?trace=` | `app-trace-viewer-202.spec.ts`, `App.test.tsx`, `shell.test.tsx` |
 | `frontend:api-client` | `api.test.ts` |

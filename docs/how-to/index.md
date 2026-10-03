@@ -54,6 +54,7 @@ Short pages, one task each, with an example you can copy.
 - [Run a suite over a matrix of profiles, browsers and data rows](data-matrix-runs.md)
 - [Run in CI](run-in-ci.md)
 - [Run suites on a schedule or from a trigger](schedules-and-triggers.md)
+- [Get notified when a scheduled run fails or recovers](notifications.md): email, Slack, Teams, webhook
 - [Read reports](reports.md)
 - [Test-case documents and traceability](test-documents.md)
 - [Use secrets from env, files or Vault](secrets.md)

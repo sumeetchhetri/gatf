@@ -56,9 +56,21 @@ public class ScheduleRunLauncher implements RunLauncher {
             }
             Thread.sleep(GATE_POLL_MS);
         }
+        // Δ198: with notifications on, the run uses the CLI's CI reporter (gatf-results.json, gatf-junit.xml in the out
+        // folder), and its failed tests, profile and results files are captured here, while the gate still holds
+        boolean report = com.gatf.notify.NotifyService.active();
         try {
+            if (report) com.gatf.log.RunConsole.activate();
             return launchGated(spec);
         } finally {
+            if (report) {
+                try {
+                    com.gatf.log.RunConsole.finish();
+                } catch (RuntimeException e) {
+                    // the CI files are a convenience for the notification; never let them change the run's outcome
+                }
+                ScheduleRunDetails.capture(run, mojo);
+            }
             RunGate.exit(RunGate.SCHEDULE);
         }
     }

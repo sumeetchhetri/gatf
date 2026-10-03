@@ -110,6 +110,6 @@ The signature covers the timestamp and the body, not the schedule id: give each 
 
 ## Run history and notifications
 
-`GET /schedules/history?limit=50&id=<id>` returns the newest runs first. Each run has the trigger, a detail (the cron slot, the file name, the new commit), the status, the timings, the message and links. The history never contains a secret. An extension can react to finished runs by implementing `com.gatf.schedule.RunListener` and registering it in `META-INF/services/com.gatf.schedule.RunListener`. Notifications build on this.
+`GET /schedules/history?limit=50&id=<id>` returns the newest runs first. Each run has the trigger, a detail (the cron slot, the file name, the new commit), the status, the timings, the message and links. The history never contains a secret. To be told when a run fails or recovers, by email, Slack, Teams or a webhook, see [Notifications](notifications.md). An extension can also react to finished runs by implementing `com.gatf.schedule.RunListener` and registering it in `META-INF/services/com.gatf.schedule.RunListener`.
 
 See the [Server REST API](../reference/rest-api.md) for `/schedules` and `/trigger`.
