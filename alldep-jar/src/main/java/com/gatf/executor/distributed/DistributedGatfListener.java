@@ -193,14 +193,8 @@ public class DistributedGatfListener {
                         }
 					}
 					
-					String[] remoteJavaVersion = context.getConfig().getJavaVersion().split("\\.");
-					String[] localJavaVersion = System.getProperty("java.version").split("\\.");
-					if(remoteJavaVersion[0].equals(localJavaVersion[0])) {
-					    if(remoteJavaVersion[1].compareTo(localJavaVersion[1])>0) {
-					        logger.error("Local java version is less than the remote java version, please upgrade local java to version >= " + context.getConfig().getJavaVersion());
-					        throw new RuntimeException("Invalid java version found");
-					    }
-					} else if(remoteJavaVersion[0].compareTo(localJavaVersion[0])>0) {
+					// Δ187a: compare real versions ("25", "21.0.4", "1.8.0_402"); the old split("\\.")[1] crashed on "25"
+					if(remoteJavaNewer(context.getConfig().getJavaVersion(), System.getProperty("java.version"))) {
 					    logger.error("Local java version is less than the remote java version, please upgrade local java to version >= " + context.getConfig().getJavaVersion());
 					    throw new RuntimeException("Invalid java version found");
 					}
@@ -522,5 +516,33 @@ public class DistributedGatfListener {
             }
         }
         return configuration;
+    }
+
+    /**
+     * Δ187a: true when the coordinator's Java ({@code remote}) is newer than this node's ({@code local}), compared by
+     * feature, interim and update numbers (as in Runtime.Version); a legacy "1.8.0_402" counts as 8. An unparseable
+     * or missing version never blocks the run.
+     */
+    static boolean remoteJavaNewer(String remote, String local) {
+        int[] r = javaVersion(remote), l = javaVersion(local);
+        if (r == null || l == null) return false;
+        for (int i = 0; i < 3; i++) {
+            if (r[i] != l[i]) return r[i] > l[i];
+        }
+        return false;
+    }
+
+    static int[] javaVersion(String v) {
+        if (v == null || v.trim().isEmpty()) return null;
+        String s = v.trim();
+        if (s.startsWith("1.")) s = s.substring(2).replace('_', '.');   // 1.8.0_402 -> 8.0.402
+        int[] out = new int[3];
+        String[] parts = s.split("[.+-]");
+        for (int i = 0; i < 3 && i < parts.length; i++) {
+            String d = parts[i].replaceAll("[^0-9].*$", "");
+            if (d.isEmpty()) { if (i == 0) return null; break; }
+            try { out[i] = Integer.parseInt(d); } catch (NumberFormatException e) { return i == 0 ? null : out; }
+        }
+        return out;
     }
 }
