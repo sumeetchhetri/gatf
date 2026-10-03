@@ -10,6 +10,7 @@ Short pages, one task each, with an example you can copy.
 ## API
 
 - [Chain API calls into a workflow](api-workflows.md)
+- [Assert response values](response-assertions.md): compare JSON, XML, header and cookie values
 - [Import API tests from OpenAPI, cURL or HAR](import-api-tests.md)
 - [Test GraphQL APIs](graphql.md)
 - [Compare two environments](compare-environments.md)

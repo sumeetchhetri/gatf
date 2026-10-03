@@ -334,7 +334,7 @@ class ResponseValidatorsTest {
         assertThat(vars(t)).containsEntry("bv", "two");
         assertThat(run(new TextResponseValidator(), tc("c"), "a=1&b=two", new FakeResponse()).getStatus()).isEqualTo("Failed");
         assertThat(run(new TextResponseValidator(), tc("a"), "a=1", new FakeResponse()).getStatus())
-                .as("a single pair (no '&') is not parsed").isEqualTo("Failed");
+                .as("Δ187b: a single pair (no '&') is parsed").isEqualTo("Success");
     }
 
     @Test

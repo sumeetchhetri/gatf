@@ -1,0 +1,8 @@
+{
+  "features": [
+    { "id": "config:GatfExecutorConfig.assertLegacyExistsOnly", "tests": ["ResponseValidatorCompareTest#theLegacyConfigFieldRestoresExistsOnly", "ResponseValidatorCompareTest#theDefaultIsToCompare"] },
+    { "id": "assertion:expected-node-compare", "kind": "assertion", "declared": true, "tests": ["ResponseValidatorCompareTest#everyBinaryOperatorComparesThePlainPathValue", "ResponseValidatorCompareTest#aWrongXmlValueFails", "ResponseValidatorCompareTest#aWrongSoapValueFails", "ResponseValidatorCompareTest#aWrongTextValueFails", "ResponseValidatorCompareTest#noContentResponsesCheckHeadersCookiesAndOperatorEntries", "ResponseValidatorCompareTest#equalityIsNumericWhenBothSidesAreNumbers"] },
+    { "id": "assertion:expected-node-unary", "kind": "assertion", "declared": true, "tests": ["ResponseValidatorCompareTest#unaryOperatorsReadTheNodeValue", "ResponseValidatorCompareTest#unaryOperatorsWorkOnHeadersAndCookiesToo"] },
+    { "id": "sysprop:gatf.assert.legacyExistsOnly", "kind": "sysprop", "declared": true, "tests": ["ResponseValidatorCompareTest#theLegacySystemPropertyRestoresExistsOnly"] }
+  ]
+}
