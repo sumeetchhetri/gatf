@@ -38,7 +38,7 @@ STRUCTURAL = {
     "//", "/*", "*/", "<<<", "<<<(", ">>>", "{", "}", "[", "]", "#j", "@call",
     ":", ":?", ":?!", "?", "?!", "??", "??+", "??-", "??~", "^", "#", "##",
     "#c", "#counter", "#file", "#mongo", "#o", "#optional", "#p", "#p-sf",
-    "#provider", "#provider-sf", "#sql", "#tp", "#transient-provider", "#transient-variable", "#tv",
+    "#provider", "#provider-sf", "#readfile", "#sql", "#tp", "#transient-provider", "#transient-variable", "#tv",
     "begin code in", "end code",
 }
 
@@ -198,7 +198,7 @@ def build_grammar(cmds):
             "patterns": [
                 {
                     "name": "keyword.control.provider.seleasy",
-                    "match": r"(?:^\s*|(?<=\s))#{1,2}(?:sql|mongo|file|provider-sf|provider|counter|optional|transient-provider|transient-variable|p-sf|p|c|o|tp|tv)?(?![\w-])",
+                    "match": r"(?:^\s*|(?<=\s))#{1,2}(?:sql|mongo|file|readfile|provider-sf|provider|counter|optional|transient-provider|transient-variable|p-sf|p|c|o|tp|tv)?(?![\w-])",
                 }
             ]
         },

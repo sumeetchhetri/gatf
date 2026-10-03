@@ -166,7 +166,7 @@
       "patterns": [
         {
           "name": "keyword.control.provider.seleasy",
-          "match": "(?:^\\s*|(?<=\\s))#{1,2}(?:sql|mongo|file|provider-sf|provider|counter|optional|transient-provider|transient-variable|p-sf|p|c|o|tp|tv)?(?![\\w-])"
+          "match": "(?:^\\s*|(?<=\\s))#{1,2}(?:sql|mongo|file|readfile|provider-sf|provider|counter|optional|transient-provider|transient-variable|p-sf|p|c|o|tp|tv)?(?![\\w-])"
         }
       ]
     },
