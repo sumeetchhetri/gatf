@@ -527,8 +527,14 @@
 		     Relocated under com.gatf.shaded in the fat jar; see alldep-jar/pom.xml. -->
 		<dependency>
 			<groupId>io.grpc</groupId>
-			<artifactId>grpc-netty-shaded</artifactId>
+			<artifactId>grpc-okhttp</artifactId><!-- D165a: client transport, ~1 MB (netty-shaded was ~11 MB) -->
 			<version>${grpc.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>io.grpc</groupId>
+			<artifactId>grpc-netty-shaded</artifactId><!-- D165a: test fixture server only -->
+			<version>${grpc.version}</version>
+			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<groupId>io.grpc</groupId>

@@ -81,7 +81,7 @@ Paths are resolved next to the test case file first, then like other test resour
 ## Connection settings
 
 - `target`: `host:port`, `grpc://host:port` (plaintext) or `grpcs://host:port` (TLS). When it is blank, the host and port of `baseUrl` are used, and `https` means TLS. `${...}` variables work.
-- `tls`, `caCert`, `clientCert` + `clientKey` (mutual TLS), `insecureSkipVerify` (self-signed test servers only), `authority`.
+- `tls`, `caCert`, `clientCert` + `clientKey` (mutual TLS; PEM files, the key in PKCS#8 form: convert one with `openssl pkcs8 -topk8 -nocrypt -in key.pem -out key-pkcs8.pem`), `insecureSkipVerify` (self-signed test servers only), `authority`.
 - `deadlineMs`: the call deadline. The default is the executor's `httpRequestTimeout`, or 30 seconds when that is not set.
 - `maxMessages`: a server stream keeps at most this many messages (default 1000). If the server sends more, the client cancels the stream, treats it as complete with status `OK` and adds the `gatf-grpc-truncated: true` response header.
 
