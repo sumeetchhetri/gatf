@@ -1556,6 +1556,7 @@ end code
 - `${name}` inside the query is still spliced as text before the query runs: keep it for names you control, never for values.
 - `#mongo {dsn} {collection-name} {query} {col1,col2,..} {var1,var2,..}` parses since Δ184 (it never did before): the 4th argument names the document fields (dotted paths allowed), the 5th the variables. Quote the JSON filter with single quotes.
 - Write statements run with `dsq {dsn} {query}` (or `ds query`). A query that fails, a `dsq` statement that fails and a `dsq` on an unknown data source all fail the step with the database's message (masked).
+- Cassandra and Redis data sources (Δ199) work with `#sql` and `dsq` too: `#sql` takes a CQL `SELECT` or a Redis read command (`HGETALL user:1`), and the variables map by column or hash-field name when they all match one, else by position. In a Redis command a whole argument is a marker (`HGET :key status`).
 
 ```sel
 #sql shopdb "select id, status from orders where customer = :customer" "id,status"
@@ -1595,3 +1596,4 @@ Examples :-
 - Known side-effecting functions (`nextval`, `NEXT VALUE FOR`, `setval`, `file_write`, `csvwrite`, ...) fail the step when it is parsed: some databases ignore the read-only flag. A quoted value compares as text (`zip == '01234'`); inside quotes, `\"` (or `\'`) is a quote. Bound values show in the failure as type and length only.
 - A failure fails the step with the query (masked), the binds, what was expected and the first rows that came back; the trace gets a `db` action with the one-line result. More than 10000 rows fails: narrow the query.
 - API test cases have the same checks as a `dbAssertions` block, and `caseType="db"` cases are pure database checks: see the [case model](../reference/test-case-model.md) and [Assert database rows](../how-to/database-assertions.md).
+How-to: [Query databases safely](../how-to/database-data-sources.md), [Test against Cassandra and Redis](../how-to/cassandra-and-redis.md).

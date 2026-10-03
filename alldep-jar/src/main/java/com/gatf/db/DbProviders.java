@@ -37,6 +37,8 @@ public final class DbProviders {
     static {
         BUILT_IN.put("jdbc", JdbcDbProvider::new);
         BUILT_IN.put("mongo", MongoDbProvider::new);
+        BUILT_IN.put("cassandra", CassandraDbProvider::new);   // Δ199: driver from the project class path
+        BUILT_IN.put("redis", RedisDbProvider::new);           // Δ199: Jedis from the project class path
     }
 
     private DbProviders() {

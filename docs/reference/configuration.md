@@ -164,7 +164,7 @@ The `gatfTestDataConfig` block (inline in the executor config, or the whole of `
 
 ## GatfTestDataSource
 
-One entry of `dataSourceList`: a named, pooled connection. Use `com.gatf.executor.dataprovider.SQLDatabaseTestDataSource` (args: JDBC URL, driver class, user, password), `com.gatf.executor.dataprovider.MongoDBTestDataSource` (args: host, port, database, optional user and password) or a custom class extending `TestDataSource`. SQL and MongoDB run through the `com.gatf.db.DbProvider` SPI: `:name` markers bind workflow variables, any query error fails the case or step, and URLs and passwords are masked in logs and reports (see `docs/how-to/database-data-sources.md`). XML root element: `<gatf-testdata-source>`. Source: [`GatfTestDataSource.java`](https://github.com/sumeetchhetri/gatf/blob/master/alldep-jar/src/main/java/com/gatf/executor/dataprovider/GatfTestDataSource.java).
+One entry of `dataSourceList`: a named, pooled connection. Use `com.gatf.executor.dataprovider.SQLDatabaseTestDataSource` (args: JDBC URL, driver class, user, password), `com.gatf.executor.dataprovider.MongoDBTestDataSource` (args: host, port, database, optional user and password) or a custom class extending `TestDataSource`. SQL and MongoDB run through the `com.gatf.db.DbProvider` SPI: `:name` markers bind workflow variables, any query error fails the case or step, and URLs and passwords are masked in logs and reports (see `docs/how-to/database-data-sources.md`). Cassandra/ScyllaDB and Redis use `com.gatf.executor.dataprovider.CassandraTestDataSource` / `RedisTestDataSource` with `key=value` args, the driver loaded from the project class path (see `docs/how-to/cassandra-and-redis.md`). XML root element: `<gatf-testdata-source>`. Source: [`GatfTestDataSource.java`](https://github.com/sumeetchhetri/gatf/blob/master/alldep-jar/src/main/java/com/gatf/executor/dataprovider/GatfTestDataSource.java).
 
 | Field | Type | Default | Description |
 |---|---|---|---|
@@ -172,7 +172,7 @@ One entry of `dataSourceList`: a named, pooled connection. Use `com.gatf.executo
 | `dataSourceClass` | `String` | *(unset)* | Implementation class: one of the built-in SQL or MongoDB classes, or a custom class from the project class path that extends `TestDataSource`. Required. |
 | `poolSize` | `int` | `1` | Number of pooled connections (default 1; values of 1 or less keep 1). |
 | `newResourceCheckoutTimeMs` | `long` | `1000` | How long a query waits for a free pooled connection, in ms (default 1000); after that it opens a temporary connection that is closed when the query ends. Passed to the data source since Δ184. |
-| `args` | `String[]` | *(unset)* | Connection arguments, in the order the class expects (see `GatfTestDataSource`). Required and non-empty. |
+| `args` | `String[]` | *(unset)* | Connection arguments, in the order the class expects (see `GatfTestDataSource`); Cassandra and Redis take `key=value` pairs. Required and non-empty. |
 | `queryTimeoutSec` | `int` | `0` | SQL only: per-statement timeout in seconds (`Statement.setQueryTimeout`); 0, the default, keeps the driver's (none). |
 
 ## GatfTestDataProvider
@@ -184,7 +184,7 @@ One entry of `providerTestDataList`: a named source of variable rows. Rows come 
 | `dataSourceName` | `String` | *(unset)* | Data source to query for rows (instead of `providerClass`). SQL sources need `queryStr`; MongoDB sources need `queryStr` and `sourceProperties`. |
 | `providerName` | `String` | *(unset)* | Unique name of the provider, used by test cases, `authDataProvider` and seleasy `#provider` loops. Required. |
 | `providerClass` | `String` | *(unset)* | Provider implementation instead of a data source: `com.gatf.executor.dataprovider.FileTestDataProvider`, `StateFulFileTestDataProvider`, `InlineValueTestDataProvider`, `RandomValueTestDataProvider` (same package), or a custom class implementing `TestDataProvider`. |
-| `sourceProperties` | `String` | *(unset)* | MongoDB providers: comma-separated document property names to read, paired by position with `providerProperties`. Required for MongoDB. |
+| `sourceProperties` | `String` | *(unset)* | MongoDB providers: comma-separated document property names to read, paired by position with `providerProperties`. Required for MongoDB; optional for Cassandra and Redis (column or hash-field names). |
 | `providerProperties` | `String` | *(unset)* | Comma-separated variable names each row provides (the column names). Required for every provider. |
 | `queryStr` | `String` | *(unset)* | Query run against the data source: SQL for SQL sources, a JSON filter for MongoDB. For `live` providers it is templated against the calling test case first. |
 | `enabled` | `Boolean` | *(unset)* | Set it to `true`. In 5.0.0 an unset value means disabled (the log says `Provider <name> is Disabled...`), although the loader intends `true`; a disabled provider is registered but returns no rows. |

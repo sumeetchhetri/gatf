@@ -61,7 +61,7 @@ class DbProvidersTest {
         assertThat(DbProviders.create("jdbc")).isInstanceOf(JdbcDbProvider.class);
         assertThat(DbProviders.create(" Mongo ")).isInstanceOf(MongoDbProvider.class);
         assertThat(DbProviders.kinds(getClass().getClassLoader())).contains("jdbc", "mongo");
-        assertThatThrownBy(() -> DbProviders.create("cassandra")).isInstanceOf(DbException.class).hasMessageContaining("known: ");
+        assertThatThrownBy(() -> DbProviders.create("no-such-store")).isInstanceOf(DbException.class).hasMessageContaining("known: ");
     }
 
     @Test

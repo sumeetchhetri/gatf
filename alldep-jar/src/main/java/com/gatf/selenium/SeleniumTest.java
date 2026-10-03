@@ -513,6 +513,10 @@ public abstract class SeleniumTest {
 		if(sdt!=null) {
 			return setProviderTestDataMap(name, sdt.provide(query, vars, ___cxt___, __db_binds__()));
 		}
+		// Δ199: the #sql loop also reads from the key=value SPI data sources (Cassandra CQL, Redis read commands)
+		if(___cxt___.getDSN(dsn) instanceof com.gatf.executor.dataprovider.ProviderTestDataSource) {
+			return setProviderTestDataMap(name, ((com.gatf.executor.dataprovider.ProviderTestDataSource)___cxt___.getDSN(dsn)).provide(query, vars, ___cxt___, __db_binds__()));
+		}
 		throw new RuntimeException("No SQL DSN found with the name " + dsn);
 	}
 
@@ -557,6 +561,9 @@ public abstract class SeleniumTest {
 		}
 		if(tds instanceof MongoDBTestDataSource) {
 			return ((MongoDBTestDataSource)tds).execute(query, __db_binds__());
+		}
+		if(tds instanceof com.gatf.executor.dataprovider.ProviderTestDataSource) {   // Δ199
+			return ((com.gatf.executor.dataprovider.ProviderTestDataSource)tds).execute(query, __db_binds__());
 		}
 		if(tds!=null) {
 			return tds.execute(query);

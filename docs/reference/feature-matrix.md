@@ -28,6 +28,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | **Total** | 778 | 531 | 247 | 68.3 % |
 | Declared by cards | 229 | 229 | 0 | 100.0 % |
 | **Total** | 783 | 536 | 247 | 68.5 % |
+| Declared by cards | 228 | 228 | 0 | 100.0 % |
+| **Total** | 781 | 534 | 247 | 68.4 % |
 
 ## Seleasy commands
 
@@ -854,6 +856,13 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `schedule.secrets-masked` | `SchedulerTest#secretsNeverReachHistoryLogsOrStatus`, `TriggerPartsTest#secretReferencesResolveAndAreMasked` |
 | `schedule.config-file` | `ScheduleServiceTest` |
 | `ui.schedules-view` | `SchedulesView.test.tsx` |
+| `db.cassandra.provider` | `CassandraDbProviderTest`, `CqlValuesTest`, `DataStaxCqlClientTest` |
+| `db.cassandra.bound-values` | `CassandraDbProviderTest#boundValueIsNeverSpliced`, `DataStaxCqlClientTest#valuesArePreparedAndBound` |
+| `db.cassandra.consistency-paging` | `CassandraDbProviderTest#consistencyDefaultsAndHints`, `CassandraDbProviderTest#pagingStopsAtMaxRows` |
+| `db.redis.provider` | `JedisRedisClientTest`, `RedisCommandTest`, `RedisDbProviderTest` |
+| `db.redis.read-only-and-allow-writes` | `RedisDbProviderTest#onlyReadCommandsQueryAndWritesNeedAllowWrites`, `ProviderTestDataSourceTest#hooksWriteOnlyWithAllowWrites` |
+| `db.store-data-sources` | `ProviderTestDataSourceTest` |
+| `db.store-masking` | `CassandraDbProviderTest#noPasswordInErrorsOrDescriptions`, `RedisDbProviderTest#serverErrorsFailWithoutThePassword`, `ProviderTestDataSourceTest#noPasswordInLogsOrReports` |
 | `?report=` | `app-routes-202.spec.ts`, `shell.test.tsx`, `ReportViewer.test.tsx` |
 | `?trace=` | `app-trace-viewer-202.spec.ts`, `App.test.tsx`, `shell.test.tsx` |
 | `frontend:api-client` | `api.test.ts` |
