@@ -364,7 +364,7 @@ jsonapi/users/1,GetUser,GET,Get a user with id = 1,,someheader:val|anotherheader
 
 Configured under `gatfTestDataConfig` (see the executor sample):
 
-- **Data sources** (`dataSourceList`): SQL (any JDBC driver), MongoDB, or a custom `dataSourceClass`; pooled.
+- **Data sources** (`dataSourceList`): SQL (any JDBC driver), MongoDB, Elasticsearch/OpenSearch, ClickHouse, DynamoDB and Neo4j (`StoreTestDataSource`, see [the how-to](how-to/search-and-nosql-stores.md)), or a custom `dataSourceClass`; pooled.
 - **Providers** (`providerTestDataList`): rows of variables from a data source query, files
   (CSV/JSON/XML/XLS/XLSX/ODT), inline values, random values, or a custom `providerClass`. `live` providers
   re-query on each use. Use them in API cases (`repeatScenarioProviderName`, `${column}` placeholders) and in

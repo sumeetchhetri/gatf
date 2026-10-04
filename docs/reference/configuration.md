@@ -169,7 +169,7 @@ One entry of `dataSourceList`: a named, pooled connection. Use `com.gatf.executo
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `dataSourceName` | `String` | *(unset)* | Unique name of the data source; providers and hooks refer to it through their `dataSourceName`. Required. |
-| `dataSourceClass` | `String` | *(unset)* | Implementation class: one of the built-in SQL or MongoDB classes, or a custom class from the project class path that extends `TestDataSource`. Required. |
+| `dataSourceClass` | `String` | *(unset)* | Implementation class: one of the built-in SQL or MongoDB classes, `com.gatf.executor.dataprovider.StoreTestDataSource` for any `DbProvider` kind (args: kind such as `elasticsearch`, `opensearch`, `clickhouse`, `dynamodb` or `neo4j`, base URL, user, password, then `key=value` options; see `docs/how-to/search-and-nosql-stores.md`), or a custom class from the project class path that extends `TestDataSource`. Required. |
 | `poolSize` | `int` | `1` | Number of pooled connections (default 1; values of 1 or less keep 1). |
 | `newResourceCheckoutTimeMs` | `long` | `1000` | How long a query waits for a free pooled connection, in ms (default 1000); after that it opens a temporary connection that is closed when the query ends. Passed to the data source since Δ184. |
 | `args` | `String[]` | *(unset)* | Connection arguments, in the order the class expects (see `GatfTestDataSource`); Cassandra and Redis take `key=value` pairs. Required and non-empty. |
