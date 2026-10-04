@@ -70,10 +70,11 @@ public class SQLDatabaseTestDataSource extends TestDataSource {
 		GatfAssert.assertNotNull("dbUserName cannot be empty", args[2]);
 		GatfAssert.assertNotNull("dbPassword cannot be empty", args[3]);
 
-		String jdbcUrl = args[0].trim();
+		// Δ185: ${secret:...} refs in the URL, user and password resolve here (and are masked everywhere, Δ174)
+		String jdbcUrl = com.gatf.secret.Secrets.expand(args[0].trim());
 		String jdbcDriver = args[1].trim();
-		String dbUserName = args[2].trim();
-		String dbPassword = args[3].trim();
+		String dbUserName = com.gatf.secret.Secrets.expand(args[2].trim());
+		String dbPassword = com.gatf.secret.Secrets.expand(args[3].trim());
 
 		GatfAssert.assertFalse("jdbcUrl cannot be empty", jdbcUrl.isEmpty());
 		GatfAssert.assertFalse("jdbcDriver cannot be empty", jdbcDriver.isEmpty());

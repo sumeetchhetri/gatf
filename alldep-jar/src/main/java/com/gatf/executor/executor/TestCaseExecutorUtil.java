@@ -628,6 +628,7 @@ public class TestCaseExecutorUtil {
 				}
 			}
 			
+			if(com.gatf.db.check.DbAssertions.isDbCase(testCase)) return com.gatf.db.check.DbAssertions.runDbCase(context, testCase, testCaseReport, start);   // Δ185: no HTTP call
 			if(testCase.getGrpc()!=null) return com.gatf.protocol.grpc.GrpcCaseExecutor.execute(context, testCase, testCaseReport, start);   // Δ165
 			
 			List<String[]> curlForm = new ArrayList<String[]>();
@@ -885,6 +886,7 @@ public class TestCaseExecutorUtil {
 					applyContract(gresp);
 				}
 				if(com.gatf.protocol.graphql.GraphQLCase.active(testCase)) com.gatf.protocol.graphql.GraphQLCase.check(testCase, testCaseReport);   // Δ164: errors, dataNodes
+				com.gatf.db.check.DbAssertions.afterResponse(context, testCase, testCaseReport);   // Δ185: dbAssertions (no-op without them)
 				
 				if(!testCase.isExternalApi() && !testCase.isDisablePostHooks() && testCase.getPostWaitMs()!=null 
 						&& testCase.getPostWaitMs()>0) {

@@ -19,6 +19,7 @@ Short pages, one task each, with an example you can copy.
 - [OpenAPI drift report](openapi-drift.md)
 - [Data-driven tests](../guide/concepts/data-providers.md)
 - [Query databases safely](database-data-sources.md): bind parameters, hooks, masking
+- [Assert database rows](database-assertions.md): row and column checks after an API call or UI action, polling, pure DB cases
 
 ## Load
 

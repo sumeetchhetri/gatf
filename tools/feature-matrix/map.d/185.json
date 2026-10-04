@@ -1,0 +1,90 @@
+{
+  "features": [
+    {
+      "id": "command:db",
+      "kind": "command",
+      "tests": [
+        "DbCommandTest",
+        "DbAssertionsCaseTest#seleasyRuntimeQueriesIntoRowsAndAssertsReadOnly",
+        "alldep-jar/src/test/resources/codegen-corpus/tests/29-db.sel"
+      ]
+    },
+    {
+      "id": "api.case.db-assertions",
+      "kind": "api-case",
+      "tests": [
+        "DbAssertionsCaseTest#apiCaseThatCreatesAnOrderPassesTheRowCheck",
+        "DbAssertionsCaseTest#aWrongRowFailsTheCaseWithARowDiff",
+        "DbAssertionsCaseTest#anEarlierFailureSkipsTheDbChecks",
+        "DbAssertionsCaseTest#xmlAndJsonCaseFilesBindTheBlock"
+      ],
+      "declared": true
+    },
+    {
+      "id": "api.case.db-case-type",
+      "kind": "api-case",
+      "tests": [
+        "DbCaseSuiteTest#dbCasesRunInAWholeSuite",
+        "DbAssertionsCaseTest#dbCaseTypeRunsWithoutAnHttpCall",
+        "DbAssertionsCaseTest#validationRejectsBadBlocks"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.assert.matchers",
+      "kind": "backend",
+      "tests": [
+        "DbExpectTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.assert.binds",
+      "kind": "backend",
+      "tests": [
+        "DbBindsTest",
+        "DbCheckTest#injectionTextIsBoundNotExecuted"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.assert.polling",
+      "kind": "backend",
+      "tests": [
+        "DbCheckTest#pollingPassesOnceTheWriterCommitsAndTimesOutOtherwise",
+        "DbCheckTest#pollingWithARealWriterThread",
+        "DbAssertionsCaseTest#polledAssertionWaitsForTheAsyncWriterAndTimesOutOtherwise"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.assert.read-only",
+      "kind": "backend",
+      "tests": [
+        "DbCheckTest#writesAreRefusedAndBrokenQueriesFailAtOnce",
+        "DbCheckTest#mongoFindAndAggregateThroughTheSpi",
+        "DbCheckTest#sideEffectingFunctionsAreRefusedBeforeTheyRun"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.assert.masking",
+      "kind": "backend",
+      "tests": [
+        "DbCheckTest#noPasswordInResultsEvenWhenAColumnHoldsIt",
+        "DbAssertionsCaseTest#noPasswordInTheReportOrErrors",
+        "DbAssertionsCaseTest#credentialsComeFromSecretRefsAndStayMasked",
+        "DbCheckTest#bindValuesNeverReachTheResult"
+      ],
+      "declared": true
+    },
+    {
+      "id": "ui.report.db-checks",
+      "kind": "report-view",
+      "tests": [
+        "frontend/src/components/DbChecks.test.tsx"
+      ],
+      "declared": true
+    }
+  ]
+}

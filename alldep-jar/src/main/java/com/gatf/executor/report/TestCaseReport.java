@@ -102,6 +102,17 @@ public class TestCaseReport implements Serializable {
 	
 	private String curlCmd;
 	
+	/** Δ185: one entry per database assertion (masked query and binds, expected, first rows, row count, timings, mismatches). */
+	private List<Map<String, Object>> dbChecks;
+	
+	public List<Map<String, Object>> getDbChecks() {
+		return dbChecks;
+	}
+
+	public void setDbChecks(List<Map<String, Object>> dbChecks) {
+		this.dbChecks = dbChecks;
+	}
+	
 	public String getWorkflowName() {
 		return workflowName;
 	}
@@ -377,6 +388,7 @@ public class TestCaseReport implements Serializable {
 		this.failureReason = other.failureReason;
 		this.perfResult = other.perfResult;
 		this.curlCmd = other.curlCmd;
+		this.dbChecks = other.dbChecks;   // Δ185
 	}
 
 	@Override
@@ -465,7 +477,8 @@ public class TestCaseReport implements Serializable {
 		NodeValidationFailed("NodeValidationFailed"),
 		InvalidContentType("InvalidContentType"),
 		ExecuteConditionFailed("ExecConditionFailed"),
-		ContractViolation("ContractViolation");
+		ContractViolation("ContractViolation"),
+		DbAssertionFailed("DbAssertionFailed");   // Δ185
 		
 		public String status;
 		private TestFailureReason(String status) {

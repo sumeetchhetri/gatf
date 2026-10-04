@@ -1039,6 +1039,8 @@ public class Command {
             comd = new WsCommand(state.unsanitize(cmd.substring(3).trim()), cmdDetails, state);   // Δ166 WebSocket steps
         } else if (cmd.toLowerCase().startsWith("sse ")) {
             comd = new SseCommand(state.unsanitize(cmd.substring(4).trim()), cmdDetails, state);   // Δ166 server-sent events steps
+        } else if (cmd.toLowerCase().startsWith("db ")) {
+            comd = new DbCommand(cmd.substring(3).trim(), cmdDetails, state);   // Δ185 database query / assert steps
         } else if (cmd.toLowerCase().startsWith("clock ")) {
             comd = new ClockCommand(state.unsanitize(cmd.substring(6).trim()), cmdDetails, state);   // M11 clock control
             state.hasEmulateCommand = true;   // the per-document clock needs CDP or the BiDi socket

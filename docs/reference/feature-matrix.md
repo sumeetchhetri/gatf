@@ -11,7 +11,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 
 | Area | Features | With tests | Gaps | Covered |
 |---|---|---|---|---|
-| Seleasy commands | 149 | 112 | 37 | 75.2 % |
+| Seleasy commands | 150 | 113 | 37 | 75.3 % |
 | CLI commands | 19 | 6 | 13 | 31.6 % |
 | CLI flags | 88 | 50 | 38 | 56.8 % |
 | Config fields | 203 | 82 | 121 | 40.4 % |
@@ -94,6 +94,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `confirm` | `03-actions-dialogs.sel` |
 | `continue` | *gap* |
 | `curl:` | *gap* |
+| `db` | `DbAssertionsCaseTest#seleasyRuntimeQueriesIntoRowsAndAssertsReadOnly`, `DbCommandTest`, `29-db.sel` |
 | `dblclick` | `12-autowait.sel`, `23-transpiler-fixes-2.sel`, `17-selenium.sel` |
 | `doubleclick` | `02-elements.sel`, `23-transpiler-fixes-2.sel` |
 | `ds query` | *gap* |
@@ -747,6 +748,14 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `db.mongo.provider` | `MongoDbProviderTest`, `MongoDBTestDataSourceTest` |
 | `db.lifecycle.hooks-shutdown` | `DataSourceLifecycleTest` |
 | `seleasy.mongo-loop-parse` | `DbProviderCommandParseTest` |
+| `api.case.db-assertions` | `DbAssertionsCaseTest#aWrongRowFailsTheCaseWithARowDiff`, `DbAssertionsCaseTest#anEarlierFailureSkipsTheDbChecks`, `DbAssertionsCaseTest#apiCaseThatCreatesAnOrderPassesTheRowCheck`, `DbAssertionsCaseTest#xmlAndJsonCaseFilesBindTheBlock` |
+| `api.case.db-case-type` | `DbAssertionsCaseTest#dbCaseTypeRunsWithoutAnHttpCall`, `DbAssertionsCaseTest#validationRejectsBadBlocks`, `DbCaseSuiteTest#dbCasesRunInAWholeSuite` |
+| `db.assert.matchers` | `DbExpectTest` |
+| `db.assert.binds` | `DbBindsTest`, `DbCheckTest#injectionTextIsBoundNotExecuted` |
+| `db.assert.polling` | `DbAssertionsCaseTest#polledAssertionWaitsForTheAsyncWriterAndTimesOutOtherwise`, `DbCheckTest#pollingPassesOnceTheWriterCommitsAndTimesOutOtherwise`, `DbCheckTest#pollingWithARealWriterThread` |
+| `db.assert.read-only` | `DbCheckTest#mongoFindAndAggregateThroughTheSpi`, `DbCheckTest#sideEffectingFunctionsAreRefusedBeforeTheyRun`, `DbCheckTest#writesAreRefusedAndBrokenQueriesFailAtOnce` |
+| `db.assert.masking` | `DbAssertionsCaseTest#credentialsComeFromSecretRefsAndStayMasked`, `DbAssertionsCaseTest#noPasswordInTheReportOrErrors`, `DbCheckTest#bindValuesNeverReachTheResult`, `DbCheckTest#noPasswordInResultsEvenWhenAColumnHoldsIt` |
+| `ui.report.db-checks` | `DbChecks.test.tsx` |
 | `feature-matrix` | `FeatureMatrixDriftTest` |
 | `GET /` | `GatfUiEndpointsIT` |
 | `api-report data (ApiReportData)` | `RestContractIT` |

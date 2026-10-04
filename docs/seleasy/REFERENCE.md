@@ -51,6 +51,7 @@ The catalog of statement keywords used by the editor and linter is generated fro
 - [GraphQL](#graphql)
 - [Word forms and short forms](#word-forms-and-short-forms)
 - [Database binds](#database-binds)
+- [Database assertions](#database-assertions)
 
 ## Browsers, sessions & settings
 
@@ -1569,3 +1570,28 @@ dsq shopdb "delete from orders where customer = :customer and status = 'TEST'"
 ```
 
 How-to: [Query databases safely](../how-to/database-data-sources.md).
+
+## Database assertions
+
+Since Δ185 a script can read rows and assert on them, typically after the UI action that should have written them. Both steps are **read-only**: one query (`SELECT`, `WITH ... SELECT`, `VALUES`) or a Mongo filter / pipeline, run through the data source's provider in a read-only transaction that is rolled back. Writes stay in `dsq` and data-source hooks.
+
+```sel
+	db query {dsn} {sql} into {var}
+	db query {dsn} {collection} {json-filter|json-pipeline} into {var}
+	db assert {dsn} {sql} {rows op n}? {column col op value}* {within dur}? {poll dur}?
+	db assert {dsn} {collection} {json-filter|json-pipeline} {rows op n}? {column col op value}* {within dur}? {poll dur}?
+Examples :-
+	db query orders "select id, status from orders where email = :email" into order
+	db assert orders "select status from orders where id = :orderId" rows == 1 column status == "PAID"
+	db assert orders "select * from outbox where order_id = :orderId" rows >= 1 within 10s poll 500ms
+	db assert events audit '{"orderId": ":orderId"}' rows == 1 column $.actor.name ~ "adm.*"
+```
+
+- **The query is never templated.** Values go in as `:name` binds (Mongo: a string value that is exactly `":name"`), resolved like the [database binds](#database-binds) above: the variable `${name}` would, then the script variable `$v{name}`. An unknown `:name` fails the step.
+- **`into {var}`** stores the rows as a list of column → value maps: `$v{order[0].STATUS}`, `$v{order.size()}`. Column labels come back as the database spells them (H2 and Oracle upper-case unquoted names).
+- **`rows {op} {n}`**: `==`, `!=`, `>=`, `<=`, `>`, `<`; a bare number means `==`.
+- **`column {col} {op} {value}`** is checked on every returned row. Ops: `==`, `!=`, `~` and `!~` (regular expression, whole value), `>`, `>=`, `<`, `<=` (numbers). `null` means SQL NULL or an absent field; `"null"` is the text. `==` compares numbers by value (`10.50 == 10.5`). `{col}` is a column label (case-insensitive), a dotted document path (`address.city`, `items.0.sku`) or a JSONPath (`$.items[0].sku`). The value accepts `${…}`.
+- **`within {dur}`** (`500ms`, `10s`, `2m`, up to `30m`) re-runs the query every `poll` (default `250ms`) until the checks hold, for writes that land asynchronously. A query error fails at once; it is not retried.
+- Known side-effecting functions (`nextval`, `NEXT VALUE FOR`, `setval`, `file_write`, `csvwrite`, ...) fail the step when it is parsed: some databases ignore the read-only flag. A quoted value compares as text (`zip == '01234'`); inside quotes, `\"` (or `\'`) is a quote. Bound values show in the failure as type and length only.
+- A failure fails the step with the query (masked), the binds, what was expected and the first rows that came back; the trace gets a `db` action with the one-line result. More than 10000 rows fails: narrow the query.
+- API test cases have the same checks as a `dbAssertions` block, and `caseType="db"` cases are pure database checks: see the [case model](../reference/test-case-model.md) and [Assert database rows](../how-to/database-assertions.md).

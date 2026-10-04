@@ -262,6 +262,29 @@ public class TestCase implements Serializable {
 	/** Δ166: a WebSocket ({@code type: ws}) or server-sent events ({@code type: sse}) conversation on the case's URL and headers instead of one HTTP request; the transcript is the response content. */
 	private com.gatf.protocol.ws.StreamSpec stream;
 	
+	/** Δ185: `db` makes this a pure database case: no HTTP call, its `dbAssertions` are the whole case (data-quality and migration checks). Unset: a normal API case. */
+	@JacksonXmlProperty(isAttribute = true)
+	private String caseType;
+	
+	/** Δ185: read-only database checks: run after the response is validated (API cases) or as the case itself (`caseType="db"`); each is a query on a configured data source with a row count and column checks, optionally polled `within` a window. A failure fails the case with `DbAssertionFailed`. */
+	private List<com.gatf.db.check.DbAssertion> dbAssertions;
+	
+	public String getCaseType() {
+		return caseType;
+	}
+
+	public void setCaseType(String caseType) {
+		this.caseType = caseType;
+	}
+
+	public List<com.gatf.db.check.DbAssertion> getDbAssertions() {
+		return dbAssertions;
+	}
+
+	public void setDbAssertions(List<com.gatf.db.check.DbAssertion> dbAssertions) {
+		this.dbAssertions = dbAssertions;
+	}
+	
 	public com.gatf.protocol.ws.StreamSpec getStream() {
 		return stream;
 	}
@@ -1060,6 +1083,8 @@ public class TestCase implements Serializable {
 		if(StringUtils.isBlank(getName()))
 			throw new RuntimeException("Blank Name specified for testcase");
 		
+		com.gatf.db.check.DbAssertions.validate(this);   // Δ185: caseType + dbAssertions syntax
+		
 		if(grpc!=null)   // Δ165: a gRPC case has no HTTP url/method; its own block is checked instead
 		{
 			java.util.List<String> grpcProblems = grpc.problems();
@@ -1068,7 +1093,7 @@ public class TestCase implements Serializable {
 			if(StringUtils.isBlank(grpc.getTarget()) && StringUtils.isBlank(baseUrl) && StringUtils.isBlank(getBaseUrl()))
 				throw new RuntimeException("No grpc.target or Base URL specified");
 		}
-		else if(!isSoapBase())
+		else if(!isSoapBase() && !com.gatf.db.check.DbAssertions.isDbCase(this))   // Δ185: a db case has no url/method
 		{
 			if(StringUtils.isBlank(baseUrl) && StringUtils.isBlank(getBaseUrl()))
 				throw new RuntimeException("No Base URL specified");
@@ -1138,7 +1163,7 @@ public class TestCase implements Serializable {
 		
 		setExQueryPart(getExQueryPart()==null?"":getExQueryPart());
 		
-		if(!isSoapBase() && grpc==null)   // Δ165: a gRPC case has no url
+		if(!isSoapBase() && grpc==null && !com.gatf.db.check.DbAssertions.isDbCase(this))   // Δ165: a gRPC case has no url; Δ185: nor a db case
 		{
 			if(getUrl().indexOf("?")==-1 && !getExQueryPart().trim().isEmpty()) {
 				setUrl(getUrl() + "?" + getExQueryPart());
@@ -1247,6 +1272,8 @@ public class TestCase implements Serializable {
 		this.graphql = other.graphql==null ? null : new com.gatf.protocol.graphql.GraphQLSpec(other.graphql);   // Δ164
 		this.grpc = other.grpc==null ? null : other.grpc.copy();   // Δ165
 		this.stream = other.stream;   // Δ166
+		this.caseType = other.caseType;   // Δ185
+		this.dbAssertions = com.gatf.db.check.DbAssertion.copy(other.dbAssertions);   // Δ185
 	}
 
 	@Override

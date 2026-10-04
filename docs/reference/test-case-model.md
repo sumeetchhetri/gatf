@@ -9,7 +9,7 @@ sidebar_position: 3
 
 A test file under `testCaseDir` holds API test cases: XML (`<TestCases>` with `<TestCase>` children), a JSON array of objects, or CSV rows. Each case is one HTTP (or SOAP) call with its assertions. In XML a field is a child element of the same name (lists are wrapper elements, maps are child elements named after the key); in JSON it is a key. The [test case concept page](../guide/concepts/test-cases.md) shows the common patterns; this page lists every field.
 
-Types on this page: [`TestCase`](#testcase) · [`PerformanceConfig`](#performanceconfig) · [`LoadStage`](#loadstage) · [`GraphQLSpec`](#graphqlspec) · [`GrpcConfig`](#grpcconfig) · [`StreamSpec`](#streamspec) · [`StreamStep`](#streamstep)
+Types on this page: [`TestCase`](#testcase) · [`PerformanceConfig`](#performanceconfig) · [`LoadStage`](#loadstage) · [`GraphQLSpec`](#graphqlspec) · [`GrpcConfig`](#grpcconfig) · [`StreamSpec`](#streamspec) · [`StreamStep`](#streamstep) · [`DbAssertion`](#dbassertion)
 
 ## TestCase
 
@@ -64,6 +64,8 @@ One API test case: a request, the assertions on its response, and the variables 
 | `graphql` | [`GraphQLSpec`](#graphqlspec) | *(unset)* | GraphQL request (`query`, `variables`, `operationName`, persisted query, assertions). When set, the case is sent as a GraphQL POST built from it and `content` is ignored; the method must be `POST`. |
 | `grpc` | [`GrpcConfig`](#grpcconfig) | *(unset)* | Makes this a gRPC call instead of an HTTP request (`GrpcConfig`): `content` is the request message as JSON, `headers` are sent as metadata, and the response message (an array of messages for a server stream) is the JSON body that `expectedNodes` and workflow variables read. `expectedResCode` is not used; the gRPC status must equal `grpc.expectedStatus` (default `OK`). |
 | `stream` | [`StreamSpec`](#streamspec) | *(unset)* | A WebSocket (`type: ws`) or server-sent events (`type: sse`) conversation on the case's URL and headers instead of one HTTP request; the transcript is the response content. |
+| `caseType` | `String` | *(unset)* | `db` makes this a pure database case: no HTTP call, its `dbAssertions` are the whole case (data-quality and migration checks). Unset: a normal API case. |
+| `dbAssertions` | [`List<DbAssertion>`](#dbassertion) | *(unset)* | Read-only database checks: run after the response is validated (API cases) or as the case itself (`caseType="db"`); each is a query on a configured data source with a row count and column checks, optionally polled `within` a window. A failure fails the case with `DbAssertionFailed`. |
 
 Also accepted when reading a file (setter names that differ from the field):
 
@@ -176,3 +178,20 @@ One step of a `stream` block: exactly one of `send`, `expect`, `close` or `expec
 | `close` | `Integer` | *(unset)* | Close with this code (WebSocket: 1000 or 3000-4999; SSE: any value just closes). |
 | `reason` | `String` | *(unset)* | Close reason sent with `close` (WebSocket). |
 | `expectClose` | `Integer` | *(unset)* | WebSocket: wait for the server to close with this code (0 = any code). |
+
+## DbAssertion
+
+One entry of a test case's `dbAssertions`: a read-only query on a configured data source (SQL, or a Mongo filter/pipeline with `collection`) and what its rows must look like. On an API case it runs after the response is validated; on a `caseType="db"` case it is the whole case. The query is never templated: values reach it only as `:name` binds. XML root element: `<DbAssertion>`. Source: [`DbAssertion.java`](https://github.com/sumeetchhetri/gatf/blob/master/alldep-jar/src/main/java/com/gatf/db/check/DbAssertion.java).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `name` | `String` | *(unset)* | Optional label shown in the report. |
+| `dataSource` | `String` | *(unset)* | The `dataSourceName` of a configured data source (SQL or Mongo); its database provider runs the query read-only. |
+| `query` | `String` | *(unset)* | A single SQL query (`SELECT`, `WITH ... SELECT`, `VALUES`), or for Mongo a filter document (`find`) or a pipeline array (`aggregate`). Use `:name` markers for values (`where id = :orderId`; in Mongo JSON, the string `":orderId"`); the text itself is never templated. |
+| `collection` | `String` | *(unset)* | Mongo only: the collection to query. |
+| `binds` | `Map<String, String>` | *(unset)* | Values for the query's `:name` markers: `$.path` reads the response JSON (keeps its type), anything else is templated (`${orderId}`). An optional `::int`, `::long`, `::decimal`, `::double`, `::bool` or `::string` suffix converts the value. A marker with no entry is looked up in the case's workflow variables. |
+| `rows` | `String` | *(unset)* | Row-count expectation: `== 1`, `>= 1`, `== 0`, `!= 0`, `> 2`, `<= 5`, or a bare number (`==`). |
+| `columns` | `List<String>` | *(unset)* | Column checks, each `<column> <op> <value>` and applied to every returned row: `status == PAID`, `email ~ .*@example\.com`, `shipped_at == null`, `total >= 10`. Ops: `==`, `!=`, `~` and `!~` (regular expression, whole value), `>`, `>=`, `<`, `<=`; a quoted value compares as text (`zip == '01234'`). A column is a SQL column label (case-insensitive), a dotted document path (`address.city`) or a JSONPath (`$.items[0].sku`). Values accept `${var}`. |
+| `within` | `String` | *(unset)* | Eventual consistency: re-run the query until the expectations hold, for at most this long (`500ms`, `5s`, `2m`). Unset: one attempt. |
+| `poll` | `String` | *(unset)* | Interval between attempts inside `within` (unset or 0: `250ms`; at least `10ms`). |
+| `showRows` | `Integer` | *(unset)* | Rows shown in the report (default 5). |
