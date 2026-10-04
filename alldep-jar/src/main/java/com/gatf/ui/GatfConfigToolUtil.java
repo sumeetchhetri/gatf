@@ -259,6 +259,7 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
             System.out.println("WebSocket debug channel unavailable (SSE fallback active): " + wsErr);
         }
 		
+		Runnable stopServer = ServerShutdown.install(server, schedules);   // Δ204: graceful stop on SIGTERM or gatf.ctrl removal
 		try {
 		    UiGuard.guardAll(server.getServerConfiguration());   // Δ188: Host/Origin rules on every handler
 		    server.start();
@@ -281,6 +282,8 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 		    }
 		} catch (Exception e) {
 		    System.err.println(e);
+		} finally {
+		    stopServer.run();   // Δ204: the loop ended (gatf.ctrl removed, or an error): stop instead of leaving the listener up
 		}
 	}
 

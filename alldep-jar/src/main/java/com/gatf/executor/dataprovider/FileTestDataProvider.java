@@ -144,7 +144,9 @@ public class FileTestDataProvider implements TestDataProvider {
 		}
 		if(provFile!=null && provFile.exists()) {
 			try {
-				return DigestUtils.sha512Hex(new FileInputStream(provFile));
+				try (FileInputStream in = new FileInputStream(provFile)) {   // Δ204: the stream was never closed
+					return DigestUtils.sha512Hex(in);
+				}
 			} catch (Exception e) {
 			}
 		}

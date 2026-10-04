@@ -292,7 +292,9 @@ public class SeleniumCodeGeneratorAndUtil {
 
                     String cp = buildCompileClasspath(loader, gatfJarPath);
 
-                    List<String> optionList = Arrays.asList("-g", "-classpath", cp);
+                    // Δ204: -proc:none, as SelSuiteGate already does. On a JDK the platform javac is found first, and it
+                    // scanned the whole classpath (the shaded jar) for annotation processors on every script compile
+                    List<String> optionList = Arrays.asList("-g", "-proc:none", "-classpath", cp);
                     DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<JavaFileObject>();
                     StandardJavaFileManager fileManager = compiler.getStandardFileManager(diagnostics, null, null);
                     Iterable<? extends JavaFileObject> compilationUnit = fileManager.getJavaFileObjectsFromFiles(Arrays.asList(srcfile));

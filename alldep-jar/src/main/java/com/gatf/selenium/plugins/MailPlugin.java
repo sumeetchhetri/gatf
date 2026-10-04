@@ -115,6 +115,7 @@ public class MailPlugin {
 			}
 		}
         rbuilder.method(method.toUpperCase(), body!=null ? HttpRequest.BodyPublishers.ofByteArray(body) : HttpRequest.BodyPublishers.noBody());
+        rbuilder.timeout(com.gatf.executor.executor.HttpDispatch.timeout(null));   // Δ204: the call had no timeout
         HttpResponse<byte[]> response = client.send(rbuilder.build(), HttpResponse.BodyHandlers.ofByteArray());
 
         List<String> cookies = new ArrayList<String>();
