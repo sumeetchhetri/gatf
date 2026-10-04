@@ -217,6 +217,27 @@
 			<version>2.2.224</version>
 			<scope>test</scope>
 		</dependency>
+		<!-- Δ199: the Cassandra and Redis drivers, test scope only. At run time GATF loads them by reflection from the
+		     project class path, as JDBC drivers are; they are never shaded into the jar. The unit tests drive the real
+		     driver API through java.lang.reflect.Proxy sessions (Cassandra) and an in-process RESP server (Redis). -->
+		<dependency>
+			<groupId>org.apache.cassandra</groupId>
+			<artifactId>java-driver-core</artifactId>
+			<version>4.18.1</version>
+			<scope>test</scope>
+			<exclusions>
+				<exclusion><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></exclusion>
+			</exclusions>
+		</dependency>
+		<dependency>
+			<groupId>redis.clients</groupId>
+			<artifactId>jedis</artifactId>
+			<version>5.2.0</version>
+			<scope>test</scope>
+			<exclusions>
+				<exclusion><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></exclusion>
+			</exclusions>
+		</dependency>
 	</dependencies>
 	<profiles>
 		<!-- Δ184 (decision E1): real Postgres, MySQL and MongoDB through Testcontainers, opt-in and CI only:

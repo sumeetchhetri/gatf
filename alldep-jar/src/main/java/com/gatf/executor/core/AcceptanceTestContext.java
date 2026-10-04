@@ -1236,6 +1236,8 @@ public class AcceptanceTestContext {
 			testData = ((SQLDatabaseTestDataSource)testDataProvider).provide(provider, this, SQLDatabaseTestDataSource.workflowBinds(this, testCase));
 		} else if(testCase!=null && testDataProvider instanceof MongoDBTestDataSource) {
 			testData = ((MongoDBTestDataSource)testDataProvider).provide(provider, this, SQLDatabaseTestDataSource.workflowBinds(this, testCase));
+		} else if(testCase!=null && testDataProvider instanceof com.gatf.executor.dataprovider.ProviderTestDataSource) {   // Δ199
+			testData = ((com.gatf.executor.dataprovider.ProviderTestDataSource)testDataProvider).provide(provider, this, SQLDatabaseTestDataSource.workflowBinds(this, testCase));
 		} else {
 			testData = testDataProvider.provide(provider, this);
 		}

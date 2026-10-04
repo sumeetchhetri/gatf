@@ -1,0 +1,69 @@
+{
+  "features": [
+    {
+      "id": "db.cassandra.provider",
+      "kind": "backend",
+      "tests": [
+        "CassandraDbProviderTest",
+        "DataStaxCqlClientTest",
+        "CqlValuesTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.cassandra.bound-values",
+      "kind": "backend",
+      "tests": [
+        "CassandraDbProviderTest#boundValueIsNeverSpliced",
+        "DataStaxCqlClientTest#valuesArePreparedAndBound"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.cassandra.consistency-paging",
+      "kind": "backend",
+      "tests": [
+        "CassandraDbProviderTest#consistencyDefaultsAndHints",
+        "CassandraDbProviderTest#pagingStopsAtMaxRows"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.redis.provider",
+      "kind": "backend",
+      "tests": [
+        "RedisDbProviderTest",
+        "RedisCommandTest",
+        "JedisRedisClientTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.redis.read-only-and-allow-writes",
+      "kind": "backend",
+      "tests": [
+        "RedisDbProviderTest#onlyReadCommandsQueryAndWritesNeedAllowWrites",
+        "ProviderTestDataSourceTest#hooksWriteOnlyWithAllowWrites"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.store-data-sources",
+      "kind": "backend",
+      "tests": [
+        "ProviderTestDataSourceTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "db.store-masking",
+      "kind": "backend",
+      "tests": [
+        "ProviderTestDataSourceTest#noPasswordInLogsOrReports",
+        "CassandraDbProviderTest#noPasswordInErrorsOrDescriptions",
+        "RedisDbProviderTest#serverErrorsFailWithoutThePassword"
+      ],
+      "declared": true
+    }
+  ]
+}
