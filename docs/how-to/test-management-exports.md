@@ -22,7 +22,7 @@ The same figures go to `gatf-traceability.html` (a standalone page for a CI arti
 
 ## Data-driven cases
 
-A `#file`, `#provider`, `#sql` or `#mongo` loop makes its case parameterised: the rows go in the **Test Data** column when they are known before the run (a config provider with inline values or a csv file, or a `#file` csv). `--data-rows expand` writes one case per row instead. SQL and MongoDB rows only exist at run time; the case notes the query.
+A `#file`, `#provider`, `#sql` or `#mongo` loop makes its case parameterised: the rows go in the **Test Data** column when they are known before the run (a config provider with inline values or a csv file, or a `#file` csv). `--data-rows expand` writes one case per row instead. SQL and MongoDB rows only exist at run time; the case notes the query. With the results of a [matrix run](data-matrix-runs.md), `--data-rows expand` also writes one case per matrix row.
 
 ## Exports
 

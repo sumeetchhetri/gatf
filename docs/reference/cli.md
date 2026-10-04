@@ -70,7 +70,7 @@ gatf -selenium {selenium-config-file}.xml
 gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--focus RE]... [--reporter junit,json,github,docs|none]
           [--trace off|on|retain-on-failure|on-first-retry] [--retries N] [--workers N|N%] [--shard i/n] [--forbid-only]
           [--update-snapshots] [--watch] [--changed <git-range> [--explain] [--coverage-run dir] [--source-maps dir]]
-          [--env NAME] [--load-config file]
+          [--env NAME] [--load-config file] [--matrix <spec.json|profiles=a,b;browsers=x,y>]
 ```
 
 | Flag | Description |
@@ -84,6 +84,7 @@ gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--focus RE
 | `--grep` | Runs only tests whose title matches this regular expression (find semantics, case-sensitive). Repeatable; multiple `--grep` and `--tag` values are ORed, and the dependencies of a selected API test are pulled in. An invalid regex exits 1. |
 | `--grep-invert` | Excludes tests whose title matches this regular expression, applied after the include filters. Repeatable. |
 | `--load-config` | Applies a flow load test's concurrent-users settings, a `.loadconfig` JSON file of `loadTestingEnabled`, `concurrentUserSimulationNum`, `loadTestingTime`, `concurrentUserRampUpTime` and `loadTestingReportSamples` only, to this run without changing the config file. For `<name>.users.loadconfig` inside `testCaseDir` (written by `gatf import flow`) an API run selects only its `<name>.users.xml`. An invalid file exits 1. |
+| `--matrix` | Runs the suite once per matrix row (environment profiles × `seleniumDriverConfigs` browsers × data rows, `cartesian` or `zip`), each row in its own `gatf test` process, and merges the rows into one report under `out/` (rows in `out/matrix/row-<id>/`, every record tagged with its stable `matrixRow` id). Takes a JSON spec file or the inline form `profiles=a,b;browsers=x,y`. With `--shard i/n` whole rows are dealt to shards. A failing row never stops the others; a bad spec exits 1 before any row runs. See how-to/data-matrix-runs. |
 | `--reporter` | Comma-separated CI reports to write to the output folder: `junit` (`gatf-junit.xml`), `json` (`gatf-results.json`), `github` (annotations when `GITHUB_ACTIONS=true`), `docs` (test-case documents under the report folder's `docs`, which implies `json`) or `none`. Default is `junit,json,github`. |
 | `--retries` | Number of times a failing UI script is retried; overrides the config's `seleniumScriptRetryCount`. Must be an integer of 0 or more. |
 | `--shard` | Runs one slice of the test files, written `i/n` (1-based, for example `2/4`). Files are split deterministically by a hash of their path, so every machine computes the same split; a shard that gets no files is a green no-op. Combine the slices with `gatf merge-reports`. |
@@ -111,7 +112,7 @@ gatf docs [config...] [-o <dir>] [--format xlsx|csv|both] [--requirements <file.
 |---|---|
 | `--ai` | With `--to-sel`: ask the config's AI provider for one statement per step; only plain navigation, element actions, waits and assertions are kept, re-written safely. Off by default. |
 | `--azure-area-path` | Area Path written on every Azure Test Plans row (it must exist in the project); without it the column is left out. |
-| `--data-rows` | Data-provider loops (`#file`, `#provider`, `#sql`, `#mongo`): `table` (default; one case with a Test Data table) or `expand` (one case per row when the rows are known before the run). |
+| `--data-rows` | Data-provider loops (`#file`, `#provider`, `#sql`, `#mongo`): `table` (default; one case with a Test Data table) or `expand` (one case per row when the rows are known before the run). With `--results` from a `gatf test --matrix` run, `expand` also writes one case per matrix row: the records that carry `matrixRow` are matched by their row label (profile / browser / row). |
 | `--export` | Also write test-management import files: comma-separated `testrail`, `xray-csv`, `xray-json` (or `xray` for both), `zephyr`, `azure`, or `all`. An unknown name exits 1. |
 | `--format` | Output format: `xlsx`, `csv` or `both` (default `both`). Any other value is an error and exits 1. |
 | `--ids` | Test-case IDs: `stable` (default; `TC-` plus a hash of the source file and case name, so reordering or adding cases never renumbers the others; an `@id:<ID>` tag wins) or `sequential` (`TC-0001`… in document order). |

@@ -800,6 +800,8 @@ public class AcceptanceTestContext {
 		} else {
 			gatfTestDataConfig = gatfExecutorConfig.getGatfTestDataConfig();
 		}
+		// Δ175: a matrix row's data values as global variables (no-op outside a matrix child)
+		gatfTestDataConfig = com.gatf.executor.matrix.MatrixRowOverlay.withRowData(gatfExecutorConfig, gatfTestDataConfig);
 		
 		handleTestDataSourcesAndHooks(gatfTestDataConfig);
 	}

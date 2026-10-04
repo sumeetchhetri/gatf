@@ -132,6 +132,20 @@ public final class ReportMerger {
 
     /** Merges {@code dirs} (each a run's out dir) into {@code dest}. */
     public static Summary merge(List<File> dirs, File dest) throws IOException {
+        return merge(dirs, dest, null);
+    }
+
+    /**
+     * As {@link #merge(List, File)}; {@code summaryExtras} (nullable) are set on the merged summary last (Δ175: the
+     * matrix run's {@code matrix}, {@code shard} and wall time). Test records are kept apart by their
+     * {@code matrixRow}, so a matrix run's rows, and the shards of a sharded matrix run, never collapse into one record.
+     */
+    public static Summary merge(List<File> dirs, File dest, Map<String, Object> summaryExtras) throws IOException {
+        return merge(dirs, dest, summaryExtras, false);
+    }
+
+    /** As above; {@code inPlace} (Δ175 matrix runs only) links input dirs that lie inside {@code dest} instead of copying them. */
+    public static Summary merge(List<File> dirs, File dest, Map<String, Object> summaryExtras, boolean inPlace) throws IOException {
         for (File d : dirs) {
             if (!new File(d, "gatf-results.json").isFile() && !new File(d, "gatf-junit.xml").isFile()) {
                 throw new IllegalArgumentException(d + " is not a GATF out dir (no gatf-results.json / gatf-junit.xml)");
@@ -150,9 +164,19 @@ public final class ReportMerger {
         List<Map<String, Object>> results = new ArrayList<Map<String, Object>>();
         List<String> names = new ArrayList<String>();
         Set<String> used = new LinkedHashSet<String>();
+        List<Boolean> linked = new ArrayList<Boolean>();
         for (File d : dirs) {
             Map<String, Object> r = readJson(new File(d, "gatf-results.json"));
             results.add(r);
+            java.nio.file.Path dc = d.getCanonicalFile().toPath();   // Δ175: already inside dest: linked, not copied
+            if (inPlace && !dc.equals(destCanon.toPath()) && dc.startsWith(destCanon.toPath())) {
+                String rel = destCanon.toPath().relativize(dc).toString().replace('\\', '/');
+                used.add(rel);
+                names.add(rel);
+                linked.add(Boolean.TRUE);
+                continue;
+            }
+            linked.add(Boolean.FALSE);
             Object shard = r == null ? null : sub(r, "summary").get("shard");
             String base = shard != null ? "shard-" + String.valueOf(shard).replaceAll("[^0-9]+", "-of-").replaceAll("-of-$", "")
                     : "shard-" + d.getName().replaceAll("[^A-Za-z0-9._-]", "_");
@@ -162,7 +186,7 @@ public final class ReportMerger {
         }
 
         // 1) copy each input tree
-        for (int i = 0; i < dirs.size(); i++) copyTree(dirs.get(i).toPath(), new File(dest, names.get(i)).toPath());
+        for (int i = 0; i < dirs.size(); i++) if (!linked.get(i)) copyTree(dirs.get(i).toPath(), new File(dest, names.get(i)).toPath());
 
         // 2) gatf-results.json
         Map<String, Map<String, Object>> tests = new LinkedHashMap<String, Map<String, Object>>();
@@ -191,7 +215,7 @@ public final class ReportMerger {
                 Map<String, Object> t = new LinkedHashMap<String, Object>((Map<String, Object>) o);
                 t.put("shard", names.get(i));
                 t.put("attachments", remap(t.get("attachments"), dirs.get(i), names.get(i)));
-                String key = t.get("suite") + "\u0000" + t.get("title");
+                String key = (t.get("matrixRow") == null ? "" : t.get("matrixRow") + "\u0001") + t.get("suite") + "\u0000" + t.get("title");   // Δ175
                 Map<String, Object> prev = tests.get(key);
                 if (prev == null || severity(t.get("status")) > severity(prev.get("status"))) tests.put(key, t);
             }
@@ -234,6 +258,7 @@ public final class ReportMerger {
             if (env != null) envs.add(String.valueOf(env));
         }
         if (!envs.isEmpty()) summary.put("env", String.join(",", envs));
+        if (summaryExtras != null) summary.putAll(summaryExtras);   // Δ175
         Map<String, Object> merged = new LinkedHashMap<String, Object>();
         merged.put("summary", summary);
         merged.put("tests", new ArrayList<Map<String, Object>>(tests.values()));
@@ -246,8 +271,17 @@ public final class ReportMerger {
             File j = new File(dirs.get(i), "gatf-junit.xml");
             if (j.isFile()) { junits.add(j); junitShards.add(names.get(i)); }
         }
+        String xml = null;
         if (!junits.isEmpty()) {
-            String xml = mergeJunit(junits, junitShards);
+            try {
+                xml = mergeJunit(junits, junitShards);
+            } catch (IOException e) {
+                if (!inPlace) throw e;
+                // Δ175: in a matrix run one unreadable row JUnit must not lose the merged JSON and index
+                s.warnings.add("gatf-junit.xml not merged: " + e.getMessage());
+            }
+        }
+        if (xml != null) {
             Files.write(new File(dest, "gatf-junit.xml").toPath(), xml.getBytes(StandardCharsets.UTF_8));
             java.util.regex.Matcher m = java.util.regex.Pattern.compile("<testsuites[^>]*\\sfailures=\"(\\d+)\"").matcher(xml);
             if (m.find()) s.junitFailures = Integer.parseInt(m.group(1));
@@ -502,6 +536,13 @@ public final class ReportMerger {
                         dst.setAttribute("name", name);
                         suites.put(name, dst);
                         root.appendChild(dst);
+                        // Δ175: a matrix row's suite (unique per row) keeps its <properties>; other merges are unchanged
+                        for (Node c = src.getFirstChild(); c != null; c = c.getNextSibling()) {
+                            if (c instanceof Element && "properties".equals(c.getNodeName())) {
+                                if (((Element) c).getElementsByTagName("property").getLength() > 0 && isMatrixProps((Element) c)) dst.appendChild(outDoc.importNode(c, true));
+                                break;
+                            }
+                        }
                     }
                     for (Node c = src.getFirstChild(); c != null; c = c.getNextSibling()) {
                         if (!(c instanceof Element) || !"testcase".equals(c.getNodeName())) continue;
@@ -523,7 +564,7 @@ public final class ReportMerger {
                 int t = 0, fl = 0, sk = 0;
                 double time = 0;
                 for (Node c = s.getFirstChild(); c != null; c = c.getNextSibling()) {
-                    if (!(c instanceof Element)) continue;
+                    if (!(c instanceof Element) || !"testcase".equals(c.getNodeName())) continue;   // Δ175: <properties> is not a case
                     Element tc = (Element) c;
                     t++;
                     time += dbl(tc.getAttribute("time"));
@@ -554,6 +595,12 @@ public final class ReportMerger {
         } catch (Exception e) {
             throw new IOException("JUnit XML merge failed: " + e.getMessage(), e);
         }
+    }
+
+    private static boolean isMatrixProps(Element props) {
+        NodeList ps = props.getElementsByTagName("property");
+        for (int i = 0; i < ps.getLength(); i++) if ("gatf.matrix.row".equals(((Element) ps.item(i)).getAttribute("name"))) return true;
+        return false;
     }
 
     private static void remapJunitAttachments(Document d, File inputDir, String shard) {

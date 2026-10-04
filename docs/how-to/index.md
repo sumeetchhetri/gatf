@@ -49,6 +49,7 @@ Short pages, one task each, with an example you can copy.
 - [Select, parallelise and shard tests](filter-and-shard.md)
 - [Watch a filtered suite](watch-a-filtered-suite.md)
 - [Run one suite against several environments](environment-profiles.md)
+- [Run a suite over a matrix of profiles, browsers and data rows](data-matrix-runs.md)
 - [Run in CI](run-in-ci.md)
 - [Run suites on a schedule or from a trigger](schedules-and-triggers.md)
 - [Read reports](reports.md)

@@ -15,6 +15,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | CLI commands | 19 | 6 | 13 | 31.6 % |
 | CLI flags | 88 | 50 | 38 | 56.8 % |
 | Config fields | 203 | 82 | 121 | 40.4 % |
+| CLI flags | 89 | 51 | 38 | 57.3 % |
+| Config fields | 202 | 81 | 121 | 40.1 % |
 | REST endpoints | 65 | 30 | 35 | 46.2 % |
 | SPA routes | 12 | 12 | 0 | 100.0 % |
 | Importers | 7 | 7 | 0 | 100.0 % |
@@ -24,6 +26,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | **Total** | 789 | 542 | 247 | 68.7 % |
 | Declared by cards | 224 | 224 | 0 | 100.0 % |
 | **Total** | 778 | 531 | 247 | 68.3 % |
+| Declared by cards | 229 | 229 | 0 | 100.0 % |
+| **Total** | 783 | 536 | 247 | 68.5 % |
 
 ## Seleasy commands
 
@@ -216,6 +220,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `test:--grep` | `TestCommandArgsTest`, `WatchPlannerTest` |
 | `test:--grep-invert` | `WatchPlannerTest` |
 | `test:--load-config` | `LoadConfigOverlayTest` |
+| `test:--matrix` | `MatrixRunnerTest`, `MatrixCliIT`, `TestCommandArgsMatrixTest` |
 | `test:--reporter` | `TestCommandArgsTest`, `WatchPlannerTest` |
 | `test:--retries` | `TestCommandArgsTest` |
 | `test:--shard` | `TestCommandArgsTest` |
@@ -709,6 +714,14 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `secret.seam.graphql` | `GraphQLSecretLeakTest#resolvedValueNeverInGraphQLReport` |
 | `secret.seam.ws` | `WsSecretLeakTest#resolvedValueNeverInWsOutput` |
 | `secret.seam.db` | `DbMaskSecretLeakTest#resolvedValueNeverInDbMessages` |
+| `matrix.expansion.cartesian-zip` | `MatrixSpecTest`, `MatrixCliIT` |
+| `matrix.rows.profile-browser-data` | `MatrixRowOverlayTest`, `MatrixCliIT#aThreeByTwoMatrixRunsSixRowsAndTheFailingRowsDontStopTheOthers` |
+| `matrix.failing-row-isolation` | `MatrixRunnerTest#threeByTwoRunsSixRowsGroupsThemAndAFailingRowNeverStopsTheOthers`, `MatrixVerifierFindingsTest`, `MatrixCliIT` |
+| `matrix.shard-split` | `MatrixRunnerTest#aShardedRunSplitsRowsDeterministicallyAndMergeReportsKeepsThemApart`, `MatrixSpecTest#shardingSplitsRowsDeterministicallyAndCompletely`, `MatrixVerifierFindingsTest`, `MatrixCliIT#shardsSplitTheRowsAndMergeReportsJoinsThem` |
+| `matrix.report.per-row-grouping` | `MatrixRunnerTest`, `MatrixVerifierFindingsTest`, `MergedReportMatrix.test.tsx` |
+| `matrix.safe-row-file-names` | `SafeNamesTest` |
+| `matrix.secret-masking` | `MatrixRunnerTest#dataValuesAndSecretsNeverReachTheReportsOrTheConsole`, `MatrixSpecTest#badSpecsFailBeforeAnyRowWithoutLeakingValues`, `MatrixVerifierFindingsTest` |
+| `docs.matrix-row-expansion` | `MatrixRunRowsTest`, `MatrixCliIT#aThreeByTwoMatrixRunsSixRowsAndTheFailingRowsDontStopTheOthers` |
 | `desktop.open.appium-windows` | `CodegenGoldenTest#generatedJavaMatchesGoldens`, `DesktopDriversR2Test#notepadStepsBecomeWindowsDriverCalls`, `DesktopDriversR2Test#windowsNeedsAnAppAndStartFailuresAreRedacted`, `DesktopCapsTest#keyDecidesPlatformAndConfigSelectsTheApp`, `DesktopCapsTest#windowsNeedsAnAppOrAWindowMacDoesNot` |
 | `desktop.open.appium-mac2` | `CodegenGoldenTest#generatedJavaMatchesGoldens`, `DesktopDriversR2Test#textEditStepsBecomeMac2DriverCalls`, `DesktopCapsTest#labelsShowTheAppFileNameNeverItsPath` |
 | `desktop.locators` | `DesktopDriversR2Test#notepadStepsBecomeWindowsDriverCalls`, `DesktopLocatorsTest#idIsTheAccessibilityIdAndNameIsAppiumsName`, `DesktopLocatorsTest#webLocatorsAreRefusedWithTheAlternatives` |

@@ -166,6 +166,7 @@ public final class EnvProfiles {
             LOG.info("environment profile '" + c.getActiveProfile() + "' (from " + s.source + ")"
                     + (keys.isEmpty() ? "" : " overrides " + String.join(", ", keys)));
         }
+        com.gatf.executor.matrix.MatrixRowOverlay.apply(c);   // Δ175: a matrix row's browser, data and out dir (no-op outside a matrix child)
         c.setProfilesResolved(true);
         publish(c);
     }
