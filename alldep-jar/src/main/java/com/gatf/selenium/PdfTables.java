@@ -167,11 +167,35 @@ import technology.tabula.extractors.SpreadsheetExtractionAlgorithm;
  * SeleniumTest (also read there); this alias is the same Map instance.
  */
 @SuppressWarnings({ "unused", "rawtypes" })
-final class PdfTables {
+public final class PdfTables {
 
 	private PdfTables() {}
 
 	private static final Map<String, List<List<Map<String, String>>>> _pdtTables = SeleniumTest._pdtTables;
+
+	/**
+	 * Δ194: the tables of a PDF for the {@code pdf tables} step: runs {@link #extractTextFromPdf} (which also writes the
+	 * {@code .txt} / {@code .json} sidecars next to the file) and returns a copy of what it cached. headerMode: 0 = each
+	 * table's first row is its header, 1 = the first table's header row carries over, 2 = no headers ({@code _p1}, …).
+	 */
+	public static List<List<Map<String, String>>> tables(String filePath, String colSep, int headerMode, int skippages) {
+		String fk = DigestUtils.sha256Hex(filePath+".txt");
+		synchronized (_pdtTables) {
+			_pdtTables.remove(fk);
+			extractTextFromPdf(filePath, colSep, headerMode, skippages);
+			List<List<Map<String, String>>> t = _pdtTables.get(fk);
+			if(t==null) {
+				throw new IllegalStateException("cannot read the tables of " + new File(filePath).getName() + " (not a readable PDF?)");
+			}
+			List<List<Map<String, String>>> copy = new ArrayList<>();
+			for (List<Map<String, String>> table : t) {
+				List<Map<String, String>> rows = new ArrayList<>();
+				for (Map<String, String> row : table) rows.add(new java.util.LinkedHashMap<>(row));
+				copy.add(rows);
+			}
+			return copy;
+		}
+	}
 
 	static void extractTextFromPdf(String filePath, String colSep, int headerMode, int skippages) {
 		try {
@@ -258,7 +282,7 @@ final class PdfTables {
 								                    }
 							                    }
 							                }*/
-					                		Map<String, String> row = new HashMap<>();
+					                		Map<String, String> row = new java.util.LinkedHashMap<>();   // Δ194: keep column order
 					                		if(headerMode==2) {
 								                for (int i=0;i<cols.size();i++) {
 								                	String hdrlab = "_p"+(i+1);
@@ -276,7 +300,7 @@ final class PdfTables {
 							                lst.add(row);
 					                	} else {
 					                		if(lst.size()==0) {
-					                			Map<String, String> row = new HashMap<>();
+					                			Map<String, String> row = new java.util.LinkedHashMap<>();   // Δ194: keep column order
 					                			if(headerMode==2) {
 									                for (int i=0;i<cols.size();i++) {
 									                	String hdrlab = "_p"+(i+1);

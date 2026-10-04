@@ -44,6 +44,7 @@ The catalog of statement keywords used by the editor and linter is generated fro
 - [Screenshots, OCR, QR/barcode & PDF](#screenshots-ocr-qrbarcode--pdf)
 - [Mail & HTTP simulator checks](#mail--http-simulator-checks)
 - [WebSocket & server-sent events](#websocket--server-sent-events)
+- [Documents: Excel, PDF & email](#documents-excel-pdf--email)
 - [Mobile (Appium)](#mobile-appium)
 - [Desktop apps (Appium)](#desktop-apps-appium)
 - [Plugins](#plugins)
@@ -1278,6 +1279,34 @@ Examples :-
 ```
 
 With `event` filters on `sse subscribe`, other event types are skipped (and noted in the transcript). The match runs on the event's `data` (multi-line data joined with a newline). The subscription does not reconnect.
+
+## Documents: Excel, PDF & email
+
+Read and write Excel workbooks, read PDFs, and send or wait for emails. Each step puts its result in a variable (`into`) for later steps; for example, a PDF table becomes a list of rows that `excel write … table … from` writes out. Every file path is relative to the project folder (the test-cases base path) and must stay inside it; an absolute path is allowed only when it points inside the project. A step that fails (a missing file, a bad cell, no matching email in time) fails the script with the reason. See [Excel, PDF and email steps](../how-to/document-steps.md).
+
+```sel
+	excel read {file} [sheet {name}] cell {A1}|range {A1:C9}|table [{A1:D20}] into {var}
+	excel write {file} [sheet {name}] cell {A1} value {text}|range {A1} from {var}|table {A1} from {var}
+	pdf text {file} [pages {N|N-M}] into {var}
+	pdf tables {file} [header each|first|none] [skip {pages}] [index {N}] into {var}
+	pdf fields {file} into {var}
+	email send to {address}... [cc {address}]... [from {address}] [subject {text}] [body {text}] [html {html}] [attach {file}]... [server smtp|smtps://{host}:{port}] [user {name}] [password ${secret:{ref}}]
+	email receive server imap|imaps|pop3|pop3s://{host}:{port} [user {name}] [password ${secret:{ref}}] [folder {name}] [from {regex}] [to {regex}] [subject {regex}] [body {regex}] [attachment {regex}] [attachfile {file}] [within {ms}] [saveto {folder}] [delete] [into {var}]
+Examples :-
+	pdf tables "fixtures/invoice-42.pdf" index 0 into lines
+	pdf text "fixtures/invoice-42.pdf" pages 1 into invoiceText
+	pdf fields "fixtures/claim-form.pdf" into claim
+	excel write "out/summary.xlsx" sheet Summary table A1 from lines
+	excel write "out/summary.xlsx" sheet Summary cell F1 value "checked"
+	excel read "out/summary.xlsx" sheet Summary cell B2 into firstAmount
+	excel read "data/prices.xlsx" table into prices
+	email send to "ap@example.test" from "bot@example.test" subject "Invoice 42 summary" body "See attached." attach "out/summary.xlsx" server "smtp://localhost:3025"
+	email receive server "imap://localhost:3143" user "ap@example.test" password "${secret:MAIL_PASSWORD}" subject "Invoice 42" attachfile "out/summary.xlsx" within 10000 into mail
+```
+
+- **Excel** (`.xlsx`, `.xlsm`, `.xls`): cells read as the text Excel shows (formulas evaluated, number formats applied). `cell` gives a string, `range` a list of rows (each a list of strings), `table` a list of rows keyed by the header row (the first row of the range, or of the sheet's used area when no range is given; blank rows are skipped, a blank header becomes `_cN`, a repeated one `Name_2`). The sheet defaults to the first one. `write` creates the workbook and sheet when missing (the extension picks the format); a value that looks like a plain number is written as a number (so `75.50` reads back as `75.5`), anything else as text, never as a formula. A sheet name Excel does not allow (`/`, `:`, `[`, …) is made safe the same way for reads and writes. `table … from` takes a list of rows (maps) and writes a header row plus one row per map; `range … from` takes a list of rows (lists) or one row.
+- **PDF**: `text` gives the text of the document or of the given pages. `tables` uses the same extractor as `printpdf … text` (ruled tables only; it also writes `<file>.txt` and `<file>.json`): a list of tables, each a list of rows keyed by the table's first row (`header each`, the default), by the first table's header row (`header first`), or by position `_p1`, `_p2`, … (`header none`); `index N` gives table N (from 0) only, and `skip N` skips the first N pages. `fields` gives the form fields, fully qualified name → value.
+- **Email**: `send` uses the given SMTP server (`user` and `password` need it), or the mailer configured in `mail.properties` (see [Mail & HTTP simulator checks](#mail--http-simulator-checks)) when there is none. `receive` checks the newest 500 messages in the folder (default `INBOX`; POP3 has only `INBOX`) every half second until one matches every filter or `within` ms pass (default 30000), and fails with the subjects it saw. `from`, `to` (also matches Cc), `subject`, `body` and `attachment` (a file name) are regular expressions found anywhere, ignoring case; `attachfile` requires an attachment with exactly the bytes of that project file. The variable holds `from`, `to`, `cc`, `subject`, `date`, `body`, `html` and `attachments` (each `name`, `contentType`, `size`, `sha256`, and `path` when `saveto` wrote it into the project; a repeated name is saved as `name-2.ext`). A forwarded message is listed as an attachment, and so are the attachments inside it. Only messages whose sender, recipients and subject match are downloaded. `delete` removes the matched message. A `password` must be a [secret reference](#secret-references): a literal password is a parse error.
 
 ## Mobile (Appium)
 

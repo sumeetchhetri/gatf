@@ -1,0 +1,10 @@
+{
+  "features": [
+    { "id": "command:excel", "kind": "command", "tests": ["DocStepCommandTest", "ExcelStepsTest", "DocStepsTest", "alldep-jar/src/test/resources/codegen-corpus/tests/31-documents.sel"] },
+    { "id": "command:pdf", "kind": "command", "tests": ["DocStepCommandTest", "PdfStepsTest", "DocStepsTest", "alldep-jar/src/test/resources/codegen-corpus/tests/31-documents.sel"] },
+    { "id": "command:email", "kind": "command", "tests": ["DocStepCommandTest", "MailStepsTest", "alldep-jar/src/test/resources/codegen-corpus/tests/31-documents.sel"] },
+    { "id": "seleasy.document-steps.project-confinement", "kind": "security", "declared": true, "tests": ["ProjectFilesTest", "DocStepsTest#errorsAreDocStepExceptionsWithTheStepName", "MailStepsTest#sendChecksItsAttachmentsAreProjectFiles"] },
+    { "id": "seleasy.document-steps.mail-secret-refs", "kind": "security", "declared": true, "tests": ["DocStepSpecTest#mailPasswordsMustBeSecretRefs", "MailStepsTest#failuresNeverShowThePassword", "DocStepCommandTest#acceptanceInvoicePdfToExcelToMail"] },
+    { "id": "seleasy.document-steps.grammar", "kind": "library", "declared": true, "tests": ["DocStepSpecTest"] }
+  ]
+}

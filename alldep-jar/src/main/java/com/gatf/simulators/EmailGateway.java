@@ -44,10 +44,14 @@ public class EmailGateway implements SimulatorInt {
 		boolean isSecure = (Boolean)args[2];
 		int smtpPort = (Integer)args[3];
 		int imapPort = (Integer)args[4];
-		greenMail = new GreenMail(new ServerSetup[] {
-				new ServerSetup(smtpPort, null, isSecure?ServerSetup.PROTOCOL_SMTPS:ServerSetup.PROTOCOL_SMTP),
-				new ServerSetup(imapPort, null, isSecure?ServerSetup.PROTOCOL_IMAPS:ServerSetup.PROTOCOL_IMAP)
-		});
+		List<ServerSetup> setups = new ArrayList<>();
+		setups.add(new ServerSetup(smtpPort, null, isSecure?ServerSetup.PROTOCOL_SMTPS:ServerSetup.PROTOCOL_SMTP));
+		setups.add(new ServerSetup(imapPort, null, isSecure?ServerSetup.PROTOCOL_IMAPS:ServerSetup.PROTOCOL_IMAP));
+		// Δ194: optional 6th argument, a POP3 port, so `email receive server pop3://…` has a fixture too
+		if(args.length>5 && args[5] instanceof Integer && (Integer)args[5]>0) {
+			setups.add(new ServerSetup((Integer)args[5], null, isSecure?ServerSetup.PROTOCOL_POP3S:ServerSetup.PROTOCOL_POP3));
+		}
+		greenMail = new GreenMail(setups.toArray(new ServerSetup[0]));
 		greenMail.setUser(login, password);
 		greenMail.start();
 	}

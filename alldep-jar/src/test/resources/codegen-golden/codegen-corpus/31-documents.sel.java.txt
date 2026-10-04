@@ -1,0 +1,178 @@
+package com.gatf.selenium;
+import java.io.Serializable;
+import com.gatf.selenium.SeleniumException;
+import org.openqa.selenium.remote.DesiredCapabilities;
+import org.openqa.selenium.logging.LoggingPreferences;
+import org.openqa.selenium.remote.CapabilityType;
+import org.openqa.selenium.logging.Logs;
+import java.util.List;
+import org.openqa.selenium.SearchContext;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.TakesScreenshot;
+import org.openqa.selenium.OutputType;
+import com.gatf.executor.core.AcceptanceTestContext;
+import com.gatf.selenium.SeleniumTest;
+import com.gatf.selenium.SeleniumTest.Util;
+import com.gatf.selenium.SeleniumTestSession;
+import org.openqa.selenium.Dimension;
+import org.openqa.selenium.Point;
+import org.openqa.selenium.By;
+import org.openqa.selenium.support.ui.WebDriverWait;
+import org.openqa.selenium.support.ui.Select;
+import org.openqa.selenium.interactions.Actions;
+import java.util.function.Function;
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import org.apache.commons.io.FileUtils;
+import java.io.File;
+import groovy.lang.Binding;
+import groovy.lang.GroovyShell;
+import org.jruby.embed.LocalVariableBehavior;
+import org.jruby.embed.ScriptingContainer;
+import org.python.util.PythonInterpreter;
+import org.python.core.*;
+import java.util.Map;
+import com.gatf.GatfAssert;
+import com.gatf.GatfAssert.Assert;
+import org.openqa.selenium.Keys;
+import ru.yandex.qatools.ashot.AShot;
+import ru.yandex.qatools.ashot.shooting.ShootingStrategies;
+
+@SuppressWarnings({"unused", "unchecked", "serial"})
+/*GATF_ST_CLASS_START_*/public class STC_<N> extends SeleniumTest implements Serializable {
+public STC_<N>(AcceptanceTestContext ___cxt___, int index) {
+/*GATF_ST_CLASS_INIT_*/super("<ROOT>/tests/31-documents.sel", ___cxt___, index);
+}
+public void close() {
+/*GATF_ST_CLASS_CLOSE_*/if(get___d___()!=null)get___d___().close();
+}
+public SeleniumTest copy(AcceptanceTestContext ctx, int index) {
+return new STC_<N>(ctx, index);}
+public void setupDriverchrome(LoggingPreferences ___lp___) throws Exception {
+boolean logconsole = false, logdebug = false, lognw = false;
+/*GATF_ST_DRIVER_INIT_CHROME*/org.openqa.selenium.chrome.ChromeOptions ___dc___ = new org.openqa.selenium.chrome.ChromeOptions();
+___dc___.setCapability(org.openqa.selenium.chrome.ChromeOptions.LOGGING_PREFS, ___lp___);
+___dc___.setCapability(CapabilityType.ACCEPT_INSECURE_CERTS, true);
+___dc___.addArguments(java.util.Arrays.asList(" --ignore-certificate-errors --remote-allow-origins=*".trim().split("\\s+")));
+Map<String, Object> __prefs = new java.util.HashMap<String, Object>();
+___dc___.setExperimentalOption("prefs", __prefs);
+String __bkey__ = addWdm("chrome", ___dc___);
+{ WebDriver __wd__ = __workerDriver__(__bkey__); set___d___(__wd__ != null ? __wd__ : __workerAdopt__(__bkey__, new org.openqa.selenium.chrome.ChromeDriver(___dc___))); }
+initBrowser(get___d___(), logconsole, logdebug, lognw, false);
+
+}
+public List<SeleniumTestSession> execute(LoggingPreferences ___lp___, String outPath) throws Exception {
+this.setOutPath(outPath);
+/*GATF_ST_START_*/addTest(null, "chrome");
+
+
+setSession(null, 0, true);
+quit();
+/*GATF_OP_LINE@<ROOT>/tests/31-documents.sel:3*/__set__cln__("<ROOT>/tests/31-documents.sel:3");setupDriverchrome(___lp___);
+_execute(___lp___);
+return get__sessions__();
+}
+public int concurrentExecutionNum() {
+return 0;
+}
+public void _execute(LoggingPreferences ___lp___) throws Exception {
+WebDriver ___ocw___ = null;
+try {
+SearchContext ___sc___1 = get___d___();
+WebDriver ___cw___ = get___d___();
+___ocw___ = ___cw___;
+List<WebElement> ___ce___ = null;
+// Q1 codegen keyword corpus - transpiled by CodegenGoldenTest only (never executed).
+// Δ194 document steps: excel read/write (cell, range, table), pdf text/tables/fields, email send/receive; options, quoting, variables, secret refs.
+/*GATF_LINE@<ROOT>/tests/31-documents.sel:4*/__set__cln__("<ROOT>/tests/31-documents.sel:4");{
+com.gatf.docsteps.DocSteps.Outcome __docstep__ = com.gatf.docsteps.DocSteps.run(com.gatf.docsteps.DocSteps.projectDir(get___cxt___()), "pdf", "tables", new String[]{"file", evaluate("fixtures/invoice-42.pdf"), "header", evaluate("each"), "skip", evaluate("0"), "index", evaluate("0")}, null);
+__traceAction__("pdf", __docstep__.detail);
+___add_var__("lines", __docstep__.value);
+}
+
+/*GATF_LINE@<ROOT>/tests/31-documents.sel:5*/__set__cln__("<ROOT>/tests/31-documents.sel:5");{
+com.gatf.docsteps.DocSteps.Outcome __docstep__ = com.gatf.docsteps.DocSteps.run(com.gatf.docsteps.DocSteps.projectDir(get___cxt___()), "pdf", "tables", new String[]{"file", evaluate("C:\\docs\\all.pdf"), "header", evaluate("none")}, null);
+__traceAction__("pdf", __docstep__.detail);
+___add_var__("allTables", __docstep__.value);
+}
+
+/*GATF_LINE@<ROOT>/tests/31-documents.sel:6*/__set__cln__("<ROOT>/tests/31-documents.sel:6");{
+com.gatf.docsteps.DocSteps.Outcome __docstep__ = com.gatf.docsteps.DocSteps.run(com.gatf.docsteps.DocSteps.projectDir(get___cxt___()), "pdf", "text", new String[]{"file", evaluate("fixtures/invoice-42.pdf"), "pages", evaluate("1-2")}, null);
+__traceAction__("pdf", __docstep__.detail);
+___add_var__("invoiceText", __docstep__.value);
+}
+
+/*GATF_LINE@<ROOT>/tests/31-documents.sel:7*/__set__cln__("<ROOT>/tests/31-documents.sel:7");{
+com.gatf.docsteps.DocSteps.Outcome __docstep__ = com.gatf.docsteps.DocSteps.run(com.gatf.docsteps.DocSteps.projectDir(get___cxt___()), "pdf", "fields", new String[]{"file", evaluate("${formDir}/claim.pdf")}, null);
+__traceAction__("pdf", __docstep__.detail);
+___cxt___add_param__("claim", __docstep__.value);
+}
+
+/*GATF_LINE@<ROOT>/tests/31-documents.sel:8*/__set__cln__("<ROOT>/tests/31-documents.sel:8");{
+com.gatf.docsteps.DocSteps.Outcome __docstep__ = com.gatf.docsteps.DocSteps.run(com.gatf.docsteps.DocSteps.projectDir(get___cxt___()), "excel", "write", new String[]{"file", evaluate("out/summary.xlsx"), "sheet", evaluate("Q4 Summary"), "table", evaluate("A1")}, ___get_var__("lines"));
+__traceAction__("excel", __docstep__.detail);
+}
+
+/*GATF_LINE@<ROOT>/tests/31-documents.sel:9*/__set__cln__("<ROOT>/tests/31-documents.sel:9");{
+com.gatf.docsteps.DocSteps.Outcome __docstep__ = com.gatf.docsteps.DocSteps.run(com.gatf.docsteps.DocSteps.projectDir(get___cxt___()), "excel", "write", new String[]{"file", evaluate("out/summary.xlsx"), "sheet", evaluate("Summary"), "range", evaluate("B10")}, ___get_var__("grid"));
+__traceAction__("excel", __docstep__.detail);
+}
+
+/*GATF_LINE@<ROOT>/tests/31-documents.sel:10*/__set__cln__("<ROOT>/tests/31-documents.sel:10");{
+com.gatf.docsteps.DocSteps.Outcome __docstep__ = com.gatf.docsteps.DocSteps.run(com.gatf.docsteps.DocSteps.projectDir(get___cxt___()), "excel", "write", new String[]{"file", evaluate("out/summary.xlsx"), "cell", evaluate("F1"), "value", evaluate("say \"checked\" at C:\\temp")}, null);
+__traceAction__("excel", __docstep__.detail);
+}
+
+/*GATF_LINE@<ROOT>/tests/31-documents.sel:11*/__set__cln__("<ROOT>/tests/31-documents.sel:11");{
+com.gatf.docsteps.DocSteps.Outcome __docstep__ = com.gatf.docsteps.DocSteps.run(com.gatf.docsteps.DocSteps.projectDir(get___cxt___()), "excel", "read", new String[]{"file", evaluate("out/summary.xlsx"), "sheet", evaluate("Summary"), "cell", evaluate("$B$2")}, null);
+__traceAction__("excel", __docstep__.detail);
+___add_var__("firstAmount", __docstep__.value);
+}
+
+/*GATF_LINE@<ROOT>/tests/31-documents.sel:12*/__set__cln__("<ROOT>/tests/31-documents.sel:12");{
+com.gatf.docsteps.DocSteps.Outcome __docstep__ = com.gatf.docsteps.DocSteps.run(com.gatf.docsteps.DocSteps.projectDir(get___cxt___()), "excel", "read", new String[]{"file", evaluate("data/prices.xlsx"), "range", evaluate("A1:C9")}, null);
+__traceAction__("excel", __docstep__.detail);
+___add_var__("grid", __docstep__.value);
+}
+
+/*GATF_LINE@<ROOT>/tests/31-documents.sel:13*/__set__cln__("<ROOT>/tests/31-documents.sel:13");{
+com.gatf.docsteps.DocSteps.Outcome __docstep__ = com.gatf.docsteps.DocSteps.run(com.gatf.docsteps.DocSteps.projectDir(get___cxt___()), "excel", "read", new String[]{"file", evaluate("data/prices.xlsx"), "table", evaluate("")}, null);
+__traceAction__("excel", __docstep__.detail);
+___add_var__("prices", __docstep__.value);
+}
+
+/*GATF_LINE@<ROOT>/tests/31-documents.sel:14*/__set__cln__("<ROOT>/tests/31-documents.sel:14");{
+com.gatf.docsteps.DocSteps.Outcome __docstep__ = com.gatf.docsteps.DocSteps.run(com.gatf.docsteps.DocSteps.projectDir(get___cxt___()), "excel", "read", new String[]{"file", evaluate("data/prices.xlsx"), "table", evaluate("B2:D20")}, null);
+__traceAction__("excel", __docstep__.detail);
+___add_var__("pricesFrom", __docstep__.value);
+}
+
+/*GATF_LINE@<ROOT>/tests/31-documents.sel:15*/__set__cln__("<ROOT>/tests/31-documents.sel:15");{
+com.gatf.docsteps.DocSteps.Outcome __docstep__ = com.gatf.docsteps.DocSteps.run(com.gatf.docsteps.DocSteps.projectDir(get___cxt___()), "email", "send", new String[]{"to", evaluate("ap@example.test"), "to", evaluate("${owner}"), "cc", evaluate("audit@example.test"), "from", evaluate("bot@example.test"), "subject", evaluate("Invoice 42 summary"), "body", evaluate("See attached."), "html", evaluate("<p>See <b>attached</b></p>"), "attach", evaluate("out/summary.xlsx"), "attach", evaluate("fixtures/invoice-42.pdf"), "server", evaluate("smtps://smtp.example.test:465"), "user", evaluate("bot"), "password", evaluate("${secret:file:secrets/corpus-smtp.txt}")}, null);
+__traceAction__("email", __docstep__.detail);
+}
+
+/*GATF_LINE@<ROOT>/tests/31-documents.sel:16*/__set__cln__("<ROOT>/tests/31-documents.sel:16");{
+com.gatf.docsteps.DocSteps.Outcome __docstep__ = com.gatf.docsteps.DocSteps.run(com.gatf.docsteps.DocSteps.projectDir(get___cxt___()), "email", "send", new String[]{"to", evaluate("ap@example.test"), "subject", evaluate("Default mailer"), "body", evaluate("uses mail.properties")}, null);
+__traceAction__("email", __docstep__.detail);
+}
+
+/*GATF_LINE@<ROOT>/tests/31-documents.sel:17*/__set__cln__("<ROOT>/tests/31-documents.sel:17");{
+com.gatf.docsteps.DocSteps.Outcome __docstep__ = com.gatf.docsteps.DocSteps.run(com.gatf.docsteps.DocSteps.projectDir(get___cxt___()), "email", "receive", new String[]{"server", evaluate("imap://localhost:3143"), "user", evaluate("ap@example.test"), "password", evaluate("${secret:file:secrets/corpus-mail.txt}"), "folder", evaluate("INBOX"), "from", evaluate("bot@"), "to", evaluate("ap@"), "subject", evaluate("Invoice \\d+ summary"), "body", evaluate("attached"), "attachment", evaluate("\\.xlsx$"), "attachfile", evaluate("out/summary.xlsx"), "within", evaluate("10000"), "saveto", evaluate("inbox"), "delete", evaluate("true")}, null);
+__traceAction__("email", __docstep__.detail);
+___add_var__("mail", __docstep__.value);
+}
+
+/*GATF_LINE@<ROOT>/tests/31-documents.sel:18*/__set__cln__("<ROOT>/tests/31-documents.sel:18");{
+com.gatf.docsteps.DocSteps.Outcome __docstep__ = com.gatf.docsteps.DocSteps.run(com.gatf.docsteps.DocSteps.projectDir(get___cxt___()), "email", "receive", new String[]{"server", evaluate("pop3s://pop.example.test"), "subject", evaluate("Default mailer"), "within", evaluate("0")}, null);
+__traceAction__("email", __docstep__.detail);
+}
+
+pushResult(new SeleniumTestResult(get___d___(), this, ___lp___));
+}
+catch(Throwable ___e___1)
+{pushResult(new SeleniumTestResult(get___d___(), this, ___e___1, getOutDir() + java.io.File.separator + "<UUID>.png", ___lp___, null));
+}}
+}

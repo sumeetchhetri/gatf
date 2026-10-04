@@ -25,4 +25,4 @@ readfile "/tmp/invoice-42.pdf.txt"
 | `wopensave on` … `wopensave off <file> [text]` | Saves documents the page opens with `window.open` |
 | `readfile <file> [binary]` | Loops over a file's lines (`@line`, `@index`); write it without `#` in 5.0.0 |
 
-Embedded Java code can read PDF tables with `pdfTable(path)`. Element and full-page screenshots are in [Screenshots, OCR, QR/barcode & PDF](../seleasy/REFERENCE.md#screenshots-ocr-qrbarcode--pdf).
+Embedded Java code can read PDF tables with `pdfTable(path)`. To read a PDF's text, tables or form fields into variables, or to read and write Excel files and check emails, use the `pdf`, `excel` and `email` steps: see [Excel, PDF and email steps](document-steps.md). Element and full-page screenshots are in [Screenshots, OCR, QR/barcode & PDF](../seleasy/REFERENCE.md#screenshots-ocr-qrbarcode--pdf).

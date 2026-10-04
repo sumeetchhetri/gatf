@@ -136,8 +136,10 @@ public final class ExportCatalog {
         d("else", "ElseCommand", MAPPED, "plain locator conditions only; others are TODO");
         d("else if", "ElseIfCommand", MAPPED, "plain locator conditions only; others are TODO");
         d("else ifnot", "ElseIfCommand", MAPPED, "plain locator conditions only; others are TODO");
+        d("email", "DocStepCommand", UNSUPPORTED, "Δ194: file and mail I/O from the script; exported scripts have no GATF document-step runtime");
         d("emulate", "EmulateCommand", PARTIAL, "viewport, geolocation, permissions, colorscheme, offline, online");
         d("end code", "ValueCommand", UNSUPPORTED, "");
+        d("excel", "DocStepCommand", UNSUPPORTED, "Δ194: file and mail I/O from the script; exported scripts have no GATF document-step runtime");
         d("exec", "ExecCommand", UNSUPPORTED, "");
         d("execjs", "ExecJsCommand", MAPPED, "");
         d("execjsfile", "ExecJsFileCommand", UNSUPPORTED, "");
@@ -170,6 +172,7 @@ public final class ExportCatalog {
         d("only", "SubTestCommand", MAPPED, "");
         d("open", "BrowserCommand", PARTIAL, "the first open is a comment (the Playwright project picks the browser); a second open is TODO");
         d("pass", "PassCommand", MAPPED, "");
+        d("pdf", "DocStepCommand", UNSUPPORTED, "Δ194: file and mail I/O from the script; exported scripts have no GATF document-step runtime");
         d("pinch", "MPinchCommand", UNSUPPORTED, "");
         d("printpdf", "PrintPDFCommand", UNSUPPORTED, "");
         d("qrcode", "ReadQRCodeBarCodeCommand", UNSUPPORTED, "");
