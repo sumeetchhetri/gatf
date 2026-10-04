@@ -42,6 +42,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | **Total** | 778 | 531 | 247 | 68.3 % |
 | Declared by cards | 230 | 230 | 0 | 100.0 % |
 | **Total** | 783 | 536 | 247 | 68.5 % |
+| Declared by cards | 225 | 225 | 0 | 100.0 % |
+| **Total** | 778 | 531 | 247 | 68.3 % |
 
 ## Seleasy commands
 
@@ -142,7 +144,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `http` | *gap* |
 | `if` | `checkout.sel` |
 | `ifnot` | *gap* |
-| `imgsave` | `07-capture.sel` |
+| `imgsave` | `VisionLocatorsR2Test#imageClickLandsOnTheRegionCentreInCssPixelsAtDprTwo`, `VisionParseTest#screenLocatorsTranspileWithTheirOptions`, `07-capture.sel`, `30-image-ocr.sel` |
 | `import` | `login-flow.sel`, `setup.sel` |
 | `include` | `checkout.sel` |
 | `jsvar` | `05-variables-code.sel`, `15-vars.sel`, `15-vars.sel` |
@@ -153,7 +155,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `mode` | `09-settings.sel` |
 | `netapix` | *gap* |
 | `nowait` | `12-autowait.sel`, `13-soft.sel`, `14-waits.sel` |
-| `ocr` | `07-capture.sel` |
+| `ocr` | `07-capture.sel`, `30-image-ocr.sel` |
 | `only` | `17-hooks.sel`, `hooks.sel`, `12-structure.sel` |
 | `open` | `01-navigation.sel`, `02-elements.sel`, `03-actions-dialogs.sel` |
 | `pass` | `06-structure.sel`, `12-structure.sel`, `12-structure.sel` |
@@ -161,7 +163,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `printpdf` | `10-printpdf.sel` |
 | `qrcode` | `07-capture.sel` |
 | `readfile` | *gap* |
-| `readimgtext` | `07-capture.sel` |
+| `readimgtext` | `VisionParseTest#screenLocatorsTranspileWithTheirOptions`, `07-capture.sel`, `30-image-ocr.sel` |
 | `readqrbar` | *gap* |
 | `refresh` | `01-navigation.sel`, `e2e-03-navigation.sel`, `e2e-03-navigation.sel` |
 | `require` | `05-variables-code.sel`, `trace-smoke.sel` |
@@ -870,6 +872,10 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `ui.traceability-view` | `TraceabilityView.test.tsx` |
 | `load.live-metrics-hub` | `LiveLoadFramesTest#finalFrameEqualsThePerfSummaryKeys`, `LiveLoadFramesTest#secretsNeverReachAFrameOrItsJson`, `LiveLoadFramesTest#thresholdsCarryCanonicalLimitsForTheLines`, `LiveLoadHubTest#framesComeFromTheDelta170StreamAndTheFinalEqualsTheSummary`, `LiveLoadHubTest#subscribedOnlyWhileAViewIsAttached` |
 | `ui.live-load-view` | `LiveLoadView.test.tsx`, `liveLoad.test.ts` |
+| `locator.image` | `VisionChromeIT#aOneXTemplateClicksTheRightSpotOnADprTwoScreen`, `VisionChromeIT#imageClickHoverAndStrictnessOnACanvas`, `VisionChromeIT#insideAFrameTheTopLevelViewportSetsTheRatio`, `VisionLocatorsR2Test#imageClickLandsOnTheRegionCentreInCssPixelsAtDprTwo`, `VisionParseTest#screenLocatorsTranspileWithTheirOptions`, `TemplateMatcherTest#aFourKScreenIsScannedAtACappedCoarseWidth`, `TemplateMatcherTest#anOutlinedBoxIsFoundWhateverTheCropMargin`, `TemplateMatcherTest#belowThresholdIsNoMatchButReportsTheBest`, `TemplateMatcherTest#findsAOneXTemplateOnATwoXScreen`, `TemplateMatcherTest#findsTheButtonAtScaleOne`, `VisionLocatorTest#imageDefaultsAndOptions`, `VisionResolverTest#imageMatchMapsToClickCoordinatesAtDprTwo`, `30-image-ocr.sel` |
+| `locator.ocr` | `VisionChromeIT#ocrClicksTypesAndReads`, `VisionLocatorsR2Test#anUnchangedScreenIsNotSearchedAgainWhileAWaitPolls`, `VisionLocatorsR2Test#ocrGoesThroughTheSharedEngine`, `OcrMatcherTest#containsMatchesTheShortestRunOnOneLine`, `OcrMatcherTest#exactAndRegex`, `TesseractOcrTest#aMissingLanguageIsAnErrorNotACrash`, `VisionLocatorTest#ocrModes`, `VisionResolverTest#ocrReadsATwoXCopyAtDprOneAndMapsBoxesBack`, `VisionResolverTest#theSecondReadingRunsOnlyWhenTheFirstMisses`, `30-image-ocr.sel` |
+| `locator.screen-region.strict` | `VisionLocatorsR2Test#twoMatchesFailStrictlyAndAMissSaysWhy`, `OcrMatcherTest#sameTextTwiceIsTwoMatches`, `VisionResolverTest#twoMatchesAreAStrictViolation` |
+| `locator.screen-region.desktop` | `VisionLocatorsR2Test#desktopRetinaNeedsTheDprOption`, `VisionLocatorsR2Test#desktopUsesTheSessionScreenshotWithoutPageScript` |
 | `load.elastic-workers.docker` | `ElasticWorkerAdversarialTest`, `ElasticWorkerSessionDockerTest`, `WorkerCommandsTest` |
 | `load.elastic-workers.kubernetes` | `KubernetesWorkersTest`, `WorkerCommandsTest` |
 | `load.elastic-workers.config` | `ElasticTransportAndConfigTest`, `ElasticWorkerAdversarialTest`, `ElasticWorkerPlanTest` |

@@ -2660,7 +2660,8 @@ public class Command {
 				"\timgsave {element-selector} {optional image-file-path-to-save-screenshot-to}",
 				"Examples :-",
 	    		"\timgsave id@'eleid'",
-	    		"\timgsave id@'eleid' '/path/to/image/file/file.png'"
+	    		"\timgsave id@'eleid' '/path/to/image/file/file.png'",
+	    		"\timgsave image@'logo.png' '/path/to/image/file/logo-on-screen.png'"
             };
         }
     }
@@ -2699,7 +2700,8 @@ public class Command {
 				"Examples :-",
 	    		"\treadimgtext id@'eleid' somevar",
 	    		"\tocr id@'eleid' somevar",
-	    		"\treadimgtext id@'eleid' captchatext '/path/to/image/file/file.png'"
+	    		"\treadimgtext id@'eleid' captchatext '/path/to/image/file/file.png'",
+	    		"\treadimgtext image@'price-box.png' pricetext"
             };
         }
     }

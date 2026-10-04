@@ -1,0 +1,84 @@
+{
+  "features": [
+    {
+      "id": "locator.image",
+      "kind": "locator",
+      "declared": true,
+      "tests": [
+        "VisionLocatorTest#imageDefaultsAndOptions",
+        "TemplateMatcherTest#findsTheButtonAtScaleOne",
+        "TemplateMatcherTest#findsAOneXTemplateOnATwoXScreen",
+        "TemplateMatcherTest#belowThresholdIsNoMatchButReportsTheBest",
+        "VisionResolverTest#imageMatchMapsToClickCoordinatesAtDprTwo",
+        "VisionLocatorsR2Test#imageClickLandsOnTheRegionCentreInCssPixelsAtDprTwo",
+        "VisionChromeIT#imageClickHoverAndStrictnessOnACanvas",
+        "VisionChromeIT#aOneXTemplateClicksTheRightSpotOnADprTwoScreen",
+        "VisionParseTest#screenLocatorsTranspileWithTheirOptions",
+        "alldep-jar/src/test/resources/codegen-corpus/tests/30-image-ocr.sel",
+        "VisionChromeIT#insideAFrameTheTopLevelViewportSetsTheRatio",
+        "TemplateMatcherTest#anOutlinedBoxIsFoundWhateverTheCropMargin",
+        "TemplateMatcherTest#aFourKScreenIsScannedAtACappedCoarseWidth"
+      ]
+    },
+    {
+      "id": "locator.ocr",
+      "kind": "locator",
+      "declared": true,
+      "tests": [
+        "VisionLocatorTest#ocrModes",
+        "OcrMatcherTest#containsMatchesTheShortestRunOnOneLine",
+        "OcrMatcherTest#exactAndRegex",
+        "VisionResolverTest#ocrReadsATwoXCopyAtDprOneAndMapsBoxesBack",
+        "VisionLocatorsR2Test#ocrGoesThroughTheSharedEngine",
+        "VisionChromeIT#ocrClicksTypesAndReads",
+        "alldep-jar/src/test/resources/codegen-corpus/tests/30-image-ocr.sel",
+        "TesseractOcrTest#aMissingLanguageIsAnErrorNotACrash",
+        "VisionResolverTest#theSecondReadingRunsOnlyWhenTheFirstMisses",
+        "VisionLocatorsR2Test#anUnchangedScreenIsNotSearchedAgainWhileAWaitPolls"
+      ]
+    },
+    {
+      "id": "locator.screen-region.strict",
+      "kind": "guard",
+      "declared": true,
+      "tests": [
+        "VisionResolverTest#twoMatchesAreAStrictViolation",
+        "VisionLocatorsR2Test#twoMatchesFailStrictlyAndAMissSaysWhy",
+        "OcrMatcherTest#sameTextTwiceIsTwoMatches"
+      ]
+    },
+    {
+      "id": "locator.screen-region.desktop",
+      "kind": "locator",
+      "declared": true,
+      "tests": [
+        "VisionLocatorsR2Test#desktopUsesTheSessionScreenshotWithoutPageScript",
+        "VisionLocatorsR2Test#desktopRetinaNeedsTheDprOption"
+      ]
+    },
+    {
+      "id": "readimgtext",
+      "kind": "command",
+      "tests": [
+        "VisionParseTest#screenLocatorsTranspileWithTheirOptions",
+        "alldep-jar/src/test/resources/codegen-corpus/tests/30-image-ocr.sel"
+      ]
+    },
+    {
+      "id": "imgsave",
+      "kind": "command",
+      "tests": [
+        "VisionParseTest#screenLocatorsTranspileWithTheirOptions",
+        "VisionLocatorsR2Test#imageClickLandsOnTheRegionCentreInCssPixelsAtDprTwo",
+        "alldep-jar/src/test/resources/codegen-corpus/tests/30-image-ocr.sel"
+      ]
+    },
+    {
+      "id": "ocr",
+      "kind": "command",
+      "tests": [
+        "alldep-jar/src/test/resources/codegen-corpus/tests/30-image-ocr.sel"
+      ]
+    }
+  ]
+}

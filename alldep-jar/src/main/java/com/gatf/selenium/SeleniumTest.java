@@ -184,9 +184,6 @@ public abstract class SeleniumTest {
 	private static final String TOP_LEVEL_PROV_NAME = UUID.randomUUID().toString();
 	private static final Map<String, Map<String, String>> DRV_FEATURES = new ConcurrentHashMap<String, Map<String,String>>();
 	static final Map<String, List<List<Map<String, String>>>> _pdtTables = new HashMap<>();   // G8: package-private (PdfTables aliases it)
-	// Tesseract1 wraps a native, non-thread-safe handle; keep one per thread so concurrent
-	// OCR under the load/concurrent engines never shares a single native instance.
-	private static final ThreadLocal<ITesseract> instance = new ThreadLocal<>();
 	private static final Pattern p = Pattern.compile("\\$(p|P)\\{([\"'a-zA-Z0-9_\\.]+)\\.([0-9]+)\\.([a-zA-Z0-9_\\.]+)\\}");
 	public static boolean CONC_WD = false;
 	
@@ -2006,6 +2003,7 @@ public abstract class SeleniumTest {
 		} else if(classifier.trim().isEmpty()) {
 			throw new RuntimeException("Invalid element selector specified " + finder);
 		}
+		if(com.gatf.selenium.vision.VisionLocator.isVision(by)) return com.gatf.selenium.vision.VisionLocators.find(d, by, classifier, DesktopDrivers.isDesktop(d));   // Δ193: image@ / ocr@ screen regions
 		if(DesktopDrivers.isDesktop(d)) return DesktopDrivers.find(d, sc, by, classifier, finder1, relative);   // Δ178: id@ = accessibility id, name@ = Appium name
 		
 		List< WebElement> el = null;
@@ -2074,12 +2072,31 @@ public abstract class SeleniumTest {
 	private void setSemanticOpts() {
 		GatfExecutorConfig c = ___cxt___ != null ? ___cxt___.getGatfExecutorConfig() : null;
 		SEMANTIC_OPTS.set(new String[] { c == null ? null : c.getTestIdAttribute(), String.valueOf(c != null && c.strictLocatorsEnabled()) });
+		com.gatf.selenium.vision.VisionLocators.options(c == null || c.getExtraProperties() == null ? null : c.getExtraProperties().get("tesseract.training.data.path"), this::__visionFile__);   // Δ193
+	}
+
+	/** Δ193: the not-found message, plus why an image@ / ocr@ search missed (best score, confidence, text read). */
+	static String visionMiss(String exmsg, String[] by) {
+		String m = by != null && by.length > 0 && com.gatf.selenium.vision.VisionLocator.isVision(by[0]) ? com.gatf.selenium.vision.VisionLocators.takeMiss() : null;
+		return m == null ? exmsg : exmsg + "(" + m + ")";
+	}
+
+	/** Δ193: an image@ template: as given when absolute, else next to the script, else a test resource. */
+	private File __visionFile__(String name) {
+		File f = new File(name);
+		if(f.isAbsolute()) return f;
+		if(state != null && state.cfileName != null) {
+			File n = new File(new File(state.cfileName).getParentFile(), name);
+			if(n.isFile()) return n;
+		}
+		return ___cxt___ != null ? ___cxt___.getResourceFile(name) : f;
 	}
 
 	/** M3: drops this thread's semantic options (end of a run / setup script). */
 	public static void clearSemanticOpts() {
 		SEMANTIC_OPTS.remove();
 		SEMANTIC_MULTI.remove();
+		com.gatf.selenium.vision.VisionLocators.clear();   // Δ193
 	}
 
 	/** M3: generated code brackets a loop's find with {@code semanticMulti(true)} / {@code semanticMulti(false)}. */
@@ -2908,6 +2925,7 @@ public abstract class SeleniumTest {
 	protected void awaitActionable(WebDriver wd, WebElement we, String mode) {
 		GatfExecutorConfig cfg = ___cxt___ != null ? ___cxt___.getGatfExecutorConfig() : null;
 		if (cfg == null || !cfg.autoWaitEnabled() || we == null || !(wd instanceof JavascriptExecutor) || DesktopDrivers.isDesktop(wd)) return;   // Δ178: the probe is page JS
+		if (we instanceof com.gatf.selenium.vision.RegionElement) return;   // Δ193: a screen region was just seen on screen; it has no DOM to probe
 		if (__nowaitAt__ != null && state != null && __nowaitAt__.equals(state.cfileName + ":" + state.line)) return;
 		final JavascriptExecutor js = (JavascriptExecutor) wd;
 		long waited = Actionability.await(mode, cfg.effectiveActionTimeoutMs(), m -> {
@@ -3240,7 +3258,7 @@ public abstract class SeleniumTest {
 				throw new RuntimeException("Stopped Execution");
 			}
 		}
-		if(!noExcep) throw new RuntimeException(exmsg);
+		if(!noExcep) throw new RuntimeException(visionMiss(exmsg, by));   // Δ193: an image@ / ocr@ miss says why
 		return null;
 	}
 	
@@ -3343,13 +3361,15 @@ public abstract class SeleniumTest {
 							return false;
 						} catch(SemanticLocators.StrictViolation sv) {
 							throw sv;   // M3: ambiguity is not a timing problem: fail now with the candidates
+						} catch(com.gatf.selenium.vision.VisionLocators.VisionError ve) {
+							throw ve;   // Δ193: a missing / flat template or no OCR engine is not a timing problem either
 						} catch(Exception e) {
 							return false;
 						}
 					}
 				});
 			} catch (org.openqa.selenium.TimeoutException e) {
-				throw new RuntimeException(exmsg, e);
+				throw new RuntimeException(visionMiss(exmsg, by), e);   // Δ193: an image@ / ocr@ miss says why
 			}
 			timeoutRemaining = timeOutInSeconds - (System.currentTimeMillis() - start)/state.timeoutSleepGranularity;
 			//System.out.println("Timeout remaining = " + timeoutRemaining);
@@ -4008,6 +4028,10 @@ public abstract class SeleniumTest {
 	}
 
 	protected void saveImageToFile(WebDriver webDriver, WebElement element, String filepath) throws IOException {
+		if(element instanceof com.gatf.selenium.vision.RegionElement) {   // Δ193: an image@ / ocr@ region's pixels
+			ImageIO.write(((com.gatf.selenium.vision.RegionElement) element).image(), "png", new File(filepath));
+			return;
+		}
 		if(element!=null && element.getTagName().equalsIgnoreCase("img")) {
 			BufferedImage originalImage = ImageIO.read(new URL(element.getDomProperty("src")));
 			ImageIO.write(originalImage, "png", new FileOutputStream(filepath));
@@ -4015,17 +4039,15 @@ public abstract class SeleniumTest {
 	}
 
 	protected String readImageText(WebDriver webDriver, WebElement element, String filepath) throws IOException {
-		ITesseract ocr = instance.get();
-		try {
-			if(ocr==null) {
-				ocr = new Tesseract1();
-				ocr.setDatapath(___cxt___.getGatfExecutorConfig().getExtraProperties().get("tesseract.training.data.path"));
-				instance.set(ocr);
-			}
-		} catch (Exception e) {
-			throw new RuntimeException("Unable to initialize tesseract engine");
+		// Δ193: one OCR engine (com.gatf.selenium.vision.TesseractOcr) for ocr / readimgtext and the ocr@ locators
+		java.util.Map<String, String> __xp = ___cxt___ != null && ___cxt___.getGatfExecutorConfig() != null ? ___cxt___.getGatfExecutorConfig().getExtraProperties() : null;
+		String tessData = __xp != null ? __xp.get("tesseract.training.data.path") : null;
+		if(element instanceof com.gatf.selenium.vision.RegionElement) {
+			BufferedImage regionImage = ((com.gatf.selenium.vision.RegionElement) element).image();
+			if(StringUtils.isNotBlank(filepath)) ImageIO.write(regionImage, "png", new File(filepath));
+			return com.gatf.selenium.vision.VisionLocators.text(regionImage, tessData);
 		}
-		if(element!=null && element.getTagName().equalsIgnoreCase("img") && ocr!=null) {
+		if(element!=null && element.getTagName().equalsIgnoreCase("img")) {
 			BufferedImage bufferedImage = null;
 			if (webDriver instanceof JavascriptExecutor) {
 				String str = (String) ((JavascriptExecutor) webDriver).executeScript("return window.GatfUtil.imageAsBase64(arguments[0])", element);
@@ -4039,11 +4061,7 @@ public abstract class SeleniumTest {
 				ImageIO.write(bufferedImage, "png", new FileOutputStream(filepath));
 			}
 			
-			try {
-				return ocr.doOCR(bufferedImage);
-			} catch (Exception e) {
-				throw new RuntimeException("Unable to extract text from image file");
-			}
+			return com.gatf.selenium.vision.VisionLocators.text(bufferedImage, tessData);
 		}
 		throw new RuntimeException("not a valid image element");
 	}

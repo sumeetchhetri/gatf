@@ -1,0 +1,18 @@
+// Q1 codegen keyword corpus - transpiled by CodegenGoldenTest only (never executed).
+// Delta 193 image@ / ocr@ screen-region locators: both prefixes, quoting, options, the three modes and the element steps.
+open chrome
+goto 'https://shop.example.com/checkout'
+click image@'pay-button.png'
+click image@"img/pay button.png"[threshold=0.85][scales=1,2]
+doubleclick image@'logo.png'[dpr=2]
+hover image@'help-icon.png'
+type 'alice' ocr@'Your name'
+clear ocr@'=Your name'[conf=70]
+click ocr@'/pay\s+now/i'
+click ocr@'Bezahlen'[lang=deu]
+?? ocr@'Order placed'
+?? image@'tick.png'
+readimgtext image@'price-box.png' price
+ocr ocr@'Total' totalText 'total.png'
+imgsave image@'logo.png' 'logo-on-screen.png'
+click image@'${buttonImage}'
