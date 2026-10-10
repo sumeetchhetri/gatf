@@ -584,7 +584,7 @@ public final class ReportMerger {
             root.setAttribute("failures", String.valueOf(failures));
             root.setAttribute("skipped", String.valueOf(skipped));
             root.setAttribute("time", String.format(Locale.ROOT, "%.3f", wall));
-            javax.xml.transform.Transformer tr = TransformerFactory.newInstance().newTransformer();
+            javax.xml.transform.Transformer tr = TransformerFactory.newDefaultInstance().newTransformer(); // JDK's, not Saxon 9.1 (needs saxon-dom for DOMSource)
             tr.setOutputProperty(OutputKeys.INDENT, "yes");
             tr.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
             StringWriter w = new StringWriter();

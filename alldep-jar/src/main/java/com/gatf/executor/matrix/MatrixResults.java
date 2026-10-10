@@ -101,6 +101,7 @@ public final class MatrixResults {
                 Files.write(j.toPath(), junit(j, r).getBytes(StandardCharsets.UTF_8));
             } catch (Exception e) {
                 // a JUnit file the child left half-written stays as it is: the JSON is the source of truth
+                System.err.println("[gatf] matrix row " + r.id + ": could not tag " + JUNIT + ": " + e);
             }
         }
         return own;
@@ -175,7 +176,9 @@ public final class MatrixResults {
             p.setAttribute("value", r.id);
             props.appendChild(p);
         }
-        TransformerFactory tf = TransformerFactory.newInstance();
+        // the JDK's own transformer: with Saxon 9.1 on the classpath newInstance() returns Saxon, whose setAttribute
+        // rejects ACCESS_EXTERNAL_* (and whose DOMSource needs saxon-dom), so the tagging silently did nothing
+        TransformerFactory tf = TransformerFactory.newDefaultInstance();
         tf.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
         tf.setAttribute(XMLConstants.ACCESS_EXTERNAL_STYLESHEET, "");
         Transformer tr = tf.newTransformer();
