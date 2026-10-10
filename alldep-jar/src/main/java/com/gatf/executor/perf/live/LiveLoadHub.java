@@ -112,6 +112,19 @@ public final class LiveLoadHub {
         pendingUnsubscribe = timer.schedule(this::lingerExpired, lingerMs, TimeUnit.MILLISECONDS);
     }
 
+    /**
+     * Drops the bus subscription now, without waiting out the linger (server shutdown, tests). Clients still attached
+     * re-subscribe on their next {@link #attach()}. Wave-2 merge: the shared hub's linger kept a listener on
+     * {@link LoadMetricsBus} after GatfLoadLiveHandlerTest, so a later test in the same JVM saw metrics as active.
+     */
+    public synchronized void unsubscribeNow() {
+        if (pendingUnsubscribe != null) {
+            pendingUnsubscribe.cancel(false);
+            pendingUnsubscribe = null;
+        }
+        unsubscribe();
+    }
+
     private synchronized void lingerExpired() {
         pendingUnsubscribe = null;
         if (clients == 0) unsubscribe();
