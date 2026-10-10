@@ -319,13 +319,16 @@ Examples :-
 ### Find Expression
 
 ```sel
-	{eval|browser-scope|session-scope|relative}? {id|name|class|xpath|tag|cssselector|css|text|partialLinkText|linkText|jq|$|jquery|role|label|placeholder|testid|alt|title|active|this|current}(@selector) (title|currentUrl|pageSource|width|height|xpos|ypos|alerttext) {matching-value|matching-value-in-list}
+	{eval|browser-scope|session-scope|relative}? {id|name|class|xpath|tag|cssselector|css|text|partialLinkText|linkText|jq|$|jquery|role|label|placeholder|testid|alt|title|image|ocr|active|this|current}(@selector) (title|currentUrl|pageSource|width|height|xpos|ypos|alerttext) {matching-value|matching-value-in-list}
 	semantic: role@button[name=Save][level=N][checked] label@Email placeholder@Search testid@id alt@Logo title@Close text@=exact text@/regex/i
+	screen: image@'pay.png'[threshold=0.9][scales=1,2] ocr@'Pay now' ocr@'=Pay now'[conf=60] ocr@'/pay\s+now/i' (strict: one match)
 	value: plain = whole text, case-insensitive | ~x = contains | =x = exact | /re/flags = regex
 Examples :-
 	click role@button[name=Save]
 	type 'me@example.com' label@'Email address'
 	?? text@'=Order placed'
+	click image@'pay-button.png'
+	click ocr@'Pay now'
 ```
 
 ### Value
@@ -1124,6 +1127,7 @@ Examples :-
 Examples :-
 	imgsave id@'eleid'
 	imgsave id@'eleid' '/path/to/image/file/file.png'
+	imgsave image@'logo.png' '/path/to/image/file/logo-on-screen.png'
 ```
 
 ### Print the page to a PDF file
@@ -1158,6 +1162,7 @@ Examples :-
 	readimgtext id@'eleid' somevar
 	ocr id@'eleid' somevar
 	readimgtext id@'eleid' captchatext '/path/to/image/file/file.png'
+	readimgtext image@'price-box.png' pricetext
 ```
 
 ### Read text from a QR code or a Bar code

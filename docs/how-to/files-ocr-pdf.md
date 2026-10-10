@@ -19,7 +19,7 @@ readfile "/tmp/invoice-42.pdf.txt"
 
 | Statement | Does |
 |---|---|
-| `ocr <element> <var> [image-file]` (also `readimgtext`) | Reads the text of an element's image with Tesseract into a variable, for example a captcha |
+| `ocr <element> <var> [image-file]` (also `readimgtext`) | Reads the text of an element's image with Tesseract into a variable, for example a captcha; the element can also be a screen region found by [`image@` / `ocr@`](image-and-ocr-locators.md) |
 | `qrcode <element> <var>`, `barcode …`, `readqrbar …` | Decodes a QR or bar code shown in the page (ZXing) |
 | `printpdf <file> [text]` | Prints the page to PDF (CDP on Chromium, BiDi on Firefox, or W3C print, locally or on a Grid); with `text`, also writes the text and tables to `<file>.txt`. If the page shows a PDF, it saves that document |
 | `wopensave on` … `wopensave off <file> [text]` | Saves documents the page opens with `window.open` |

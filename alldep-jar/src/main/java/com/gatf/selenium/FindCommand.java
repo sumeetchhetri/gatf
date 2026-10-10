@@ -90,13 +90,16 @@ public class FindCommand extends Command {
         public static String[] toSampleSelCmd() {
         	return new String[] {
         		"Find Expression",
-        		"\t{eval|browser-scope|session-scope|relative}? {id|name|class|xpath|tag|cssselector|css|text|partialLinkText|linkText|jq|$|jquery|role|label|placeholder|testid|alt|title|active|this|current}(@selector) (title|currentUrl|pageSource|width|height|xpos|ypos|alerttext) {matching-value|matching-value-in-list}",
+        		"\t{eval|browser-scope|session-scope|relative}? {id|name|class|xpath|tag|cssselector|css|text|partialLinkText|linkText|jq|$|jquery|role|label|placeholder|testid|alt|title|image|ocr|active|this|current}(@selector) (title|currentUrl|pageSource|width|height|xpos|ypos|alerttext) {matching-value|matching-value-in-list}",
         		"\tsemantic: role@button[name=Save][level=N][checked] label@Email placeholder@Search testid@id alt@Logo title@Close text@=exact text@/regex/i",
+        		"\tscreen: image@'pay.png'[threshold=0.9][scales=1,2] ocr@'Pay now' ocr@'=Pay now'[conf=60] ocr@'/pay\\s+now/i' (strict: one match)",
         		"\tvalue: plain = whole text, case-insensitive | ~x = contains | =x = exact | /re/flags = regex",
         		"Examples :-",
         		"\tclick role@button[name=Save]",
         		"\ttype 'me@example.com' label@'Email address'",
         		"\t?? text@'=Order placed'",
+        		"\tclick image@'pay-button.png'",
+        		"\tclick ocr@'Pay now'",
             };
         }
         FindCommand(String val, Object[] cmdDetails, CommandState state) {
@@ -202,10 +205,11 @@ public class FindCommand extends Command {
 								String __xe = XpathCheck.syntaxError(state.factory, classifier); if(__xe!=null) throwError(cmdDetails, new RuntimeException(__xe));   // Δ163n
 							}
 	                    }
-	                	if(!by.toLowerCase().matches("id|name|class|classname|tag|tagname|xpath|text|partiallinktext|linktext|jquery|jq|\\$|css|cssselector|role|label|placeholder|testid|alt|title") || classifier.isEmpty()) {
-	                		throwError(cmdDetails, new RuntimeException("Invalid selector, should confirm to `{id|name|class|classname|tag|tagname|xpath|text||partiallinktext|linktext|jquery|jq|$|css|cssselector|role|label|placeholder|testid|alt|title}@expr`"));
+	                	if(!by.toLowerCase().matches("id|name|class|classname|tag|tagname|xpath|text|partiallinktext|linktext|jquery|jq|\\$|css|cssselector|role|label|placeholder|testid|alt|title|image|ocr") || classifier.isEmpty()) {   // Δ193: image@ / ocr@ screen regions
+	                		throwError(cmdDetails, new RuntimeException("Invalid selector, should confirm to `{id|name|class|classname|tag|tagname|xpath|text||partiallinktext|linktext|jquery|jq|$|css|cssselector|role|label|placeholder|testid|alt|title|image|ocr}@expr`"));
 	                	}
 	                	checkSemantic(cmdDetails);
+	                	checkVision(cmdDetails);   // Δ193
 	                } else {
 	                	by = parts[0];
 	                	by = state.unsanitize(by);
@@ -283,6 +287,19 @@ public class FindCommand extends Command {
         	if(isSemanticFind() && !classifier.contains("${") && !classifier.contains("$v{")) {
         		try {
         			SemanticLocators.parse(by, classifier);
+        		} catch (IllegalArgumentException e) {
+        			throwError(cmdDetails, new RuntimeException(e.getMessage()));
+        		}
+        	}
+        }
+        /** Δ193: an image@ / ocr@ locator is checked when the script is compiled (unless it holds a runtime variable). */
+        private void checkVision(Object[] cmdDetails) {
+        	if(com.gatf.selenium.vision.VisionLocator.isVision(by) && subselector != null && subselector.trim().startsWith("[")) {
+        		throwError(cmdDetails, new RuntimeException(by + "@" + classifier + " " + subselector + ": write the options right after the locator, with no space (" + by + "@'...'[k=v])"));
+        	}
+        	if(com.gatf.selenium.vision.VisionLocator.isVision(by) && classifier != null && !classifier.contains("${") && !classifier.contains("$v{")) {
+        		try {
+        			com.gatf.selenium.vision.VisionLocator.parse(by, classifier);
         		} catch (IllegalArgumentException e) {
         			throwError(cmdDetails, new RuntimeException(e.getMessage()));
         		}

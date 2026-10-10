@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Δ193 canvas buttons</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #f4f6f9; font-family: sans-serif; }
+  #status { position: absolute; left: 10px; top: 520px; font: 14px monospace; color: #333; }
+  #name { position: absolute; left: 640px; top: 60px; width: 220px; height: 34px; font: 22px sans-serif; padding: 2px 8px; }
+  canvas { position: absolute; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<!-- Δ193 fixture: buttons drawn on a canvas (no DOM to locate them by). The hash picks the layout:
+     #x,y        one "Pay now" button at canvas (x, y)
+     #x,y,dup    a second identical "Pay now" button at (x + 260, y + 160)
+     #x,y,plain  the button without its icon (a near miss for an image@ template of the full button) -->
+<canvas id="c" width="600" height="500"></canvas>
+<input id="name" placeholder="Your name">
+<div id="status">idle</div>
+<script>
+  var c = document.getElementById('c'), g = c.getContext('2d');
+  var parts = (location.hash.slice(1) || '40,40').split(',');
+  var bx = parseInt(parts[0], 10), by = parseInt(parts[1], 10), mode = parts[2] || '';
+  var buttons = [{ x: bx, y: by, w: 200, h: 64, label: 'pay' }];
+  if (mode === 'dup') buttons.push({ x: bx + 260, y: by + 160, w: 200, h: 64, label: 'pay2' });
+  var cancel = { x: 360, y: 400, w: 200, h: 64, label: 'cancel' };
+  buttons.push(cancel);
+
+  function rounded(x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+    g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
+    g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
+  }
+  function draw(b, text, colour, icon) {
+    rounded(b.x, b.y, b.w, b.h, 12);
+    g.fillStyle = colour; g.fill();
+    if (icon) {
+      g.strokeStyle = '#fff'; g.lineWidth = 4;
+      g.beginPath(); g.arc(b.x + 32, b.y + 32, 14, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.moveTo(b.x + 25, b.y + 32); g.lineTo(b.x + 31, b.y + 38); g.lineTo(b.x + 40, b.y + 26); g.stroke();
+    }
+    g.fillStyle = '#fff'; g.font = 'bold 28px sans-serif'; g.textBaseline = 'middle';
+    g.fillText(text, b.x + (icon ? 58 : 40), b.y + 33);
+  }
+  // a busy background so a template must match more than a colour
+  g.fillStyle = '#e3e8ef';
+  for (var i = 0; i < 600; i += 24) g.fillRect(i, 0, 1, 500);
+  for (var j = 0; j < 500; j += 24) g.fillRect(0, j, 600, 1);
+  buttons.forEach(function (b) {
+    if (b === cancel) draw(b, 'Cancel', '#8a2b2b', false);
+    else draw(b, 'Pay now', '#1e6edc', mode !== 'plain');
+  });
+
+  var statusEl = document.getElementById('status');   // not "status": that is window.status, a string
+  function hit(ev) {
+    var r = c.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+    for (var k = 0; k < buttons.length; k++) {
+      var b = buttons[k];
+      if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) return b.label;
+    }
+    return null;
+  }
+  c.addEventListener('click', function (ev) { var h = hit(ev); statusEl.textContent = h ? 'clicked:' + h : 'missed:' + ev.clientX + ',' + ev.clientY; });
+  c.addEventListener('mousemove', function (ev) { var h = hit(ev); if (h) statusEl.textContent = 'hover:' + h; });
+  // where a button is, for the test to crop its template (CSS px)
+  window.__button = function (label) {
+    for (var k = 0; k < buttons.length; k++) if (buttons[k].label === label) return [buttons[k].x, buttons[k].y, buttons[k].w, buttons[k].h];
+    return null;
+  };
+</script>
+</body>
+</html>

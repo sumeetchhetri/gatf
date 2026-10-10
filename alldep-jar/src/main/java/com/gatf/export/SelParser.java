@@ -657,6 +657,7 @@ public final class SelParser {
         String by = token.substring(0, at).trim();
         String value = unquote(token.substring(at + 1).trim());
         String lb = by.toLowerCase(Locale.ROOT);
+        if ((lb.equals("image") || lb.equals("ocr")) && !value.isEmpty()) return new Locator(token, by, value, null, "screen-region locator " + by + "@ (GATF only: template / OCR match on a screenshot)");   // Δ193
         if (!BY.contains(lb) || value.isEmpty()) return new Locator(token, by, value, null, "invalid find expression " + token);
         if (lb.equals("jq") || lb.equals("jquery") || lb.equals("$")) return new Locator(token, by, value, null, "jQuery selector");
         Map<String, Object> sem = null;
