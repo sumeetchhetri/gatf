@@ -467,6 +467,14 @@
 			<groupId>com.icegreen</groupId>
 			<artifactId>greenmail</artifactId>
 			<version>2.0.1</version>
+			<exclusions>
+				<!-- Δ194: its jakarta.activation 2.0.1 shadows angus-activation's com.sun.activation.registries.MailcapFile,
+				     so jakarta.activation-api 2.1's MailcapCommandMap throws ArrayStoreException and no message can be written -->
+				<exclusion>
+					<groupId>com.sun.activation</groupId>
+					<artifactId>jakarta.activation</artifactId>
+				</exclusion>
+			</exclusions>
 		</dependency>
 		<dependency>
 			<groupId>org.takes</groupId>

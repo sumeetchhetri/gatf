@@ -1,0 +1,18 @@
+// Q1 codegen keyword corpus - transpiled by CodegenGoldenTest only (never executed).
+// Δ194 document steps: excel read/write (cell, range, table), pdf text/tables/fields, email send/receive; options, quoting, variables, secret refs.
+open chrome
+pdf tables "fixtures/invoice-42.pdf" header each skip 0 index 0 into lines
+pdf tables 'C:\docs\all.pdf' header none into allTables
+pdf text "fixtures/invoice-42.pdf" pages 1-2 into invoiceText
+pdf fields "${formDir}/claim.pdf" into @claim
+excel write "out/summary.xlsx" sheet "Q4 Summary" table A1 from lines
+excel write "out/summary.xlsx" sheet Summary range B10 from grid
+excel write "out/summary.xlsx" cell F1 value "say \"checked\" at C:\\temp"
+excel read "out/summary.xlsx" sheet Summary cell $B$2 into firstAmount
+excel read "data/prices.xlsx" range A1:C9 into grid
+excel read "data/prices.xlsx" table into prices
+excel read "data/prices.xlsx" table B2:D20 into pricesFrom
+email send to "ap@example.test" to "${owner}" cc 'audit@example.test' from "bot@example.test" subject "Invoice 42 summary" body "See attached." html "<p>See <b>attached</b></p>" attach "out/summary.xlsx" attach "fixtures/invoice-42.pdf" server "smtps://smtp.example.test:465" user "bot" password "${secret:file:secrets/corpus-smtp.txt}"
+email send to "ap@example.test" subject "Default mailer" body "uses mail.properties"
+email receive server "imap://localhost:3143" user "ap@example.test" password "${secret:file:secrets/corpus-mail.txt}" folder "INBOX" from "bot@" to "ap@" subject "Invoice \d+ summary" body "attached" attachment "\.xlsx$" attachfile "out/summary.xlsx" within 10000 saveto "inbox" delete into mail
+email receive server "pop3s://pop.example.test" subject "Default mailer" within 0

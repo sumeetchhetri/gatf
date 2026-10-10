@@ -12,6 +12,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | Area | Features | With tests | Gaps | Covered |
 |---|---|---|---|---|
 | Seleasy commands | 150 | 113 | 37 | 75.3 % |
+| Seleasy commands | 152 | 115 | 37 | 75.7 % |
 | CLI commands | 19 | 6 | 13 | 31.6 % |
 | CLI flags | 88 | 50 | 38 | 56.8 % |
 | Config fields | 203 | 82 | 121 | 40.4 % |
@@ -44,6 +45,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | **Total** | 783 | 536 | 247 | 68.5 % |
 | Declared by cards | 225 | 225 | 0 | 100.0 % |
 | **Total** | 778 | 531 | 247 | 68.3 % |
+| Declared by cards | 224 | 224 | 0 | 100.0 % |
+| **Total** | 780 | 533 | 247 | 68.3 % |
 
 ## Seleasy commands
 
@@ -125,8 +128,10 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `else` | *gap* |
 | `else if` | *gap* |
 | `else ifnot` | `22-transpiler-fixes.sel` |
+| `email` | `MailStepsTest`, `DocStepCommandTest`, `31-documents.sel` |
 | `emulate` | `20-emulate.sel`, `13-network.sel`, `13-network.sel` |
 | `end code` | *gap* |
+| `excel` | `DocStepsTest`, `ExcelStepsTest`, `DocStepCommandTest`, `31-documents.sel` |
 | `exec` | `04-control-flow.sel`, `05-variables-code.sel` |
 | `execjs` | `05-variables-code.sel`, `15-vars.sel`, `15-vars.sel` |
 | `execjsfile` | *gap* |
@@ -159,6 +164,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `only` | `17-hooks.sel`, `hooks.sel`, `12-structure.sel` |
 | `open` | `01-navigation.sel`, `02-elements.sel`, `03-actions-dialogs.sel` |
 | `pass` | `06-structure.sel`, `12-structure.sel`, `12-structure.sel` |
+| `pdf` | `DocStepsTest`, `PdfStepsTest`, `DocStepCommandTest`, `31-documents.sel` |
 | `pinch` | `25-mobile-touch.sel` |
 | `printpdf` | `10-printpdf.sel` |
 | `qrcode` | `07-capture.sel` |
@@ -876,6 +882,9 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `locator.ocr` | `VisionChromeIT#ocrClicksTypesAndReads`, `VisionLocatorsR2Test#anUnchangedScreenIsNotSearchedAgainWhileAWaitPolls`, `VisionLocatorsR2Test#ocrGoesThroughTheSharedEngine`, `OcrMatcherTest#containsMatchesTheShortestRunOnOneLine`, `OcrMatcherTest#exactAndRegex`, `TesseractOcrTest#aMissingLanguageIsAnErrorNotACrash`, `VisionLocatorTest#ocrModes`, `VisionResolverTest#ocrReadsATwoXCopyAtDprOneAndMapsBoxesBack`, `VisionResolverTest#theSecondReadingRunsOnlyWhenTheFirstMisses`, `30-image-ocr.sel` |
 | `locator.screen-region.strict` | `VisionLocatorsR2Test#twoMatchesFailStrictlyAndAMissSaysWhy`, `OcrMatcherTest#sameTextTwiceIsTwoMatches`, `VisionResolverTest#twoMatchesAreAStrictViolation` |
 | `locator.screen-region.desktop` | `VisionLocatorsR2Test#desktopRetinaNeedsTheDprOption`, `VisionLocatorsR2Test#desktopUsesTheSessionScreenshotWithoutPageScript` |
+| `seleasy.document-steps.project-confinement` | `DocStepsTest#errorsAreDocStepExceptionsWithTheStepName`, `MailStepsTest#sendChecksItsAttachmentsAreProjectFiles`, `ProjectFilesTest` |
+| `seleasy.document-steps.mail-secret-refs` | `DocStepSpecTest#mailPasswordsMustBeSecretRefs`, `MailStepsTest#failuresNeverShowThePassword`, `DocStepCommandTest#acceptanceInvoicePdfToExcelToMail` |
+| `seleasy.document-steps.grammar` | `DocStepSpecTest` |
 | `load.elastic-workers.docker` | `ElasticWorkerAdversarialTest`, `ElasticWorkerSessionDockerTest`, `WorkerCommandsTest` |
 | `load.elastic-workers.kubernetes` | `KubernetesWorkersTest`, `WorkerCommandsTest` |
 | `load.elastic-workers.config` | `ElasticTransportAndConfigTest`, `ElasticWorkerAdversarialTest`, `ElasticWorkerPlanTest` |

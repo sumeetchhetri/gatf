@@ -124,7 +124,7 @@ class SimulatorsIT {
         }
     }
 
-    /** A bare SMTP client: jakarta.mail's sender trips a jakarta.activation clash on the test classpath. */
+    /** A bare SMTP client, independent of jakarta.mail (Δ194 removed the jakarta.activation clash that used to break its sender). */
     static void smtpSend(int port, String from, String to, String subject, String body) throws IOException {
         try (Socket sock = new Socket("127.0.0.1", port)) {
             sock.setSoTimeout(5000);

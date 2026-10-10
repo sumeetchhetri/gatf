@@ -52,6 +52,17 @@ public class MailPlugin {
         }
 	}
 
+    /**
+     * Δ194: the mailer configured from {@code mail.properties} (loaded by {@link #init}), for the {@code email send}
+     * step when it names no {@code server}. Built once and shared with {@link #execute}.
+     */
+    public static synchronized Mailer mailer() {
+    	if(mailer==null) {
+    		mailer = MailerBuilder.buildMailer();
+    	}
+    	return mailer;
+    }
+
     // HttpRequest.Builder throws on restricted headers (Host/Content-Length/...) the JDK manages itself; skip those.
     private static void hdr(HttpRequest.Builder b, String name, String value) {
         try {

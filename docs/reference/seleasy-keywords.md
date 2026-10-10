@@ -89,8 +89,10 @@ Every statement keyword the seleasy parser recognises, from [`commands.json`](..
 | `else` | exact | no | yes |  | `ElseCommand` |
 | `else if` | prefix | yes | no |  | `ElseIfCommand` |
 | `else ifnot` | prefix | yes | no |  | `ElseIfCommand` |
+| `email` | prefix | yes | no |  | `DocStepCommand` |
 | `emulate` | prefix | yes | no |  | `EmulateCommand` |
 | `end code` | exact | no | yes |  | `ValueCommand` |
+| `excel` | prefix | yes | no |  | `DocStepCommand` |
 | `exec` | prefix | yes | no |  | `ExecCommand` |
 | `execjs` | prefix | yes | no |  | `ExecJsCommand` |
 | `execjsfile` | prefix | yes | no |  | `ExecJsFileCommand` |
@@ -123,6 +125,7 @@ Every statement keyword the seleasy parser recognises, from [`commands.json`](..
 | `only` | prefix | yes | no |  | `SubTestCommand` |
 | `open` | prefix | yes | no |  | `BrowserCommand` |
 | `pass` | prefix | no | yes |  | `PassCommand` |
+| `pdf` | prefix | yes | no |  | `DocStepCommand` |
 | `pinch` | prefix | yes | no |  | `MPinchCommand` |
 | `printpdf` | prefix | yes | no |  | `PrintPDFCommand` |
 | `qrcode` | prefix | yes | no |  | `ReadQRCodeBarCodeCommand` |

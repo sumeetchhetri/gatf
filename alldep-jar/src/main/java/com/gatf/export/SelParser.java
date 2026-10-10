@@ -532,6 +532,9 @@ public final class SelParser {
         if (lc.startsWith("ws ")) return unsupported(line, "ws", "WebSocket steps (Δ166): keep the conversation in a GATF API case");
         if (lc.startsWith("sse ")) return unsupported(line, "sse", "server-sent events steps (Δ166): keep the stream in a GATF API case");
         if (lc.startsWith("db ")) return unsupported(line, "db", "database query/assert (Δ185): keep it in GATF (dbAssertions or a db step)");
+        if (lc.startsWith("excel ")) return unsupported(line, "excel", "Excel step (Δ194): no GATF document-step runtime in an exported script");
+        if (lc.startsWith("pdf ")) return unsupported(line, "pdf", "PDF step (Δ194): no GATF document-step runtime in an exported script");
+        if (lc.startsWith("email ")) return unsupported(line, "email", "email step (Δ194): no GATF document-step runtime in an exported script");
         if (lc.startsWith("clock ")) return clock(mk, cmd.substring(6), line);
         if (lc.startsWith("emulate ")) return emulate(mk, cmd.substring(8), line);
         if (lc.startsWith("state ")) return state(mk, cmd.substring(6), line);

@@ -613,6 +613,14 @@
    "doc": "Otherwise, if {locator} is not present:"
   },
   {
+   "keyword": "email",
+   "match": "prefix",
+   "requiresArg": true,
+   "canBeBare": false,
+   "class": "DocStepCommand",
+   "doc": "Email: {rest}"
+  },
+  {
    "keyword": "emulate",
    "match": "prefix",
    "requiresArg": true,
@@ -627,6 +635,14 @@
    "canBeBare": true,
    "class": "ValueCommand",
    "doc": ""
+  },
+  {
+   "keyword": "excel",
+   "match": "prefix",
+   "requiresArg": true,
+   "canBeBare": false,
+   "class": "DocStepCommand",
+   "doc": "In the Excel workbook: {rest}"
   },
   {
    "keyword": "exec",
@@ -885,6 +901,14 @@
    "canBeBare": true,
    "class": "PassCommand",
    "doc": ""
+  },
+  {
+   "keyword": "pdf",
+   "match": "prefix",
+   "requiresArg": true,
+   "canBeBare": false,
+   "class": "DocStepCommand",
+   "doc": "From the PDF: {rest}"
   },
   {
    "keyword": "pinch",

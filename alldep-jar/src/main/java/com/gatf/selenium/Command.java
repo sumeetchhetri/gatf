@@ -1044,6 +1044,12 @@ public class Command {
             comd = new SseCommand(state.unsanitize(cmd.substring(4).trim()), cmdDetails, state);   // Δ166 server-sent events steps
         } else if (cmd.toLowerCase().startsWith("db ")) {
             comd = new DbCommand(cmd.substring(3).trim(), cmdDetails, state);   // Δ185 database query / assert steps
+        } else if (cmd.toLowerCase().startsWith("excel ")) {
+            comd = new DocStepCommand("excel", state.unsanitize(cmd.substring(6).trim()), cmdDetails, state);   // Δ194 Excel cells / ranges / tables
+        } else if (cmd.toLowerCase().startsWith("pdf ")) {
+            comd = new DocStepCommand("pdf", state.unsanitize(cmd.substring(4).trim()), cmdDetails, state);   // Δ194 PDF text / tables / form fields
+        } else if (cmd.toLowerCase().startsWith("email ")) {
+            comd = new DocStepCommand("email", state.unsanitize(cmd.substring(6).trim()), cmdDetails, state);   // Δ194 email send / receive-and-check
         } else if (cmd.toLowerCase().startsWith("clock ")) {
             comd = new ClockCommand(state.unsanitize(cmd.substring(6).trim()), cmdDetails, state);   // M11 clock control
             state.hasEmulateCommand = true;   // the per-document clock needs CDP or the BiDi socket
