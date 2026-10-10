@@ -25,7 +25,10 @@
 	<properties>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<manifold.version>2021.1.33</manifold.version>
-		<selenium.version>4.48.0</selenium.version>
+		<selenium.version>4.54.0</selenium.version>
+		<!-- Δ211: older CDP bindings, each at the newest Selenium release that still publishes it (see the dependencies) -->
+		<selenium.devtools.v150>4.48.0</selenium.devtools.v150>
+		<selenium.devtools.v153>4.51.0</selenium.devtools.v153>
 		<!-- T0-5: JaCoCo line-coverage floor (bundle). Δ163a: set from the Tier 3 green run (54.07 % lines, so 0.52);
 		     only ever raise it (ratchet). A targeted run (-Dtest=...) measures less: add -Djacoco.skip=true to it. -->
 		<gatf.coverage.line.min>0.65</gatf.coverage.line.min>
@@ -303,6 +306,19 @@
 			<groupId>org.seleniumhq.selenium</groupId>
 			<artifactId>selenium-java</artifactId>
 			<version>${selenium.version}</version>
+		</dependency>
+		<!-- Δ211: selenium-java ships CDP for its last 3 Chrome majors only (4.54: v156-v158), and Selenium falls back at most 4
+		     majors down. These two older bindings keep Chrome 150-155 on CDP too, so the range is 150-162 (vNN serves Chrome NN to NN+4).
+		     Bump them with selenium.version: each vNN to the newest release that still publishes it. -->
+		<dependency>
+			<groupId>org.seleniumhq.selenium</groupId>
+			<artifactId>selenium-devtools-v150</artifactId>
+			<version>${selenium.devtools.v150}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.seleniumhq.selenium</groupId>
+			<artifactId>selenium-devtools-v153</artifactId>
+			<version>${selenium.devtools.v153}</version>
 		</dependency>
 		<!--dependency>
 			<groupId>org.seleniumhq.selenium</groupId>

@@ -157,6 +157,12 @@ class ReleaseHygieneTest {
         int n = 0;
         while (m.find()) {
             n++;
+            // Δ211: an older CDP binding (selenium-devtools-vNN) is pinned on purpose, by its own property
+            Matcher dt = Pattern.compile("selenium-devtools-v(\\d+)").matcher(m.group(1));
+            if (dt.matches()) {
+                assertEquals("${selenium.devtools.v" + dt.group(1) + "}", m.group(2), m.group(1) + " is pinned by its own property");
+                continue;
+            }
             assertEquals("${selenium.version}", m.group(2), m.group(1) + " must use the shared property (one Dependabot PR)");
         }
         assertTrue(n >= 1);
