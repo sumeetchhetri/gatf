@@ -20,6 +20,7 @@ sidebar_position: 5
 | [`/execute`](#execute) | HTTP | Starts, polls and stops a test run in the background, selected by the `pluginType` query parameter (`executor-api` runs the API suite; any other `executor-` value runs the selenium scripts, and a non-`executor-` value uses the generator config). |
 | [`/gatfjdb`](#gatfjdb) | WebSocket | WebSocket (not HTTP) push channel for the online seleasy debugger. |
 | [`/import`](#import) | HTTP | Converts an external test source into GATF tests. |
+| [`/loadlive`](#loadlive) | HTTP | Live load view feed, login-protected like the other console routes: `GET /loadlive` is a Server-Sent Events stream of the in-process load-metric stream. |
 | [`/login`](#login) | HTTP | Exchanges credentials for a session token when the server was started with an `auth.props` file. |
 | [`/misc`](#misc) | HTTP | `GET` returns the option lists the console's forms need as a JSON map: `datasources`, `providers`, `hooks` (names from the config's test-data section), `datasourcecls`, `providercls` (built-in class names) and `dirs` (sub-directories of the test-case directory). |
 | [`/profile`](#profile) | HTTP | `GET` returns statistics profiled from the configured test-data data sources, as a JSON map of data source name to rows of strings. |
@@ -136,6 +137,19 @@ Converts an external test source into GATF tests. `POST` or `PUT` with the raw s
 
 - Handler: `GatfImportHandler`
 - Query parameters: `bundle`, `config`, `duration`, `engine`, `fileName`, `filter`, `negative`, `overwrite`, `rate`, `save`, `type`, `users`
+
+## /loadlive
+
+Live load view feed, login-protected like the other console routes: `GET /loadlive` is a Server-Sent Events stream of the in-process load-metric stream. It starts with a `hello` event (the selected config's `slo.thresholds`, parsed, with `limit` in ms, a fraction, a count or requests/s; `error` when they do not parse; `seq`), then sends one event per load-case snapshot with `id` set to its sequence number: `phase` `running` (active users, elapsed time, target rate) while the engine runs and `final` with each result map's requests, rps, average and p50/p90/p99/max latency and transport/HTTP errors, exactly as in the case summary. A reconnect with `Last-Event-ID` (or `?after=N`) replays the frames it missed; idle streams get a `: ping` comment every 15 seconds and end after 30 minutes. Sampling is on only while a view is connected (and for 60 seconds after), so connect before starting the run. More than 16 open streams answer `503`; other methods `405`.
+
+- Handler: `GatfLoadLiveHandler`
+- Query parameters: `after`, `config`
+
+Sub-resources (`/loadlive/<name>`):
+
+| Value | Description |
+|---|---|
+| `snapshot` | `GET /loadlive/snapshot?after=N` returns the same `thresholds`, `error` and `seq` as JSON plus `frames`, the frames newer than `N` (none without `after`), for clients that cannot use Server-Sent Events. |
 
 ## /login
 

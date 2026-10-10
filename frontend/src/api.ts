@@ -1295,3 +1295,58 @@ async function dsCall<T>(url: string, body: unknown): Promise<T> {
   if (!r.ok && !d.error) (d as { error?: string }).error = 'HTTP ' + r.status;
   return d as T;
 }
+
+// ---- Δ195 live load view: GET /loadlive (SSE from the Δ170 metric stream) ----
+/** One result map of a load case's final frame; every number is the PerfSummary key as reported (absent = not reported). */
+export interface LiveLoadResult {
+  result: number;
+  tool?: string;
+  requests?: number;
+  rps?: number;
+  avgMs?: number;
+  p50Ms?: number;
+  p90Ms?: number;
+  p99Ms?: number;
+  maxMs?: number;
+  transportErrors?: number;
+  httpErrors?: number;
+}
+/** One snapshot of one load case: `running` samples while the engine runs, one `final` when it ends. */
+export interface LiveLoadFrame {
+  seq: number;
+  t: number;
+  phase: 'running' | 'final';
+  final: boolean;
+  run?: string;
+  scenario?: string;
+  endpoint?: string;
+  target?: string;
+  tool?: string;
+  startMs: number;
+  running: boolean;
+  users: number;
+  elapsedS: number;
+  targetRps?: number;
+  results: LiveLoadResult[];
+}
+/** A Δ169 SLO threshold; `limit` is in ms (latency), a fraction (rate), a count or requests/s. */
+export interface LiveThreshold {
+  text: string;
+  scope?: string;
+  metric: string;
+  kind: 'latency' | 'rate' | 'count' | 'throughput';
+  op: '<' | '<=' | '>' | '>=';
+  limit: number;
+  limitText: string;
+}
+/** The stream's first event (and the snapshot body, plus `frames`). */
+export interface LiveLoadHello {
+  thresholds: LiveThreshold[];
+  error?: string;
+  seq: number;
+  frames?: LiveLoadFrame[];
+}
+/** Δ195: the live load feed URL (EventSource sends no headers, so the token rides in the query like debugStreamUrl). */
+export function loadLiveUrl(): string {
+  return withTok('/loadlive');
+}
