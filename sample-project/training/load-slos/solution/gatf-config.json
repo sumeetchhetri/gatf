@@ -1,0 +1,9 @@
+{
+  "baseUrl": "http://127.0.0.1:8090/",
+  "testCaseDir": "load",
+  "outFilesDir": "out",
+  "slo": {
+    "thresholds": "p99 < 50ms; error_rate <= 1%; rps >= 500; Products*: max < 1s",
+    "abortEarly": false
+  }
+}

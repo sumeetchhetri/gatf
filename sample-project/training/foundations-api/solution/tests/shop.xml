@@ -1,0 +1,53 @@
+<TestCases>
+  <TestCase>
+    <name>Health check @smoke</name>
+    <url>api/health</url>
+    <method>GET</method>
+    <expectedResCode>200</expectedResCode>
+    <expectedResContentType>application/json</expectedResContentType>
+    <expectedNodes>
+      <string>ok</string>
+      <string>service</string>
+    </expectedNodes>
+  </TestCase>
+  <TestCase>
+    <name>List products @smoke</name>
+    <url>api/products</url>
+    <method>GET</method>
+    <expectedResCode>200</expectedResCode>
+    <expectedResContentType>application/json</expectedResContentType>
+    <expectedNodes>
+      <string>count</string>
+      <string>items</string>
+      <string>$.count,==,3</string>
+    </expectedNodes>
+  </TestCase>
+  <TestCase>
+    <name>One product</name>
+    <url>api/products/p2</url>
+    <method>GET</method>
+    <expectedResCode>200</expectedResCode>
+    <expectedNodes>
+      <string>$.name,==,Pen</string>
+      <string>price</string>
+    </expectedNodes>
+  </TestCase>
+  <TestCase>
+    <name>Unknown product</name>
+    <url>api/products/p9</url>
+    <method>GET</method>
+    <expectedResCode>404</expectedResCode>
+    <expectedNodes>
+      <string>error</string>
+    </expectedNodes>
+  </TestCase>
+  <TestCase>
+    <name>No caching</name>
+    <url>api/products</url>
+    <method>GET</method>
+    <expectedResCode>200</expectedResCode>
+    <expectedNodes>
+      <string>#responseHeader[Cache-Control],==,no-store</string>
+    </expectedNodes>
+  </TestCase>
+</TestCases>

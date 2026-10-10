@@ -1,0 +1,9 @@
+<TestCases>
+  <TestCase>
+    <name>Products under load</name>
+    <url>api/products</url>
+    <method>GET</method>
+    <expectedResCode>200</expectedResCode>
+    <!-- TODO 1: add a perfConfig block: wperfk, 10 connections, 2 threads, 5 seconds, with the latency distribution -->
+  </TestCase>
+</TestCases>

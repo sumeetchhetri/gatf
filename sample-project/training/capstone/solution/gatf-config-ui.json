@@ -1,0 +1,13 @@
+{
+  "testCaseDir": "ui",
+  "outFilesDir": "out",
+  "isSeleniumExecutor": true,
+  "seleniumScripts": ["checkout.sel"],
+  "autoWait": true,
+  "webFirstAssertions": true,
+  "strictLocators": true,
+  "enableTrace": true,
+  "seleniumDriverConfigs": [
+    { "name": "chrome", "arguments": "--headless=new" }
+  ]
+}

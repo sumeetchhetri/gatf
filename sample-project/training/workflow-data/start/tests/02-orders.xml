@@ -1,0 +1,33 @@
+<TestCases>
+  <TestCase>
+    <name>Log in</name>
+    <url>api/login</url>
+    <method>POST</method>
+    <headers>
+      <Content-Type>application/json</Content-Type>
+    </headers>
+    <content>{"user": "${user}", "password": "${password}"}</content>
+    <expectedResCode>200</expectedResCode>
+    <expectedNodes>
+      <string>token</string>
+    </expectedNodes>
+    <!-- TODO 1: capture the response's token as authToken (workflowContextParameterMap) -->
+    <sequence>1</sequence>
+  </TestCase>
+  <TestCase>
+    <name>Place an order</name>
+    <url>api/orders</url>
+    <method>POST</method>
+    <headers>
+      <!-- TODO 2: send "Bearer " followed by the captured token -->
+      <Authorization>Bearer TODO</Authorization>
+      <Content-Type>application/json</Content-Type>
+    </headers>
+    <content>{"productId": "p1", "qty": 1}</content>
+    <expectedResCode>201</expectedResCode>
+    <!-- TODO 3: capture the new order's id as orderId -->
+    <sequence>2</sequence>
+  </TestCase>
+  <!-- TODO 4: "Read the order back" (GET api/orders/{id}, status placed) and "Cancel the order" (DELETE, 204) -->
+  <!-- TODO 5: "Order lines from a CSV file": one POST api/orders per row of data/order-lines.csv -->
+</TestCases>

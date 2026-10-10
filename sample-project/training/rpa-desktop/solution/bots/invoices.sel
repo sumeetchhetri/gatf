@@ -1,0 +1,16 @@
+// Training lab: a bot that keys invoices from a CSV file into the back office @rpa
+open chrome
+goto http://127.0.0.1:8090/backoffice/
+?? testid@invoice-count text ="0 invoices"
+
+// one pass per row of the "invoices" data provider (bots/data/invoices.csv)
+#provider "invoices"
+{
+	type "$customer" label@Customer
+	type "$amount" label@Amount
+	click role@button[name='Save invoice']
+	// wait for the saved row before keying the next one
+	?? text@=$customer visible = true
+}
+
+?? testid@invoice-count text ="3 invoices"

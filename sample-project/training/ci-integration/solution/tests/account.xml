@@ -1,0 +1,25 @@
+<TestCases>
+  <TestCase>
+    <name>Log in @smoke</name>
+    <url>api/login</url>
+    <method>POST</method>
+    <headers>
+      <Content-Type>application/json</Content-Type>
+    </headers>
+    <content>{"user": "trainee", "password": "gatf-training"}</content>
+    <expectedResCode>200</expectedResCode>
+    <expectedNodes>
+      <string>token</string>
+    </expectedNodes>
+  </TestCase>
+  <TestCase>
+    <name>Wrong password is refused</name>
+    <url>api/login</url>
+    <method>POST</method>
+    <headers>
+      <Content-Type>application/json</Content-Type>
+    </headers>
+    <content>{"user": "trainee", "password": "nope"}</content>
+    <expectedResCode>401</expectedResCode>
+  </TestCase>
+</TestCases>

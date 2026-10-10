@@ -1,0 +1,34 @@
+{
+  "title": "Workflow and data: captures, data providers, profiles and secrets",
+  "page": "docs/training/workflow-and-data.md",
+  "status": "ready",
+  "runs": [
+    {
+      "config": "gatf-config.json",
+      "exit": 0,
+      "passed": 7,
+      "failed": 0,
+      "absent": [
+        "$TRAINING_PARTNER_KEY"
+      ]
+    },
+    {
+      "config": "gatf-config.json",
+      "args": [
+        "--env",
+        "staging"
+      ],
+      "exit": 0,
+      "passed": 7,
+      "failed": 0,
+      "absent": [
+        "$TRAINING_PARTNER_KEY"
+      ],
+      "contains": {
+        "out/gatf-results.json": [
+          "\"env\": \"staging\""
+        ]
+      }
+    }
+  ]
+}

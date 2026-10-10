@@ -1,0 +1,11 @@
+{
+  "testCaseDir": "bots",
+  "outFilesDir": "out",
+  "isSeleniumExecutor": true,
+  "seleniumScripts": ["invoices.sel"],
+  "autoWait": true,
+  "webFirstAssertions": true,
+  "seleniumDriverConfigs": [
+    { "name": "chrome", "arguments": "--headless=new" }
+  ]
+}

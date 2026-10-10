@@ -1,0 +1,41 @@
+name: GATF
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - run: curl -fsSL -o gatf.jar https://github.com/sumeetchhetri/gatf/releases/download/5.0.1/gatf-alldep-5.0.1.jar
+      - run: java -jar gatf.jar test gatf-config.json --tag smoke --reporter junit,json,github
+        env:
+          GATF_ENV: staging
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gatf-smoke
+          path: |
+            out/
+            logs/
+
+  full:
+    needs: smoke
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { shard: [1, 2] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - run: curl -fsSL -o gatf.jar https://github.com/sumeetchhetri/gatf/releases/download/5.0.1/gatf-alldep-5.0.1.jar
+      - run: java -jar gatf.jar test gatf-config.json --shard ${{ matrix.shard }}/2 --reporter junit,json,github
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'out-${{ matrix.shard }}', path: out/, if-no-files-found: ignore }

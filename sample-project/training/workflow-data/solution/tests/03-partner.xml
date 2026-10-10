@@ -1,0 +1,14 @@
+<TestCases>
+  <TestCase>
+    <name>Partner stock with a secret key</name>
+    <url>api/partner/stock</url>
+    <method>GET</method>
+    <headers>
+      <X-Api-Key>${secret:TRAINING_PARTNER_KEY}</X-Api-Key>
+    </headers>
+    <expectedResCode>200</expectedResCode>
+    <expectedNodes>
+      <string>partner</string>
+    </expectedNodes>
+  </TestCase>
+</TestCases>

@@ -1,0 +1,29 @@
+// Training lab: sign in, add two items to the cart and check out @smoke
+open chrome
+goto http://127.0.0.1:8090/shop/
+
+subtest "wrong password is refused"
+{
+	type "trainee" label@Username
+	type "wrong" label@Password
+	click role@button[name='Sign in']
+	?? role@alert text ="Invalid username or password"
+}
+
+subtest "sign in"
+{
+	clear label@Password
+	type "gatf-training" label@Password
+	click role@button[name='Sign in']
+	?? testid@username text ="trainee"
+}
+
+subtest "buy two things"
+{
+	click role@button[name='Add Notebook to cart']
+	click role@button[name='Add Pen to cart']
+	?? testid@cart-count text ="Cart: 2"
+	?? role@button[name='Backpack is sold out'] enabled = false
+	click role@button[name=Checkout]
+	?? role@status text ="Order placed: 2 item(s)"
+}
