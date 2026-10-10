@@ -239,6 +239,8 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
                 new ScheduleRunLauncher(mojo, f), System.out::println);
         server.getServerConfiguration().addHttpHandler(new GatfScheduleHandler(mojo, schedules), "/schedules");
         server.getServerConfiguration().addHttpHandler(new GatfTriggerHandler(schedules), "/trigger");
+        // Δ198: notifications (email, Slack, Teams, webhook) when a scheduled run ends. Opt-in: gatf-notify.json in the server root.
+        com.gatf.notify.NotifyService.attach(schedules.scheduler(), new File(mojo.getRootDir()), new ScheduleRunDetails(mojo), System.out::println);
 
         // Δ201: data-source panel (list, test connection, read-only query console); guarded below like the rest
         server.getServerConfiguration().addHttpHandler(new GatfDataSourceHandler(mojo), "/datasources");

@@ -1,0 +1,93 @@
+{
+  "features": [
+    {
+      "id": "notify.rules-fail-recover-always",
+      "kind": "backend",
+      "tests": [
+        "NotifyRuleTest",
+        "NotifyAcceptanceTest#failingThenPassingRunSendsFailedThenRecoveredWithNoSecret"
+      ],
+      "declared": true
+    },
+    {
+      "id": "notify.templates",
+      "kind": "backend",
+      "tests": [
+        "NotifyMessageTest#defaultTextHasSummaryFailedTestsLinksAndProfile",
+        "NotifyMessageTest#customTemplateIsOnePassAndNeverReExpandsValues",
+        "NotifyMessageTest#failedTestsAreCappedAndCounted",
+        "RunDetailsTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "notify.email",
+      "kind": "backend",
+      "tests": [
+        "NotifyAcceptanceTest#failingThenPassingRunSendsFailedThenRecoveredWithNoSecret"
+      ],
+      "declared": true
+    },
+    {
+      "id": "notify.slack",
+      "kind": "backend",
+      "tests": [
+        "NotifyMessageTest#slackEscapesValuesAndIsJson",
+        "HttpNotifierTest#slackAndTeamsPostTheirJson"
+      ],
+      "declared": true
+    },
+    {
+      "id": "notify.teams",
+      "kind": "backend",
+      "tests": [
+        "NotifyMessageTest#teamsIsAnAdaptiveCardWithOpenUrlActionsForAbsoluteLinksOnly",
+        "NotifyMessageTest#teamsValuesCannotAddLinksOrFormatting",
+        "HttpNotifierTest#slackAndTeamsPostTheirJson"
+      ],
+      "declared": true
+    },
+    {
+      "id": "notify.webhook",
+      "kind": "backend",
+      "tests": [
+        "NotifyMessageTest#webhookJsonCarriesEveryField",
+        "HttpNotifierTest#redirectsAreNotFollowed",
+        "HttpNotifierTest#clientErrorsArePermanentServerErrorsAreRetryable",
+        "NotifyAcceptanceTest#failingThenPassingRunSendsFailedThenRecoveredWithNoSecret"
+      ],
+      "declared": true
+    },
+    {
+      "id": "notify.secrets-masked",
+      "kind": "backend",
+      "tests": [
+        "NotifyMessageTest#registeredSecretsAndControlCharactersNeverReachAnyRendering",
+        "NotifyConfigTest#literalWebhookUrlIsRefused",
+        "NotifyConfigTest#literalSmtpPasswordIsRefused",
+        "NotifyConfigTest#credentialHeadersMustBeReferences",
+        "NotifyConfigTest#readErrorsNameTheFieldNeverTheValue",
+        "NotifyAcceptanceTest#failingThenPassingRunSendsFailedThenRecoveredWithNoSecret"
+      ],
+      "declared": true
+    },
+    {
+      "id": "notify.delivery-retries-timeouts",
+      "kind": "backend",
+      "tests": [
+        "NotifyDispatcherTest",
+        "NotifyAcceptanceTest#aMissingSecretIsReportedAtStartAndEachSendFailsWithoutRetrying"
+      ],
+      "declared": true
+    },
+    {
+      "id": "notify.config-file",
+      "kind": "backend",
+      "tests": [
+        "NotifyConfigTest",
+        "NotifyAcceptanceTest#noFileMeansNoListenerAndABadFileIsLoggedNotFatal"
+      ],
+      "declared": true
+    }
+  ]
+}
