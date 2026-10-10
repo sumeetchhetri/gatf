@@ -17,6 +17,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
 import { executorSchema, generatorSchema } from '../config/gatfConfigSchema';
 import SchemaForm, { type EnumMap } from '../components/SchemaForm';
+import DataSourcePanel from '../components/DataSourcePanel';
 
 type CfgKind = 'executor' | 'generator';
 
@@ -194,6 +195,13 @@ export default function ConfigView() {
           </div>
 
           {saveErr && <div className="view-error">Save failed: {saveErr}</div>}
+
+          {kind === 'executor' && (
+            <details className="view-section" open={false}>
+              <summary>Data sources: test connection and query console</summary>
+              <DataSourcePanel key={ver} />
+            </details>
+          )}
 
           {rawOpen ? (
             <section className="view-section">

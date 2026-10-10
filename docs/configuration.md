@@ -370,6 +370,10 @@ Configured under `gatfTestDataConfig` (see the executor sample):
   re-query on each use. Use them in API cases (`repeatScenarioProviderName`, `${column}` placeholders) and in
   seleasy (`#provider`, `#sql`, `#mongo`, `#file` loops).
 - **Data-source hooks** (`dataSourceHooks`): query lists run on start, on shutdown, or around a test case.
+- **Fixtures** (Δ201): `allowWrites: true` on a data source lets fixture steps and hooks write to it (never under a
+  `protected` environment profile). A hook with `fixture` (`seed`, `restore` or `teardown`), `fixtureFiles` (`.sql`,
+  `.json`, `.csv`) and `fixtureTables` seeds per suite (`executeOnStart`, `executeOnShutdown`) or per case
+  (`preExecutionDataSourceHookName` / `postExecutionDataSourceHookName`); see [Database testing](how-to/database-testing.md).
 - **Global variables** (`globalVariables`): project-wide `${name}` values.
 - **Secret references**: `${secret:NAME}`, `${secret:file:PATH}` or `${secret:vault:MOUNT/PATH#KEY}` in any
   templated value, resolved before the first test and masked in every output; Vault is configured by `VAULT_ADDR` plus

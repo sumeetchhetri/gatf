@@ -1128,6 +1128,10 @@ export const api = {
   scheduleRun,
   // ---- Δ190 traceability: GET /misc?action=testdocs&format=json → gatf-traceability.json (schema gatf-traceability/1) ----
   traceability: () => getJson<TraceabilityModel>('/misc?action=testdocs&format=json'),
+  // ---- Δ201 data-source panel: list (no passwords), test connection, read-only query console ----
+  dataSources: () => getJson<DataSourcesIndex>('/datasources'),
+  dataSourceTest: (name: string) => dsCall<DataSourceTestResult>('/datasources/test', { name }),
+  dataSourceQuery: (req: DataSourceQueryRequest) => dsCall<DataSourceQueryResult>('/datasources/query', req),
 };
 
 // Δ188: adopt a ?token= from the console URL before the first call (see urlToken.ts).
@@ -1238,4 +1242,56 @@ export interface DbCheck {
   queryMs?: number;
   attempts?: number;
   withinMs?: number;
+}
+
+// ---- Δ201 data-source panel (GET /datasources, POST /datasources/test, POST /datasources/query) ----
+export interface DataSourceInfo {
+  name: string;
+  kind: 'jdbc' | 'mongo' | 'custom';
+  class?: string;
+  url?: string | null;
+  driver?: string | null;
+  user?: string | null;
+  hasPassword?: boolean | null;
+  poolSize?: number;
+  allowWrites: boolean;
+}
+export interface DataSourcesIndex {
+  profile?: string | null;
+  protected?: boolean;
+  dataSources: DataSourceInfo[];
+}
+export interface DataSourceTestResult {
+  name?: string;
+  ok?: boolean;
+  message?: string;
+  durationMs?: number;
+  error?: string;
+}
+export interface DataSourceQueryRequest {
+  name: string;
+  query: string;
+  collection?: string;
+  maxRows?: number;
+  timeoutSec?: number;
+}
+export interface DataSourceQueryResult {
+  columns?: string[];
+  rows?: Array<Record<string, unknown>>;
+  truncated?: boolean;
+  maxRows?: number;
+  durationMs?: number;
+  error?: string;
+  refused?: boolean;
+}
+// A 400 (a refused statement) still carries the server's JSON, so the console can show why.
+async function dsCall<T>(url: string, body: unknown): Promise<T> {
+  const r = await fetch(withTok(url), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const d = (await r.json().catch(() => ({}))) as T & { error?: string };
+  if (!r.ok && !d.error) (d as { error?: string }).error = 'HTTP ' + r.status;
+  return d as T;
 }

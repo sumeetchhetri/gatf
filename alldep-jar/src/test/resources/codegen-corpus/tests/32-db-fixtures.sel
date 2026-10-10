@@ -1,0 +1,14 @@
+// Q1 codegen keyword corpus - transpiled by CodegenGoldenTest only (never executed).
+// Δ201 database fixtures and state diff: every verb, quoting, variables, explicit keys, every expectation operator.
+open chrome
+db seed shopdb "fixtures/shop.json"
+db seed shopdb 'fixtures/customers.csv' into customers
+db seed "${dsn}" "fixtures/schema data.sql" tables orders, order_lines(order_id + line_no)
+db snapshot shopdb tables orders,payments(id),order_lines(order_id+line_no) as before
+goto https://shop.test/orders/1/pay
+db diff before expect inserted orders 1, updated payments >= 1, deleted order_lines == 0
+db diff before expect inserted orders > 0, updated payments <= 2, deleted audit < 1
+db diff before expect none
+db restore shopdb tables orders
+db restore shopdb
+db teardown shopdb

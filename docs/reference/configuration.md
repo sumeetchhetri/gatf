@@ -174,6 +174,7 @@ One entry of `dataSourceList`: a named, pooled connection. Use `com.gatf.executo
 | `newResourceCheckoutTimeMs` | `long` | `1000` | How long a query waits for a free pooled connection, in ms (default 1000); after that it opens a temporary connection that is closed when the query ends. Passed to the data source since Δ184. |
 | `args` | `String[]` | *(unset)* | Connection arguments, in the order the class expects (see `GatfTestDataSource`); Cassandra and Redis take `key=value` pairs. Required and non-empty. |
 | `queryTimeoutSec` | `int` | `0` | SQL only: per-statement timeout in seconds (`Statement.setQueryTimeout`); 0, the default, keeps the driver's (none). |
+| `allowWrites` | `boolean` | `false` | Let fixtures (db seed / restore / teardown and fixture hooks) write to this data source. Default false; a protected environment profile refuses writes whatever this says. |
 
 ## GatfTestDataProvider
 
@@ -203,6 +204,9 @@ One entry of `dataSourceHooks`: a named list of queries run against a data sourc
 | `queryStrs` | `String[]` | *(unset)* | The queries to run, in order. Required. At start-up and shutdown a failing query is logged; run from a test case, a failing query fails the case. |
 | `executeOnStart` | `boolean` | `false` | Run the queries when the test data is initialised (default `false`). |
 | `executeOnShutdown` | `boolean` | `false` | Run the queries when the run shuts down (default `false`). |
+| `fixture` | `String` | *(unset)* | Make this a fixture hook: seed, restore or teardown (instead of queryStrs). The data source needs allowWrites: true. |
+| `fixtureFiles` | `String[]` | *(unset)* | For a seed hook, the .sql, .json or .csv fixture files, applied in order (resolved like any test resource). |
+| `fixtureTables` | `String` | *(unset)* | Seed: more tables to track; restore: the tables to reset (default: every seeded table). Comma-separated, an explicit key as orders(id) or lines(order_id+no). |
 
 ## SeleniumDriverConfig
 

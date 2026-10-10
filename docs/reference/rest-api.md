@@ -16,6 +16,7 @@ sidebar_position: 5
 | [`/app`](#app) | HTTP | Static React console (Vite build extracted from the packaged `gatf-viewer` resources into an `app` folder under the server root). |
 | [`/configure`](#configure) | HTTP | Reads and saves the executor and generator configuration, chosen by the `configType` query parameter (`executor` or `generator`). |
 | [`/crawl`](#crawl) | HTTP | Browser-driven (SPA-aware) crawl that generates a seleasy `.sel` suite plus a coverage plan from a seed URL. |
+| [`/datasources`](#datasources) | HTTP | The data-source panel: `GET /datasources` lists the configured data sources (`name`, `kind` jdbc/mongo/custom, masked `url`, `user`, `hasPassword`, `allowWrites`, `poolSize`) plus the active environment `profile` and whether it is `protected`. |
 | [`/execute`](#execute) | HTTP | Starts, polls and stops a test run in the background, selected by the `pluginType` query parameter (`executor-api` runs the API suite; any other `executor-` value runs the selenium scripts, and a non-`executor-` value uses the generator config). |
 | [`/gatfjdb`](#gatfjdb) | WebSocket | WebSocket (not HTTP) push channel for the online seleasy debugger. |
 | [`/import`](#import) | HTTP | Converts an external test source into GATF tests. |
@@ -95,6 +96,20 @@ Values of `action`:
 | `stop` | `POST /crawl?action=stop&sessionId=<id>` asks the crawl to stop and returns its status. |
 | `result` | `GET /crawl?action=result&sessionId=<id>` returns the generated suite as `content` and the per-page `coverage` plan; answers `409` while the crawl is running or if it produced no result. |
 | `save` | `POST /crawl?action=save&sessionId=<id>&fileName=<name>` writes the generated suite as `<name>.sel` and `<name>-coverage.json` into the test directory (name sanitised; defaults to the suite name) and returns `savedPath`, `coveragePath` and the parse `validation` text. Answers `409` if there is nothing to save yet. |
+
+## /datasources
+
+The data-source panel: `GET /datasources` lists the configured data sources (`name`, `kind` jdbc/mongo/custom, masked `url`, `user`, `hasPassword`, `allowWrites`, `poolSize`) plus the active environment `profile` and whether it is `protected`. Login-protected like the other console routes; a password is never returned.
+
+- Handler: `GatfDataSourceHandler`
+- Query parameters: `config`
+
+Sub-resources (`/datasources/<name>`):
+
+| Value | Description |
+|---|---|
+| `test` | `POST /datasources/test` with `{"name": "<data source>"}` opens the data source with a pool of one, checks a connection and closes it: `{ok, message, durationMs}`. The message is masked (URL credentials, registered secrets and the data source's own password). `404` for an unknown name. |
+| `query` | `POST /datasources/query` with `{"name", "query", "collection"?, "maxRows"?, "timeoutSec"?}` runs one read-only query (JDBC: a single SELECT in a rolled-back read-only transaction; MongoDB: a find filter or an aggregate pipeline without `$out`/`$merge`) and returns `{columns, rows, truncated, maxRows, durationMs}`. At most 500 rows (default 100) and 60 seconds (default 10). Anything but a single SELECT answers `400` with `refused: true`. |
 
 ## /execute
 

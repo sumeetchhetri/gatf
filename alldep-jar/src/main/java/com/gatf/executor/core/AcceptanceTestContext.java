@@ -85,6 +85,9 @@ public class AcceptanceTestContext {
 
 	private Logger logger = LogManager.getLogger(AcceptanceTestContext.class.getSimpleName());
 	
+	// Δ201: whether start-up fixture hooks (fixture=seed, executeOnStart) run; false for contexts that only validate
+	private boolean fixtureStartHooks = true;
+	
 	public final static String
 	    PROP_SOAP_ACTION_11 = "SOAPAction",
 	    PROP_SOAP_ACTION_12 = "action=",
@@ -721,6 +724,7 @@ public class AcceptanceTestContext {
 		{
 			initSoapContextAndHttpHeaders();
 			
+			fixtureStartHooks = cleanOut;   // Δ201: only a real run seeds; -validate-sel, the generate gate and the debuggee never write
 			initTestDataProviderAndGlobalVariables();
 		}
 		
@@ -909,6 +913,17 @@ public class AcceptanceTestContext {
 			// Δ184: a hookClass hook has no data source; skip it instead of failing the whole shutdown
 			if(dataSource==null) continue;
 			
+			if(dataSourceHook.getFixture()!=null) {   // Δ201
+				if(dataSourceHook.isExecuteOnShutdown()) {
+					try {
+						logger.info(com.gatf.db.fixture.DbSteps.runHook(this, dataSourceHook));
+					} catch (Throwable e) {
+						logger.error("Shutdown fixture hook " + dataSourceHook.getHookName() + " failed: " + com.gatf.db.DbMask.mask(String.valueOf(e.getMessage())));
+					}
+				}
+				continue;
+			}
+			
 			if(dataSourceHook.isExecuteOnShutdown() && dataSourceHook.getQueryStrs()!=null) {
 				for (String query : dataSourceHook.getQueryStrs()) {
 					try {
@@ -943,6 +958,11 @@ public class AcceptanceTestContext {
 		
 		TestDataSource dataSource = dataSourceMap.get(dataSourceHook.getDataSourceName());
 		GatfAssert.assertNotNull("No DataSource found", dataSource);
+		
+		if(dataSourceHook.getFixture()!=null) {   // Δ201: a per-case fixture hook (pre: seed, post: restore)
+			logger.info(com.gatf.db.fixture.DbSteps.runHook(this, dataSourceHook));
+			return;
+		}
 		
 		for (String query : dataSourceHook.getQueryStrs()) {
 			boolean flag = dataSource.execute(query);
@@ -992,6 +1012,7 @@ public class AcceptanceTestContext {
 			}
 			// Δ184: newResourceCheckoutTimeMs was read from the config but never passed on; queryTimeoutSec is new
 			testDataSource.setNewResourceCheckoutTimeMs(dataSource.getNewResourceCheckoutTimeMs());
+			testDataSource.setAllowWrites(dataSource.isAllowWrites());   // Δ201: fixtures write only when allowed
 			if(testDataSource instanceof SQLDatabaseTestDataSource) {
 				((SQLDatabaseTestDataSource)testDataSource).setQueryTimeoutSec(dataSource.getQueryTimeoutSec());
 			}
@@ -1043,7 +1064,9 @@ public class AcceptanceTestContext {
 	{
 		for (GatfTestDataSourceHook dataSourceHook : dataSourceHooks) {
 			GatfAssert.assertNotNull("DataSourceHook name is not defined", dataSourceHook.getHookName());
-			GatfAssert.assertNotNull("DataSourceHook query string is not defined", dataSourceHook.getQueryStrs());
+			if(dataSourceHook.getFixture()==null) {   // Δ201: a fixture hook has files, not queries
+				GatfAssert.assertNotNull("DataSourceHook query string is not defined", dataSourceHook.getQueryStrs());
+			}
 			GatfAssert.assertNull("Duplicate DataSourceHook name found", dataSourceHooksMap.get(dataSourceHook.getHookName()));
 			
 			TestDataSource dataSource = null;
@@ -1062,6 +1085,15 @@ public class AcceptanceTestContext {
 			}
 			
 			dataSourceHooksMap.put(dataSourceHook.getHookName(), dataSourceHook);
+			
+			if(dataSourceHook.getFixture()!=null) {   // Δ201: seed / restore / teardown; a failed start-up seed stops the run
+				GatfAssert.assertNotNull("A fixture DataSourceHook needs a dataSourceName", dataSource);
+				com.gatf.db.fixture.DbSteps.checkHook(dataSourceHook);
+				if(dataSourceHook.isExecuteOnStart() && fixtureStartHooks) {
+					logger.info(com.gatf.db.fixture.DbSteps.runHook(this, dataSourceHook));
+				}
+				continue;
+			}
 			
 			TestDataHook testDataHook = null;
 			if(dataSourceHook.getHookClass()!=null) {

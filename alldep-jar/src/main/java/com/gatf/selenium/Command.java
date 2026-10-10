@@ -1033,6 +1033,9 @@ public class Command {
             state.hasNetapixCommand = true;
         } else if (cmd.toLowerCase().startsWith("a11y ")) {
             comd = new A11yCommand(state.unsanitize(cmd.substring(5).trim()), cmdDetails, state);   // M10 accessibility
+        } else if (cmd.toLowerCase().startsWith("db seed ") || cmd.toLowerCase().startsWith("db restore ") || cmd.toLowerCase().startsWith("db teardown ")
+                || cmd.toLowerCase().startsWith("db snapshot ") || cmd.toLowerCase().startsWith("db diff ")) {
+            comd = new DbFixtureCommand(state.unsanitize(cmd.substring(3).trim()), cmdDetails, state);   // Δ201 DB fixtures + state diff
         } else if (cmd.toLowerCase().startsWith("graphql ")) {
             comd = new GraphQLCommand(cmd.substring(8).trim(), cmdDetails, state);   // Δ164 GraphQL request
         } else if (cmd.toLowerCase().startsWith("ws ")) {

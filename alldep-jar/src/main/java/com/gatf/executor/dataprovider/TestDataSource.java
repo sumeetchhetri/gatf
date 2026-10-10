@@ -74,6 +74,8 @@ public abstract class TestDataSource implements TestDataProvider, TestDataHook {
 	}
 
 	public ClassLoader getProjectClassLoader() {
+		// Δ201: the UI opens a data source (test connection, query console) without a run context
+		if(context==null) return Thread.currentThread().getContextClassLoader();
 		return context.getProjectClassLoader();
 	}
 
@@ -100,6 +102,17 @@ public abstract class TestDataSource implements TestDataProvider, TestDataHook {
 
 	public void setNewResourceCheckoutTimeMs(long newResourceCheckoutTimeMs) {
 		this.newResourceCheckoutTimeMs = newResourceCheckoutTimeMs;
+	}
+
+	// Δ201: the data source's allowWrites flag (fixtures write only when it is true)
+	private boolean allowWrites;
+
+	public boolean isAllowWrites() {
+		return allowWrites;
+	}
+
+	public void setAllowWrites(boolean allowWrites) {
+		this.allowWrites = allowWrites;
 	}
 
 	public void init() {

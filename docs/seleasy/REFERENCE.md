@@ -52,6 +52,7 @@ The catalog of statement keywords used by the editor and linter is generated fro
 - [Word forms and short forms](#word-forms-and-short-forms)
 - [Database binds](#database-binds)
 - [Database assertions](#database-assertions)
+- [Database fixtures & state diff](#database-fixtures--state-diff)
 
 ## Browsers, sessions & settings
 
@@ -1597,3 +1598,44 @@ Examples :-
 - A failure fails the step with the query (masked), the binds, what was expected and the first rows that came back; the trace gets a `db` action with the one-line result. More than 10000 rows fails: narrow the query.
 - API test cases have the same checks as a `dbAssertions` block, and `caseType="db"` cases are pure database checks: see the [case model](../reference/test-case-model.md) and [Assert database rows](../how-to/database-assertions.md).
 How-to: [Query databases safely](../how-to/database-data-sources.md), [Test against Cassandra and Redis](../how-to/cassandra-and-redis.md).
+## Database fixtures & state diff
+
+Seed tables from fixture files, check exactly which rows a test changed, and put the tables back. Works on `jdbc` and `mongo` data sources through the Δ184 provider SPI. The data source must say `allowWrites: true` for `seed`, `restore` and `teardown`, and every write is refused while the active environment profile is marked `protected`; `snapshot` and `diff` only read.
+
+### Seed, restore and tear down database fixtures
+
+```sel
+	db seed {dsn} {file .sql|.json|.csv} [into {table}] [tables {t1[(key1+key2)]},...]
+	db restore {dsn} [tables {t1},...]
+	db teardown {dsn}
+Examples :-
+	db seed shopdb "fixtures/orders.json"
+	db seed shopdb "fixtures/customers.csv" into customers
+	db seed shopdb "fixtures/schema-data.sql" tables orders,order_lines(order_id+line_no)
+	db restore shopdb tables orders
+	db restore shopdb
+	db teardown shopdb
+```
+
+- `.json` is `{"orders": [{...}, ...], "payments": [...]}` (tables in order), or an array of rows for the table named after the file. `.csv` has a header row; an empty unquoted field is NULL. `.sql` holds statements separated by `;` (JDBC only). Values are always bound, never spliced.
+- `seed` first records each fixture table's rows (the pre-seed state), writes the fixture, then records the seeded state. `restore` puts the listed tables (default: every seeded table) back to the seeded state; `teardown` puts them back to the pre-seed state. A restore is checked with a fresh read, and fails if something still differs.
+- Rows are matched by primary key (read from the database; MongoDB uses `_id`); give a key as `table(col)` or `table(a+b)` when there is none. A table without a key is emptied and refilled.
+- The file and data source may use `${...}`. Paths resolve like other test resources.
+
+### Snapshot tables and assert the row-level diff
+
+```sel
+	db snapshot {dsn} tables {t1[(key)]},... as {name}
+	db diff {name} expect {inserted|updated|deleted} {table} [==|>=|<=|>|<] {n}, ... | none
+Examples :-
+	db snapshot shopdb tables orders,payments as before
+	db diff before expect inserted orders 1, updated payments 1
+	db diff before expect inserted orders >= 1, deleted payments 0
+	db diff before expect none
+```
+
+- The diff is strict: every change kind of every snapshot table that the expectation does not name must be 0. Use `>= 0` to ignore one.
+- A failure lists the expected and actual counts and the first rows involved (secrets masked).
+- A snapshot holds at most 10,000 rows per table.
+
+How-to: [Database testing](../how-to/database-testing.md).
