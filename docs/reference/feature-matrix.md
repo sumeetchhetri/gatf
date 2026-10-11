@@ -11,7 +11,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 
 | Area | Features | With tests | Gaps | Covered |
 |---|---|---|---|---|
-| Seleasy commands | 158 | 121 | 37 | 76.6 % |
+| Seleasy commands | 158 | 128 | 30 | 81.0 % |
 | CLI commands | 19 | 6 | 13 | 31.6 % |
 | CLI flags | 89 | 51 | 38 | 57.3 % |
 | Config fields | 207 | 86 | 121 | 41.5 % |
@@ -21,14 +21,14 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | Exporters | 2 | 2 | 0 | 100.0 % |
 | Plugins | 9 | 6 | 3 | 66.7 % |
 | Declared by cards | 302 | 302 | 0 | 100.0 % |
-| **Total** | 875 | 628 | 247 | 71.8 % |
+| **Total** | 875 | 635 | 240 | 72.6 % |
 
 ## Seleasy commands
 
 | Feature | Tests |
 |---|---|
 | `chord` | `02-elements.sel`, `17-selenium.sel`, `e2e-04-selenium.sel` |
-| `click` | `02-elements.sel`, `04-control-flow.sel`, `06-structure.sel` |
+| `click` | `Delta182ElementActionsPinTest#everyLineParsesAndEmitsAsBefore`, `02-elements.sel`, `04-control-flow.sel`, `06-structure.sel` |
 | `randomize` | `02-elements.sel` |
 | `sendkeys` | `02-elements.sel` |
 | `type` | `02-elements.sel`, `12-autowait.sel`, `14-semantic.sel` |
@@ -73,19 +73,19 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `actions` | `03-actions-dialogs.sel`, `14-waits.sel`, `14-waits.sel` |
 | `afterAll` | `17-hooks.sel`, `hooks.sel` |
 | `afterEach` | `17-hooks.sel`, `hooks.sel`, `12-structure.sel` |
-| `alert` | `03-actions-dialogs.sel` |
-| `back` | `01-navigation.sel`, `e2e-03-navigation.sel`, `e2e-03-navigation.sel` |
-| `barcode` | `07-capture.sel` |
+| `alert` | `Delta182DialogsPinTest#everyLineParsesAndEmitsAsBefore`, `03-actions-dialogs.sel` |
+| `back` | `Delta182NavWaitExtractionTest#navigationKeywordsParseAndEmitAsBefore`, `01-navigation.sel`, `e2e-03-navigation.sel`, `e2e-03-navigation.sel` |
+| `barcode` | `Delta182CapturePinTest#everyLineParsesAndEmitsAsBefore`, `07-capture.sel` |
 | `beforeAll` | `17-hooks.sel`, `hooks.sel` |
 | `beforeEach` | `17-hooks.sel`, `hooks.sel`, `12-structure.sel` |
 | `begin code in` | *gap* |
 | `break` | *gap* |
-| `canvas` | `02-elements.sel` |
-| `clear` | `02-elements.sel`, `12-autowait.sel`, `17-selenium.sel` |
+| `canvas` | `Delta182ElementActionsPinTest#everyLineParsesAndEmitsAsBefore`, `02-elements.sel` |
+| `clear` | `Delta182ElementActionsPinTest#everyLineParsesAndEmitsAsBefore`, `02-elements.sel`, `12-autowait.sel`, `17-selenium.sel` |
 | `clock` | `21-clock.sel`, `13-network.sel`, `13-network.sel` |
-| `close` | `01-navigation.sel`, `checkout.sel`, `14-waits.sel` |
+| `close` | `Delta182WindowBrowserPinTest#everyLineParsesAndEmitsAsBefore`, `01-navigation.sel`, `checkout.sel`, `14-waits.sel` |
 | `config` | `app-console-semantic.sel`, `app-console.sel`, `setup.sel` |
-| `confirm` | `03-actions-dialogs.sel` |
+| `confirm` | `Delta182DialogsPinTest#everyLineParsesAndEmitsAsBefore`, `03-actions-dialogs.sel` |
 | `continue` | *gap* |
 | `curl:` | *gap* |
 | `db` | `DbAssertionsCaseTest#seleasyRuntimeQueriesIntoRowsAndAssertsReadOnly`, `DbCommandTest`, `29-db.sel` |
@@ -96,10 +96,10 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `db teardown` | `DbStepsAcceptTest#writesAreRefusedWithoutAllowWritesOrUnderAProtectedProfile`, `DbFixtureCommandTest`, `32-db-fixtures.sel` |
 | `dblclick` | `12-autowait.sel`, `23-transpiler-fixes-2.sel`, `17-selenium.sel` |
 | `doubleclick` | `02-elements.sel`, `23-transpiler-fixes-2.sel` |
-| `ds query` | *gap* |
+| `ds query` | `Delta182DataVarsPinTest#everyLineParsesAndEmitsAsBefore` |
 | `dsq` | *gap* |
-| `dynprops` | `setup.sel` |
-| `ele-screenshot` | `07-capture.sel`, `13-network.sel`, `13-network.sel` |
+| `dynprops` | `Delta182DataVarsPinTest#everyLineParsesAndEmitsAsBefore`, `setup.sel` |
+| `ele-screenshot` | `Delta182CapturePinTest#everyLineParsesAndEmitsAsBefore`, `07-capture.sel`, `13-network.sel`, `13-network.sel` |
 | `else` | *gap* |
 | `else if` | *gap* |
 | `else ifnot` | `22-transpiler-fixes.sel` |
@@ -108,83 +108,83 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `end code` | *gap* |
 | `excel` | `DocStepsTest`, `ExcelStepsTest`, `DocStepCommandTest`, `31-documents.sel` |
 | `exec` | `04-control-flow.sel`, `05-variables-code.sel` |
-| `execjs` | `05-variables-code.sel`, `15-vars.sel`, `15-vars.sel` |
-| `execjsfile` | *gap* |
-| `fail` | `11-escaping.sel`, `12-structure.sel`, `11-escaping.sel` |
-| `filevar` | *gap* |
+| `execjs` | `Delta182JsPinTest#everyLineParsesAndEmitsAsBefore`, `05-variables-code.sel`, `15-vars.sel`, `15-vars.sel` |
+| `execjsfile` | `Delta182JsPinTest#everyLineParsesAndEmitsAsBefore` |
+| `fail` | `Delta182ResultsPinTest#everyLineParsesAndEmitsAsBefore`, `11-escaping.sel`, `12-structure.sel`, `11-escaping.sel` |
+| `filevar` | `Delta182DataVarsPinTest#everyLineParsesAndEmitsAsBefore` |
 | `fixme` | `17-hooks.sel`, `hooks.sel` |
-| `forward` | `01-navigation.sel`, `e2e-03-navigation.sel`, `e2e-03-navigation.sel` |
+| `forward` | `Delta182NavWaitExtractionTest#navigationKeywordsParseAndEmitAsBefore`, `01-navigation.sel`, `e2e-03-navigation.sel`, `e2e-03-navigation.sel` |
 | `frame` | `01-navigation.sel`, `23-transpiler-fixes-2.sel`, `24-transpiler-fixes-3.sel` |
 | `func` | `06-structure.sel`, `17-hooks.sel`, `hooks.sel` |
-| `goto` | `01-navigation.sel`, `10-printpdf.sel`, `15-route.sel` |
+| `goto` | `Delta182NavWaitExtractionTest#navigationKeywordsParseAndEmitAsBefore`, `01-navigation.sel`, `10-printpdf.sel`, `15-route.sel` |
 | `graphql` | `27-graphql.sel` |
-| `hidekeypad` | `25-mobile-touch.sel` |
+| `hidekeypad` | `Delta182MobilePinTest#everyLineParsesAndEmitsAsBefore`, `25-mobile-touch.sel` |
 | `hover` | `02-elements.sel`, `12-autowait.sel`, `17-selenium.sel` |
 | `hoverclick` | `02-elements.sel`, `23-transpiler-fixes-2.sel`, `14-waits.sel` |
-| `http` | *gap* |
+| `http` | `Delta182MessagingPinTest#everyLineParsesAndEmitsAsBefore` |
 | `if` | `checkout.sel` |
 | `ifnot` | *gap* |
-| `imgsave` | `VisionLocatorsR2Test#imageClickLandsOnTheRegionCentreInCssPixelsAtDprTwo`, `VisionParseTest#screenLocatorsTranspileWithTheirOptions`, `07-capture.sel`, `30-image-ocr.sel` |
-| `import` | `login-flow.sel`, `setup.sel` |
-| `include` | `checkout.sel` |
-| `jsvar` | `05-variables-code.sel`, `15-vars.sel`, `15-vars.sel` |
-| `layer` | `09-settings.sel` |
+| `imgsave` | `Delta182CapturePinTest#everyLineParsesAndEmitsAsBefore`, `VisionLocatorsR2Test#imageClickLandsOnTheRegionCentreInCssPixelsAtDprTwo`, `VisionParseTest#screenLocatorsTranspileWithTheirOptions`, `07-capture.sel`, `30-image-ocr.sel` |
+| `import` | `Delta182StructurePinTest#everyLineParsesAndEmitsAsBefore`, `login-flow.sel`, `setup.sel` |
+| `include` | `Delta182StructurePinTest#everyLineParsesAndEmitsAsBefore`, `checkout.sel` |
+| `jsvar` | `Delta182DataVarsPinTest#everyLineParsesAndEmitsAsBefore`, `05-variables-code.sel`, `15-vars.sel`, `15-vars.sel` |
+| `layer` | `Delta182WindowBrowserPinTest#everyLineParsesAndEmitsAsBefore`, `09-settings.sel` |
 | `loop over` | *gap* |
-| `mail` | *gap* |
-| `maximize` | `01-navigation.sel`, `14-waits.sel`, `14-waits.sel` |
+| `mail` | `Delta182MessagingPinTest#everyLineParsesAndEmitsAsBefore` |
+| `maximize` | `Delta182WindowBrowserPinTest#everyLineParsesAndEmitsAsBefore`, `01-navigation.sel`, `14-waits.sel`, `14-waits.sel` |
 | `mode` | `09-settings.sel` |
-| `netapix` | *gap* |
+| `netapix` | `Delta182MessagingPinTest#everyLineParsesAndEmitsAsBefore` |
 | `nowait` | `12-autowait.sel`, `13-soft.sel`, `14-waits.sel` |
-| `ocr` | `07-capture.sel`, `30-image-ocr.sel` |
+| `ocr` | `Delta182CapturePinTest#everyLineParsesAndEmitsAsBefore`, `07-capture.sel`, `30-image-ocr.sel` |
 | `only` | `17-hooks.sel`, `hooks.sel`, `12-structure.sel` |
 | `open` | `01-navigation.sel`, `02-elements.sel`, `03-actions-dialogs.sel` |
-| `pass` | `06-structure.sel`, `12-structure.sel`, `12-structure.sel` |
+| `pass` | `Delta182ResultsPinTest#everyLineParsesAndEmitsAsBefore`, `06-structure.sel`, `12-structure.sel`, `12-structure.sel` |
 | `pdf` | `DocStepsTest`, `PdfStepsTest`, `DocStepCommandTest`, `31-documents.sel` |
-| `pinch` | `25-mobile-touch.sel` |
-| `printpdf` | `10-printpdf.sel` |
-| `qrcode` | `07-capture.sel` |
+| `pinch` | `Delta182MobilePinTest#everyLineParsesAndEmitsAsBefore`, `25-mobile-touch.sel` |
+| `printpdf` | `Delta182CapturePinTest#everyLineParsesAndEmitsAsBefore`, `10-printpdf.sel` |
+| `qrcode` | `Delta182CapturePinTest#everyLineParsesAndEmitsAsBefore`, `07-capture.sel` |
 | `readfile` | *gap* |
-| `readimgtext` | `VisionParseTest#screenLocatorsTranspileWithTheirOptions`, `07-capture.sel`, `30-image-ocr.sel` |
-| `readqrbar` | *gap* |
-| `refresh` | `01-navigation.sel`, `e2e-03-navigation.sel`, `e2e-03-navigation.sel` |
-| `require` | `05-variables-code.sel`, `trace-smoke.sel` |
+| `readimgtext` | `Delta182CapturePinTest#everyLineParsesAndEmitsAsBefore`, `VisionParseTest#screenLocatorsTranspileWithTheirOptions`, `07-capture.sel`, `30-image-ocr.sel` |
+| `readqrbar` | `Delta182CapturePinTest#everyLineParsesAndEmitsAsBefore` |
+| `refresh` | `Delta182NavWaitExtractionTest#navigationKeywordsParseAndEmitAsBefore`, `01-navigation.sel`, `e2e-03-navigation.sel`, `e2e-03-navigation.sel` |
+| `require` | `Delta182StructurePinTest#everyLineParsesAndEmitsAsBefore`, `05-variables-code.sel`, `trace-smoke.sel` |
 | `robot` | `03-actions-dialogs.sel` |
-| `rotate` | `25-mobile-touch.sel` |
+| `rotate` | `Delta182MobilePinTest#everyLineParsesAndEmitsAsBefore`, `25-mobile-touch.sel` |
 | `route` | `15-route.sel`, `22-transpiler-fixes.sel`, `13-network.sel` |
-| `screenshot` | `07-capture.sel`, `17-hooks.sel`, `hooks.sel` |
+| `screenshot` | `Delta182CapturePinTest#everyLineParsesAndEmitsAsBefore`, `07-capture.sel`, `17-hooks.sel`, `hooks.sel` |
 | `screenshot compare` | `18-visual.sel`, `24-transpiler-fixes-3.sel`, `13-network.sel` |
-| `scroll` | `01-navigation.sel`, `14-waits.sel`, `14-waits.sel` |
+| `scroll` | `Delta182ElementActionsPinTest#everyLineParsesAndEmitsAsBefore`, `01-navigation.sel`, `14-waits.sel`, `14-waits.sel` |
 | `scrolldown` | *gap* |
 | `scrollpagedown` | *gap* |
 | `scrollpageup` | *gap* |
 | `scrollup` | *gap* |
 | `select` | `02-elements.sel`, `06-structure.sel`, `12-autowait.sel` |
-| `setting` | `09-settings.sel` |
-| `shake` | `25-mobile-touch.sel` |
+| `setting` | `Delta182WindowBrowserPinTest#everyLineParsesAndEmitsAsBefore`, `09-settings.sel` |
+| `shake` | `Delta182MobilePinTest#everyLineParsesAndEmitsAsBefore`, `25-mobile-touch.sel` |
 | `skip` | `17-hooks.sel`, `hooks.sel`, `12-structure.sel` |
-| `sleep` | `02-elements.sel`, `14-waits.sel`, `14-waits.sel` |
+| `sleep` | `Delta182NavWaitExtractionTest#waitKeywordsParseAndEmitAsBefore`, `02-elements.sel`, `14-waits.sel`, `14-waits.sel` |
 | `sse` | `28-ws-sse.sel` |
 | `state` | `16-state.sel`, `17-hooks.sel`, `hooks.sel` |
-| `submit` | `02-elements.sel`, `17-selenium.sel` |
+| `submit` | `Delta182ElementActionsPinTest#everyLineParsesAndEmitsAsBefore`, `02-elements.sel`, `17-selenium.sel` |
 | `subtest` | `06-structure.sel`, `17-hooks.sel`, `checkout.sel` |
-| `swipe` | `25-mobile-touch.sel` |
+| `swipe` | `Delta182MobilePinTest#everyLineParsesAndEmitsAsBefore`, `25-mobile-touch.sel` |
 | `tab` | `01-navigation.sel`, `23-transpiler-fixes-2.sel`, `24-transpiler-fixes-3.sel` |
 | `tap` | `25-mobile-touch.sel` |
 | `timeout` | `09-settings.sel`, `23-transpiler-fixes-2.sel`, `24-transpiler-fixes-3.sel` |
 | `touch` | `25-mobile-touch.sel` |
 | `unroute` | `15-route.sel`, `22-transpiler-fixes.sel`, `13-network.sel` |
-| `upload` | `02-elements.sel`, `17-selenium.sel` |
+| `upload` | `Delta182ElementActionsPinTest#everyLineParsesAndEmitsAsBefore`, `02-elements.sel`, `17-selenium.sel` |
 | `var` | `04-control-flow.sel`, `05-variables-code.sel`, `08-plugins.sel` |
 | `wait for` | `14-waits.sel`, `14-waits.sel` |
 | `wait till visible` | `14-waits.sel`, `14-waits.sel` |
-| `waitready` | `e2e-03-navigation.sel`, `e2e-03-navigation.sel` |
-| `warn` | `06-structure.sel`, `12-structure.sel`, `12-structure.sel` |
+| `waitready` | `Delta182NavWaitExtractionTest#waitKeywordsParseAndEmitAsBefore`, `e2e-03-navigation.sel`, `e2e-03-navigation.sel` |
+| `warn` | `Delta182ResultsPinTest#everyLineParsesAndEmitsAsBefore`, `06-structure.sel`, `12-structure.sel`, `12-structure.sel` |
 | `window` | `01-navigation.sel` |
 | `wopensave` | `07-capture.sel` |
 | `ws` | `28-ws-sse.sel` |
-| `zoom` | `25-mobile-touch.sel` |
-| `{` | `04-control-flow.sel`, `06-structure.sel`, `08-plugins.sel` |
-| `}` | `04-control-flow.sel`, `06-structure.sel`, `08-plugins.sel` |
+| `zoom` | `Delta182MobilePinTest#everyLineParsesAndEmitsAsBefore`, `25-mobile-touch.sel` |
+| `{` | `Delta182StructurePinTest#everyLineParsesAndEmitsAsBefore`, `04-control-flow.sel`, `06-structure.sel`, `08-plugins.sel` |
+| `}` | `Delta182StructurePinTest#everyLineParsesAndEmitsAsBefore`, `04-control-flow.sel`, `06-structure.sel`, `08-plugins.sel` |
 
 ## CLI commands
 
@@ -972,20 +972,13 @@ command:begin code in
 command:break
 command:continue
 command:curl:
-command:ds query
 command:dsq
 command:else
 command:else if
 command:end code
-command:execjsfile
-command:filevar
-command:http
 command:ifnot
 command:loop over
-command:mail
-command:netapix
 command:readfile
-command:readqrbar
 command:scrolldown
 command:scrollpagedown
 command:scrollpageup
