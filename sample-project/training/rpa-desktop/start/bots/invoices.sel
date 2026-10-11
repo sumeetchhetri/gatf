@@ -1,0 +1,9 @@
+// Training lab: a bot that keys invoices from a CSV file into the back office @rpa
+open chrome
+goto http://127.0.0.1:8090/backoffice/
+?? testid@invoice-count text ="0 invoices"
+
+// TODO 1: define a data provider "invoices" over data/invoices.csv in gatf-config.json
+// TODO 2: loop over it, type each row's customer and amount, save, and wait for the saved row
+// TODO 3: check that the back office now lists 3 invoices
+?? testid@invoice-count text ="3 invoices"

@@ -1,0 +1,13 @@
+{
+  "title": "CI integration: tags, reports, exit codes and a workflow",
+  "page": "docs/training/ci-integration.md",
+  "status": "ready",
+  "runs": [
+    { "config": "gatf-config.json", "args": ["--tag", "smoke", "--reporter", "junit,json"], "exit": 0, "passed": 3, "failed": 0,
+      "contains": {
+        "out/gatf-junit.xml": ["Health check @smoke", "Log in @smoke"],
+        "ci/github-actions.yml": ["--tag smoke", "--reporter junit,json", "actions/upload-artifact", "if: always()", "--shard"]
+      } },
+    { "config": "gatf-config.json", "exit": 0, "passed": 5, "failed": 0 }
+  ]
+}

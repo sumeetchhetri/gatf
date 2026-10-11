@@ -1,0 +1,65 @@
+<TestCases>
+  <TestCase>
+    <name>Log in @smoke</name>
+    <url>api/login</url>
+    <method>POST</method>
+    <headers>
+      <Content-Type>application/json</Content-Type>
+    </headers>
+    <content>{"user": "${user}", "password": "${password}"}</content>
+    <expectedResCode>200</expectedResCode>
+    <workflowContextParameterMap>
+      <authToken>token</authToken>
+    </workflowContextParameterMap>
+    <sequence>1</sequence>
+  </TestCase>
+  <TestCase>
+    <name>Place an order @smoke</name>
+    <url>api/orders</url>
+    <method>POST</method>
+    <headers>
+      <Authorization>Bearer ${authToken}</Authorization>
+      <Content-Type>application/json</Content-Type>
+    </headers>
+    <content>{"productId": "p2", "qty": 3}</content>
+    <expectedResCode>201</expectedResCode>
+    <workflowContextParameterMap>
+      <orderId>id</orderId>
+      <orderUrl>#responseHeader[Location]</orderUrl>
+    </workflowContextParameterMap>
+    <sequence>2</sequence>
+  </TestCase>
+  <TestCase>
+    <name>Order total</name>
+    <url>api/orders/${orderId}</url>
+    <method>GET</method>
+    <headers>
+      <Authorization>Bearer ${authToken}</Authorization>
+    </headers>
+    <expectedResCode>200</expectedResCode>
+    <expectedNodes>
+      <string>$.total,==,3.75</string>
+    </expectedNodes>
+    <sequence>3</sequence>
+  </TestCase>
+  <TestCase>
+    <name>Cancel the order</name>
+    <url>api/orders/${orderId}</url>
+    <method>DELETE</method>
+    <headers>
+      <Authorization>Bearer ${authToken}</Authorization>
+    </headers>
+    <expectedResCode>204</expectedResCode>
+    <sequence>4</sequence>
+  </TestCase>
+  <TestCase>
+    <name>Cancelled order is gone</name>
+    <url>api/orders/${orderId}</url>
+    <method>GET</method>
+    <headers>
+      <Authorization>Bearer ${authToken}</Authorization>
+    </headers>
+    <expectedResCode>404</expectedResCode>
+    <sequence>5</sequence>
+  </TestCase>
+</TestCases>

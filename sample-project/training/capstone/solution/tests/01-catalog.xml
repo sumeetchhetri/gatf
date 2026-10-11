@@ -1,0 +1,31 @@
+<TestCases>
+  <TestCase>
+    <name>Health check @smoke</name>
+    <url>api/health</url>
+    <method>GET</method>
+    <expectedResCode>200</expectedResCode>
+    <expectedNodes>
+      <string>ok</string>
+    </expectedNodes>
+  </TestCase>
+  <TestCase>
+    <name>Right environment @smoke</name>
+    <url>api/whereami</url>
+    <method>GET</method>
+    <expectedResCode>200</expectedResCode>
+    <expectedNodes>
+      <string>$.region,==,${region}</string>
+    </expectedNodes>
+  </TestCase>
+  <TestCase>
+    <name>Sold-out product is refused</name>
+    <url>api/orders</url>
+    <method>POST</method>
+    <headers>
+      <Authorization>Bearer tok-trainee</Authorization>
+      <Content-Type>application/json</Content-Type>
+    </headers>
+    <content>{"productId": "p3", "qty": 1}</content>
+    <expectedResCode>409</expectedResCode>
+  </TestCase>
+</TestCases>

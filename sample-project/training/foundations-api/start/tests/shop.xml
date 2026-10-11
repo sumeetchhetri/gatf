@@ -1,0 +1,17 @@
+<TestCases>
+  <TestCase>
+    <name>Health check @smoke</name>
+    <url>api/health</url>
+    <method>GET</method>
+    <expectedResCode>200</expectedResCode>
+    <expectedResContentType>application/json</expectedResContentType>
+    <expectedNodes>
+      <string>ok</string>
+      <string>service</string>
+    </expectedNodes>
+  </TestCase>
+  <!-- TODO 1: "List products": GET api/products, expect 200 and JSON nodes count and items -->
+  <!-- TODO 2: "One product": GET api/products/p2, expect 200 and $.name == Pen -->
+  <!-- TODO 3: "Unknown product": GET api/products/p9, expect 404 and an error node -->
+  <!-- TODO 4: "No caching": GET api/products, expect the response header Cache-Control == no-store -->
+</TestCases>

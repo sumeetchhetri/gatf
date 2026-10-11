@@ -1,0 +1,23 @@
+{
+  "baseUrl": "http://127.0.0.1:8090/dev/",
+  "testCaseDir": "tests",
+  "outFilesDir": "out",
+  "defaultProfile": "dev",
+  "gatfTestDataConfig": {
+    "globalVariables": {
+      "user": "trainee",
+      "password": "gatf-training",
+      "region": "eu"
+    }
+  },
+  "profiles": [
+    { "name": "dev" },
+    {
+      "name": "staging",
+      "overrides": {
+        "baseUrl": "http://127.0.0.1:8090/staging/",
+        "gatfTestDataConfig": { "globalVariables": { "region": "us" } }
+      }
+    }
+  ]
+}

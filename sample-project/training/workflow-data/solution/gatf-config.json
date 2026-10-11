@@ -1,0 +1,34 @@
+{
+  "baseUrl": "http://127.0.0.1:8090/dev/",
+  "testCaseDir": "tests",
+  "outFilesDir": "out",
+  "isOrderByFileName": true,
+  "defaultProfile": "dev",
+  "gatfTestDataConfig": {
+    "globalVariables": {
+      "user": "trainee",
+      "password": "gatf-training",
+      "region": "eu"
+    },
+    "providerTestDataList": [
+      {
+        "providerName": "orderLines",
+        "enabled": true,
+        "providerClass": "com.gatf.executor.dataprovider.FileTestDataProvider",
+        "providerProperties": "productId,qty",
+        "args": ["data/order-lines.csv", "csv"]
+      }
+    ]
+  },
+  "profiles": [
+    { "name": "dev" },
+    {
+      "name": "staging",
+      "description": "the shared staging copy of the shop",
+      "overrides": {
+        "baseUrl": "http://127.0.0.1:8090/staging/",
+        "gatfTestDataConfig": { "globalVariables": { "region": "us" } }
+      }
+    }
+  ]
+}

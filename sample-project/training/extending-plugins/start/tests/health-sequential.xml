@@ -1,0 +1,12 @@
+<TestCases>
+  <TestCase>
+    <name>Health, one request at a time</name>
+    <url>api/health</url>
+    <method>GET</method>
+    <expectedResCode>200</expectedResCode>
+    <perfConfig>
+      <type>sequential</type>
+      <connections>5</connections>
+    </perfConfig>
+  </TestCase>
+</TestCases>

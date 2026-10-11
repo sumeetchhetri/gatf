@@ -1,0 +1,40 @@
+{
+  "title": "Load and SLOs: a load case and its gate",
+  "page": "docs/training/load-and-slos.md",
+  "status": "ready",
+  "engine": "fixture",
+  "runs": [
+    {
+      "config": "gatf-config.json",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "contains": {
+        "out/gatf-slo.json": [
+          "\"passed\" : true",
+          "p99 < 50ms",
+          "error_rate <= 1%",
+          "rps >= 500"
+        ],
+        "load/products-load.xml": [
+          "<type>wperfk</type>",
+          "<connections>10</connections>",
+          "<threads>2</threads>",
+          "<durationSeconds>5</durationSeconds>",
+          "<latency>true</latency>"
+        ]
+      }
+    },
+    {
+      "config": "gatf-config-breach.json",
+      "exit": 3,
+      "passed": 1,
+      "failed": 0,
+      "contains": {
+        "out/gatf-slo.json": [
+          "p99 < 2ms"
+        ]
+      }
+    }
+  ]
+}

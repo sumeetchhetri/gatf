@@ -48,6 +48,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | Declared by cards | 224 | 224 | 0 | 100.0 % |
 | Declared by cards | 227 | 227 | 0 | 100.0 % |
 | **Total** | 780 | 533 | 247 | 68.3 % |
+| Declared by cards | 225 | 225 | 0 | 100.0 % |
+| **Total** | 778 | 531 | 247 | 68.3 % |
 
 ## Seleasy commands
 
@@ -968,6 +970,10 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `ui.server.auth-index-reuse` | `CacheLessStaticHttpHandlerTest` |
 | `contract.spec-cache-bound` | `SpecDocCacheTest` |
 | `dataprovider.file-hash-closes` | `FileProviderHashTest` |
+| `training.labs-run-green` | `TrainingLabsIT#everyLabSolutionRunsGreenAndNoStartStateDoes`, `checkout.sel`, `invoices.sel`, `shop.sel` |
+| `training.broken-lab-fails` | `TrainingLabsIT#aBrokenLabFailsTheCheck` |
+| `training.learner-verify` | `TrainingLabsIT#verifyReportsAnUnfinishedLab` |
+| `training.curriculum-structure` | `TrainingCurriculumTest#everyLabConfigAndApiTestBindsStrictly`, `TrainingCurriculumTest#everyLabHasItsPageAndEveryModulePageHasALab`, `TrainingCurriculumTest#everyLabScriptTranspiles`, `TrainingCurriculumTest#everyRepositoryLinkInTheTrainingPagesResolves` |
 
 ## Gap list
 

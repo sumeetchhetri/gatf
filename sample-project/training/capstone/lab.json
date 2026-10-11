@@ -1,0 +1,61 @@
+{
+  "title": "Capstone: a quality gate for the training shop",
+  "page": "docs/training/capstone.md",
+  "status": "ready",
+  "engine": "fixture",
+  "runs": [
+    {
+      "config": "gatf-config.json",
+      "exit": 0,
+      "passed": 9,
+      "failed": 0,
+      "absent": [
+        "$TRAINING_PARTNER_KEY"
+      ]
+    },
+    {
+      "config": "gatf-config.json",
+      "args": [
+        "--env",
+        "staging",
+        "--tag",
+        "smoke"
+      ],
+      "exit": 0,
+      "passed": 4,
+      "failed": 0,
+      "contains": {
+        "out/gatf-results.json": [
+          "\"env\": \"staging\""
+        ],
+        "ci/github-actions.yml": [
+          "--tag smoke",
+          "--env staging",
+          "TRAINING_PARTNER_KEY: ${{ secrets.TRAINING_PARTNER_KEY }}",
+          "gatf-config-load.json",
+          "gatf-config-ui.json"
+        ]
+      }
+    },
+    {
+      "config": "gatf-config-load.json",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "contains": {
+        "out/gatf-slo.json": [
+          "\"passed\" : true"
+        ]
+      }
+    },
+    {
+      "config": "gatf-config-ui.json",
+      "needs": [
+        "browser"
+      ],
+      "exit": 0,
+      "passed": 4,
+      "failed": 0
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "features": [
+    {
+      "id": "training.labs-run-green",
+      "kind": "training",
+      "tests": [
+        "TrainingLabsIT#everyLabSolutionRunsGreenAndNoStartStateDoes",
+        "sample-project/training/ui-seleasy/solution/ui/shop.sel",
+        "sample-project/training/rpa-desktop/solution/bots/invoices.sel",
+        "sample-project/training/capstone/solution/ui/checkout.sel"
+      ],
+      "declared": true
+    },
+    {
+      "id": "training.broken-lab-fails",
+      "kind": "training",
+      "tests": [
+        "TrainingLabsIT#aBrokenLabFailsTheCheck"
+      ],
+      "declared": true
+    },
+    {
+      "id": "training.learner-verify",
+      "kind": "training",
+      "tests": [
+        "TrainingLabsIT#verifyReportsAnUnfinishedLab"
+      ],
+      "declared": true
+    },
+    {
+      "id": "training.curriculum-structure",
+      "kind": "training",
+      "tests": [
+        "TrainingCurriculumTest#everyLabHasItsPageAndEveryModulePageHasALab",
+        "TrainingCurriculumTest#everyRepositoryLinkInTheTrainingPagesResolves",
+        "TrainingCurriculumTest#everyLabConfigAndApiTestBindsStrictly",
+        "TrainingCurriculumTest#everyLabScriptTranspiles"
+      ],
+      "declared": true
+    }
+  ]
+}

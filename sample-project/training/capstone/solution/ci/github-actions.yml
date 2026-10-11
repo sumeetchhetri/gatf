@@ -1,0 +1,72 @@
+name: Training shop quality gate
+
+# baseUrl in the configs must point at a copy of the training shop the runner (and, for the ui job, the Selenium
+# container) can reach; 127.0.0.1 only works when the shop runs on the same machine as the browser and GATF.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  api-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - run: curl -fsSL -o gatf.jar https://github.com/sumeetchhetri/gatf/releases/download/5.0.1/gatf-alldep-5.0.1.jar
+      - run: java -jar gatf.jar test gatf-config.json --env staging --tag smoke --reporter junit,json,github
+        env:
+          TRAINING_PARTNER_KEY: ${{ secrets.TRAINING_PARTNER_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: api-smoke, path: out/ }
+
+  api-full:
+    needs: api-smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - run: curl -fsSL -o gatf.jar https://github.com/sumeetchhetri/gatf/releases/download/5.0.1/gatf-alldep-5.0.1.jar
+      - run: java -jar gatf.jar test gatf-config.json --env staging --reporter junit,json,github
+        env:
+          TRAINING_PARTNER_KEY: ${{ secrets.TRAINING_PARTNER_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: api-full, path: out/ }
+
+  ui:
+    needs: api-smoke
+    runs-on: ubuntu-latest
+    services:
+      selenium:
+        image: selenium/standalone-chrome:latest
+        ports: ['4444:4444']
+        options: --shm-size=2g
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - run: curl -fsSL -o gatf.jar https://github.com/sumeetchhetri/gatf/releases/download/5.0.1/gatf-alldep-5.0.1.jar
+      - run: java -jar gatf.jar test gatf-config-ui.json --reporter junit,json,github
+        env: { SELENIUM_REMOTE_URL: 'http://localhost:4444' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ui, path: out/ }
+
+  load:
+    needs: api-full
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - run: curl -fsSL -o gatf.jar https://github.com/sumeetchhetri/gatf/releases/download/5.0.1/gatf-alldep-5.0.1.jar
+      # exit 3 = the tests passed but an SLO threshold was breached: the job fails either way
+      - run: java -jar gatf.jar test gatf-config-load.json --reporter junit,json,github
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: load, path: out/ }

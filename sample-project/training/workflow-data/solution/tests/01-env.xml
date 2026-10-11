@@ -1,0 +1,12 @@
+<TestCases>
+  <TestCase>
+    <name>Where am I</name>
+    <url>api/whereami</url>
+    <method>GET</method>
+    <expectedResCode>200</expectedResCode>
+    <expectedNodes>
+      <string>env</string>
+      <string>$.region,==,${region}</string>
+    </expectedNodes>
+  </TestCase>
+</TestCases>

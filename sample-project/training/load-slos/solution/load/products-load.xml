@@ -1,0 +1,15 @@
+<TestCases>
+  <TestCase>
+    <name>Products under load</name>
+    <url>api/products</url>
+    <method>GET</method>
+    <expectedResCode>200</expectedResCode>
+    <perfConfig>
+      <type>wperfk</type>
+      <connections>10</connections>
+      <threads>2</threads>
+      <durationSeconds>5</durationSeconds>
+      <latency>true</latency>
+    </perfConfig>
+  </TestCase>
+</TestCases>

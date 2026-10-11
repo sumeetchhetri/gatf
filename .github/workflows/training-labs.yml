@@ -1,0 +1,51 @@
+name: Training labs
+
+# Δ206: every training lab's solution runs green against the training shop (tools/training/TrainingLabs.java), and no
+# lab's start state does, including the labs that drive Chrome. TrainingLabsIT runs the browser-free labs inside the
+# Maven build too; this job adds the browser labs (local Chrome on the runner, matched by Selenium Manager).
+on:
+  pull_request:
+    paths:
+      - 'sample-project/training/**'
+      - 'docs/training/**'
+      - 'tools/training/**'
+      - 'alldep-jar/src/main/**'
+      - 'alldep-jar/pom.xml'
+      - 'pom.xml'
+      - '.github/workflows/training-labs.yml'
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  labs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build the shaded jar
+        run: mvn -B -q -pl alldep-jar -am package -DskipTests -DskipFrontend=true -Djacoco.skip=true
+
+      - name: Run every lab (solutions green, start states not), with Chrome
+        run: java tools/training/TrainingLabs.java check --ui --keep
+
+      - name: Upload the lab work folders
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: training-labs
+          path: |
+            /tmp/gatf-training-*/*/run-*.log
+            /tmp/gatf-training-*/*/logs/
+            /tmp/gatf-training-*/*/out-run-*/gatf-results.json
+          if-no-files-found: ignore

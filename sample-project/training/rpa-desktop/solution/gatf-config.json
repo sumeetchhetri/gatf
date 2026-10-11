@@ -1,0 +1,30 @@
+{
+  "testCaseDir": "bots",
+  "outFilesDir": "out",
+  "isSeleniumExecutor": true,
+  "seleniumScripts": [
+    "invoices.sel"
+  ],
+  "autoWait": true,
+  "webFirstAssertions": true,
+  "seleniumDriverConfigs": [
+    {
+      "name": "chrome",
+      "arguments": "--headless=new"
+    }
+  ],
+  "gatfTestDataConfig": {
+    "providerTestDataList": [
+      {
+        "providerName": "invoices",
+        "enabled": true,
+        "providerClass": "com.gatf.executor.dataprovider.FileTestDataProvider",
+        "providerProperties": "customer,amount",
+        "args": [
+          "data/invoices.csv",
+          "csv"
+        ]
+      }
+    ]
+  }
+}

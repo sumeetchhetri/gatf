@@ -1,0 +1,26 @@
+<TestCases>
+  <TestCase>
+    <name>Health check @smoke</name>
+    <url>api/health</url>
+    <method>GET</method>
+    <expectedResCode>200</expectedResCode>
+    <expectedNodes>
+      <string>ok</string>
+    </expectedNodes>
+  </TestCase>
+  <TestCase>
+    <name>List products @smoke</name>
+    <url>api/products</url>
+    <method>GET</method>
+    <expectedResCode>200</expectedResCode>
+    <expectedNodes>
+      <string>items</string>
+    </expectedNodes>
+  </TestCase>
+  <TestCase>
+    <name>Unknown product</name>
+    <url>api/products/p9</url>
+    <method>GET</method>
+    <expectedResCode>404</expectedResCode>
+  </TestCase>
+</TestCases>
