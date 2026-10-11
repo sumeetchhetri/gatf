@@ -589,6 +589,16 @@
 
 	<dependencyManagement>
 		<dependencies>
+			<!-- Δ211a: Selenium's BOM, so the older CDP bindings (v150 from 4.48, v153 from 4.51) can't drag their own
+			     selenium-json / -api / -remote-driver in by nearest-first mediation (selenium-json 4.48 broke every BiDi
+			     subscription with NoSuchMethodError: Json.<init>(Iterable)). -->
+			<dependency>
+				<groupId>org.seleniumhq.selenium</groupId>
+				<artifactId>selenium-bom</artifactId>
+				<version>${selenium.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
 			<!-- Δ188: patch/minor pins for transitive dependencies with HIGH advisories (see docs/security.md).
 			     xercesImpl via soap-legacy (CVE-2012-0881, CVE-2013-4002); commons-beanutils via velocity-tools
 			     (CVE-2025-48734); json-smart via json-path (CVE-2024-57699); protobuf-java via mysql-connector-j

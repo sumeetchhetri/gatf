@@ -103,4 +103,22 @@ class CdpBindingsTest {
         }
         return out;
     }
+
+    /**
+     * Δ211a: the older bindings must not pull their own Selenium core in (selenium-json 4.48 next to 4.54 broke every
+     * BiDi subscription). Every core class comes from a jar of the pom's selenium.version.
+     */
+    @Test
+    void seleniumCoreIsOneVersion() throws Exception {
+        String pom = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("../pom.xml")), java.nio.charset.StandardCharsets.UTF_8);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("<selenium.version>([^<]+)</selenium.version>").matcher(pom);
+        assertThat(m.find()).isTrue();
+        String jar = "-" + m.group(1) + ".jar";
+        for (Class<?> c : new Class<?>[] { org.openqa.selenium.json.Json.class, org.openqa.selenium.WebDriver.class,
+                org.openqa.selenium.remote.RemoteWebDriver.class, org.openqa.selenium.remote.http.HttpClient.class,
+                org.openqa.selenium.bidi.BiDi.class, org.openqa.selenium.chrome.ChromeDriver.class }) {
+            String src = String.valueOf(c.getProtectionDomain().getCodeSource().getLocation());
+            assertThat(src).as(c.getName()).endsWith(jar);
+        }
+    }
 }
