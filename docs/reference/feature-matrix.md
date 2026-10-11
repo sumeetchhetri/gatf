@@ -11,47 +11,17 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 
 | Area | Features | With tests | Gaps | Covered |
 |---|---|---|---|---|
-| Seleasy commands | 150 | 113 | 37 | 75.3 % |
-| Seleasy commands | 152 | 115 | 37 | 75.7 % |
+| Seleasy commands | 158 | 121 | 37 | 76.6 % |
 | CLI commands | 19 | 6 | 13 | 31.6 % |
-| CLI flags | 88 | 50 | 38 | 56.8 % |
-| Config fields | 203 | 82 | 121 | 40.4 % |
 | CLI flags | 89 | 51 | 38 | 57.3 % |
-| Config fields | 202 | 81 | 121 | 40.1 % |
-| REST endpoints | 65 | 30 | 35 | 46.2 % |
-| Seleasy commands | 154 | 117 | 37 | 76.0 % |
-| CLI commands | 19 | 6 | 13 | 31.6 % |
-| CLI flags | 88 | 50 | 38 | 56.8 % |
-| Config fields | 206 | 85 | 121 | 41.3 % |
-| REST endpoints | 68 | 33 | 35 | 48.5 % |
-| REST endpoints | 67 | 32 | 35 | 47.8 % |
+| Config fields | 207 | 86 | 121 | 41.5 % |
+| REST endpoints | 70 | 35 | 35 | 50.0 % |
 | SPA routes | 12 | 12 | 0 | 100.0 % |
 | Importers | 7 | 7 | 0 | 100.0 % |
 | Exporters | 2 | 2 | 0 | 100.0 % |
 | Plugins | 9 | 6 | 3 | 66.7 % |
-| Declared by cards | 236 | 236 | 0 | 100.0 % |
-| **Total** | 789 | 542 | 247 | 68.7 % |
-| Declared by cards | 224 | 224 | 0 | 100.0 % |
-| **Total** | 778 | 531 | 247 | 68.3 % |
-| Declared by cards | 229 | 229 | 0 | 100.0 % |
-| **Total** | 783 | 536 | 247 | 68.5 % |
-| Declared by cards | 228 | 228 | 0 | 100.0 % |
-| **Total** | 781 | 534 | 247 | 68.4 % |
-| Declared by cards | 225 | 225 | 0 | 100.0 % |
-| **Total** | 790 | 543 | 247 | 68.7 % |
-| Declared by cards | 223 | 223 | 0 | 100.0 % |
-| **Total** | 778 | 531 | 247 | 68.3 % |
-| Declared by cards | 230 | 230 | 0 | 100.0 % |
-| **Total** | 783 | 536 | 247 | 68.5 % |
-| Declared by cards | 225 | 225 | 0 | 100.0 % |
-| **Total** | 778 | 531 | 247 | 68.3 % |
-| Declared by cards | 224 | 224 | 0 | 100.0 % |
-| Declared by cards | 227 | 227 | 0 | 100.0 % |
-| **Total** | 780 | 533 | 247 | 68.3 % |
-| Declared by cards | 225 | 225 | 0 | 100.0 % |
-| **Total** | 778 | 531 | 247 | 68.3 % |
-| Declared by cards | 222 | 222 | 0 | 100.0 % |
-| **Total** | 775 | 528 | 247 | 68.1 % |
+| Declared by cards | 302 | 302 | 0 | 100.0 % |
+| **Total** | 875 | 628 | 247 | 71.8 % |
 
 ## Seleasy commands
 
@@ -881,8 +851,6 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `docs.secret-masking` | `ToolExportsTest#everyOutputIsFreeOfSecrets`, `ToolExportsTest#redaction` |
 | `docs.sel-skeleton` | `SelSkeletonTest` |
 | `ui.traceability-view` | `TraceabilityView.test.tsx` |
-| `load.live-metrics-hub` | `LiveLoadFramesTest#finalFrameEqualsThePerfSummaryKeys`, `LiveLoadFramesTest#secretsNeverReachAFrameOrItsJson`, `LiveLoadFramesTest#thresholdsCarryCanonicalLimitsForTheLines`, `LiveLoadHubTest#framesComeFromTheDelta170StreamAndTheFinalEqualsTheSummary`, `LiveLoadHubTest#subscribedOnlyWhileAViewIsAttached` |
-| `ui.live-load-view` | `LiveLoadView.test.tsx`, `liveLoad.test.ts` |
 | `locator.image` | `VisionChromeIT#aOneXTemplateClicksTheRightSpotOnADprTwoScreen`, `VisionChromeIT#imageClickHoverAndStrictnessOnACanvas`, `VisionChromeIT#insideAFrameTheTopLevelViewportSetsTheRatio`, `VisionLocatorsR2Test#imageClickLandsOnTheRegionCentreInCssPixelsAtDprTwo`, `VisionParseTest#screenLocatorsTranspileWithTheirOptions`, `TemplateMatcherTest#aFourKScreenIsScannedAtACappedCoarseWidth`, `TemplateMatcherTest#anOutlinedBoxIsFoundWhateverTheCropMargin`, `TemplateMatcherTest#belowThresholdIsNoMatchButReportsTheBest`, `TemplateMatcherTest#findsAOneXTemplateOnATwoXScreen`, `TemplateMatcherTest#findsTheButtonAtScaleOne`, `VisionLocatorTest#imageDefaultsAndOptions`, `VisionResolverTest#imageMatchMapsToClickCoordinatesAtDprTwo`, `30-image-ocr.sel` |
 | `locator.ocr` | `VisionChromeIT#ocrClicksTypesAndReads`, `VisionLocatorsR2Test#anUnchangedScreenIsNotSearchedAgainWhileAWaitPolls`, `VisionLocatorsR2Test#ocrGoesThroughTheSharedEngine`, `OcrMatcherTest#containsMatchesTheShortestRunOnOneLine`, `OcrMatcherTest#exactAndRegex`, `TesseractOcrTest#aMissingLanguageIsAnErrorNotACrash`, `VisionLocatorTest#ocrModes`, `VisionResolverTest#ocrReadsATwoXCopyAtDprOneAndMapsBoxesBack`, `VisionResolverTest#theSecondReadingRunsOnlyWhenTheFirstMisses`, `30-image-ocr.sel` |
 | `locator.screen-region.strict` | `VisionLocatorsR2Test#twoMatchesFailStrictlyAndAMissSaysWhy`, `OcrMatcherTest#sameTextTwiceIsTwoMatches`, `VisionResolverTest#twoMatchesAreAStrictViolation` |
@@ -890,6 +858,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `seleasy.document-steps.project-confinement` | `DocStepsTest#errorsAreDocStepExceptionsWithTheStepName`, `MailStepsTest#sendChecksItsAttachmentsAreProjectFiles`, `ProjectFilesTest` |
 | `seleasy.document-steps.mail-secret-refs` | `DocStepSpecTest#mailPasswordsMustBeSecretRefs`, `MailStepsTest#failuresNeverShowThePassword`, `DocStepCommandTest#acceptanceInvoicePdfToExcelToMail` |
 | `seleasy.document-steps.grammar` | `DocStepSpecTest` |
+| `load.live-metrics-hub` | `LiveLoadFramesTest#finalFrameEqualsThePerfSummaryKeys`, `LiveLoadFramesTest#secretsNeverReachAFrameOrItsJson`, `LiveLoadFramesTest#thresholdsCarryCanonicalLimitsForTheLines`, `LiveLoadHubTest#framesComeFromTheDelta170StreamAndTheFinalEqualsTheSummary`, `LiveLoadHubTest#subscribedOnlyWhileAViewIsAttached` |
+| `ui.live-load-view` | `LiveLoadView.test.tsx`, `liveLoad.test.ts` |
 | `load.elastic-workers.docker` | `ElasticWorkerAdversarialTest`, `ElasticWorkerSessionDockerTest`, `WorkerCommandsTest` |
 | `load.elastic-workers.kubernetes` | `KubernetesWorkersTest`, `WorkerCommandsTest` |
 | `load.elastic-workers.config` | `ElasticTransportAndConfigTest`, `ElasticWorkerAdversarialTest`, `ElasticWorkerPlanTest` |
@@ -904,6 +874,15 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `schedule.secrets-masked` | `SchedulerTest#secretsNeverReachHistoryLogsOrStatus`, `TriggerPartsTest#secretReferencesResolveAndAreMasked` |
 | `schedule.config-file` | `ScheduleServiceTest` |
 | `ui.schedules-view` | `SchedulesView.test.tsx` |
+| `notify.rules-fail-recover-always` | `NotifyAcceptanceTest#failingThenPassingRunSendsFailedThenRecoveredWithNoSecret`, `NotifyRuleTest` |
+| `notify.templates` | `NotifyMessageTest#customTemplateIsOnePassAndNeverReExpandsValues`, `NotifyMessageTest#defaultTextHasSummaryFailedTestsLinksAndProfile`, `NotifyMessageTest#failedTestsAreCappedAndCounted`, `RunDetailsTest` |
+| `notify.email` | `NotifyAcceptanceTest#failingThenPassingRunSendsFailedThenRecoveredWithNoSecret` |
+| `notify.slack` | `HttpNotifierTest#slackAndTeamsPostTheirJson`, `NotifyMessageTest#slackEscapesValuesAndIsJson` |
+| `notify.teams` | `HttpNotifierTest#slackAndTeamsPostTheirJson`, `NotifyMessageTest#teamsIsAnAdaptiveCardWithOpenUrlActionsForAbsoluteLinksOnly`, `NotifyMessageTest#teamsValuesCannotAddLinksOrFormatting` |
+| `notify.webhook` | `HttpNotifierTest#clientErrorsArePermanentServerErrorsAreRetryable`, `HttpNotifierTest#redirectsAreNotFollowed`, `NotifyAcceptanceTest#failingThenPassingRunSendsFailedThenRecoveredWithNoSecret`, `NotifyMessageTest#webhookJsonCarriesEveryField` |
+| `notify.secrets-masked` | `NotifyAcceptanceTest#failingThenPassingRunSendsFailedThenRecoveredWithNoSecret`, `NotifyConfigTest#credentialHeadersMustBeReferences`, `NotifyConfigTest#literalSmtpPasswordIsRefused`, `NotifyConfigTest#literalWebhookUrlIsRefused`, `NotifyConfigTest#readErrorsNameTheFieldNeverTheValue`, `NotifyMessageTest#registeredSecretsAndControlCharactersNeverReachAnyRendering` |
+| `notify.delivery-retries-timeouts` | `NotifyAcceptanceTest#aMissingSecretIsReportedAtStartAndEachSendFailsWithoutRetrying`, `NotifyDispatcherTest` |
+| `notify.config-file` | `NotifyAcceptanceTest#noFileMeansNoListenerAndABadFileIsLoggedNotFatal`, `NotifyConfigTest` |
 | `db.cassandra.provider` | `CassandraDbProviderTest`, `CqlValuesTest`, `DataStaxCqlClientTest` |
 | `db.cassandra.bound-values` | `CassandraDbProviderTest#boundValueIsNeverSpliced`, `DataStaxCqlClientTest#valuesArePreparedAndBound` |
 | `db.cassandra.consistency-paging` | `CassandraDbProviderTest#consistencyDefaultsAndHints`, `CassandraDbProviderTest#pagingStopsAtMaxRows` |
@@ -922,15 +901,6 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `db.state-diff` | `DbDiffTest`, `DbFixturesH2Test#acceptSeedRunDiffOneInsertedRowAndTearDownToTheSeededState` |
 | `ui.data-source-panel` | `DataSourcePanel.test.tsx` |
 | `ui.db-assertion-editor` | `DbAssertionEditor.test.tsx`, `TestCaseEditor.db.test.tsx` |
-| `notify.rules-fail-recover-always` | `NotifyAcceptanceTest#failingThenPassingRunSendsFailedThenRecoveredWithNoSecret`, `NotifyRuleTest` |
-| `notify.templates` | `NotifyMessageTest#customTemplateIsOnePassAndNeverReExpandsValues`, `NotifyMessageTest#defaultTextHasSummaryFailedTestsLinksAndProfile`, `NotifyMessageTest#failedTestsAreCappedAndCounted`, `RunDetailsTest` |
-| `notify.email` | `NotifyAcceptanceTest#failingThenPassingRunSendsFailedThenRecoveredWithNoSecret` |
-| `notify.slack` | `HttpNotifierTest#slackAndTeamsPostTheirJson`, `NotifyMessageTest#slackEscapesValuesAndIsJson` |
-| `notify.teams` | `HttpNotifierTest#slackAndTeamsPostTheirJson`, `NotifyMessageTest#teamsIsAnAdaptiveCardWithOpenUrlActionsForAbsoluteLinksOnly`, `NotifyMessageTest#teamsValuesCannotAddLinksOrFormatting` |
-| `notify.webhook` | `HttpNotifierTest#clientErrorsArePermanentServerErrorsAreRetryable`, `HttpNotifierTest#redirectsAreNotFollowed`, `NotifyAcceptanceTest#failingThenPassingRunSendsFailedThenRecoveredWithNoSecret`, `NotifyMessageTest#webhookJsonCarriesEveryField` |
-| `notify.secrets-masked` | `NotifyAcceptanceTest#failingThenPassingRunSendsFailedThenRecoveredWithNoSecret`, `NotifyConfigTest#credentialHeadersMustBeReferences`, `NotifyConfigTest#literalSmtpPasswordIsRefused`, `NotifyConfigTest#literalWebhookUrlIsRefused`, `NotifyConfigTest#readErrorsNameTheFieldNeverTheValue`, `NotifyMessageTest#registeredSecretsAndControlCharactersNeverReachAnyRendering` |
-| `notify.delivery-retries-timeouts` | `NotifyAcceptanceTest#aMissingSecretIsReportedAtStartAndEachSendFailsWithoutRetrying`, `NotifyDispatcherTest` |
-| `notify.config-file` | `NotifyAcceptanceTest#noFileMeansNoListenerAndABadFileIsLoggedNotFatal`, `NotifyConfigTest` |
 | `?report=` | `app-routes-202.spec.ts`, `shell.test.tsx`, `ReportViewer.test.tsx` |
 | `?trace=` | `app-trace-viewer-202.spec.ts`, `App.test.tsx`, `shell.test.tsx` |
 | `frontend:api-client` | `api.test.ts` |

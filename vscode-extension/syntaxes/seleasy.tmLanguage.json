@@ -142,7 +142,7 @@
     "selectors": {
       "patterns": [
         {
-          "match": "(?<![\\w-])(id|css|xpath|class|name|tag|text|cssselector|linktext|partiallinktext|role|label|placeholder|testid|alt|title|image|ocr|jq|jquery|cssvalue|attr|active|relative|near|above|below|leftof|rightof)(@)",
+          "match": "(?<![\\w-])(id|css|xpath|class|name|tag|text|cssselector|linktext|partiallinktext|role|label|placeholder|testid|alt|title|jq|jquery|cssvalue|attr|active|relative|near|above|below|leftof|rightof)(@)",
           "captures": {
             "1": {
               "name": "entity.name.tag.selector.seleasy"
@@ -194,7 +194,7 @@
       "patterns": [
         {
           "name": "keyword.control.seleasy",
-          "match": "(?<![\\w-])(screenshot\\s+compare|wait\\s+till\\s+visible|else\\s+ifnot|loop\\s+over|ds\\s+query|wait\\s+for|else\\s+if)(?![\\w-])"
+          "match": "(?<![\\w-])(screenshot\\s+compare|wait\\s+till\\s+visible|db\\s+snapshot|db\\s+teardown|db\\s+restore|else\\s+ifnot|loop\\s+over|ds\\s+query|wait\\s+for|db\\s+diff|db\\s+seed|else\\s+if)(?![\\w-])"
         }
       ]
     },
@@ -202,7 +202,7 @@
       "patterns": [
         {
           "name": "keyword.control.seleasy",
-          "match": "(?<![\\w-])(transient-provider|capability_set|ele-screenshot|scrollpagedown|scrollpageup|doubleclick|readimgtext|beforeEach|beforeeach|execjsfile|hidekeypad|hoverclick|screenshot|scrolldown|afterEach|aftereach|beforeAll|beforeall|randomize|readqrbar|waitready|wopensave|afterAll|afterall|continue|dblclick|dynprops|maximize|printpdf|provider|readfile|scrollup|sendkeys|variable|actions|barcode|confirm|counter|emulate|filevar|forward|graphql|imgsave|include|netapix|refresh|require|setting|subtest|timeout|unroute|canvas|config|execjs|import|nowait|plugin|qrcode|rotate|scroll|select|submit|substr|unless|upload|window|alert|break|chord|clear|click|clock|close|elsif|fixme|frame|hover|ifnot|index|jsvar|layer|mongo|pinch|query|robot|route|shake|sleep|state|swipe|touch|while|a11y|back|curl|else|eval|exec|exit|fail|file|func|goto|http|join|loop|mail|mode|only|open|over|pass|skip|till|type|warn|zoom|api|dsq|for|int|ocr|sql|sse|tab|tap|var|db|ds|if|ws)(?![\\w-])"
+          "match": "(?<![\\w-])(transient-provider|capability_set|ele-screenshot|scrollpagedown|scrollpageup|doubleclick|readimgtext|beforeEach|beforeeach|execjsfile|hidekeypad|hoverclick|screenshot|scrolldown|afterEach|aftereach|beforeAll|beforeall|randomize|readqrbar|waitready|wopensave|afterAll|afterall|continue|dblclick|dynprops|maximize|printpdf|provider|readfile|scrollup|sendkeys|variable|actions|barcode|confirm|counter|emulate|filevar|forward|graphql|imgsave|include|netapix|refresh|require|setting|subtest|timeout|unroute|canvas|config|execjs|import|nowait|plugin|qrcode|rotate|scroll|select|submit|substr|unless|upload|window|alert|break|chord|clear|click|clock|close|elsif|email|excel|fixme|frame|hover|ifnot|index|jsvar|layer|mongo|pinch|query|robot|route|shake|sleep|state|swipe|touch|while|a11y|back|curl|else|eval|exec|exit|fail|file|func|goto|http|join|loop|mail|mode|only|open|over|pass|skip|till|type|warn|zoom|api|dsq|for|int|ocr|pdf|sql|sse|tab|tap|var|db|ds|if|ws)(?![\\w-])"
         }
       ]
     },
