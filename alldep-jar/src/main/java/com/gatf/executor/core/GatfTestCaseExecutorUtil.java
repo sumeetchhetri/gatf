@@ -1118,11 +1118,13 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
             }
         }
         } finally {
+        try {
         com.gatf.selenium.context.WorkerDrivers.end(context);   // H3 (Δ154): quit the worker browsers
+        } finally {
+        // Δ204: shut the pool down on every path. The parallel-script pool (concExec sets numberOfRuns = 1) was never
+        // shut down, nor any pool when the loop threw: its idle non-daemon threads outlived every server-mode run
+        if (threadPool != null) threadPool.shutdown();
         }
-
-        if (numberOfRuns > 1) {
-            threadPool.shutdown();
         }
 
         if (distTasks != null && distTasks.size() > 0) {

@@ -669,9 +669,7 @@ public class TestCaseExecutorUtil {
 			}
 			
 			testCaseReport.setTestCase(testCase);
-			if(context.getGatfExecutorConfig().getHttpRequestTimeout()>0) {
-				builder.timeout(Duration.ofMillis(context.getGatfExecutorConfig().getHttpRequestTimeout()));
-			}
+			builder.timeout(HttpDispatch.timeout(context.getGatfExecutorConfig().getHttpRequestTimeout()));   // Δ204: unset = the hang ceiling, not forever
 			HttpRequest request = builder.build();
 			
 			if(!testCase.isExternalApi() && !testCase.isDisablePreHooks() && testCase.getPreWaitMs()!=null && testCase.getPreWaitMs()>0) {
@@ -707,7 +705,7 @@ public class TestCaseExecutorUtil {
 			} else {
 				TestCaseResponseHandler rp = new TestCaseResponseHandler(testCase, testCaseReport, context, start);
 				(com.gatf.protocol.graphql.GraphQLCase.active(testCase) ? com.gatf.protocol.graphql.GraphQLCase.sendAsync(client, request, testCase, context)   // Δ164: schema check + persisted-query retry
-						: client.sendAsync(request, BodyHandlers.ofByteArray())).whenComplete((resp, err) -> rp.handle(resp, err));
+						: HttpDispatch.send(client, request)).whenComplete((resp, err) -> rp.handle(resp, err));   // Δ204: no platform thread per request
 				return rp.future;
 			}
 		} catch (Throwable e) {

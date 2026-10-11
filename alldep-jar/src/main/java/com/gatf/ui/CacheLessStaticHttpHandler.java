@@ -126,20 +126,29 @@ public class CacheLessStaticHttpHandler extends StaticHttpHandler {
         pickupContentType(response, resource.getPath());
         
         if(isAuthMode && resource.getAbsolutePath().endsWith("index.html")) {
-        	String filecontents = FileUtils.readFileToString(resource, "UTF-8");
-        	filecontents = filecontents.replace("id=\"loginform\" class=\"log-form hidden\"", "id=\"loginform\" class=\"log-form\"");
-        	filecontents = filecontents.replace("id=\"toptoolbar\" class=\"", "id=\"toptoolbar\" class=\"hidden ");
-        	filecontents = filecontents.replace("id=\"subnav\" class=\"", " id=\"subnav\" class=\"hidden ");
-        	filecontents = filecontents.replace("id=\"myModal\" class=\"", "id=\"myModal\" class=\"hidden ");
-        	filecontents = filecontents.replace(" id=\"main\" class=\"\"", " id=\"main\" class=\"hidden\"");
-        	File tmpIndxRes = File.createTempFile("indx__", ".html");
-        	tmpIndxRes.delete();
-        	FileUtils.writeStringToFile(tmpIndxRes, filecontents, "UTF-8");
-        	resource = tmpIndxRes;
+        	// Δ204: the rewritten page is sent from memory. It used to be written to a new indx__*.html temp file per
+        	// request that was never deleted, so a long-running server filled the temp dir
+        	byte[] body = authIndexBytes(resource);
+        	response.setContentLength(body.length);
+        	response.getOutputStream().write(body);
+        	return true;
         }
         
         sendFile(response, resource);
 
         return true;
+    }
+
+    static String authIndexHtml(String filecontents) {
+    	filecontents = filecontents.replace("id=\"loginform\" class=\"log-form hidden\"", "id=\"loginform\" class=\"log-form\"");
+    	filecontents = filecontents.replace("id=\"toptoolbar\" class=\"", "id=\"toptoolbar\" class=\"hidden ");
+    	filecontents = filecontents.replace("id=\"subnav\" class=\"", " id=\"subnav\" class=\"hidden ");
+    	filecontents = filecontents.replace("id=\"myModal\" class=\"", "id=\"myModal\" class=\"hidden ");
+    	filecontents = filecontents.replace(" id=\"main\" class=\"\"", " id=\"main\" class=\"hidden\"");
+    	return filecontents;
+    }
+
+    static byte[] authIndexBytes(File src) throws java.io.IOException {
+    	return authIndexHtml(FileUtils.readFileToString(src, "UTF-8")).getBytes(java.nio.charset.StandardCharsets.UTF_8);
     }
 }

@@ -1,0 +1,40 @@
+{
+  "features": [
+    {
+      "id": "runtime.http.virtual-dispatch",
+      "kind": "runtime",
+      "declared": true,
+      "tests": ["alldep-jar/src/test/java/com/gatf/executor/executor/HttpDispatchTest.java"]
+    },
+    {
+      "id": "runtime.http.max-timeout",
+      "kind": "runtime",
+      "declared": true,
+      "tests": ["HttpDispatchTest#timeoutUsesTheConfiguredValueElseTheCeiling", "HttpDispatchTest#theRequestTimeoutStillApplies"]
+    },
+    {
+      "id": "ui.server.graceful-shutdown",
+      "kind": "server",
+      "declared": true,
+      "tests": ["alldep-jar/src/test/java/com/gatf/ui/ServerShutdownTest.java"]
+    },
+    {
+      "id": "ui.server.auth-index-reuse",
+      "kind": "server",
+      "declared": true,
+      "tests": ["alldep-jar/src/test/java/com/gatf/ui/CacheLessStaticHttpHandlerTest.java"]
+    },
+    {
+      "id": "contract.spec-cache-bound",
+      "kind": "runtime",
+      "declared": true,
+      "tests": ["alldep-jar/src/test/java/com/gatf/contract/SpecDocCacheTest.java"]
+    },
+    {
+      "id": "dataprovider.file-hash-closes",
+      "kind": "runtime",
+      "declared": true,
+      "tests": ["alldep-jar/src/test/java/com/gatf/executor/dataprovider/FileProviderHashTest.java"]
+    }
+  ]
+}

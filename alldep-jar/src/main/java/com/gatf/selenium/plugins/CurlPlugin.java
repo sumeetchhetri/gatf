@@ -20,7 +20,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
@@ -132,12 +131,11 @@ public class CurlPlugin {
         }
         // per-request timeout from the executor config (the shared client only has a connect timeout)
         Object ctx = args[args.length-1];
+        Integer rt = null;
         if(ctx instanceof AcceptanceTestContext && ((AcceptanceTestContext)ctx).getGatfExecutorConfig()!=null) {
-            Integer rt = ((AcceptanceTestContext)ctx).getGatfExecutorConfig().getHttpRequestTimeout();
-            if(rt!=null && rt>0) {
-                rbuilder.timeout(Duration.ofMillis(rt));
-            }
+            rt = ((AcceptanceTestContext)ctx).getGatfExecutorConfig().getHttpRequestTimeout();
         }
+        rbuilder.timeout(com.gatf.executor.executor.HttpDispatch.timeout(rt));   // Δ204: unset = the hang ceiling, not forever
         // Q8: inside a UI script, send the browser's cookies for this URL; an explicit Cookie header wins by name
         SessionBridge.Bridge bridge = SessionBridge.current();
         URI uri = URI.create(url);

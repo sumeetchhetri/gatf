@@ -440,6 +440,7 @@ class DistributedExecution {
 
         List<GatfRunTimeError> allErrors = new ArrayList<>();
         int runNum = 0;
+        try {   // Δ204: the pool below is shut down on every path (body not re-indented)
         while (tests.size() > 0) {
             // long suiteStartTime = isLoadTestingEnabled?System.currentTimeMillis():startTime;
 
@@ -613,6 +614,11 @@ class DistributedExecution {
             if (done) {
                 break;
             }
+        }
+        } finally {
+            // Δ204: this node's selenium pool (load runs or parallel scripts) was never shut down: its idle non-daemon
+            // threads outlived every distributed run
+            if (threadPool != null) threadPool.shutdown();
         }
 
         DistributedTestStatus finalStats = new DistributedTestStatus();

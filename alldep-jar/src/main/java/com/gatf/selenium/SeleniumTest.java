@@ -2281,7 +2281,9 @@ public abstract class SeleniumTest {
 			if(url.startsWith("blob:")) {
 				String data = (String)((JavascriptExecutor)driver).executeScript("return await window.GatfUtil.wopenBlobToBase64('"+url+"')");
 				data = data.substring(data.indexOf(",")+1);
-				IOUtils.write(Base64.getDecoder().decode(data), new FileOutputStream(filePath));
+				try (FileOutputStream fos = new FileOutputStream(filePath)) {   // Δ204: the stream was never closed
+					IOUtils.write(Base64.getDecoder().decode(data), fos);
+				}
 				if(extractText && new File(filePath).exists()) {
 					extractTextFromPdf(filePath, colsep, 0, 0);
 				}
@@ -2294,9 +2296,12 @@ public abstract class SeleniumTest {
 				if(url.trim().startsWith("/")) url = url.substring(1);
 				url = burl + url;
 			}
-			HttpResponse<java.io.InputStream> res = client.send(HttpRequest.newBuilder().uri(URI.create(url)).header("Referer", WorkflowContextHandler.getBaseUrl(url)).build(), HttpResponse.BodyHandlers.ofInputStream());
-			IOUtils.copy(res.body(), new FileOutputStream(filePath));
-			res.body().close();
+			// Δ204: a request timeout (the download hung forever on a stalled server) and both streams closed on every path
+			HttpResponse<java.io.InputStream> res = client.send(HttpRequest.newBuilder().uri(URI.create(url)).header("Referer", WorkflowContextHandler.getBaseUrl(url))
+					.timeout(com.gatf.executor.executor.HttpDispatch.timeout(null)).build(), HttpResponse.BodyHandlers.ofInputStream());
+			try (java.io.InputStream in = res.body(); FileOutputStream fos = new FileOutputStream(filePath)) {
+				IOUtils.copy(in, fos);
+			}
 			if(extractText && new File(filePath).exists()) {
 				extractTextFromPdf(filePath, colsep, 0, 0);
 			}

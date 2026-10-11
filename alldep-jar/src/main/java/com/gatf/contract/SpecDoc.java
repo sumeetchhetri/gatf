@@ -23,7 +23,6 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.gatf.imports.OpenApiImporter;
@@ -42,7 +41,18 @@ public final class SpecDoc {
         Node(JsonNode json, String doc, String key) { this.json = json; this.doc = doc; this.key = key; }
     }
 
-    private static final Map<String, Object[]> CACHE = new ConcurrentHashMap<String, Object[]>();
+    // Δ204: bounded (least recently used). Keyed by canonical path, it held every spec ever loaded for the life of a
+    // server-mode JVM, a whole parsed tree each, including uploads and temp copies under paths that never recur.
+    static final int CACHE_MAX = 32;
+    private static final Map<String, Object[]> CACHE = java.util.Collections.synchronizedMap(
+            new java.util.LinkedHashMap<String, Object[]>(16, 0.75f, true) {
+                private static final long serialVersionUID = 1L;
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Object[]> e) { return size() > CACHE_MAX; }
+            });
+
+    /** Δ204: entries held, for the bound's test. */
+    static int cacheSize() { return CACHE.size(); }
 
     public final JsonNode root;
     private final File baseDir;
