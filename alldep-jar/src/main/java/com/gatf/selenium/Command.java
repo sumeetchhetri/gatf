@@ -3239,8 +3239,11 @@ public class Command {
                 	dsn = t.trim();
                 	t = unSantizedUnQuoted(parts[1].trim(), state);
                 	query = t.trim();
-                	if(!query.toLowerCase().matches("^(select|with|call)[\t ]+.*") && type==ProviderType.InlineSQL) {
-                		throwParseError(cmdDetails, new RuntimeException("SQL provider only allows select|with|call queries"));
+                	// Δ199a (wave-2 merge): a Redis data source takes a read command (HGETALL user:1); Δ199 changed the runtime
+                	// but not this parse rule, so the documented Redis form never parsed
+                	if(!query.toLowerCase().matches("^(select|with|call)[\t ]+.*") && type==ProviderType.InlineSQL
+                			&& !com.gatf.db.RedisCommand.READ.contains(query.trim().split("[\t ]+")[0].toUpperCase(java.util.Locale.ROOT))) {
+                		throwParseError(cmdDetails, new RuntimeException("SQL provider only allows select|with|call queries, or a Redis read command on a Redis data source"));
                 	}
                 	t = unSantizedUnQuoted(parts[2].trim(), state);
                 	vars= t.split(",");

@@ -90,6 +90,8 @@ class GatfLoadLiveHandlerTest {
     static void stop() {
         if (server != null) server.shutdownNow();
         UiGuard.setPolicy(null);
+        // wave-2 merge: the shared hub lingers subscribed; release it so later tests see an idle LoadMetricsBus
+        com.gatf.executor.perf.live.LiveLoadHub.shared().unsubscribeNow();
     }
 
     static HttpURLConnection open(String path, String... headers) throws Exception {
