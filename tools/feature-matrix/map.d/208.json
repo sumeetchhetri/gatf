@@ -1,0 +1,12 @@
+{
+  "features": [
+    {
+      "id": "tool.bidi-probe",
+      "kind": "tool",
+      "declared": true,
+      "tests": [
+        "tools/smoke/test-bidi-probe.sh"
+      ]
+    }
+  ]
+}

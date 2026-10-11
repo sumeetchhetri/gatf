@@ -50,6 +50,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | **Total** | 780 | 533 | 247 | 68.3 % |
 | Declared by cards | 225 | 225 | 0 | 100.0 % |
 | **Total** | 778 | 531 | 247 | 68.3 % |
+| Declared by cards | 222 | 222 | 0 | 100.0 % |
+| **Total** | 775 | 528 | 247 | 68.1 % |
 
 ## Seleasy commands
 
@@ -974,6 +976,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `training.broken-lab-fails` | `TrainingLabsIT#aBrokenLabFailsTheCheck` |
 | `training.learner-verify` | `TrainingLabsIT#verifyReportsAnUnfinishedLab` |
 | `training.curriculum-structure` | `TrainingCurriculumTest#everyLabConfigAndApiTestBindsStrictly`, `TrainingCurriculumTest#everyLabHasItsPageAndEveryModulePageHasALab`, `TrainingCurriculumTest#everyLabScriptTranspiles`, `TrainingCurriculumTest#everyRepositoryLinkInTheTrainingPagesResolves` |
+| `tool.bidi-probe` | `test-bidi-probe.sh` |
 
 ## Gap list
 
