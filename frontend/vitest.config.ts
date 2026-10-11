@@ -36,7 +36,11 @@ export default defineConfig({
       // T0-5 ratchet. Δ186 measured the base (53.13% lines/stmts, 62.29% funcs, 79.73% branches); Δ202 lifted lines/stmts
       // to the F1 target (measured 78.1% lines/stmts, 88.6% funcs, 84.9% branches on 2026-11-16). Merged floors = the
       // higher of the two per metric. Raise them as tests land; never lower them.
-      thresholds: { lines: 60, statements: 60, functions: 62, branches: 79 },
+      // Δ210: vitest 2 -> 5. Vitest 4+ always remaps v8 coverage AST-aware, which counts many more branches: the same
+      // 490 tests measured 85.42% branches (3852/4509) on vitest 2.1.9 and 69.38% (3989/5749) on vitest 5.1.1, so the
+      // branch floor is re-based on the new measure (79 -> 69), not lowered. Lines/statements/functions also read lower
+      // on the new measure (lines 80.74 -> 76.53, functions 87.67 -> 71.01) but stay above 60/60/62. Ratchet from here.
+      thresholds: { lines: 60, statements: 60, functions: 62, branches: 69 },
     },
   },
 });

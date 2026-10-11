@@ -39,6 +39,10 @@
 		     relocated under com.gatf.shaded in the fat jar (alldep-jar shade config). -->
 		<grpc.version>1.85.1</grpc.version>
 		<protobuf.version>3.25.9</protobuf.version>
+		<!-- Δ210: every com.fasterxml.jackson 2.x module and every log4j 2 module takes its version from one BOM
+		     (dependencyManagement), so core/databind/dataformats and api/core/bridges can never drift apart. -->
+		<jackson.version>2.18.12</jackson.version>
+		<log4j.version>2.25.5</log4j.version>
 	</properties>
 
 	<repositories>
@@ -188,31 +192,26 @@
 		<dependency>
 			<groupId>com.fasterxml.jackson.core</groupId>
 			<artifactId>jackson-databind</artifactId>
-			<version>2.16.1</version>
 		</dependency>
 
 		<dependency>
 			<groupId>com.fasterxml.jackson.dataformat</groupId>
 			<artifactId>jackson-dataformat-xml</artifactId>
-			<version>2.16.1</version>
 		</dependency>
 
 		<dependency>
 			<groupId>com.fasterxml.jackson.dataformat</groupId>
 			<artifactId>jackson-dataformat-yaml</artifactId>
-			<version>2.16.1</version>
 		</dependency>
 
 		<dependency>
 			<groupId>com.fasterxml.jackson.core</groupId>
 			<artifactId>jackson-core</artifactId>
-			<version>2.16.1</version>
 		</dependency>
 
 		<dependency>
 			<groupId>com.fasterxml.jackson.jaxrs</groupId>
 			<artifactId>jackson-jaxrs-json-provider</artifactId>
-			<version>2.16.1</version>
 		</dependency>
 
 		<dependency>
@@ -298,7 +297,7 @@
 		<dependency>
 			<groupId>org.zeroturnaround</groupId>
 			<artifactId>zt-zip</artifactId>
-			<version>1.17</version>
+			<version>1.18.3</version>
 			<type>jar</type>
 		</dependency>
 
@@ -372,7 +371,7 @@
 		<dependency>
 			<groupId>com.google.guava</groupId>
 			<artifactId>guava</artifactId>
-			<version>33.0.0-jre</version>
+			<version>33.8.0-jre</version>
 		</dependency>
 
 		<dependency>
@@ -515,27 +514,22 @@
 		<dependency>
 		    <groupId>org.apache.logging.log4j</groupId>
 		    <artifactId>log4j-api</artifactId>
-		    <version>2.21.1</version>
 		  </dependency>
 		  <dependency>
 		    <groupId>org.apache.logging.log4j</groupId>
 		    <artifactId>log4j-core</artifactId>
-		    <version>2.21.1</version>
 		  </dependency>
 		  <dependency>
 		    <groupId>org.apache.logging.log4j</groupId>
 		    <artifactId>log4j-1.2-api</artifactId>
-		    <version>2.21.1</version>
 		</dependency>
 		  <dependency>
 		    <groupId>org.apache.logging.log4j</groupId>
 		    <artifactId>log4j-jul</artifactId>
-		    <version>2.21.1</version>
 		</dependency>
 		<dependency>
 		    <groupId>org.apache.logging.log4j</groupId>
 		    <artifactId>log4j-slf4j2-impl</artifactId>
-		    <version>2.21.1</version>
 		</dependency>
 		<dependency>
 			<groupId>org.jcodec</groupId>
@@ -596,6 +590,21 @@
 				<groupId>org.seleniumhq.selenium</groupId>
 				<artifactId>selenium-bom</artifactId>
 				<version>${selenium.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+			<!-- Δ210: BOMs for the Jackson 2.x and log4j 2 lines (the org.codehaus 1.9.13 *-asl artifacts are a separate line) -->
+			<dependency>
+				<groupId>com.fasterxml.jackson</groupId>
+				<artifactId>jackson-bom</artifactId>
+				<version>${jackson.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+			<dependency>
+				<groupId>org.apache.logging.log4j</groupId>
+				<artifactId>log4j-bom</artifactId>
+				<version>${log4j.version}</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
