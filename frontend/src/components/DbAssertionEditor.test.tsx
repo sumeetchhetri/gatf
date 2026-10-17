@@ -37,6 +37,7 @@ describe('Δ201 DbAssertionEditor', () => {
   it('drops empty fields and rows before a save', () => {
     expect(cleanAssertions([{ dataSource: 'shop', query: ' ', rows: '== 1' }, { dataSource: '' }])).toEqual([{ dataSource: 'shop', rows: '== 1' }]);
     expect(cleanAssertions([])).toEqual([]);
+    expect(cleanAssertions([{ dataSource: 'shop', columns: [], binds: {} }, { columns: ['n == 0'], showRows: 3 }])).toEqual([{ dataSource: 'shop' }, { columns: ['n == 0'], showRows: 3 }]);
   });
 
   it('adds, edits and removes an assertion', async () => {
@@ -47,8 +48,12 @@ describe('Δ201 DbAssertionEditor', () => {
     expect(spy).toHaveBeenLastCalledWith([{ dataSource: 'shop', query: '' }]);
     fireEvent.change(screen.getByLabelText('assertion 1 query'), { target: { value: 'select status from orders where id = :id' } });
     fireEvent.change(screen.getByLabelText('assertion 1 rows'), { target: { value: '== 1' } });
-    fireEvent.change(screen.getByLabelText('assertion 1 column'), { target: { value: 'status' } });
-    expect(spy).toHaveBeenLastCalledWith([{ dataSource: 'shop', query: 'select status from orders where id = :id', rows: '== 1', column: 'status' }]);
+    fireEvent.change(screen.getByLabelText('assertion 1 columns'), { target: { value: 'status == PAID\n\ntotal >= 10' } });
+    fireEvent.change(screen.getByLabelText('assertion 1 binds'), { target: { value: 'id=$.id::long\nbad line' } });
+    // Δ201a: the shape of Δ185's DbAssertion (columns: string[], binds: map), which the server keeps
+    expect(spy).toHaveBeenLastCalledWith([
+      { dataSource: 'shop', query: 'select status from orders where id = :id', rows: '== 1', columns: ['status == PAID', 'total >= 10'], binds: { id: '$.id::long' } },
+    ]);
     fireEvent.click(screen.getByText('Remove'));
     expect(spy).toHaveBeenLastCalledWith(undefined);
   });

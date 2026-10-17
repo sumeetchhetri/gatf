@@ -334,6 +334,7 @@ class GatfLoadLiveHandlerTest {
         };
         GatfLoadLiveHandler.Stream gone = new GatfLoadLiveHandler.Stream(null, broken, h.attach(), Long.MAX_VALUE);
         assertFalse(GatfLoadLiveHandler.open(gone, h, new LinkedHashMap<String, Object>(), -1));
+        h.unsubscribeNow();   // wave-2 merge: `st` is never closed here, so the hub stayed on the global LoadMetricsBus
     }
 
     @Test
