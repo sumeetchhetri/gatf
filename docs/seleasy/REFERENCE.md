@@ -1634,7 +1634,7 @@ Examples :-
 How-to: [Query databases safely](../how-to/database-data-sources.md), [Test against Cassandra and Redis](../how-to/cassandra-and-redis.md).
 ## Database fixtures & state diff
 
-Seed tables from fixture files, check exactly which rows a test changed, and put the tables back. Works on `jdbc` and `mongo` data sources through the Δ184 provider SPI. The data source must say `allowWrites: true` for `seed`, `restore` and `teardown`, and every write is refused while the active environment profile is marked `protected`; `snapshot` and `diff` only read.
+Seed tables from fixture files, check exactly which rows a test changed, and put the tables back. Works on every built-in data-source kind through the Δ184 provider SPI: `jdbc`, `mongo`, `cassandra`, `redis`, `valkey`, `elasticsearch`, `opensearch`, `clickhouse`, `dynamodb` and `neo4j` (a "table" is then a table, collection, index, Redis key or node label). The data source must say `allowWrites: true` for `seed`, `restore` and `teardown`, and every write is refused while the active environment profile is marked `protected`; `snapshot` and `diff` only read.
 
 ### Seed, restore and tear down database fixtures
 
@@ -1651,9 +1651,9 @@ Examples :-
 	db teardown shopdb
 ```
 
-- `.json` is `{"orders": [{...}, ...], "payments": [...]}` (tables in order), or an array of rows for the table named after the file. `.csv` has a header row; an empty unquoted field is NULL. `.sql` holds statements separated by `;` (JDBC only). Values are always bound, never spliced.
+- `.json` is `{"orders": [{...}, ...], "payments": [...]}` (tables in order), or an array of rows for the table named after the file. `.csv` has a header row; an empty unquoted field is NULL. `.sql` holds statements separated by `;` (JDBC, Cassandra CQL and ClickHouse only). Values are always bound, never spliced.
 - `seed` first records each fixture table's rows (the pre-seed state), writes the fixture, then records the seeded state. `restore` puts the listed tables (default: every seeded table) back to the seeded state; `teardown` puts them back to the pre-seed state. A restore is checked with a fresh read, and fails if something still differs.
-- Rows are matched by primary key (read from the database; MongoDB uses `_id`); give a key as `table(col)` or `table(a+b)` when there is none. A table without a key is emptied and refilled.
+- Rows are matched by primary key (read from the database; MongoDB and search indices use `_id`, DynamoDB its key schema, Redis the hash field or set member); give a key as `table(col)` or `table(a+b)` when there is none (ClickHouse and Neo4j always need one named to report updates). A table without a key is emptied and refilled.
 - The file and data source may use `${...}`. Paths resolve like other test resources.
 
 ### Snapshot tables and assert the row-level diff
@@ -1663,6 +1663,7 @@ Examples :-
 	db diff {name} expect {inserted|updated|deleted} {table} [==|>=|<=|>|<] {n}, ... | none
 Examples :-
 	db snapshot shopdb tables orders,payments as before
+	db snapshot cache tables user:1,board as kv
 	db diff before expect inserted orders 1, updated payments 1
 	db diff before expect inserted orders >= 1, deleted payments 0
 	db diff before expect none

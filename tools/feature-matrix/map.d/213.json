@@ -1,0 +1,13 @@
+{
+  "features": [
+    { "id": "db.valkey.provider", "kind": "backend", "declared": true, "tests": ["RedisFixturesTest#valkeyIsABuiltInKindOnTheRedisProvider", "RedisFixturesTest#valkeySeedSnapshotDiffRestoreTeardown", "DataSourceConsoleStoresTest#valkeyDataSourceUsesTheValkeyKindWithRedisArgs"] },
+    { "id": "db.fixtures.redis-valkey", "kind": "backend", "declared": true, "tests": ["RedisFixturesTest"] },
+    { "id": "db.fixtures.cassandra", "kind": "backend", "declared": true, "tests": ["StoreDialectsTest#cassandraReadsTheKeyFromSystemSchemaAndBindsEveryValue"] },
+    { "id": "db.fixtures.search", "kind": "backend", "declared": true, "tests": ["StoreDialectsTest#elasticSeedsWithBulkRefreshesBeforeChecksAndDeletesById", "StoreDialectsTest#elasticMissingIndexIsAnEmptySnapshotAndWritesNeedAllowWrites"] },
+    { "id": "db.fixtures.clickhouse", "kind": "backend", "declared": true, "tests": ["StoreDialectsTest#clickhouseSeedsJsonEachRowAndDeletesWithASyncMutation"] },
+    { "id": "db.fixtures.dynamodb", "kind": "backend", "declared": true, "tests": ["StoreDialectsTest#dynamoBatchesTwentyFiveTypesValuesAndFailsOnUnprocessedItems"] },
+    { "id": "db.fixtures.neo4j", "kind": "backend", "declared": true, "tests": ["StoreDialectsTest#neo4jWritesOnlyThroughTheFixturePath", "CypherGuardFixtureTest"] },
+    { "id": "db.fixtures.all-stores", "kind": "backend", "declared": true, "tests": ["StoreDialectsTest#everyBuiltInKindHasADialect", "StoreDialectsTest#tableSpecsAcceptRedisKeysAndIndexNames"] },
+    { "id": "ui.data-source-panel.store-kinds", "kind": "ui", "declared": true, "tests": ["frontend/src/components/DataSourcePanel.test.tsx", "DataSourceConsoleStoresTest#storeKindsAreListedButNotQueried"] }
+  ]
+}

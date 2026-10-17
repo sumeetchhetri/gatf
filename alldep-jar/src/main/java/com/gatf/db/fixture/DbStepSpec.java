@@ -89,7 +89,7 @@ public final class DbStepSpec {
                     throw new IllegalArgumentException("db seed: unexpected '" + t.get(i) + "'; usage db seed {dsn} {file} [into {table}] [tables {t1},...]");
                 }
             }
-            if (into != null && !NAME.matcher(into).matches()) throw new IllegalArgumentException("db seed: bad table name after into: " + into);
+            if (into != null && !into.matches(TableSpec.NAME)) throw new IllegalArgumentException("db seed: bad table name after into: " + into);
             return new DbStepSpec(verb, t.get(1), t.get(2), into, tables, null, null);
         }
         case "restore": {

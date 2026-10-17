@@ -44,6 +44,7 @@ public final class DbProviders {
         BUILT_IN.put("clickhouse", ClickHouseDbProvider::new);   // Δ200
         BUILT_IN.put("dynamodb", DynamoDbProvider::new);   // Δ200
         BUILT_IN.put("neo4j", Neo4jDbProvider::new);   // Δ200
+        BUILT_IN.put("valkey", () -> new RedisDbProvider("valkey"));   // Δ213: the Redis provider; Jedis from the project class path
     }
 
     private DbProviders() {

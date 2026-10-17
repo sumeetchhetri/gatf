@@ -75,6 +75,23 @@ Args are `key=value` pairs, and `${secret:…}` refs resolve in them. A misspelt
 | `allowWrites` | `true` lets hooks write; without it only read commands run |
 | `timeoutMs` | connect and socket timeout, 2000 by default |
 
+**Valkey** speaks the Redis protocol, so it runs on the same provider (kind `valkey`, Jedis as the client) with the same keys and the same read and write command lists. Use `com.gatf.executor.dataprovider.ValkeyTestDataSource`, or `valkey` as the kind of a `StoreTestDataSource`; `valkey://` and `valkeys://` (TLS) prefixes work in `nodes`:
+
+```json title="gatf-config.json (excerpt)"
+{
+  "gatfTestDataConfig": {
+    "dataSourceList": [{
+      "dataSourceName": "valkey",
+      "dataSourceClass": "com.gatf.executor.dataprovider.ValkeyTestDataSource",
+      "args": ["nodes=valkey://localhost:6379", "password=${secret:env:VALKEY_PASSWORD}", "allowWrites=true", "driverPath=drivers"],
+      "allowWrites": true
+    }]
+  }
+}
+```
+
+`allowWrites=true` in `args` lets hooks and `dsq` write; `"allowWrites": true` on the data source lets [fixtures](database-testing.md#6-other-stores) write. A fixture write needs both.
+
 Both take `tls=true`, `truststore` / `truststorePassword` (a private CA), `keystore` / `keystorePassword` (client certificates) and `driverPath`. With TLS the server certificate must match the host name; `hostnameValidation=false` turns that off for a test cluster reached by IP address.
 
 ## 3. Use them from seleasy
@@ -108,5 +125,7 @@ The `#sql` loop reads from any of these data sources and `dsq` runs a hook state
 - **One session per data source.** Cassandra start-up is slow, so the session opens once and is shared; it closes at shutdown.
 - **Credentials are masked** in logs, reports and errors, the server's error messages included. Put them in `user=` / `password=`: credentials in `contactPoints` or `nodes` are refused.
 - **Connections are checked at start-up.** A wrong address or password fails the data source when the run starts, not at the first query.
+
+To seed these stores from fixture files and diff their state, see [Database testing](database-testing.md#6-other-stores).
 
 See also: [Query databases safely](database-data-sources.md), [Secrets](secrets.md) and the [configuration reference](../reference/configuration.md#gatftestdatasource).

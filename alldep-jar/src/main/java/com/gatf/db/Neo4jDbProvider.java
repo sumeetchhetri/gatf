@@ -40,6 +40,10 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * instance does not enforce it, so use a {@code reader}-role user for a server-side guarantee). {@link #execute} is
  * refused: this provider never writes (decision E2: Cypher, read-only). The transactional endpoint is deprecated
  * from Neo4j 5.26 in favour of the Query API but still served.
+ *
+ * <p>Δ213 (E2 closed): the one exception is {@link #fixtureWrite}, the fixture-only write path that the Δ201 fixture
+ * steps use to seed and clean nodes. It runs only on a data source with the option {@code allowWrites=true}, and only
+ * statements that {@link CypherGuard#fixtureWriteReason} accepts. {@link #query} and assertions stay read-only.
  */
 public class Neo4jDbProvider extends HttpDbProvider {
 
@@ -125,5 +129,44 @@ public class Neo4jDbProvider extends HttpDbProvider {
     @Override
     public long execute(DbQuery q) {
         throw new DbException("Neo4j data sources are read-only (Cypher queries only); refused " + q);
+    }
+
+    /**
+     * Δ213: the fixture-only write path. One Cypher statement with {@code $name} parameters from {@code params} (values,
+     * never spliced), checked by {@link CypherGuard#fixtureWriteReason}, sent with {@code access-mode: WRITE}. Refused
+     * unless the data source sets {@code allowWrites=true}. Returns nodes created plus nodes deleted.
+     */
+    public long fixtureWrite(String cypher, Map<String, Object> params) {
+        String text = cypher == null ? "" : cypher.trim();
+        checkWritable(DbQuery.of(text.isEmpty() ? "(empty)" : text).build());
+        String why = CypherGuard.fixtureWriteReason(text);
+        if (why != null) throw new DbException("Neo4j fixture write refused (" + why + ")");
+        ObjectNode ps = JSON.createObjectNode();
+        for (String name : CypherGuard.params(text)) {
+            if (!params.containsKey(name)) throw new DbException("No value bound for $" + name);
+            Object v = params.get(name);
+            ps.set(name, JsonBinds.value(v == DbValues.NULL ? null : v));
+        }
+        ObjectNode body = JSON.createObjectNode();
+        ObjectNode st = body.putArray("statements").addObject();
+        st.put("statement", text);
+        st.set("parameters", ps);
+        st.put("includeStats", true);
+        Map<String, String> h = new LinkedHashMap<>();
+        h.put("Content-Type", "application/json");
+        h.put("Accept", "application/json;charset=UTF-8");
+        h.put("access-mode", "WRITE");
+        String auth = basicAuth();
+        if (auth != null) h.put("Authorization", auth);
+        JsonNode res = json(expectOk(send("POST", uri("/db/" + database + "/tx/commit"), h, bytes(body),
+                timeout(DbQuery.of("fixture").build()), "Cypher fixture write"), "Cypher fixture write"), "Cypher fixture write");
+        JsonNode errors = res.path("errors");
+        if (errors.size() > 0) {
+            JsonNode e = errors.get(0);
+            throw new DbException("Cypher fixture write on " + config.name() + " failed: " + e.path("code").asText("")
+                    + ": " + DbMask.mask(e.path("message").asText("")));
+        }
+        JsonNode stats = res.path("results").path(0).path("stats");
+        return stats.path("nodes_created").asLong(0) + stats.path("nodes_deleted").asLong(0);
     }
 }

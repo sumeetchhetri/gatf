@@ -355,12 +355,67 @@ public class ClickHouseDbProvider extends HttpDbProvider {
 
     @Override
     public long execute(DbQuery q) {
+        return execute(q, Map.of());
+    }
+
+    /**
+     * Δ213: a write with extra per-request settings (fixtures send {@code mutations_sync} so an {@code ALTER TABLE
+     * ... DELETE} has finished when the call returns). Setting names follow the {@code setting.} option rules.
+     */
+    public long execute(DbQuery q, Map<String, String> extraSettings) {
         checkWritable(q);
         String text = stripSemicolon(q.text());
         if (SqlKind.isMultiStatement(codeOnly(text))) throw new DbException("One statement per ClickHouse write: " + q);
         Bound b = bind(text, q.positional(), q.named(), q.strict());
-        Response r = expectOk(send("POST", uri(url(b.params, false)), headers(), b.sql.getBytes(StandardCharsets.UTF_8),
+        Map<String, String> params = new LinkedHashMap<>();
+        for (Map.Entry<String, String> e : extraSettings.entrySet()) params.put(checkSetting(e.getKey()), e.getValue());
+        params.putAll(b.params);
+        Response r = expectOk(send("POST", uri(url(params, false)), headers(), b.sql.getBytes(StandardCharsets.UTF_8),
                 timeout(q), "Write"), "Write");
+        return writtenRows(r);
+    }
+
+    /** One table name, optionally {@code database.}-qualified, plain identifiers only. */
+    private static final Pattern TABLE = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)?");
+
+    private String checkSetting(String name) {
+        if (!SETTING_NAME.matcher(name).matches() || name.startsWith("param_") || name.equals("query")
+                || name.equals("readonly") || name.equals("database") || name.equals("user") || name.equals("password")) {
+            throw new DbException("ClickHouse data source " + config.name() + ": setting not allowed: " + name);
+        }
+        return name;
+    }
+
+    /**
+     * Δ213: fixture seed: {@code INSERT INTO <table> FORMAT JSONEachRow}. The statement goes in the {@code query} URL
+     * parameter and the rows, serialised by Jackson, are the request body: they are data that ClickHouse parses as
+     * JSON, never SQL text. Needs {@code allowWrites=true}. Returns {@code written_rows}, or -1.
+     */
+    public long insertJsonEachRow(String table, List<Map<String, Object>> rows) {
+        String stmt = "INSERT INTO " + table + " FORMAT JSONEachRow";
+        checkWritable(DbQuery.of(stmt).build());
+        if (table == null || !TABLE.matcher(table).matches()) {
+            throw new DbException("ClickHouse table name '" + table + "' is not a plain identifier");
+        }
+        if (rows.isEmpty()) return 0;
+        StringBuilder body = new StringBuilder();
+        try {
+            for (Map<String, Object> row : rows) {
+                Map<String, Object> clean = new LinkedHashMap<>();
+                for (Map.Entry<String, Object> e : row.entrySet()) clean.put(e.getKey(), e.getValue() == DbValues.NULL ? null : e.getValue());
+                body.append(JSON.writeValueAsString(clean)).append('\n');
+            }
+        } catch (java.io.IOException e) {
+            throw new DbException("Fixture rows for " + table + " can't be written as JSON");
+        }
+        Map<String, String> params = new LinkedHashMap<>();
+        params.put("query", stmt);
+        Response r = expectOk(send("POST", uri(url(params, false)), headers(), body.toString().getBytes(StandardCharsets.UTF_8),
+                timeout(DbQuery.of(stmt).build()), "Insert"), "Insert");
+        return writtenRows(r);
+    }
+
+    private static long writtenRows(Response r) {
         String summary = r.header("X-ClickHouse-Summary");
         if (summary != null) {
             try {

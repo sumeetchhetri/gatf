@@ -19,7 +19,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -63,7 +62,7 @@ public final class Fixture {
         this.ops = Collections.unmodifiableList(new ArrayList<>(ops));
         List<String> t = new ArrayList<>();
         for (Op op : ops) {
-            if (op.table != null && !containsIgnoreCase(t, op.table)) t.add(op.table);
+            if (op.table != null && !t.contains(op.table)) t.add(op.table);   // Δ213: exact; DbFixtures folds case where the store does
         }
         this.tables = Collections.unmodifiableList(t);
     }
@@ -83,9 +82,4 @@ public final class Fixture {
         return n;
     }
 
-    static boolean containsIgnoreCase(List<String> list, String s) {
-        String l = s.toLowerCase(Locale.ROOT);
-        for (String x : list) if (x.toLowerCase(Locale.ROOT).equals(l)) return true;
-        return false;
-    }
 }

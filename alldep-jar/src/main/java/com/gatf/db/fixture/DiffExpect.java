@@ -35,7 +35,7 @@ import com.gatf.secret.Redactor;
 public final class DiffExpect {
 
     private static final Pattern ITEM = Pattern.compile(
-            "(?i)\\s*(inserted|updated|deleted)\\s+([A-Za-z_][A-Za-z0-9_$.]*)\\s*(==|>=|<=|>|<|=)?\\s*(\\d+)\\s*");
+            "(?i)\\s*(inserted|updated|deleted)\\s+(" + TableSpec.NAME + ")\\s*(==|>=|<=|>|<|=)?\\s*(\\d+)\\s*");
 
     /** One expected count. */
     public static final class Item {
