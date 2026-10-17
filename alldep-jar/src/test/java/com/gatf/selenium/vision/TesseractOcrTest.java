@@ -66,6 +66,15 @@ class TesseractOcrTest {
         assertNull(TesseractOcr.dataDir(null, " ", "eng", false, new String[0]));
     }
 
+    /** Wave-3 merge (found by Δ206a): readimgtext uses a usual install location that has the data, never ./eng.traineddata. */
+    @Test
+    void theCommandsUseAUsualLocationThatHasTheData() throws Exception {
+        Path td = Files.createDirectories(tmp.resolve("share/tessdata"));
+        Files.write(td.resolve("eng.traineddata"), new byte[] { 1 });
+        assertEquals(td.toString(), TesseractOcr.dataDir(null, null, "eng", false, new String[] { "/nowhere", tmp.resolve("share").toString() }));
+        assertNull(TesseractOcr.dataDir(null, null, "deu", false, new String[] { tmp.resolve("share").toString() }));
+    }
+
     @Test
     void anUnknownLanguageThroughTheEngineFailsBeforeTheNativeCall() throws Exception {
         Path td = Files.createDirectories(tmp.resolve("tessdata"));

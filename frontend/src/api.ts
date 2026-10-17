@@ -1247,7 +1247,7 @@ export interface DbCheck {
 // ---- Δ201 data-source panel (GET /datasources, POST /datasources/test, POST /datasources/query) ----
 export interface DataSourceInfo {
   name: string;
-  kind: 'jdbc' | 'mongo' | 'custom';
+  kind: 'jdbc' | 'mongo' | 'cassandra' | 'redis' | 'valkey' | 'elasticsearch' | 'opensearch' | 'clickhouse' | 'dynamodb' | 'neo4j' | 'custom';
   class?: string;
   url?: string | null;
   driver?: string | null;

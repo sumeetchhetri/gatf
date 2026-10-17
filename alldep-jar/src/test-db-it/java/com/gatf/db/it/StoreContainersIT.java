@@ -55,7 +55,7 @@ class StoreContainersIT {
     @Container
     static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7-alpine")
             .withExposedPorts(6379)
-            .withCommand("redis-server", "--user", "default off", "--user", "app on >" + REDIS_PASSWORD + " ~* &* +@all");
+            .withCommand("redis-server", "--user", "default", "off", "--user", "app", "on", ">" + REDIS_PASSWORD, "~*", "&*", "+@all"); // one token per ACL word (Redis 7 quotes each argument; Δ213)
 
     @Test
     void cassandra() {

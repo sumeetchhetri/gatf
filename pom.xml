@@ -298,31 +298,48 @@
 			<type>jar</type>
 		</dependency>
 
+		<!-- Wave-3 merge: Selenium's modules instead of selenium-java, which aggregates the CDP bindings of its release
+		     (selenium-devtools-latest / -vNN). GATF needs none (Δ214 CdpClient speaks CDP by method name), and listing the
+		     modules means a Selenium bump never brings a new binding back: no per-version exclusions to maintain. -->
 		<dependency>
 			<groupId>org.seleniumhq.selenium</groupId>
-			<artifactId>selenium-java</artifactId>
+			<artifactId>selenium-api</artifactId>
 			<version>${selenium.version}</version>
-			<!-- Δ214: no CDP bindings. GATF speaks CDP by method name (com.gatf.selenium.cdp.CdpClient), so an older GATF works
-			     on a newer Chrome and Selenium is not bumped for CDP. A Selenium bump that brings a new selenium-devtools-vNN
-			     must exclude it here too (CdpClientTest.noCdpBindingOnTheClasspath fails until it does). -->
-			<exclusions>
-				<exclusion>
-					<groupId>org.seleniumhq.selenium</groupId>
-					<artifactId>selenium-devtools-latest</artifactId>
-				</exclusion>
-				<exclusion>
-					<groupId>org.seleniumhq.selenium</groupId>
-					<artifactId>selenium-devtools-v156</artifactId>
-				</exclusion>
-				<exclusion>
-					<groupId>org.seleniumhq.selenium</groupId>
-					<artifactId>selenium-devtools-v157</artifactId>
-				</exclusion>
-				<exclusion>
-					<groupId>org.seleniumhq.selenium</groupId>
-					<artifactId>selenium-devtools-v158</artifactId>
-				</exclusion>
-			</exclusions>
+		</dependency>
+		<dependency>
+			<groupId>org.seleniumhq.selenium</groupId>
+			<artifactId>selenium-remote-driver</artifactId>
+			<version>${selenium.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.seleniumhq.selenium</groupId>
+			<artifactId>selenium-chrome-driver</artifactId>
+			<version>${selenium.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.seleniumhq.selenium</groupId>
+			<artifactId>selenium-edge-driver</artifactId>
+			<version>${selenium.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.seleniumhq.selenium</groupId>
+			<artifactId>selenium-firefox-driver</artifactId>
+			<version>${selenium.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.seleniumhq.selenium</groupId>
+			<artifactId>selenium-ie-driver</artifactId>
+			<version>${selenium.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.seleniumhq.selenium</groupId>
+			<artifactId>selenium-safari-driver</artifactId>
+			<version>${selenium.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.seleniumhq.selenium</groupId>
+			<artifactId>selenium-support</artifactId>
+			<version>${selenium.version}</version>
 		</dependency>
 		<!--dependency>
 			<groupId>org.seleniumhq.selenium</groupId>

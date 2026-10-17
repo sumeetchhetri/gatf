@@ -458,7 +458,7 @@ class CdpClientTest {
     @Test
     void noCdpBindingOnTheClasspath() {
         assertThat(ServiceLoader.load(org.openqa.selenium.devtools.CdpInfo.class, CdpClientTest.class.getClassLoader()).iterator().hasNext())
-                .as("a selenium-devtools-vNN binding is on the classpath; exclude it from selenium-java (Δ214)").isFalse();
+                .as("a selenium-devtools-vNN binding is on the classpath; list Selenium modules, not selenium-java (Δ214, wave-3 merge)").isFalse();
         for (String c : new String[] { "org.openqa.selenium.devtools.latest.network.Network", "org.openqa.selenium.devtools.v153.network.Network",
                 "org.openqa.selenium.devtools.v158.network.Network" }) {
             assertThatThrownBy(() -> Class.forName(c)).as(c).isInstanceOf(ClassNotFoundException.class);

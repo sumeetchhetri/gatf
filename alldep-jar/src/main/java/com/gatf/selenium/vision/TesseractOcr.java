@@ -66,7 +66,18 @@ public final class TesseractOcr implements VisionResolver.Ocr {
         if (configured != null) tried.add(configured);
         else if (env != null && !env.trim().isEmpty()) tried.add(env.trim());
         else if (strict) for (String d : defaults) tried.add(d);
-        else return null;
+        else {
+            // wave-3 merge (found by Δ206a): ocr / readimgtext used to leave tesseract to look on its own (./eng.traineddata),
+            // which aborts the JVM (SIGSEGV) when it isn't there. Use a usual install location that has the data; none: as before.
+            for (String d : defaults) {
+                for (String dir : new String[] { d, new java.io.File(d, "tessdata").getPath() }) {
+                    boolean all = true;
+                    for (String l : lang.split("\\+")) if (!new java.io.File(dir, l + ".traineddata").isFile()) { all = false; break; }
+                    if (all) return dir;
+                }
+            }
+            return null;
+        }
         for (String d : tried) {
             for (String dir : new String[] { d, new java.io.File(d, "tessdata").getPath() }) {
                 boolean all = true;
