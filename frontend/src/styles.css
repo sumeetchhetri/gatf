@@ -923,7 +923,6 @@ select.sf-input { max-width: none; }
 .tf-compact .tf-tb-sec.open { display: flex; flex-direction: column; align-items: stretch; position: absolute; top: calc(100% + 4px); right: 0; z-index: 5;
   background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-2); padding: 6px; box-shadow: var(--shadow-2); min-width: 170px; }
 .tf-compact .tf-tb-sec.open .btn { justify-content: flex-start; text-align: left; }
-}
 /* stale errors (bug 7): the draft changed since the save they belong to */
 .tf-problems.stale .tf-problem-msg { color: var(--muted); }
 .tf-problems-stale { font-weight: 400; color: var(--text); }

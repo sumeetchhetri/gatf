@@ -14,7 +14,8 @@
 	<properties>
 		<!-- Phase 3: set -DskipFrontend=true to build the JAR without (re)building the React shell. -->
 		<skipFrontend>false</skipFrontend>
-		<frontend.node.version>v22.11.0</frontend.node.version>
+		<!-- Δ210: vite 8 / vitest 5 need node ^22.12 -->
+		<frontend.node.version>v22.23.5</frontend.node.version>
 	</properties>
 
 	<build>
