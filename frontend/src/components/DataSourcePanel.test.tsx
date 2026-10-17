@@ -16,7 +16,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import DataSourcePanel, { selectOnlyProblem } from './DataSourcePanel';
-import type { DataSourcesIndex } from '../api';
+import type { DataSourceInfo, DataSourcesIndex } from '../api';
 
 const idx: DataSourcesIndex = {
   profile: 'prod',
@@ -94,6 +94,24 @@ describe('Δ201 DataSourcePanel', () => {
     fireEvent.click(screen.getByText('Run query'));
     await waitFor(() => expect(query).toHaveBeenCalledWith(expect.objectContaining({ name: 'docs', collection: 'orders' })));
     expect(await screen.findByText(/single SELECT only/)).toBeTruthy();
+  });
+
+  it('Δ213 lists a Valkey data source with its kind but keeps it out of the query console', async () => {
+    const withStores: DataSourcesIndex = {
+      ...idx,
+      dataSources: [
+        { name: 'cache', kind: 'valkey' as string as DataSourceInfo['kind'], url: null, allowWrites: true },
+        { name: 'search', kind: 'opensearch' as string as DataSourceInfo['kind'], url: null, allowWrites: false },
+        ...idx.dataSources,
+      ],
+    };
+    render(<DataSourcePanel load={() => Promise.resolve(withStores)} test={vi.fn()} query={vi.fn()} />);
+    await screen.findByLabelText('data sources');
+    expect(screen.getByText('valkey')).toBeTruthy();
+    expect(screen.getByText('opensearch')).toBeTruthy();
+    const picker = screen.getByLabelText('console data source') as HTMLSelectElement;
+    expect(Array.from(picker.options).map((o) => o.value)).toEqual(['shop', 'docs']);
+    expect(picker.value).toBe('shop');
   });
 
   it('reports a load failure', async () => {

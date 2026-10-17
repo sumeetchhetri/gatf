@@ -43,6 +43,10 @@ import java.util.function.Function;
  * </ul>
  * {@link #execute} (hooks, fixtures) runs a read or a {@link RedisCommand#WRITE write command}, and writes only on a
  * data source with {@code allowWrites=true}; it returns an integer reply, else -1.
+ *
+ * <p>Δ213: the same provider serves kind {@code valkey} (Valkey speaks the Redis protocol; Jedis is the client), with
+ * the same READ/WRITE allowlists; a {@code valkey://} / {@code valkeys://} prefix works like {@code redis://} /
+ * {@code rediss://}.
  */
 public class RedisDbProvider implements DbProvider {
 
@@ -72,6 +76,7 @@ public class RedisDbProvider implements DbProvider {
     }
 
     private final Function<DbConfig, RedisClient> clientFactory;
+    private final String kind;
     private DbConfig config;
     private Settings settings;
     private volatile RedisClient client;
@@ -82,12 +87,24 @@ public class RedisDbProvider implements DbProvider {
 
     /** For tests: a factory from config to client (a fake). */
     public RedisDbProvider(Function<DbConfig, RedisClient> clientFactory) {
+        this("redis", clientFactory);
+    }
+
+    /** Δ213: the provider under another kind name ({@code valkey}). */
+    public RedisDbProvider(String kind) {
+        this(kind, JedisRedisClient::open);
+    }
+
+    /** Δ213: a kind name ({@code redis} or {@code valkey}) and a client factory. */
+    public RedisDbProvider(String kind, Function<DbConfig, RedisClient> clientFactory) {
+        if (!"redis".equals(kind) && !"valkey".equals(kind)) throw new DbException("RedisDbProvider serves redis and valkey, not " + kind);
+        this.kind = kind;
         this.clientFactory = clientFactory;
     }
 
     @Override
     public String kind() {
-        return "redis";
+        return kind;
     }
 
     public static Settings settings(DbConfig cfg) {
@@ -98,6 +115,11 @@ public class RedisDbProvider implements DbProvider {
             url = url.substring(9);
         } else if (url.regionMatches(true, 0, "redis://", 0, 8)) {
             url = url.substring(8);
+        } else if (url.regionMatches(true, 0, "valkeys://", 0, 10)) {   // Δ213
+            tls = true;
+            url = url.substring(10);
+        } else if (url.regionMatches(true, 0, "valkey://", 0, 9)) {   // Δ213
+            url = url.substring(9);
         }
         if (url.contains("@")) {
             throw new DbException("Data source " + cfg.name() + ": put the Redis user and password in user=/password=, not in the url");
@@ -170,7 +192,7 @@ public class RedisDbProvider implements DbProvider {
                 }
             }
             if (e instanceof DbException) throw (DbException) e;
-            throw new DbException("Connection to Redis " + cfg.name() + " (" + cfg.maskedUrl() + ") failed", e);
+            throw new DbException("Connection to " + (kind.equals("valkey") ? "Valkey " : "Redis ") + cfg.name() + " (" + cfg.maskedUrl() + ") failed", e);
         }
     }
 
@@ -301,7 +323,7 @@ public class RedisDbProvider implements DbProvider {
 
     @Override
     public String describe() {
-        return config == null ? "redis (not open)" : "redis " + config;
+        return config == null ? kind + " (not open)" : kind + " " + config;
     }
 
     @Override

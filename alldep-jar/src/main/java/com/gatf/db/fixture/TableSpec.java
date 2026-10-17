@@ -28,8 +28,15 @@ import java.util.regex.Pattern;
  */
 public final class TableSpec {
 
+    /**
+     * A table name: a SQL table, a collection, an index, a DynamoDB table, a node label, or (Δ213) a Redis key, which
+     * may hold {@code :} and a <code>{hash tag}</code> and may start with a digit. Each dialect checks the name again
+     * against its own, stricter rules.
+     */
+    public static final String NAME = "[A-Za-z0-9_{][A-Za-z0-9_$.:{}\\-]*";
+
     private static final Pattern ONE = Pattern.compile(
-            "\\s*([A-Za-z_][A-Za-z0-9_$.\\-]*)\\s*(?:\\(\\s*([A-Za-z_][A-Za-z0-9_$]*(?:\\s*\\+\\s*[A-Za-z_][A-Za-z0-9_$]*)*)\\s*\\))?\\s*");
+            "\\s*(" + NAME + ")\\s*(?:\\(\\s*([A-Za-z_][A-Za-z0-9_$]*(?:\\s*\\+\\s*[A-Za-z_][A-Za-z0-9_$]*)*)\\s*\\))?\\s*");
 
     public final String table;
     public final List<String> key;

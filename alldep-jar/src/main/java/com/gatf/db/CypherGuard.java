@@ -77,8 +77,30 @@ public final class CypherGuard {
         return out;
     }
 
+    /** Δ213: the write clauses a fixture statement may use (nodes only: no schema, admin, procedure or LOAD). */
+    private static final Set<String> FIXTURE_WRITE_WORDS = Set.of("create", "merge", "delete", "detach", "set");
+
+    /** Δ213: words after CREATE that make it a schema or admin command, refused even on the fixture path. */
+    private static final Set<String> CREATE_ADMIN = Set.of("index", "constraint", "database", "composite", "alias", "user",
+            "role", "server", "or", "text", "range", "point", "lookup", "fulltext", "btree", "vector");
+
     /** Null when the statement is read-only as far as the scanner can tell; else why it is refused. */
     public static String writeReason(String cypher) {
+        return reason(cypher, false);
+    }
+
+    /**
+     * Δ213: the check for the Neo4j <b>fixture-only</b> write path ({@code Neo4jDbProvider#fixtureWrite}): null when
+     * the one statement only reads or uses {@code CREATE} / {@code MERGE} / {@code SET} / {@code DELETE} /
+     * {@code DETACH DELETE} on nodes and relationships; else why it is refused. {@code CALL} (any procedure or
+     * subquery), {@code LOAD CSV}, {@code FOREACH}, {@code REMOVE}, schema and admin commands and multiple
+     * statements are still refused.
+     */
+    public static String fixtureWriteReason(String cypher) {
+        return reason(cypher, true);
+    }
+
+    private static String reason(String cypher, boolean fixture) {
         int n = cypher.length();
         int i = 0;
         char prev = ' ';
@@ -126,7 +148,15 @@ public final class CypherGuard {
                 wordIdx++;
                 boolean nameLike = prev == '.' || prev == ':' || prev == '$' || nextCode(cypher, k) == ':' && !w.equals("call");
                 if (!nameLike) {
-                    if (WRITE_WORDS.contains(w)) return w.toUpperCase(Locale.ROOT) + " is a write clause";
+                    if (fixture && FIXTURE_WRITE_WORDS.contains(w)) {
+                        if (w.equals("create")) {
+                            String next = nextWord(cypher, k);
+                            if (CREATE_ADMIN.contains(next)) return "CREATE " + next.toUpperCase(Locale.ROOT) + " is a schema or admin command";
+                        }
+                    } else if (WRITE_WORDS.contains(w)) {
+                        return w.toUpperCase(Locale.ROOT) + " is a write clause";
+                    }
+                    if (fixture && w.equals("call")) return "CALL is not allowed in a fixture statement";
                     if (w.equals("call")) {
                         int p = skipSpace(cypher, k);
                         if (p < n && cypher.charAt(p) != '{' && cypher.charAt(p) != '(') {
@@ -142,7 +172,7 @@ public final class CypherGuard {
                 i = k;
                 continue;
             }
-            if (!Character.isWhitespace(c)) { prev = c; code = true; }
+            if (!isSpace(c)) { prev = c; code = true; }
             i++;
         }
         if (code) statements++;
@@ -166,15 +196,31 @@ public final class CypherGuard {
         return i + 1 < s.length() && s.charAt(i) == '/' && (s.charAt(i + 1) == '/' || s.charAt(i + 1) == '*');
     }
 
+    /**
+     * Δ213: whitespace as Cypher's lexer sees it, Unicode spaces (U+00A0, U+2007, U+202F, ...) and format characters
+     * included, so a no-break space can't hide the word after CREATE from the guard.
+     */
+    static boolean isSpace(char c) {
+        return Character.isWhitespace(c) || Character.isSpaceChar(c) || c == '\u0085' || Character.getType(c) == Character.FORMAT;
+    }
+
     private static int skipSpace(String s, int i) {
         int n = s.length();
         while (i < n) {
             int j = skip(s, i);
             if (j != i && isComment(s, i)) { i = j; continue; }
-            if (!Character.isWhitespace(s.charAt(i))) break;
+            if (!isSpace(s.charAt(i))) break;
             i++;
         }
         return i;
+    }
+
+    /** The next word (lower case) after {@code i}, skipping spaces and comments; "" when none. */
+    private static String nextWord(String s, int i) {
+        int p = skipSpace(s, i);
+        int e = p;
+        while (e < s.length() && (Character.isLetterOrDigit(s.charAt(e)) || s.charAt(e) == '_')) e++;
+        return s.substring(p, e).toLowerCase(Locale.ROOT);
     }
 
     private static char nextCode(String s, int i) {

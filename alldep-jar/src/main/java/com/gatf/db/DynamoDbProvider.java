@@ -274,30 +274,52 @@ public class DynamoDbProvider extends HttpDbProvider {
 
     /** A DynamoDB item (attribute name → typed value) as a plain row. */
     static Map<String, Object> item(JsonNode item) {
+        return item(item, false);
+    }
+
+    /** {@code typed}: sets and binary stay {@link Typed} (Δ213 fixtures) instead of lists and base64 text. */
+    static Map<String, Object> item(JsonNode item, boolean typed) {
         Map<String, Object> row = new LinkedHashMap<>();
         Iterator<Map.Entry<String, JsonNode>> it = item.fields();
         while (it.hasNext()) {
             Map.Entry<String, JsonNode> e = it.next();
-            row.put(e.getKey(), plain(e.getValue()));
+            row.put(e.getKey(), plain(e.getValue(), typed));
         }
         return row;
     }
 
     /** One typed attribute value as a plain Java value. */
     static Object plain(JsonNode av) {
+        return plain(av, false);
+    }
+
+    static Object plain(JsonNode av, boolean typed) {
         if (av == null || !av.isObject() || av.size() != 1) return toJava(av);
         Map.Entry<String, JsonNode> e = av.fields().next();
         JsonNode v = e.getValue();
+        if (typed) {
+            switch (e.getKey()) {
+                case "B": return new Typed("B", v.asText());
+                case "SS": case "NS": case "BS": {
+                    List<String> l = new ArrayList<>();
+                    for (JsonNode x : v) l.add(x.asText());
+                    if (e.getKey().equals("NS")) l.sort((a, b) -> new BigDecimal(a).compareTo(new BigDecimal(b)));
+                    else l.sort(null);
+                    return new Typed(e.getKey(), l);
+                }
+                default: break;
+            }
+        }
         switch (e.getKey()) {
             case "S": return v.asText();
             case "N": return number(v.asText());
             case "B": return v.asText();
             case "BOOL": return v.asBoolean();
             case "NULL": return null;
-            case "M": return item(v);
+            case "M": return item(v, typed);
             case "L": {
                 List<Object> l = new ArrayList<>();
-                for (JsonNode x : v) l.add(plain(x));
+                for (JsonNode x : v) l.add(plain(x, typed));
                 return l;
             }
             case "SS": case "BS": {
@@ -390,6 +412,88 @@ public class DynamoDbProvider extends HttpDbProvider {
             }
             case "TransactWriteItems": return req.path("TransactItems").size();
             default: return -1;
+        }
+    }
+
+    /**
+     * Δ213: the table's key attribute names, partition key first ({@code DescribeTable}, a read). Fixtures identify
+     * items by them.
+     */
+    public List<String> keyAttributes(String table) {
+        checkOpen();
+        ObjectNode req = F.objectNode();
+        req.put("TableName", table);
+        JsonNode res = call("DescribeTable", req, DbQuery.of("DescribeTable").build());
+        List<String> out = new ArrayList<>();
+        for (String type : new String[] {"HASH", "RANGE"}) {
+            for (JsonNode k : res.path("Table").path("KeySchema")) {
+                if (type.equals(k.path("KeyType").asText())) out.add(k.path("AttributeName").asText());
+            }
+        }
+        if (out.isEmpty()) throw new DbException("DynamoDB DescribeTable on " + config.name() + " returned no key schema for " + table);
+        return out;
+    }
+
+    /**
+     * Δ213: a set ({@code SS}, {@code NS}, {@code BS}, elements sorted) or binary ({@code B}, base64) attribute with
+     * its type, so a fixture restore writes it back with the type it had.
+     */
+    public static final class Typed {
+        public final String type;
+        /** base64 text for {@code B}; a sorted list of element texts for a set */
+        public final Object value;
+
+        Typed(String type, Object value) {
+            this.type = type;
+            this.value = value;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof Typed && ((Typed) o).type.equals(type) && ((Typed) o).value.equals(value);
+        }
+
+        @Override
+        public int hashCode() {
+            return type.hashCode() * 31 + value.hashCode();
+        }
+
+        /** The DynamoDB JSON form, e.g. {@code {"SS":["a","b"]}}. */
+        @Override
+        public String toString() {
+            ObjectNode n = F.objectNode();
+            if (value instanceof List) {
+                ArrayNode a = n.putArray(type);
+                for (Object x : (List<?>) value) a.add(String.valueOf(x));
+            } else {
+                n.put(type, String.valueOf(value));
+            }
+            return n.toString();
+        }
+    }
+
+    /**
+     * Δ213: every item of {@code table} ({@code Scan}, all pages, at most {@code maxRows}), with sets and binary kept
+     * {@link Typed}. A read.
+     */
+    public List<Map<String, Object>> scanTyped(String table, int maxRows) {
+        checkOpen();
+        ObjectNode req = F.objectNode();
+        req.put("TableName", table);
+        DbQuery q = DbQuery.of("Scan").target(table).readOnly(true).build();
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (int page = 0; ; page++) {
+            if (page >= MAX_PAGES) {
+                throw new DbException("DynamoDB Scan on " + config.name() + " returned more than " + MAX_PAGES + " pages");
+            }
+            JsonNode res = call("Scan", req, q);
+            for (JsonNode i : res.path("Items")) {
+                rows.add(item(i, true));
+                if (rows.size() >= maxRows) return rows;
+            }
+            JsonNode last = res.get("LastEvaluatedKey");
+            if (last == null || last.size() == 0) return rows;
+            req.set("ExclusiveStartKey", last);
         }
     }
 

@@ -85,8 +85,8 @@ public final class DbFixtures {
         WriteGuard.check(action, dsn, allowWrites, profile, profileProtected);
     }
 
-    private static String k(String table) {
-        return table.toLowerCase(Locale.ROOT);
+    private String k(String table) {
+        return dialect.namesIgnoreCase() ? table.toLowerCase(Locale.ROOT) : table;   // Δ213: Redis keys etc. are case-sensitive
     }
 
     /**
@@ -106,15 +106,24 @@ public final class DbFixtures {
             }
             int rows = 0;
             int stmts = 0;
+            List<Map<String, Object>> batch = new ArrayList<>();   // Δ213: consecutive rows of one table go as one batch
+            String batchTable = null;
             for (Fixture.Op op : fixture.ops()) {
+                if (op.isStatement() || batchTable != null && !batchTable.equals(op.table)) {
+                    if (!batch.isEmpty()) dialect.insertAll(provider, batchTable, batch);
+                    batch = new ArrayList<>();
+                    batchTable = null;
+                }
                 if (op.isStatement()) {
                     dialect.statement(provider, op.statement);
                     stmts++;
                 } else {
-                    dialect.insert(provider, op.table, op.row);
+                    batchTable = op.table;
+                    batch.add(op.row);
                     rows++;
                 }
             }
+            if (!batch.isEmpty()) dialect.insertAll(provider, batchTable, batch);
             for (TableSpec t : tables.values()) {
                 TableSnapshot pre = st.preSeed.get(k(t.table));
                 st.seeded.put(k(t.table), dialect.snapshot(provider, t.table, pre.key()));
@@ -187,16 +196,19 @@ public final class DbFixtures {
      * part-way can simply be run again, as it works from a fresh diff.
      */
     private int[] restoreTo(List<TableSnapshot> targets) {
+        for (TableSnapshot t : targets) dialect.prepareRestore(provider, t);
         List<DbDiff.TableDiff> diffs = new ArrayList<>();
         for (TableSnapshot t : targets) diffs.add(DbDiff.table(t, dialect.snapshot(provider, t.table(), t.key())));
         int[] n = new int[3];
         for (int i = 0; i < targets.size(); i++) {   // 1. re-insert deleted rows, parents first
             TableSnapshot t = targets.get(i);
             if (!t.hasKey()) continue;
+            List<Map<String, Object>> back = new ArrayList<>();
             for (Map<String, Object> row : diffs.get(i).deleted) {
-                dialect.insert(provider, t.table(), t.writable(row));
+                back.add(t.writable(row));
                 n[2]++;
             }
+            if (!back.isEmpty()) dialect.insertAll(provider, t.table(), back);
         }
         for (int i = 0; i < targets.size(); i++) {   // 2. update changed rows back
             TableSnapshot t = targets.get(i);
@@ -212,7 +224,9 @@ public final class DbFixtures {
             if (d.isEmpty()) continue;
             if (!t.hasKey()) {
                 dialect.deleteAll(provider, t.table());
-                for (Map<String, Object> row : t.rows()) dialect.insert(provider, t.table(), t.writable(row));
+                List<Map<String, Object>> refill = new ArrayList<>();
+                for (Map<String, Object> row : t.rows()) refill.add(t.writable(row));
+                if (!refill.isEmpty()) dialect.insertAll(provider, t.table(), refill);
                 n[0] += d.inserted.size();
                 n[2] += d.deleted.size();
                 continue;

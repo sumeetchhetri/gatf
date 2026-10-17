@@ -271,6 +271,21 @@ public class ElasticDbProvider extends HttpDbProvider {
         return row;
     }
 
+    /** One explicit index name: no wildcard, list, {@code _all} or leading {@code _ - +}. */
+    private static final Pattern ONE_INDEX = Pattern.compile("[a-z0-9][a-z0-9_.+\\-]*");
+
+    /**
+     * Δ213: {@code POST /<index>/_refresh}, so documents written by the application (or a fixture) are visible to the
+     * next search. It changes no document, so it needs no {@code allowWrites}; {@code index} must be one explicit name.
+     */
+    public void refresh(String index) {
+        checkOpen();
+        if (index == null || !ONE_INDEX.matcher(index).matches() || index.contains("..")) {
+            throw new DbException("Refresh needs one explicit index name: " + DbMask.mask(String.valueOf(index)));
+        }
+        expectOk(send("POST", uri("/" + index + "/_refresh"), headers(null), new byte[0], timeout(DbQuery.of("refresh").build()), "Refresh"), "Refresh");
+    }
+
     @Override
     public long execute(DbQuery q) {
         checkWritable(q);

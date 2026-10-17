@@ -124,6 +124,19 @@ public final class MiniRedis implements AutoCloseable {
                 }
                 return out;
             }
+            // Δ213: the commands the Redis/Valkey fixture dialect sends
+            case "TYPE": {
+                Object v = data.get(a.get(0));
+                return v == null ? "none" : v instanceof String ? "string" : v instanceof LinkedHashMap ? "hash"
+                        : v instanceof ArrayList ? "list" : v instanceof TreeSet ? "set" : "zset";
+            }
+            case "HLEN": { Map<String, String> h = hash(a.get(0), false); return h == null ? 0L : (long) h.size(); }
+            case "LLEN": { List<String> l = list(a.get(0), false); return l == null ? 0L : (long) l.size(); }
+            case "SCARD": { Set<String> s = set(a.get(0), false); return s == null ? 0L : (long) s.size(); }
+            case "ZCARD": { Map<String, Double> z = zset(a.get(0), false); return z == null ? 0L : (long) z.size(); }
+            case "HDEL": { Map<String, String> h = hash(a.get(0), false); long n = 0; if (h != null) { for (String f : a.subList(1, a.size())) if (h.remove(f) != null) n++; if (h.isEmpty()) data.remove(a.get(0)); } return n; }
+            case "SREM": { Set<String> s = set(a.get(0), false); long n = 0; if (s != null) { for (String m : a.subList(1, a.size())) if (s.remove(m)) n++; if (s.isEmpty()) data.remove(a.get(0)); } return n; }
+            case "ZREM": { Map<String, Double> z = zset(a.get(0), false); long n = 0; if (z != null) { for (String m : a.subList(1, a.size())) if (z.remove(m) != null) n++; if (z.isEmpty()) data.remove(a.get(0)); } return n; }
             default: throw new Err("ERR unknown command '" + c + "'");
         }
     }

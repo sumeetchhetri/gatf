@@ -269,6 +269,11 @@ public class CassandraDbProvider implements DbProvider {
         }
     }
 
+    /** Δ213: the data source's {@code keyspace} option, or null (fixtures then need {@code keyspace.table}). */
+    public String keyspace() {
+        return config == null ? null : config.option("keyspace", null);
+    }
+
     @Override
     public String describe() {
         return config == null ? "cassandra (not open)" : "cassandra " + config;

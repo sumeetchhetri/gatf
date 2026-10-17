@@ -94,14 +94,14 @@ class MongoFixturesTest {
     @Test
     void otherStoresAndCustomSourcesGetAClearError() {
         DbProvider other = new DbProvider() {
-            @Override public String kind() { return "redis"; }
+            @Override public String kind() { return "kv-test"; }   // Δ213: redis has a dialect now
             @Override public void open(DbConfig config) { }
             @Override public DbResult query(DbQuery query) { return null; }
             @Override public long execute(DbQuery q) { return 0; }
-            @Override public String describe() { return "redis"; }
+            @Override public String describe() { return "kv-test"; }
             @Override public void close() { }
         };
-        assertThatThrownBy(() -> new DbFixtures(other, "r", true, null, false)).hasMessageContaining("'redis' provider has no write dialect");
+        assertThatThrownBy(() -> new DbFixtures(other, "r", true, null, false)).hasMessageContaining("'kv-test' provider has no write dialect");
         assertThatThrownBy(() -> new DbFixtures(null, "c", true, null, false)).hasMessageContaining("custom data source");
     }
 }

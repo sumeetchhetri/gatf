@@ -57,6 +57,11 @@ export interface DataSourcePanelProps {
   query?: (req: DataSourceQueryRequest) => Promise<DataSourceQueryResult>;
 }
 
+/** Δ213: the console queries jdbc and mongo; store kinds (cassandra, redis, valkey, ...) are listed only. */
+function queryable(kind: string): boolean {
+  return kind === 'jdbc' || kind === 'mongo';
+}
+
 function cell(v: unknown): string {
   if (v == null) return 'NULL';
   if (typeof v === 'object') return JSON.stringify(v);
@@ -82,7 +87,7 @@ export default function DataSourcePanel({
     load()
       .then((d) => {
         setIdx(d);
-        const first = (d.dataSources || []).find((x) => x.kind !== 'custom');
+        const first = (d.dataSources || []).find((x) => queryable(x.kind));
         if (first) setDs(first.name);
       })
       .catch((e) => setErr((e as Error).message));
@@ -167,13 +172,13 @@ export default function DataSourcePanel({
         </table>
       )}
 
-      {sources.some((s) => s.kind !== 'custom') && (
+      {sources.some((s) => queryable(s.kind)) && (
         <div className="dsp-console">
           <h4>Query console (read-only)</h4>
           <div className="cfg-bar">
             <select className="sf-input" aria-label="console data source" value={ds} onChange={(e) => setDs(e.target.value)}>
               {sources
-                .filter((s) => s.kind !== 'custom')
+                .filter((s) => queryable(s.kind))
                 .map((s) => (
                   <option key={s.name} value={s.name}>
                     {s.name}

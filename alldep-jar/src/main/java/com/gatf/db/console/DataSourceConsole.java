@@ -120,13 +120,29 @@ public final class DataSourceConsole {
         };
     }
 
-    /** {@code sql}, {@code mongo} or {@code custom}, from the configured class. */
+    /**
+     * {@code jdbc}, {@code mongo}, a built-in store kind (Δ213: {@code cassandra}, {@code redis}, {@code valkey}, or a
+     * {@code StoreTestDataSource}'s kind argument such as {@code elasticsearch}) or {@code custom}, from the configured
+     * class. Only jdbc and mongo run in the query console; the store kinds are shown so a list tells them apart.
+     */
     public static String kind(GatfTestDataSource ds) {
         String c = ds.getDataSourceClass();
         if (SQLDatabaseTestDataSource.class.getCanonicalName().equals(c)) return "jdbc";
         if (MongoDBTestDataSource.class.getCanonicalName().equals(c)) return "mongo";
+        if (com.gatf.executor.dataprovider.CassandraTestDataSource.class.getCanonicalName().equals(c)) return "cassandra";   // Δ213
+        if (com.gatf.executor.dataprovider.RedisTestDataSource.class.getCanonicalName().equals(c)) return "redis";   // Δ213
+        if (com.gatf.executor.dataprovider.ValkeyTestDataSource.class.getCanonicalName().equals(c)) return "valkey";   // Δ213
+        if (com.gatf.executor.dataprovider.StoreTestDataSource.class.getCanonicalName().equals(c)) {   // Δ213
+            String[] a = ds.getArgs();
+            String k = a != null && a.length > 0 && a[0] != null ? a[0].trim().toLowerCase(java.util.Locale.ROOT) : "";
+            if (STORE_KINDS.contains(k)) return k;
+        }
         return "custom";
     }
+
+    /** Δ213: the built-in store kinds a StoreTestDataSource may name (shown as is; anything else is "custom"). */
+    static final java.util.Set<String> STORE_KINDS = java.util.Set.of("cassandra", "redis", "valkey", "elasticsearch",
+            "opensearch", "clickhouse", "dynamodb", "neo4j");
 
     /** One data source as the SPA shows it: no password, masked URL. */
     public static Map<String, Object> describe(GatfTestDataSource ds) {
@@ -225,8 +241,9 @@ public final class DataSourceConsole {
             out.put("refused", true);
             return out;
         }
-        if (kind.equals("custom")) {
-            out.put("error", "The query console needs a jdbc or mongo data source");
+        if (!kind.equals("jdbc") && !kind.equals("mongo")) {   // Δ213: store kinds are listed but not queried here
+            out.put("error", "The query console needs a jdbc or mongo data source" + (kind.equals("custom") ? ""
+                    : " (" + kind + " data sources are checked with db steps and assertions)"));
             out.put("refused", true);
             return out;
         }
