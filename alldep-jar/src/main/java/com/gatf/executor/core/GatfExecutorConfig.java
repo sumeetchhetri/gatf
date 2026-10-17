@@ -93,7 +93,8 @@ public class GatfExecutorConfig implements Serializable, GatfPluginConfig {
 	// Q3: when to capture/keep the trace bundle: off | on | retain-on-failure | on-first-retry.
 	// null/blank = legacy behaviour (enableTrace true -> on, false -> off). When set, it wins over enableTrace.
 	private String traceMode;
-	private String traceProtocol = "cdp";
+	// Δ212: unset follows browserProtocol; an explicit cdp | bidi | hybrid overrides it for traces and route
+	private String traceProtocol;
 	// Q8: api/curl plugin calls from a UI script share the browser session: sync (default) | send | off.
 	private String browserApiSession;
 	// Q9: performance budgets for UI scripts, e.g. "lcp<2500, requests<80, jsheap<50mb" (needs a captured trace)
@@ -276,6 +277,10 @@ public class GatfExecutorConfig implements Serializable, GatfPluginConfig {
 	// Δ187b: opt-out of value comparison for plain-path expectedNodes entries. Absent/false = compare.
 	/** Set `true` to restore the old behaviour (5.0.x and earlier): a plain-path `expectedNodes` entry with an operator (`path,==,value`) only checks that the node exists and does not compare its value. Same as `-Dgatf.assert.legacyExistsOnly=true`. Absent or `false` = the value is compared. */
 	private Boolean assertLegacyExistsOnly;
+
+	// Δ212: BiDi-first browser protocol (D-3, configurable). Absent = auto.
+	/** How GATF drives browser sessions: `cdp` (DevTools only, as in earlier releases: no `webSocketUrl` is asked for), `bidi` (WebDriver BiDi only; CDP-only features are skipped with one warning per run), `hybrid` (BiDi plus CDP wherever BiDi serves less), or `auto` (the default: hybrid when the session has both, BiDi only when CDP is unusable, CDP only without a BiDi socket). Unless it is `cdp`, Chrome, Edge and Firefox sessions ask for `webSocketUrl` (and `acceptInsecureCerts` when unset); a session that refuses it is retried once without it and runs on CDP only. `-Dgatf.browserProtocol` overrides it; `traceProtocol` `bidi` or `hybrid` and `-Dgatf.routeProtocol` still override it for tracing and `route`. Unknown values mean `auto`. See [CDP, BiDi and hybrid](../how-to/cdp-bidi-hybrid.md). */
+	private String browserProtocol;
 
 	public String getBaseUrl() {
 		return baseUrl;
@@ -1163,5 +1168,14 @@ public class GatfExecutorConfig implements Serializable, GatfPluginConfig {
 
 	public void setAssertLegacyExistsOnly(Boolean assertLegacyExistsOnly) {
 		this.assertLegacyExistsOnly = assertLegacyExistsOnly;
+	}
+
+	// Δ212
+	public String getBrowserProtocol() {
+		return browserProtocol;
+	}
+
+	public void setBrowserProtocol(String browserProtocol) {
+		this.browserProtocol = browserProtocol;
 	}
 }

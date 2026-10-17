@@ -1,0 +1,11 @@
+{
+  "features": [
+    { "id": "config:GatfExecutorConfig.browserProtocol", "tests": ["BrowserProtocolTest", "TransportParityTest", "tools/smoke/trace-e2e.sh"] },
+    { "id": "transport.browser-protocol.resolution", "kind": "transport", "declared": true, "tests": ["BrowserProtocolTest", "BiDiSessionFeaturesTest#transportsSessionAndCdpUsable"] },
+    { "id": "transport.hybrid-cdp-parity-matrix", "kind": "transport", "declared": true, "tests": ["TransportParityTest#chromiumMatrixHybridAndAutoEqualCdp", "TransportParityTest#hybridNeverLosesAFeatureWhateverBidiSupports", "TransportParityTest#docsTableIsGeneratedFromTheMatrix", "tools/smoke/trace-e2e.sh"] },
+    { "id": "transport.bidi-only-unavailable-warning", "kind": "transport", "declared": true, "tests": ["TransportParityTest#bidiOnlyListsCdpOnlyFeaturesAsUnavailableAndWarnsOncePerRun", "tools/smoke/trace-e2e.sh"] },
+    { "id": "transport.session-features-bidi", "kind": "transport", "declared": true, "tests": ["BiDiSessionFeaturesTest", "TransportParityTest#hybridSessionFeaturesCallTheRoutedSideAndFallBackAtRunTime"] },
+    { "id": "selenium.netapix-response-match", "kind": "seleasy-step", "declared": true, "tests": ["ResponseTapTest"] },
+    { "id": "transport.websocketurl-retry-fallback", "kind": "transport", "declared": true, "tests": ["SocketFallbackTest", "SocketStripTest", "CommandTest#openFirefoxGeneratesCompilingCode"] }
+  ]
+}

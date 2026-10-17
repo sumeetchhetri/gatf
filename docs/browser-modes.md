@@ -45,7 +45,7 @@ Use Mode C only when you actually need a Grid; Modes A/B cover single-machine ru
 | Feature | Chrome / Edge | Firefox | Safari |
 |---|---|---|---|
 | Test execution | ✅ | ✅ | ✅ |
-| Trace — network, console, DOM/screenshot, metrics, PDF | ✅ CDP, or BiDi (`traceProtocol: bidi\|hybrid`) | ✅ BiDi (automatic) | ✅ BiDi, where safaridriver exposes it |
+| Trace — network, console, DOM/screenshot, metrics, PDF | ✅ hybrid by default (`browserProtocol`), or CDP / BiDi only | ✅ BiDi (automatic) | ✅ BiDi, where safaridriver exposes it |
 | Trace — response bodies | ✅ | ✅ if the browser supports BiDi data collection | as above |
 | Trace — CPU profile, coverage | ✅ (CDP / hybrid) | ❌ (no BiDi equivalent) | ❌ |
 | Trace — video | ✅ CDP screencast | opt-in polled (`-Dgatf.trace.videoPollFps=N`) | opt-in polled |
@@ -53,7 +53,7 @@ Use Mode C only when you actually need a Grid; Modes A/B cover single-machine ru
 | Record (Record view) | ✅ | ✅ (BiDi preload script) | — |
 | Crawl (Crawl view) | ✅ | ✅ | — |
 
-When tracing, GATF asks the session for a BiDi socket (`webSocketUrl: true`): always for non-Chromium browsers, and for Chrome/Edge when `traceProtocol` is `bidi` or `hybrid`. This works for local drivers and Selenium Grid alike. `metadata.json` in each trace lists the capabilities actually served.
+GATF asks the session for a BiDi socket (`webSocketUrl: true`): for Chrome, Edge and Firefox unless `browserProtocol` is `cdp` (retried once without it when the session refuses it), and when tracing for every non-Chromium browser (and, as before, when `traceProtocol` is `bidi` or `hybrid`). This works for local drivers and Selenium Grid alike. `metadata.json` in each trace lists the capabilities actually served. Which protocol serves each feature: [CDP, BiDi and hybrid](how-to/cdp-bidi-hybrid.md).
 
 ## Selenium Grid on demand (G11, decision D-7)
 

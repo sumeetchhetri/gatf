@@ -243,6 +243,11 @@ export const executorSchema: CfgSchema = {
       "type": "string",
       "options": ["cdp", "bidi", "hybrid"]
     },
+    // Δ212: how browser sessions are driven (default auto: hybrid when CDP and BiDi both exist)
+    "browserProtocol": {
+      "type": "string",
+      "options": ["auto", "hybrid", "bidi", "cdp"]
+    },
     "traceNetwork": {
       "type": "boolean"
     },

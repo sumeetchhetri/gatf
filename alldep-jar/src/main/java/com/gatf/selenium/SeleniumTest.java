@@ -331,6 +331,20 @@ public abstract class SeleniumTest {
 				&& capabilities instanceof org.openqa.selenium.MutableCapabilities) {
 			((org.openqa.selenium.MutableCapabilities) capabilities).setCapability("webSocketUrl", true);
 		}
+		// Δ212 (D-3): BiDi-first. Chrome/Edge/Firefox ask for a BiDi socket, so a BiDi fallback always exists, and accept insecure
+		// certificates (the BiDi side of CDP's Security.setIgnoreCertificateErrors), unless browserProtocol is cdp
+		__socketAdded__.remove(browserName);
+		if(com.gatf.selenium.trace.BrowserProtocol.wantsBidiSocket(__browserProtocol__(rcfg), browserName)
+				&& capabilities instanceof org.openqa.selenium.MutableCapabilities) {
+			// m6: remember what GATF (not the user or an older rule) added, so a refused session can be retried without it
+			boolean __ws = capabilities.getCapability("webSocketUrl") == null;
+			boolean __ic = capabilities.getCapability("acceptInsecureCerts") == null;
+			((org.openqa.selenium.MutableCapabilities) capabilities).setCapability("webSocketUrl", true);
+			if(__ic) {
+				((org.openqa.selenium.MutableCapabilities) capabilities).setCapability("acceptInsecureCerts", true);
+			}
+			if(__ws) __socketAdded__.put(browserName, __ic);
+		}
 		// Store the built capabilities; the driver is created in getDockerDriver -- a Grid
 		// RemoteWebDriver when SELENIUM_REMOTE_URL is set, else a local driver whose driver AND browser
 		// (Chrome for Testing) Selenium Manager provisions on demand -- no docker, no manual setup.
@@ -339,7 +353,23 @@ public abstract class SeleniumTest {
 	}
 	
 	protected WebDriver getDockerDriver(String browserName) {
-		return BrowserDrivers.create(browserName, state.driverCaps.get(browserName), ___cxt___);   // G8: moved to BrowserDrivers
+		final org.openqa.selenium.Capabilities __caps = state.driverCaps.get(browserName);
+		// Δ212 m6: Grid, device cloud and -dkr sessions retry once without a webSocketUrl GATF added
+		return __withSocketFallback__(browserName, __caps, () -> BrowserDrivers.create(browserName, __caps, ___cxt___));   // G8: moved to BrowserDrivers
+	}
+
+	/** Δ212 m6: per browser key, the webSocketUrl GATF added in addWdm (value: acceptInsecureCerts was added too). */
+	private final Map<String, Boolean> __socketAdded__ = new ConcurrentHashMap<String, Boolean>();
+
+	/** Δ212 m6: a plain local Chrome / Edge / Firefox ({@code open chrome}), created through the same one-retry fallback. */
+	protected WebDriver __localDriver__(String browserName, Capabilities caps, java.util.function.Supplier<WebDriver> create) {
+		return __withSocketFallback__(browserName, caps, create);
+	}
+
+	private WebDriver __withSocketFallback__(String browserName, Capabilities caps, java.util.function.Supplier<WebDriver> create) {
+		final Boolean __ic = __socketAdded__.get(browserName);
+		return com.gatf.selenium.trace.SocketFallback.create(create, __ic != null,
+				() -> BrowserDrivers.stripSocket(caps, Boolean.TRUE.equals(__ic)), System.out::println);
 	}
 	
 	/**
@@ -1189,6 +1219,8 @@ public abstract class SeleniumTest {
 				try {
 					sessionId = ((RemoteWebDriver)d).getSessionId().toString();
 					DRV_FEATURES.remove(sessionId);
+					Object[] __sf = __sessions__.remove(sessionId);   // Δ212: the session features end with the script (verifier m9)
+					if(__sf != null && __sf[1] != null) ((com.gatf.selenium.trace.BrowserControl) __sf[1]).close();
 				} catch (Exception e) {
 				}
 				try {
@@ -2363,34 +2395,12 @@ public abstract class SeleniumTest {
 			sa.put("nodeId", q.get("nodeId"));
 			sa.put("files", files);
 			cdp.executeCdpCommand("DOM.setFileInputFiles", sa);
-		} else if(wd instanceof HasDevTools && wd instanceof JavascriptExecutor) {
-			DevTools devTools = ((HasDevTools)wd).getDevTools();
-			try {
-				String cssSelctor = (String)((JavascriptExecutor)wd).executeScript("return window.GatfUtil.getCssSelector($(arguments[0]))", ret.get(0));
-				Node node = devTools.send(DOM.getDocument(Optional.empty(), Optional.empty()));
-				NodeId nodeId = devTools.send(DOM.querySelector(node.getNodeId(), cssSelctor));
-				List<String> files = new ArrayList<String>();
-				files.add(filePath);
-				for(int i=0;i<count-1;i++) {
-					files.add(filePath);
-				}
-				devTools.send(DOM.setFileInputFiles(files, Optional.of(nodeId), Optional.empty(), Optional.empty()));
-				/*Map<String, Object> dom = ((org.openqa.selenium.chrome.ChromeDriver)get___d___()).executeCdpCommand("DOM.getDocument", new HashMap<>());
-				Map<String, Object> domqaArgs = new HashMap<>();
-				domqaArgs.put("nodeId", ((Map<String, Object>)dom.get("root")).get("nodeId"));
-				domqaArgs.put("selector", cssSelctor);
-				Map<String, Object> domqs = ((HasDevTools)get___d___()).executeCdpCommand("DOM.querySelector", domqaArgs);
-				Map<String, Object> setIfArgs = new HashMap<>();
-				setIfArgs.put("nodeId", domqs.get("nodeId"));
-				List<String> files = new ArrayList<String>();
-				files.add(filePath);
-				for(int i=0;i<count-1;i++) {
-					files.add(filePath);
-				}
-				setIfArgs.put("files", files);
-				((org.openqa.selenium.chrome.ChromeDriver)get___d___()).executeCdpCommand("DOM.setFileInputFiles", setIfArgs);*/
-			} catch (Exception e) {
-				e.printStackTrace();
+		} else if(__uploadControl__(wd) != null) {
+			// Δ212: CDP DOM.querySelector + DOM.setFileInputFiles (CdpTransport), or BiDi input.setFiles (BiDiTransport)
+			List<String> files = new ArrayList<String>();
+			for(int i=0;i<Math.max(1, count);i++) files.add(filePath);
+			if(!__uploadControl__(wd).setFileInput(ret.get(0), files)) {   // verifier m7: never a silent no-op
+				throw new RuntimeException("upload: the browser refused to set the file input");
 			}
 		} else {
 			if(count>1) {
@@ -2665,11 +2675,32 @@ public abstract class SeleniumTest {
 		__routeBidi__ = true;
 	}
 
-	/** M4: the protocol that intercepts for {@code route}: -Dgatf.routeProtocol=cdp|bidi, else traceProtocol, else cdp. */
+	/**
+	 * M4: the protocol that intercepts for {@code route}: -Dgatf.routeProtocol=cdp|bidi, else an explicit traceProtocol,
+	 * else (Δ212) browserProtocol: before a session exists that is the configured mode (auto, ...), on a live session
+	 * pass its effective protocol.
+	 */
 	private static String __routeProtocol__(GatfExecutorConfig cfg) {
-		String rp = System.getProperty("gatf.routeProtocol");
-		if(StringUtils.isNotBlank(rp)) return rp.trim().toLowerCase(java.util.Locale.ROOT);
-		return cfg != null && cfg.getTraceProtocol() != null ? cfg.getTraceProtocol() : "cdp";
+		return __routeProtocol__(cfg, __browserProtocol__(cfg));
+	}
+
+	private static String __routeProtocol__(GatfExecutorConfig cfg, String effective) {
+		return com.gatf.selenium.trace.BrowserProtocol.routeProtocol(System.getProperty("gatf.routeProtocol"),
+				cfg != null ? cfg.getTraceProtocol() : null, effective);
+	}
+
+	private static final java.util.Set<String> __BAD_PROTOCOL__ = ConcurrentHashMap.newKeySet();
+
+	/** Δ212: browserProtocol: -Dgatf.browserProtocol, else the config's, else auto. */
+	static String __browserProtocol__(GatfExecutorConfig cfg) {
+		String __raw = System.getProperty(com.gatf.selenium.trace.BrowserProtocol.PROP);
+		if(__raw == null || __raw.trim().isEmpty()) __raw = cfg != null ? cfg.getBrowserProtocol() : null;
+		if(__raw != null && !__raw.trim().isEmpty() && com.gatf.selenium.trace.BrowserProtocol.normalize(__raw) == null
+				&& __BAD_PROTOCOL__.add(__raw)) {   // verifier m10: say once that an unknown value means auto
+			System.out.println("[gatf] WARNING: unknown browserProtocol '" + __raw + "' (cdp, bidi, hybrid or auto); using auto");
+		}
+		return com.gatf.selenium.trace.BrowserProtocol.configured(System.getProperty(com.gatf.selenium.trace.BrowserProtocol.PROP),
+				cfg != null ? cfg.getBrowserProtocol() : null);
 	}
 
 	/** M4: per browser session, {route table, the transport intercepting for it}. */
@@ -2689,7 +2720,7 @@ public abstract class SeleniumTest {
 			// H3: inside a per-test context the intercept is BiDi, scoped to the context's tab (CDP Fetch stays on the
 			// script's DevTools tab); with contexts on, a BiDi intercept in the default context is scoped to its tab too
 			boolean inCtx = __ctxOf__(d) != null;
-			String rproto = inCtx ? "bidi" : __routeProtocol__(cfg);
+			String rproto = inCtx ? "bidi" : __routeProtocol__(cfg, __effective__(d));   // Δ212: this session's protocol
 			String rscope = null;
 			if(inCtx || (cfg != null && "subtest".equals(cfg.browserContextMode()))) {
 				try { rscope = d.getWindowHandle(); } catch (RuntimeException e) { if(inCtx) throw e; }   // no window: unscoped, as before
@@ -4534,12 +4565,94 @@ public abstract class SeleniumTest {
 	 * warning naming the browser version and the fix.
 	 */
 	static boolean cdpUsable(WebDriver driver) {
-		if(!(((HasDevTools)driver).getDevTools().getDomains() instanceof org.openqa.selenium.devtools.noop.NoOpDomains)) return true;
+		if(com.gatf.selenium.trace.BrowserProtocol.cdpDisabled()) {   // Δ212: -Dgatf.cdp.disable=true acts as the no-op binding
+			System.out.println("[gatf] CDP switched off (-Dgatf.cdp.disable=true); continuing without CDP");
+			return false;
+		}
+		if(com.gatf.selenium.trace.Transports.cdpUsable(driver)) return true;
 		Object bv = driver instanceof org.openqa.selenium.HasCapabilities ? ((org.openqa.selenium.HasCapabilities)driver).getCapabilities().getBrowserVersion() : "?";
 		System.out.println("[gatf] WARNING: no CDP binding for browser " + bv + " in this GATF build; continuing without CDP"
 				+ " (network/console capture, tracing over CDP, netapix). Upgrade GATF, or pin the browser to a supported"
 				+ " version (Chrome 150-162 for this build).");
 		return false;
+	}
+
+	/** Δ212: per browser session id, {effective protocol, the BrowserControl serving its session features (or null)}. */
+	private final Map<String, Object[]> __sessions__ = new ConcurrentHashMap<String, Object[]>();
+
+	/** Δ212: the session-feature transport initBrowser set up for {@code d}, or null. */
+	private com.gatf.selenium.trace.BrowserControl __sessionControl__(WebDriver d) {
+		Object[] s = d instanceof RemoteWebDriver && ((RemoteWebDriver)d).getSessionId() != null
+				? __sessions__.get(((RemoteWebDriver)d).getSessionId().toString()) : null;
+		return s == null ? null : (com.gatf.selenium.trace.BrowserControl) s[1];
+	}
+
+	/** Δ212: the effective protocol of {@code d}: as initBrowser resolved it, else resolved now. */
+	private String __effective__(WebDriver d) {
+		Object[] s = d instanceof RemoteWebDriver && ((RemoteWebDriver)d).getSessionId() != null
+				? __sessions__.get(((RemoteWebDriver)d).getSessionId().toString()) : null;
+		if(s != null) return (String) s[0];
+		return com.gatf.selenium.trace.BrowserProtocol.resolve(__browserProtocol__(___cxt___ != null ? ___cxt___.getGatfExecutorConfig() : null),
+				com.gatf.selenium.trace.Transports.cdpUsable(d), com.gatf.selenium.trace.BidiRaw.available(d));
+	}
+
+	/** Δ212: the transport that sets file inputs for {@code d} (its session's, else one for its effective protocol), or null. */
+	private com.gatf.selenium.trace.BrowserControl __uploadControl__(WebDriver d) {
+		com.gatf.selenium.trace.BrowserControl c = __sessionControl__(d);
+		if(c == null && (d instanceof HasDevTools || com.gatf.selenium.trace.BidiRaw.available(d))) {
+			String eff = __effective__(d);
+			if(com.gatf.selenium.trace.BrowserProtocol.usesCdp(eff)) ((HasDevTools)d).getDevTools().createSessionIfThereIsNotOne();
+			c = com.gatf.selenium.trace.Transports.session(d, eff);
+			if(c != null && d instanceof RemoteWebDriver && ((RemoteWebDriver)d).getSessionId() != null) {
+				__sessions__.put(((RemoteWebDriver)d).getSessionId().toString(), new Object[] {eff, c});
+			}
+		}
+		return c != null && c.supportsSession(com.gatf.selenium.trace.SessionFeature.FILE_UPLOAD) ? c : null;
+	}
+
+	/** Δ212: Chrome or Edge (by the session's browserName). */
+	private static boolean __chromium__(WebDriver d) {
+		try {
+			String b = String.valueOf(((org.openqa.selenium.HasCapabilities) d).getCapabilities().getBrowserName()).toLowerCase(java.util.Locale.ROOT);
+			return b.contains("chrome") || b.contains("edge");
+		} catch (RuntimeException e) {
+			return false;
+		}
+	}
+
+	/** Δ212: open or close the netapix response window on this session's capture transport (BiDi keeps bodies only meanwhile). */
+	private void __netapixWindow__(WebDriver d, boolean open) {
+		com.gatf.selenium.trace.BrowserControl c = __sessionControl__(d);
+		if(c != null) {
+			try { c.responseCaptureWindow(open); } catch (RuntimeException e) { }
+		}
+	}
+
+	/** Δ212: netapix (networkApiInspectPre/Post) fed by whichever protocol captures responses for this session. */
+	private com.gatf.selenium.trace.ResponseTap __netapixTap__(final String sessionId) {
+		return new com.gatf.selenium.trace.ResponseTap() {
+			public boolean active() {
+				return state.NETWORK_INSPECTION.containsKey(sessionId);
+			}
+			public void seen(String requestId, Integer status) {
+				if(status != null) {
+					System.out.println(String.format("Captured Network Response for [%s] -> %d", requestId, status));
+				} else {
+					System.out.println(String.format("Captured Network Response for [%s]", requestId));
+				}
+			}
+			public boolean wants(String method, String url) {
+				Object[] i = state.NETWORK_INSPECTION.get(sessionId);
+				return i != null && com.gatf.selenium.trace.ResponseTap.sameEndpoint(i[0].toString(), i[1].toString(), method, url);
+			}
+			public void onResponse(String requestId, Integer status, Map<String, String> headers, String mimeType, String body) {
+				Object[] i = state.NETWORK_INSPECTION.get(sessionId);
+				if(i == null) return;
+				System.out.println("Matched inspection request [" + i[0].toString() + "@" + com.gatf.selenium.trace.ResponseTap.stripQuery(i[1].toString()) + "]");
+				i[2] = requestId;
+				i[3] = new Object[] {status, new HashMap<String, Object>(headers), mimeType, body};
+			}
+		};
 	}
 
 	protected void initBrowser(WebDriver driver, boolean logconsole, boolean logdebug, boolean lognw, boolean hasNetapixCommand) {
@@ -4569,97 +4682,61 @@ public abstract class SeleniumTest {
 		// Δ211: a browser newer (or older) than every CDP binding on the classpath gets Selenium's no-op CDP, whose first
 		// call throws. That used to fail the test at line 0; now the run carries on without the CDP extras.
 		boolean __cdp = driver instanceof HasDevTools && cdpUsable(driver);
-		if(__cdp) {
+		// Δ212 (D-3): browserProtocol decides which protocol serves this session's features; the CDP calls that used to
+		// live here moved behind BrowserControl (CdpTransport), each with a BiDi port (BiDiTransport)
+		boolean __bidi = com.gatf.selenium.trace.BidiRaw.available(driver);
+		String __mode = __browserProtocol__(__lcfg);
+		String __eff = com.gatf.selenium.trace.BrowserProtocol.resolve(__mode, __cdp, __bidi);
+		if("bidi".equals(__mode) && !"bidi".equals(__eff)) {
+			System.out.println("[gatf] browserProtocol bidi: this session has no WebDriver BiDi socket; using " + __eff);
+		}
+		// the DevTools session also serves a trace or route that an explicit traceProtocol / routeProtocol puts on CDP (m3)
+		String __tproto = com.gatf.selenium.trace.BrowserProtocol.traceProtocol(__lcfg != null ? __lcfg.getTraceProtocol() : null, __eff);
+		if(__cdp && (com.gatf.selenium.trace.BrowserProtocol.usesCdp(__eff) || com.gatf.selenium.trace.BrowserProtocol.usesCdp(__tproto)
+				|| com.gatf.selenium.trace.BrowserProtocol.usesCdp(__routeProtocol__(__lcfg, __eff)))) {
 			DevTools devTools = ((HasDevTools)driver).getDevTools();
+			devTools.createSession();
+			devTools.clearListeners();
+		}
+		// browserProtocol cdp keeps the pre-Δ212 rule: these features exist only over CDP (verifier M1)
+		com.gatf.selenium.trace.BrowserControl __sc = "cdp".equals(__mode) && !"cdp".equals(__eff) ? null
+				: com.gatf.selenium.trace.Transports.session(driver, __eff);
+		Object[] __prev = __sessions__.put(sessionId, new Object[] {__eff, __sc});
+		if(__prev != null && __prev[1] != null && __prev[1] != __sc) {   // re-init (netapix): drop the old listeners (verifier m11)
+			try { ((com.gatf.selenium.trace.BrowserControl) __prev[1]).close(); } catch (RuntimeException e) { }
+		}
+		if(__sc != null) {
 			state.BROWSER_FEATURES.put(sessionId+".SECURITY", true);
 			//BROWSER_FEATURES.put(sessionId+".INTERCEPTNW", interceptApiCall);
 			state.BROWSER_FEATURES.put(sessionId+".LOGCONSOLE", logconsole);
 			state.BROWSER_FEATURES.put(sessionId+".NWCONSOLE", lognw);
-			devTools.createSession();
-			devTools.clearListeners();
-			devTools.send(Network.setCacheDisabled(true));
-			devTools.send(org.openqa.selenium.devtools.latest.security.Security.setIgnoreCertificateErrors(true));
-			
+			__sc.disableCache();
+			__sc.ignoreCertErrors();
 			if(logconsole) {
-				devTools.send(Log.enable());
-				devTools.addListener(Log.entryAdded(), logEntry -> {
-					System.out.println("Browser Console Log ["+logEntry.getLevel()+"]: "+logEntry.getText());
-				});
+				__sc.logConsole(System.out::println);
 			}
-
-			devTools.addListener(Target.targetCreated(), targetCreatedEvent -> {
-				if ("page".equals(targetCreatedEvent.getType())) {
-					state.tabList.add(targetCreatedEvent.getTargetId().toString());
-					System.out.println("New Tab Opened: " + targetCreatedEvent.getTitle() + " (" + targetCreatedEvent.getUrl() + ")");
+			if(lognw && !"cdp".equals(__eff)) {   // new output under BiDi / hybrid; CDP printed no network lines before Δ212
+				__sc.logNetwork(System.out::println);
+			}
+			__sc.trackTabs(new com.gatf.selenium.trace.TabListener() {
+				public void opened(String id, String title, String url) {
+					state.tabList.add(id);
+					System.out.println("New Tab Opened: " + (title == null || title.isEmpty() ? "" : title + " ") + "(" + url + ")");
+				}
+				public void closed(String id) {
+					state.tabList.remove(id);
 				}
 			});
-
-			devTools.addListener(Target.targetDestroyed(), targetId -> {
-				int tgid = -1;
-				for(int i=0;i<state.tabList.size();i++) {
-					if(state.tabList.get(i).equals(targetId.toString())) {
-						tgid = i;
-						break;
-					}
-				}
-				if(tgid!=-1) state.tabList.remove(tgid);
-			});
-
 			if(hasNetapixCommand) {
-				/*
-				* Fetch requestpaused will only work if you do it right at the begnning when the first session is created
-				*/
-				List<RequestPattern> lrp = new ArrayList<>();
-				lrp.add(new RequestPattern(Optional.of("*"), Optional.empty(), Optional.of(RequestStage.RESPONSE)));
-				devTools.send(Fetch.enable(Optional.of(lrp), Optional.empty()));
-				devTools.addListener(Fetch.requestPaused(), requestPaused -> {
-					// M4: request-stage pauses belong to route (CdpTransport answers them); netapix handles responses only
-					if(!requestPaused.getResponseStatusCode().isPresent() && !requestPaused.getResponseErrorReason().isPresent()) return;
-					if(state.NETWORK_INSPECTION.containsKey(sessionId)) {
-						String url = state.NETWORK_INSPECTION.get(sessionId)[1].toString();
-						String murl = url.indexOf("?")!=-1?url.substring(0, url.indexOf("?")):url;
-						//System.out.println("---" + requestPaused.getRequestId().toString());
-						if(requestPaused.getResponseStatusCode().isPresent()) {
-							System.out.println(String.format("Captured Network Response for [%s] -> %d", requestPaused.getRequestId().toString(), 
-								requestPaused.getResponseStatusCode().get()));
-						} else {
-							System.out.println(String.format("Captured Network Response for [%s]", requestPaused.getRequestId().toString()));
-						}
-						//requestPaused.getRequestId()
-						String rurl = requestPaused.getRequest().getUrl();
-						rurl = rurl.indexOf("?")!=-1?rurl.substring(0, rurl.indexOf("?")):rurl;
-						if(requestPaused.getRequest().getMethod().equalsIgnoreCase(state.NETWORK_INSPECTION.get(sessionId)[0].toString()) && rurl.equalsIgnoreCase(murl)) {
-							System.out.println("Matched inspection request [" + state.NETWORK_INSPECTION.get(sessionId)[0].toString() + "@" + murl + "]");
-							List<HeaderEntry> headers = requestPaused.getResponseHeaders().get();
-							String mimeType = null;
-							Map<String, Object> headerMap = new HashMap<>();
-							for(HeaderEntry he: headers) {
-								if(he.getName().equalsIgnoreCase("content-type")) {
-									mimeType = he.getValue();
-									if(mimeType.indexOf(";")!=-1) {
-										mimeType = mimeType.substring(0, mimeType.indexOf(";"));
-									}
-								}
-								headerMap.put(he.getName(), he.getValue());
-							}
-							org.openqa.selenium.devtools.latest.fetch.Fetch.GetResponseBodyResponse firsb = devTools.send(Fetch.getResponseBody(requestPaused.getRequestId()));
-							String body = firsb.getBody();
-							if(firsb.getBase64Encoded()) {
-								try {
-									body = new String(org.apache.commons.codec.binary.Base64.decodeBase64(body), "UTF-8");
-								} catch (UnsupportedEncodingException e) {
-								}
-							}
-							state.NETWORK_INSPECTION.get(sessionId)[2] = requestPaused.getRequestId().toString();
-							state.NETWORK_INSPECTION.get(sessionId)[3] = new Object[] {requestPaused.getResponseStatusCode().isPresent()?requestPaused.getResponseStatusCode().get():null, headerMap, mimeType, body};
-						}
-					}
-					try {
-						devTools.send(Fetch.continueResponse(requestPaused.getRequestId(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty()));
-					} catch(Exception e) {
-						e.printStackTrace();
-					}
-				});
+				// Fetch requestPaused (CDP) only works when enabled right at the beginning, when the session is created
+				__sc.captureResponses(__netapixTap__(sessionId));
+			}
+			// BiDi only on a Chromium session (CDP unusable, switched off, or browserProtocol bidi): say once per run
+			// which CDP-backed features are skipped
+			if("bidi".equals(__eff) && __chromium__(driver)
+					&& !(__cdp && com.gatf.selenium.trace.BrowserProtocol.usesCdp(__tproto))) {   // traces over CDP keep CPU / coverage / video (m3)
+				com.gatf.selenium.trace.ParityMatrix.warnOnce(___cxt___, com.gatf.selenium.trace.ParityMatrix.bidiOnlyWarning(
+						"browserProtocol " + __mode, com.gatf.selenium.trace.ParityMatrix.chromium()), System.out::println);
 			}
 		}
 		
@@ -4677,7 +4754,7 @@ public abstract class SeleniumTest {
 					String __sid = ((RemoteWebDriver)driver).getSessionId().toString();
 					com.gatf.selenium.trace.TraceConfig __tc = new com.gatf.selenium.trace.TraceConfig()
 							.setEnableTrace(true)
-							.setProtocol(__cdp ? __cfg.getTraceProtocol() : "bidi")
+							.setProtocol(__cdp ? com.gatf.selenium.trace.BrowserProtocol.traceProtocol(__cfg.getTraceProtocol(), __eff) : "bidi")
 							.setNetwork(__cfg.isTraceNetwork())
 							.setConsole(__cfg.isTraceConsole())
 							.setSnapshots(__cfg.isTraceSnapshots())
@@ -4767,7 +4844,8 @@ public abstract class SeleniumTest {
 		}
 		
 		//final String murl = url.indexOf("?")!=-1?url.substring(0, url.indexOf("?")):url;
-		if(driver instanceof HasDevTools) {
+		// Δ212: re-init only a session whose features run over CDP (a BiDi session never has a CDP session to find)
+		if(driver instanceof HasDevTools && com.gatf.selenium.trace.BrowserProtocol.usesCdp(__effective__(driver))) {
 			DevTools devTools = ((HasDevTools)driver).getDevTools();
 			if(devTools.getCdpSession()==null) {
 				initBrowser(driver, state.logconsole, state.logdebug, state.lognw, state.hasNetapixCommand);
@@ -4815,6 +4893,7 @@ public abstract class SeleniumTest {
 			//devTools.send(Fetch.enable(Optional.of(lrp), Optional.empty()));
 			System.out.println("==========Starting network inspection on CDP session");
 		}
+		__netapixWindow__(driver, true);   // Δ212: after any re-init, on the session's current transport
 	}
 	
 	@SuppressWarnings("unchecked")
@@ -4824,6 +4903,7 @@ public abstract class SeleniumTest {
 			int counter = 0;
 			while(state.NETWORK_INSPECTION.get(sessionId)[3]==null && counter++<60) {
 				if(___cxt___.isStopExecSet()) {
+					__netapixWindow__(driver, false);
 					throw new RuntimeException("Stopped Execution");
 				}
 				System.out.println("Waiting for network API response for ["+state.NETWORK_INSPECTION.get(sessionId)[0].toString() 
@@ -4833,6 +4913,7 @@ public abstract class SeleniumTest {
 				} catch (InterruptedException e) {
 				}
 			}
+			__netapixWindow__(driver, false);
 			if(state.NETWORK_INSPECTION.get(sessionId)[3]==null) {
 				throw new RuntimeException("No valid API response detected for ["+state.NETWORK_INSPECTION.get(sessionId)[0].toString() 
 						+  "->" + state.NETWORK_INSPECTION.get(sessionId)[1].toString() + "]");

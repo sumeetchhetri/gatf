@@ -68,4 +68,6 @@ acquisition path.
 ```bash
 SELENIUM_REMOTE_URL=http://localhost:4444 JAVA_HOME=/path/to/jdk tools/smoke/trace-e2e.sh --build
 # BiDi transport instead of CDP: add TRACE_PROTOCOL=bidi
+# browserProtocol per run: --protocol cdp|hybrid|auto|bidi|noop-cdp; cdp, hybrid and auto must pass 15/15,
+# bidi and noop-cdp report the CDP-only checks (cpu, coverage, video) as skipped. TRACE_SEL=<file.sel> runs another script.
 ```

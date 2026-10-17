@@ -42,6 +42,11 @@ describe('config schemas (extracted verbatim from the legacy config-tool)', () =
     expect(executorSchema.properties!.browserApiSession.options).toEqual(['sync', 'send', 'off']);
   });
 
+  it('executor schema exposes browserProtocol (Δ212) with the BrowserProtocol modes', () => {
+    // must match com.gatf.selenium.trace.BrowserProtocol CDP / BIDI / HYBRID / AUTO (anything else reads as auto)
+    expect(executorSchema.properties!.browserProtocol.options).toEqual(['auto', 'hybrid', 'bidi', 'cdp']);
+  });
+
   it('executor schema exposes securityChecks with exactly the values the backend accepts', () => {
     // must match TraceChecks.SECURITY_MODES
     expect(executorSchema.properties!.securityChecks.options).toEqual(['report', 'fail', 'off']);

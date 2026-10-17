@@ -39,6 +39,8 @@ class TraceGateTest {
         assertThat(TraceGate.startTrace(d, false, false)).isFalse();  // Firefox / Safari: no CDP
         assertThat(TraceGate.startTrace(d, true, true)).isFalse();    // browserContexts: worker
         assertThat(TraceGate.startTrace(cfg(null, false, "bidi"), true, false)).isFalse();
+        assertThat(TraceGate.startTrace(cfg(null, false, "cdp"), true, false)).isTrue();   // Δ212: traceProtocol is unset by default
+        assertThat(d.getTraceProtocol()).isNull();
         assertThat(TraceGate.poolTracing(d)).isFalse();                // no switch to BiDi
         assertThat(TraceGate.wantsBidiSocket(d, "firefox")).isFalse(); // no webSocketUrl capability added
         assertThat(TraceGate.runChecks(d)).isFalse();                  // no budget / security enforcement

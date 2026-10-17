@@ -141,6 +141,26 @@ public interface BrowserControl extends AutoCloseable {
     /** Current page as PDF bytes, or null (PRINT_PDF). */
     default byte[] printPdf() { return null; }
 
+    // --- Δ212: the session features SeleniumTest.initBrowser and upload drove over raw CDP (default unsupported) ---
+    /** Whether this transport can serve the session feature (see {@link ParityMatrix}). */
+    default boolean supportsSession(SessionFeature f) { return false; }
+    /** {@code logconsole}: print the browser's log entries as {@code Browser Console Log [level]: text}. */
+    default boolean logConsole(java.util.function.Consumer<String> out) { return false; }
+    /** {@code lognw}: print each request and response line. */
+    default boolean logNetwork(java.util.function.Consumer<String> out) { return false; }
+    /** Report top-level tabs opened and closed. */
+    default boolean trackTabs(TabListener l) { return false; }
+    /** Bypass the browser cache for this session. */
+    default boolean disableCache() { return false; }
+    /** Ignore TLS certificate errors for this session (true when already in effect). */
+    default boolean ignoreCertErrors() { return false; }
+    /** netapix: report responses to the tap and hand it the matching one's body. */
+    default boolean captureResponses(ResponseTap tap) { return false; }
+    /** netapix: a step starts ({@code open}) or ends waiting for its response (BiDi keeps bodies only meanwhile). */
+    default void responseCaptureWindow(boolean open) { }
+    /** {@code upload}: set {@code files} on a file input ({@code element} is its WebElement). */
+    default boolean setFileInput(Object element, java.util.List<String> files) { return false; }
+
     @Override
     void close();
 }

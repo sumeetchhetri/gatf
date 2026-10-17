@@ -35,7 +35,7 @@ public final class TraceGate {
     /** Start a trace for a new browser session? {@code devTools}: the driver has CDP; {@code pooled}: a worker pool runs. */
     public static boolean startTrace(GatfExecutorConfig cfg, boolean devTools, boolean pooled) {
         if (cfg == null || !functional(cfg)) return false;
-        return !cfg.traceImplicit() || (devTools && "cdp".equals(cfg.getTraceProtocol()) && !pooled);
+        return !cfg.traceImplicit() || (devTools && (cfg.getTraceProtocol() == null || "cdp".equals(cfg.getTraceProtocol())) && !pooled);
     }
 
     /** Does the worker pool need to plan for tracing (it may switch the run to BiDi)? Never for the implicit default. */

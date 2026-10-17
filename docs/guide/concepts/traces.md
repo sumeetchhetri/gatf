@@ -35,7 +35,7 @@ Each recorder has its own switch: network (`traceNetwork`, on), console (`traceC
 
 ## Browsers and transports
 
-Traces are streamed over the browser's DevTools protocol (CDP, the default `traceProtocol`) or WebDriver BiDi (`bidi`, or `hybrid` for BiDi plus CDP-only data). Chrome and Edge support everything. Firefox and Safari record what their BiDi support allows; without CDP or a BiDi socket no trace is written. On a Selenium Grid the trace works when the Grid advertises `se:cdp`. See [browser modes](../../browser-modes.md).
+Traces are streamed over the browser's DevTools protocol (CDP) or WebDriver BiDi, as `browserProtocol` decides (default `auto`: hybrid, BiDi plus CDP wherever BiDi serves less; see [CDP, BiDi and hybrid](../../how-to/cdp-bidi-hybrid.md)); an explicit `traceProtocol` (`cdp`, `bidi` or `hybrid`) overrides it for traces. Chrome and Edge support everything. Firefox and Safari record what their BiDi support allows; without CDP or a BiDi socket no trace is written. On a Selenium Grid the trace works when the Grid advertises `se:cdp`. See [browser modes](../../browser-modes.md).
 
 ## Replaying
 

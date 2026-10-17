@@ -604,6 +604,114 @@ public final class CdpTransport implements BrowserControl {
         }
     }
 
+    // --- Δ212: session features, moved from SeleniumTest.initBrowser / upload (same CDP calls, same output) ---
+
+    @Override
+    public boolean supportsSession(SessionFeature f) {
+        if (devTools == null) return false;
+        return f != SessionFeature.FILE_UPLOAD || driver instanceof JavascriptExecutor;
+    }
+
+    @Override
+    public boolean logConsole(java.util.function.Consumer<String> out) {
+        if (devTools == null) return false;
+        devTools.send(Log.enable());
+        devTools.addListener(Log.entryAdded(), logEntry -> out.accept(SessionLines.console(logEntry.getLevel(), logEntry.getText())));
+        return true;
+    }
+
+    @Override
+    public boolean logNetwork(java.util.function.Consumer<String> out) {
+        if (devTools == null) return false;
+        devTools.send(Network.enable(Optional.<Integer>empty(), Optional.<Integer>empty(),
+                Optional.<Integer>empty(), Optional.<Boolean>empty(), Optional.<Boolean>empty()));
+        devTools.addListener(Network.requestWillBeSent(), ev -> {
+            try { out.accept(SessionLines.request(ev.getRequest().getMethod(), ev.getRequest().getUrl())); } catch (Exception ignored) {}
+        });
+        devTools.addListener(Network.responseReceived(), ev -> {
+            try { out.accept(SessionLines.response(ev.getResponse().getStatus(), ev.getResponse().getUrl())); } catch (Exception ignored) {}
+        });
+        return true;
+    }
+
+    @Override
+    public boolean trackTabs(TabListener l) {
+        if (devTools == null) return false;
+        devTools.addListener(org.openqa.selenium.devtools.latest.target.Target.targetCreated(), targetCreatedEvent -> {
+            if ("page".equals(targetCreatedEvent.getType())) {
+                l.opened(targetCreatedEvent.getTargetId().toString(), targetCreatedEvent.getTitle(), targetCreatedEvent.getUrl());
+            }
+        });
+        devTools.addListener(org.openqa.selenium.devtools.latest.target.Target.targetDestroyed(), targetId -> l.closed(targetId.toString()));
+        return true;
+    }
+
+    @Override
+    public boolean disableCache() {
+        if (devTools == null) return false;
+        devTools.send(Network.setCacheDisabled(true));
+        return true;
+    }
+
+    @Override
+    public boolean ignoreCertErrors() {
+        if (devTools == null) return false;
+        devTools.send(org.openqa.selenium.devtools.latest.security.Security.setIgnoreCertificateErrors(true));
+        return true;
+    }
+
+    /** netapix: Fetch on the response stage, which works only when enabled right after the session is created. */
+    @Override
+    public boolean captureResponses(ResponseTap tap) {
+        if (devTools == null) return false;
+        List<org.openqa.selenium.devtools.latest.fetch.model.RequestPattern> lrp = new java.util.ArrayList<>();
+        lrp.add(new org.openqa.selenium.devtools.latest.fetch.model.RequestPattern(Optional.of("*"), Optional.empty(),
+                Optional.of(org.openqa.selenium.devtools.latest.fetch.model.RequestStage.RESPONSE)));
+        devTools.send(org.openqa.selenium.devtools.latest.fetch.Fetch.enable(Optional.of(lrp), Optional.empty()));
+        devTools.addListener(org.openqa.selenium.devtools.latest.fetch.Fetch.requestPaused(), requestPaused -> {
+            // M4: request-stage pauses belong to route (enableRoutes answers them); netapix handles responses only
+            if (!requestPaused.getResponseStatusCode().isPresent() && !requestPaused.getResponseErrorReason().isPresent()) return;
+            if (tap.active()) {
+                String rid = requestPaused.getRequestId().toString();
+                tap.seen(rid, requestPaused.getResponseStatusCode().orElse(null));
+                if (tap.wants(requestPaused.getRequest().getMethod(), requestPaused.getRequest().getUrl())) {
+                    Map<String, String> headerMap = new LinkedHashMap<>();
+                    for (org.openqa.selenium.devtools.latest.fetch.model.HeaderEntry he : requestPaused.getResponseHeaders().get()) {
+                        headerMap.put(he.getName(), he.getValue());
+                    }
+                    org.openqa.selenium.devtools.latest.fetch.Fetch.GetResponseBodyResponse firsb =
+                            devTools.send(org.openqa.selenium.devtools.latest.fetch.Fetch.getResponseBody(requestPaused.getRequestId()));
+                    tap.onResponse(rid, requestPaused.getResponseStatusCode().orElse(null), headerMap,
+                            ResponseTap.mimeType(headerMap), ResponseTap.decodeBody(firsb.getBody(), firsb.getBase64Encoded()));
+                }
+            }
+            try {
+                devTools.send(org.openqa.selenium.devtools.latest.fetch.Fetch.continueResponse(requestPaused.getRequestId(),
+                        Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty()));
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        });
+        return true;
+    }
+
+    /** upload: the element's CSS path (GatfUtil), then DOM.querySelector + DOM.setFileInputFiles. Failures are printed. */
+    @Override
+    public boolean setFileInput(Object element, List<String> files) {
+        if (devTools == null || !(driver instanceof JavascriptExecutor)) return false;
+        try {
+            String cssSelctor = (String) ((JavascriptExecutor) driver).executeScript("return window.GatfUtil.getCssSelector($(arguments[0]))", element);
+            org.openqa.selenium.devtools.latest.dom.model.Node node = devTools.send(
+                    org.openqa.selenium.devtools.latest.dom.DOM.getDocument(Optional.empty(), Optional.empty()));
+            org.openqa.selenium.devtools.latest.dom.model.NodeId nodeId = devTools.send(
+                    org.openqa.selenium.devtools.latest.dom.DOM.querySelector(node.getNodeId(), cssSelctor));
+            devTools.send(org.openqa.selenium.devtools.latest.dom.DOM.setFileInputFiles(files, Optional.of(nodeId), Optional.empty(), Optional.empty()));
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return true;
+    }
+
     private static Map<String, String> toMap(Headers headers) {
         Map<String, String> m = new LinkedHashMap<>();
         if (headers != null) {

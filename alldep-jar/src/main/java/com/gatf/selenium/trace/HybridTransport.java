@@ -26,6 +26,11 @@ import java.util.Map;
  *
  * This is the "CDP switched off except where BiDi cannot follow" state D-2 aims for: recorders are
  * unchanged, and CDP's surface shrinks to three domains.
+ *
+ * Δ212 (D-3, zero feature loss): hybrid is also what {@code browserProtocol: auto} picks on a session with both, so it
+ * must serve every feature CDP serves at CDP's fidelity. Console (browser-side Log entries) and metrics (CDP's
+ * Performance metrics) therefore stay on CDP too, and the session features route per {@link #routeSession}.
+ * {@link ParityMatrix} is generated from this routing.
  */
 final class HybridTransport implements BrowserControl {
 
@@ -45,6 +50,8 @@ final class HybridTransport implements BrowserControl {
                 return cdp;
             case SCREENCAST:
                 return cdp.supports(c) ? cdp : bidi;
+            case CONSOLE:   // Δ212: CDP Log.entryAdded has browser-side entries BiDi log.entryAdded lacks (zero loss)
+            case METRICS:   // Δ212: CDP Performance.getMetrics, not BiDi's page-JS subset (zero loss)
             case ROUTE:   // M4: CDP Fetch on Chromium, BiDi interception otherwise
             case DOM_SNAPSHOT_RICH:   // H2: DOMSnapshot (out-of-band, pierces shadow roots) beats the script serializer
                 return cdp.supports(c) ? cdp : bidi;
@@ -57,8 +64,8 @@ final class HybridTransport implements BrowserControl {
 
     @Override public void enableNetwork(NetworkListener l) { bidi.enableNetwork(l); }
     @Override public void disableNetwork() { bidi.disableNetwork(); }
-    @Override public void enableConsole(ConsoleListener l) { bidi.enableConsole(l); }
-    @Override public void disableConsole() { bidi.disableConsole(); }
+    @Override public void enableConsole(ConsoleListener l) { route(Capability.CONSOLE).enableConsole(l); }
+    @Override public void disableConsole() { cdp.disableConsole(); bidi.disableConsole(); }
     @Override public String captureDomSnapshot() { return route(Capability.DOM_SNAPSHOT).captureDomSnapshot(); }
     @Override public byte[] captureScreenshot() { return route(Capability.SCREENSHOT).captureScreenshot(); }
     @Override public RichSnapshot captureLiteSnapshot(java.util.List<Object> targets, java.util.List<String> marks) {
@@ -116,6 +123,52 @@ final class HybridTransport implements BrowserControl {
     @Override public void disableVideo() { cdp.disableVideo(); bidi.disableVideo(); }
 
     @Override public byte[] printPdf() { return route(Capability.PRINT_PDF).printPdf(); }
+
+    // --- Δ212: session features. BiDi first where its output covers CDP's; CDP first where it does not (zero loss) ---
+    /**
+     * Which side serves a session feature. CONSOLE_LOG stays on CDP: CDP Log.entryAdded carries browser-side entries
+     * (failed loads, interventions, violations) that BiDi log.entryAdded (page console + JS errors) does not.
+     * RESPONSE_CAPTURE stays with ROUTE (CDP Fetch first): one Fetch client must answer both stages. FILE_UPLOAD stays
+     * on CDP (DOM.setFileInputFiles, as before). The rest go to BiDi. Either side falls back to the other.
+     */
+    BrowserControl routeSession(SessionFeature f) {
+        BrowserControl first;
+        switch (f) {
+            case CONSOLE_LOG:
+            case FILE_UPLOAD:
+                first = cdp;
+                break;
+            case RESPONSE_CAPTURE:
+                first = route(Capability.ROUTE) == cdp ? cdp : bidi;
+                break;
+            default:
+                first = bidi;
+        }
+        return first.supportsSession(f) ? first : other(first);
+    }
+
+    private BrowserControl other(BrowserControl side) { return side == cdp ? bidi : cdp; }
+
+    /** Serve on the routed side; if it declines at run time, on the other side when that supports it. */
+    private boolean serve(SessionFeature f, java.util.function.Predicate<BrowserControl> call) {
+        BrowserControl s = routeSession(f);
+        if (s.supportsSession(f) && call.test(s)) return true;
+        BrowserControl o = other(s);
+        return o.supportsSession(f) && call.test(o);
+    }
+
+    @Override public boolean supportsSession(SessionFeature f) { return routeSession(f).supportsSession(f); }
+    @Override public boolean logConsole(java.util.function.Consumer<String> out) { return serve(SessionFeature.CONSOLE_LOG, s -> s.logConsole(out)); }
+    @Override public boolean logNetwork(java.util.function.Consumer<String> out) { return serve(SessionFeature.NETWORK_LOG, s -> s.logNetwork(out)); }
+    @Override public boolean trackTabs(TabListener l) { return serve(SessionFeature.TAB_TRACKING, s -> s.trackTabs(l)); }
+    @Override public boolean disableCache() { return serve(SessionFeature.CACHE_DISABLED, BrowserControl::disableCache); }
+    @Override public boolean ignoreCertErrors() { return serve(SessionFeature.INSECURE_CERTS, BrowserControl::ignoreCertErrors); }
+    private volatile BrowserControl captureSide;   // the side that took captureResponses (its window follows it)
+    @Override public boolean captureResponses(ResponseTap tap) {
+        return serve(SessionFeature.RESPONSE_CAPTURE, s -> { boolean ok = s.captureResponses(tap); if (ok) captureSide = s; return ok; });
+    }
+    @Override public void responseCaptureWindow(boolean open) { BrowserControl c = captureSide; if (c != null) c.responseCaptureWindow(open); }
+    @Override public boolean setFileInput(Object element, java.util.List<String> files) { return serve(SessionFeature.FILE_UPLOAD, s -> s.setFileInput(element, files)); }
 
     @Override
     public void close() {
