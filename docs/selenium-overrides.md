@@ -10,7 +10,7 @@ Phase-0 delta; nothing here changes runtime behaviour.
 | Thing | Value | Where |
 |-------|-------|-------|
 | Selenium | `4.48.0` | `pom.xml` → `<selenium.version>` |
-| DevTools/CDP binding | `latest` (Δ163k; was `v150`) | imports `org.openqa.selenium.devtools.latest.*` (`selenium-devtools-latest`, a `selenium-java` dependency) |
+| DevTools/CDP binding | none (Δ214; was `latest`, Δ163k) | GATF's own CDP client, `com.gatf.selenium.cdp.CdpClient`; every `selenium-devtools-*` is excluded from `selenium-java` in `pom.xml` |
 | Appium client | `io.appium:java-client` | `pom.xml` |
 | Java target | `11` | build target (compiles under a newer JDK) |
 
@@ -23,6 +23,11 @@ unless a CDP command GATF calls changed its signature (the compiler says so). Δ
 v150 → latest(v152) for every class in the domains GATF uses: only additions, plus two changed
 signatures (`DOM.forceShowPopover`, `Page.createIsolatedWorld`) GATF does not call. Decision
 **D-2** (BiDi behind the same interface) still removes the CDP dependency over time.
+
+**Δ214** removed the bindings altogether: GATF sends CDP commands and reads events by method
+name over the session's DevTools websocket (`CdpClient`), so no Chrome version needs a GATF or
+Selenium release, and a method Chrome drops turns only that feature off (see
+`docs/how-to/cdp-bidi-hybrid.md`, Browser versions). The paragraph above is history.
 
 ## The overrides GATF ships (Selenium classpath shadowing)
 

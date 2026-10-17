@@ -28,7 +28,7 @@ import java.util.function.Consumer;
 /**
  * Δ212: the feature × protocol parity matrix. For every CDP-backed feature (trace {@link Capability} and
  * {@link SessionFeature}) it says which side serves it under {@code cdp}, {@code hybrid} (= {@code auto} when the
- * session has both) and {@code bidi} (= {@code auto} when CDP is the no-op binding or switched off). The hybrid column
+ * session has both) and {@code bidi} (= {@code auto} when the session has no CDP endpoint or CDP is switched off). The hybrid column
  * is computed by the real {@link HybridTransport} routing, so the table cannot drift from the code; the per-side facts
  * are Chromium's ({@link #chromiumCdp()} / {@link #chromiumBidi()}, measured with tools/bidi-probe on Chrome 153).
  *
@@ -119,7 +119,7 @@ public final class ParityMatrix {
         @Override public void close() { }
     }
 
-    /** Chromium over CDP (a usable DevTools binding): everything. */
+    /** Chromium over CDP (Δ214: GATF's own CdpClient, any Chrome version): everything. */
     public static BrowserControl chromiumCdp() {
         return new Declared(EnumSet.allOf(Capability.class), EnumSet.allOf(SessionFeature.class));
     }
@@ -194,6 +194,45 @@ public final class ParityMatrix {
         if (WARNED.putIfAbsent(k, Boolean.TRUE) != null) return false;
         log.accept(message);
         return true;
+    }
+
+    // --- Δ214: per-feature degrade. A Chrome that answers -32601 (method not found) or a changed event shape turns that
+    // one CDP feature off for the rest of the run, with one warning; the hybrid side then serves it where BiDi can. ---
+
+    private static final Map<String, String> DEGRADED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Turn {@code feature} (a {@link Capability} or {@link SessionFeature} name) off over CDP for this run because
+     * {@code method} failed ({@code why}). Logs one warning per feature; false when it was already off.
+     */
+    public static boolean degrade(String feature, String method, String why, Consumer<String> log) {
+        String note = method + ": " + why;
+        if (DEGRADED.putIfAbsent(feature, note) != null) return false;
+        if (log != null) log.accept(degradedWarning(feature, note));
+        return true;
+    }
+
+    /** Is {@code feature} off over CDP for this run? */
+    public static boolean degraded(String feature) {
+        return DEGRADED.containsKey(feature);
+    }
+
+    /** The CDP features turned off in this run, with the failed method and reason (feature → note). */
+    public static Map<String, String> degraded() {
+        return Collections.unmodifiableMap(new java.util.TreeMap<>(DEGRADED));
+    }
+
+    /** Forget the degraded features (a new run, tests). */
+    public static void resetDegraded() {
+        DEGRADED.clear();
+    }
+
+    /** The one warning for a degraded feature. */
+    public static String degradedWarning(String feature, String note) {
+        String label = LABELS.containsKey(feature) ? LABELS.get(feature) : feature;
+        return "[gatf] WARNING: this browser's CDP changed (" + note + "); " + label.replace("`", "")
+                + " is off over CDP for this run (WebDriver BiDi serves it where it can). The test is not failed for it"
+                + " (docs/how-to/cdp-bidi-hybrid.md, Browser versions).";
     }
 
     private static String cell(Row r, Side s) {

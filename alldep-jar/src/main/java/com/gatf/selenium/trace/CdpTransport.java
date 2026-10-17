@@ -29,40 +29,34 @@ import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chromium.HasCdp;
-import org.openqa.selenium.devtools.DevTools;
-import org.openqa.selenium.devtools.Command;
-import org.openqa.selenium.devtools.latest.log.Log;
-import org.openqa.selenium.devtools.latest.network.Network;
-import org.openqa.selenium.devtools.latest.network.model.Headers;
-import org.openqa.selenium.devtools.latest.network.model.RequestId;
-import org.openqa.selenium.devtools.latest.page.Page;
-import org.openqa.selenium.devtools.latest.performance.Performance;
-import org.openqa.selenium.devtools.latest.performance.model.Metric;
-import org.openqa.selenium.devtools.latest.runtime.Runtime;
-import org.openqa.selenium.devtools.latest.runtime.model.RemoteObject;
+
+import com.gatf.selenium.cdp.CdpClient;
+import com.gatf.selenium.cdp.CdpClients;
+import com.gatf.selenium.cdp.CdpException;
 
 /**
- * CDP implementation of {@link BrowserControl} over a Selenium DevTools session
- * (devtools.latest). Every CDP call here mirrors a pattern already used in
- * {@code SeleniumTest.initBrowser}/{@code networkApiInspectPre} (Network.enable / getResponseBody
- * / Log.entryAdded / Fetch base64 decode), so the API usage matches Selenium 4.48 known-good code.
+ * CDP implementation of {@link BrowserControl} over the session's {@link CdpClient} (Δ214: GATF's own
+ * version-neutral client; commands and events by method name, no selenium-devtools-vNN binding). The
+ * commands and event fields are the ones the typed bindings used before, so the output is unchanged.
  *
- * Reuses the session already created in initBrowser and only ADDS listeners; Selenium's DevTools
- * API has no per-listener removal, so {@link #disableNetwork()}/{@link #disableConsole()}/{@link
- * #close()} flip volatile flags that the listener bodies check — capture stops without clearing
- * GATF's own listeners. Never throws upward: a recorder must not break a test run.
+ * Reuses the client initBrowser opened and only ADDS listeners; {@link #disableNetwork()} /
+ * {@link #disableConsole()} flip volatile flags that the listener bodies check, and {@link #close()}
+ * also removes this transport's own listeners. Never throws upward: a recorder must not break a test run.
  *
- * NOTE: references Selenium types, so it is compiled in CI (the container had no Selenium jars);
- * the transport-neutral recorder core is javac-verified + functionally tested in-container.
+ * Δ214 per-feature degrade: when Chrome answers -32601 (method not found) to a feature's command, or an
+ * event the feature needs arrives in a changed shape, that one feature is turned off for the run with one
+ * warning ({@link ParityMatrix#degrade}); {@link #supports} / {@link #supportsSession} then say no, so a
+ * hybrid session serves it over BiDi where it can. The test is never failed for it.
  *
  * @author Sumeet Chhetri
  */
 public final class CdpTransport implements BrowserControl {
 
     private final WebDriver driver;
-    private final DevTools devTools;
+    private final CdpClient cdp;
     private final TraceConfig cfg;
-    private final ConcurrentHashMap<String, RequestId> reqIds = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Boolean> reqIds = new ConcurrentHashMap<>();
+    private final List<Runnable> removers = new java.util.concurrent.CopyOnWriteArrayList<>();   // this transport's listeners
 
     private volatile boolean networkOn = false;
     private volatile boolean consoleOn = false;
@@ -85,75 +79,129 @@ public final class CdpTransport implements BrowserControl {
         "if(l&&l.length){o.lcp=l[l.length-1].startTime;}" +
         "}catch(e){o.error=String(e);}return o;})());";
 
-    CdpTransport(WebDriver driver, DevTools devTools, TraceConfig cfg) {
+    CdpTransport(WebDriver driver, CdpClient cdp, TraceConfig cfg) {
         this.driver = driver;
-        this.devTools = devTools;
+        this.cdp = cdp;
         this.cfg = cfg;
+    }
+
+    // --- Δ214: CDP by method name, with per-feature degrade ---
+
+    /** An event the feature needs arrived without a field it reads (Chrome changed the event). */
+    static final class ShapeChanged extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+        ShapeChanged(String what) { super(what); }
+    }
+
+    /** {@code feature}'s command on the session; a method Chrome does not have turns the feature off (one warning). */
+    private Map<String, Object> call(String feature, String method, Map<String, ?> params) {
+        try {
+            return cdp.send(method, params);
+        } catch (CdpException e) {
+            if (e.methodNotFound()) ParityMatrix.degrade(feature, method, "method not found", System.out::println);
+            throw e;
+        }
+    }
+
+    /** Listen to {@code event} for {@code feature}: a changed event shape turns the feature off (one warning). */
+    private void listen(final String feature, final String event, final java.util.function.Consumer<Map<String, Object>> l) {
+        removers.add(cdp.on(event, ev -> {
+            if (ParityMatrix.degraded(feature)) return;
+            try {
+                l.accept(ev);
+            } catch (ShapeChanged e) {
+                ParityMatrix.degrade(feature, event, "changed shape (" + e.getMessage() + ")", System.out::println);
+            }
+        }));
+    }
+
+    private boolean off(String feature) {
+        return ParityMatrix.degraded(feature);
+    }
+
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> obj(Map<String, Object> m, String k) {
+        Object o = m == null ? null : m.get(k);
+        if (!(o instanceof Map)) throw new ShapeChanged("no object '" + k + "'");
+        return (Map<String, Object>) o;
+    }
+
+    static String str(Map<String, Object> m, String k) {
+        Object o = m == null ? null : m.get(k);
+        if (o == null || o instanceof Map || o instanceof List) throw new ShapeChanged("no string '" + k + "'");
+        return String.valueOf(o);
+    }
+
+    static String optStr(Map<String, Object> m, String k) {
+        Object o = m == null ? null : m.get(k);
+        return o == null ? null : String.valueOf(o);
+    }
+
+    static Integer optInt(Map<String, Object> m, String k) {
+        Object o = m == null ? null : m.get(k);
+        return o instanceof Number ? Integer.valueOf(((Number) o).intValue()) : null;
     }
 
     @Override
     public boolean supports(Capability c) {
+        if (off(c.name())) return false;   // Δ214: degraded for this run
         switch (c) {
             case NETWORK:
             case CONSOLE:
             case METRICS:
-            case RESPONSE_BODY: return devTools != null;
+            case RESPONSE_BODY: return cdp != null;
             case DOM_SNAPSHOT:  return driver instanceof JavascriptExecutor;
             case DOM_SNAPSHOT_RICH: return driver instanceof JavascriptExecutor;   // H2: DOMSnapshot via HasCdp, else script
             case SCREENSHOT:    return driver instanceof TakesScreenshot;
             case CPU_PROFILE:
             case COVERAGE:      return driver instanceof HasCdp;
-            case SCREENCAST:    return devTools != null && driver instanceof HasCdp;
+            case SCREENCAST:    return cdp != null && driver instanceof HasCdp;
             case PRINT_PDF:     return driver instanceof HasCdp || driver instanceof org.openqa.selenium.PrintsPage;
-            case ROUTE:         return devTools != null;
+            case ROUTE:         return cdp != null;
             default:            return false;
         }
     }
 
     @Override
     public void enableNetwork(NetworkListener l) {
-        if (devTools == null) return;
+        if (cdp == null || off(Capability.NETWORK.name())) return;
         this.netListener = l;
         this.networkOn = true;
-        // Network.enable (v150..v152 / devtools.latest) takes 5 typed Optionals: maxTotalBufferSize, maxResourceBufferSize,
-        // maxPostDataSize, reportDirectSocketTraffic, ...  All defaulted.
-        devTools.send(Network.enable(Optional.<Integer>empty(), Optional.<Integer>empty(),
-                Optional.<Integer>empty(), Optional.<Boolean>empty(), Optional.<Boolean>empty()));
-
-        devTools.addListener(Network.requestWillBeSent(), ev -> {
+        final String f = Capability.NETWORK.name();
+        try { call(f, "Network.enable", new HashMap<String, Object>()); } catch (CdpException e) { return; }   // all defaults, as before
+        listen(f, "Network.requestWillBeSent", ev -> {
             if (!networkOn || netListener == null) return;
+            Map<String, Object> req = obj(ev, "request");
+            String id = str(ev, "requestId"), url = str(req, "url"), method = str(req, "method");
             try {
-                String id = ev.getRequestId().toString();
-                netListener.onRequest(id, ev.getRequest().getUrl(), ev.getRequest().getMethod(),
-                        toMap(ev.getRequest().getHeaders()), System.currentTimeMillis());
-            } catch (Exception ignored) {}
+                netListener.onRequest(id, url, method, headers(req.get("headers")), System.currentTimeMillis());
+            } catch (RuntimeException ignored) {}
         });
-        devTools.addListener(Network.responseReceived(), ev -> {
+        listen(f, "Network.responseReceived", ev -> {
             if (!networkOn || netListener == null) return;
+            String rid = str(ev, "requestId");
+            Map<String, Object> res = obj(ev, "response");
+            reqIds.put(rid, Boolean.TRUE);           // keep the id for the body fetch
+            Integer st = optInt(res, "status");
             try {
-                RequestId rid = ev.getRequestId();
-                reqIds.put(rid.toString(), rid);           // keep the id object for body fetch
-                int status = ev.getResponse().getStatus() == null ? 0
-                        : ((Number) ev.getResponse().getStatus()).intValue();
-                netListener.onResponse(rid.toString(), status, ev.getResponse().getStatusText(),
-                        ev.getResponse().getMimeType(), toMap(ev.getResponse().getHeaders()),
-                        System.currentTimeMillis());
-            } catch (Exception ignored) {}
+                netListener.onResponse(rid, st == null ? 0 : st.intValue(), optStr(res, "statusText"),
+                        optStr(res, "mimeType"), headers(res.get("headers")), System.currentTimeMillis());
+            } catch (RuntimeException ignored) {}
         });
-        devTools.addListener(Network.loadingFinished(), ev -> {
+        listen(f, "Network.loadingFinished", ev -> {
             if (!networkOn || netListener == null) return;
+            String rid = str(ev, "requestId");
+            Object n = ev.get("encodedDataLength");
             try {
-                long len = ev.getEncodedDataLength() == null ? -1
-                        : ((Number) ev.getEncodedDataLength()).longValue();
-                netListener.onFinished(ev.getRequestId().toString(), len, System.currentTimeMillis());
-            } catch (Exception ignored) {}
+                netListener.onFinished(rid, n instanceof Number ? ((Number) n).longValue() : -1, System.currentTimeMillis());
+            } catch (RuntimeException ignored) {}
         });
-        devTools.addListener(Network.loadingFailed(), ev -> {
+        listen(f, "Network.loadingFailed", ev -> {
             if (!networkOn || netListener == null) return;
+            String rid = str(ev, "requestId");
             try {
-                netListener.onFailed(ev.getRequestId().toString(), String.valueOf(ev.getErrorText()),
-                        System.currentTimeMillis());
-            } catch (Exception ignored) {}
+                netListener.onFailed(rid, String.valueOf(ev.get("errorText")), System.currentTimeMillis());
+            } catch (RuntimeException ignored) {}
         });
     }
 
@@ -162,24 +210,27 @@ public final class CdpTransport implements BrowserControl {
 
     @Override
     public void enableConsole(ConsoleListener l) {
-        if (devTools == null) return;
+        if (cdp == null || off(Capability.CONSOLE.name())) return;
         this.conListener = l;
         this.consoleOn = true;
-        try { devTools.send(Log.enable()); } catch (Exception ignored) {}
-        devTools.addListener(Log.entryAdded(), e -> {
+        final String f = Capability.CONSOLE.name();
+        try { call(f, "Log.enable", new HashMap<String, Object>()); } catch (Exception ignored) {}
+        listen(f, "Log.entryAdded", ev -> {
             if (!consoleOn || conListener == null) return;
+            Map<String, Object> e = obj(ev, "entry");
+            String level = str(e, "level"), text = optStr(e, "text");
             try {
-                conListener.onEntry(System.currentTimeMillis(), String.valueOf(e.getLevel()), e.getText(),
-                        optStr(e.getUrl()), optInt(e.getLineNumber()), "log");
-            } catch (Exception ignored) {}
+                conListener.onEntry(System.currentTimeMillis(), level, text, optStr(e, "url"), optInt(e, "lineNumber"), "log");
+            } catch (RuntimeException ignored) {}
         });
-        try { devTools.send(Runtime.enable()); } catch (Exception ignored) {}
-        devTools.addListener(Runtime.consoleAPICalled(), e -> {
+        try { call(f, "Runtime.enable", new HashMap<String, Object>()); } catch (Exception ignored) {}
+        listen(f, "Runtime.consoleAPICalled", ev -> {
             if (!consoleOn || conListener == null) return;
+            String type = str(ev, "type");
+            String text = argsToText(ev.get("args"));
             try {
-                conListener.onEntry(System.currentTimeMillis(), String.valueOf(e.getType()),
-                        argsToText(e.getArgs()), null, null, "console-api");
-            } catch (Exception ignored) {}
+                conListener.onEntry(System.currentTimeMillis(), type, text, null, null, "console-api");
+            } catch (RuntimeException ignored) {}
         });
     }
 
@@ -194,20 +245,17 @@ public final class CdpTransport implements BrowserControl {
     @Override
     public com.gatf.selenium.context.ContextOps contextOps() {
         if (!(driver instanceof org.openqa.selenium.HasCapabilities)) return null;
-        final java.util.concurrent.atomic.AtomicReference<org.openqa.selenium.devtools.Connection> conn = new java.util.concurrent.atomic.AtomicReference<>();
+        final java.util.concurrent.atomic.AtomicReference<CdpClient> conn = new java.util.concurrent.atomic.AtomicReference<>();
         com.gatf.selenium.context.ContextOps.Sender s = (m, p) -> {
-            org.openqa.selenium.devtools.Connection c = conn.get();
-            if (c == null) {
-                c = org.openqa.selenium.devtools.SeleniumCdpConnection.create(driver)
-                        .orElseThrow(() -> new IllegalStateException("no browser-level CDP endpoint (se:cdp / debuggerAddress)"));
+            CdpClient c = conn.get();
+            if (c == null || !c.isOpen()) {
+                c = CdpClients.browser(driver);   // Δ214: a browser-level client of its own (no page attached)
                 conn.set(c);
             }
-            @SuppressWarnings({ "unchecked", "rawtypes" })
-            Map<String, Object> r = (Map<String, Object>) c.sendAndWait(null, new Command<Map>(m, p, Map.class), java.time.Duration.ofSeconds(30));
-            return r == null ? new HashMap<String, Object>() : r;
+            return c.sendTo(null, m, p, java.time.Duration.ofSeconds(30));
         };
         return com.gatf.selenium.context.ContextCalls.cdp(s, () -> {
-            org.openqa.selenium.devtools.Connection c = conn.getAndSet(null);
+            CdpClient c = conn.getAndSet(null);
             if (c != null) {
                 try { c.close(); } catch (Exception ignored) {}
             }
@@ -273,12 +321,12 @@ public final class CdpTransport implements BrowserControl {
     @Override
     public byte[] fetchBody(String requestId) {
         try {
-            RequestId rid = reqIds.get(requestId);
-            if (rid == null || devTools == null) return null;
-            Network.GetResponseBodyResponse r = devTools.send(Network.getResponseBody(rid));
-            String body = r.getBody();
+            if (cdp == null || !reqIds.containsKey(requestId)) return null;
+            Map<String, Object> r = cdp.send("Network.getResponseBody", CdpClient.params("requestId", requestId));
+            Object body = r.get("body");
             if (body == null) return null;
-            return r.getBase64Encoded() ? Base64.decodeBase64(body) : body.getBytes(StandardCharsets.UTF_8);
+            return Boolean.TRUE.equals(r.get("base64Encoded")) ? Base64.decodeBase64(String.valueOf(body))
+                    : String.valueOf(body).getBytes(StandardCharsets.UTF_8);
         } catch (Exception ignored) {
             return null;   // body no longer available (evicted) — HAR keeps the entry, drops the body
         }
@@ -292,30 +340,38 @@ public final class CdpTransport implements BrowserControl {
         this.netListener = null;
         this.conListener = null;
         this.reqIds.clear();
+        for (Runnable r : removers) {   // Δ214: this transport's listeners go; the shared client stays open
+            try { r.run(); } catch (RuntimeException ignored) {}
+        }
+        removers.clear();
+        routeListenerAdded = false;
+        vitalsListenerAdded = false;
     }
 
     @Override
     public void enableMetrics() {
-        if (devTools == null) return;
-        try {
-            java.util.Optional<Performance.EnableTimeDomain> td = java.util.Optional.empty();
-            devTools.send(Performance.enable(td));
-        } catch (Exception ignored) {}
+        if (cdp == null) return;
+        try { call(Capability.METRICS.name(), "Performance.enable", new HashMap<String, Object>()); } catch (Exception ignored) {}
     }
 
     @Override
     public void disableMetrics() {
-        if (devTools == null) return;
-        try { devTools.send(Performance.disable()); } catch (Exception ignored) {}
+        if (cdp == null) return;
+        try { cdp.send("Performance.disable", new HashMap<String, Object>()); } catch (Exception ignored) {}
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public Map<String, Number> sampleMetrics() {
         Map<String, Number> out = new LinkedHashMap<>();
-        if (devTools == null) return out;
+        if (cdp == null || off(Capability.METRICS.name())) return out;
         try {
-            List<Metric> ms = devTools.send(Performance.getMetrics());
-            if (ms != null) for (Metric m : ms) out.put(m.getName(), m.getValue());
+            Object ms = call(Capability.METRICS.name(), "Performance.getMetrics", new HashMap<String, Object>()).get("metrics");
+            if (ms instanceof List) for (Object o : (List<Object>) ms) {
+                if (!(o instanceof Map)) continue;
+                Object n = ((Map<String, Object>) o).get("name"), v = ((Map<String, Object>) o).get("value");
+                if (n != null && v instanceof Number) out.put(String.valueOf(n), (Number) v);
+            }
         } catch (Exception ignored) {}
         return out;
     }
@@ -343,19 +399,19 @@ public final class CdpTransport implements BrowserControl {
 
     @Override
     public synchronized boolean enablePageVitals(java.util.function.Consumer<String> sink) {
-        if (devTools == null || !(driver instanceof HasCdp) || !(driver instanceof JavascriptExecutor)) return false;
+        if (cdp == null || !(driver instanceof HasCdp) || !(driver instanceof JavascriptExecutor)) return false;
         try {
-            try { devTools.send(Runtime.enable()); } catch (Exception ignored) {}
+            try { cdp.send("Runtime.enable", new HashMap<String, Object>()); } catch (Exception ignored) {}
             Map<String, Object> b = new HashMap<>();
             b.put("name", WebVitals.SINK);
-            devTools.send(new Command<Void>("Runtime.addBinding", b));
+            cdp.send("Runtime.addBinding", b);
             if (!vitalsListenerAdded) {
                 vitalsListenerAdded = true;
-                devTools.addListener(Runtime.bindingCalled(), ev -> {
+                removers.add(cdp.on("Runtime.bindingCalled", ev -> {
                     java.util.function.Consumer<String> s = vitalsSink;
-                    if (s == null || !WebVitals.SINK.equals(ev.getName())) return;
-                    try { s.accept(ev.getPayload()); } catch (Exception ignored) {}
-                });
+                    if (s == null || !WebVitals.SINK.equals(ev.get("name"))) return;
+                    try { s.accept(optStr(ev, "payload")); } catch (Exception ignored) {}
+                }));
             }
             vitalsSink = sink;
             Map<String, Object> a = new HashMap<>();
@@ -395,7 +451,7 @@ public final class CdpTransport implements BrowserControl {
         try {
             Map<String, Object> b = new HashMap<>();
             b.put("name", WebVitals.SINK);
-            if (devTools != null) devTools.send(new Command<Void>("Runtime.removeBinding", b));
+            if (cdp != null) cdp.send("Runtime.removeBinding", b);
         } catch (Exception ignored) {}
     }
 
@@ -480,58 +536,58 @@ public final class CdpTransport implements BrowserControl {
 
     @Override
     public void enableVideo(VideoListener l) {
-        if (devTools == null) return;
+        if (cdp == null || off(Capability.SCREENCAST.name())) return;
         this.videoListener = l;
         this.videoOn = true;
         int quality = cfg != null ? cfg.getVideoQuality() : 60;
         int everyNth = cfg != null ? cfg.getVideoEveryNthFrame() : 2;
-        // Start the screencast on the SAME DevTools (WebSocket) session the frame listener is on.
-        // HasCdp.executeCdpCommand goes through the Grid's HTTP /goog/cdp/execute channel, a
-        // different CDP session -- frames started there never reach this WebSocket listener.
-        // Raw Command keeps this version-agnostic (no typed vNNN Page.startScreencast needed).
+        // Start the screencast on the SAME websocket session the frame listener is on. HasCdp.executeCdpCommand goes
+        // through the Grid's HTTP /goog/cdp/execute channel, a different CDP session -- frames started there never
+        // reach this listener.
+        final String f = Capability.SCREENCAST.name();
+        listen(f, "Page.screencastFrame", ev -> {
+            if (!videoOn || videoListener == null) return;
+            String data = str(ev, "data");
+            try {
+                byte[] jpg = Base64.decodeBase64(data);
+                videoListener.onFrame(jpg, System.currentTimeMillis());
+                Object sid = ev.get("sessionId");   // the frame number (not the CDP session)
+                if (sid != null) {
+                    Map<String, Object> ack = new HashMap<>();
+                    ack.put("sessionId", sid);
+                    cdp.send("Page.screencastFrameAck", ack);
+                }
+            } catch (Exception ignored) {}
+        });
         try {
-            devTools.send(new Command<Void>("Page.enable", new HashMap<>()));
+            call(f, "Page.enable", new HashMap<String, Object>());
             Map<String, Object> args = new HashMap<>();
             args.put("format", "jpeg");
             args.put("quality", quality);
             args.put("everyNthFrame", everyNth);
-            devTools.send(new Command<Void>("Page.startScreencast", args));
+            call(f, "Page.startScreencast", args);
         } catch (Exception e) { System.err.println("[gatf-trace] startScreencast failed: " + e); }
-        devTools.addListener(Page.screencastFrame(), ev -> {
-            if (!videoOn || videoListener == null) return;
-            try {
-                byte[] jpg = Base64.decodeBase64(ev.getData());
-                videoListener.onFrame(jpg, System.currentTimeMillis());
-                Integer sid = ev.getSessionId();
-                if (sid != null) {
-                    Map<String, Object> ack = new HashMap<>();
-                    ack.put("sessionId", sid);
-                    devTools.send(new Command<Void>("Page.screencastFrameAck", ack));
-                }
-            } catch (Exception ignored) {}
-        });
     }
 
     @Override
     public void disableVideo() {
         this.videoOn = false;
         try {
-            if (devTools != null) devTools.send(new Command<Void>("Page.stopScreencast", new HashMap<>()));
+            if (cdp != null) cdp.send("Page.stopScreencast", new HashMap<String, Object>());
         } catch (Exception ignored) {}
     }
 
     /**
      * M4: Fetch.enable on the request stage (plus the response stage when netapix shares the session) and one
-     * requestPaused listener that asks the route table. Commands are raw CDP (see CdpRoutes), so only the paused
-     * event uses the typed devtools.latest binding — the same one SeleniumTest's netapix already listens to.
+     * requestPaused listener that asks the route table. Commands are raw CDP (see CdpRoutes); Δ214: the paused
+     * event too.
      */
     @Override
     public synchronized boolean enableRoutes(com.gatf.selenium.route.RouteTable table, boolean keepResponseStage) {
-        if (devTools == null) return false;
+        if (cdp == null || off(Capability.ROUTE.name())) return false;
         this.routes = table;
         this.routesOn = true;
         this.routesKeepResponseStage = keepResponseStage;
-        devTools.createSessionIfThereIsNotOne();
         java.util.List<Map<String, Object>> patterns = new java.util.ArrayList<>();
         Map<String, Object> req = new LinkedHashMap<>();
         req.put("urlPattern", "*");
@@ -548,29 +604,36 @@ public final class CdpTransport implements BrowserControl {
         // the listener goes first: a request paused between Fetch.enable and addListener would hang
         if (!routeListenerAdded) {
             routeListenerAdded = true;
-            devTools.addListener(org.openqa.selenium.devtools.latest.fetch.Fetch.requestPaused(), ev -> {
+            removers.add(cdp.on("Fetch.requestPaused", ev -> {
                 // response-stage pauses belong to netapix (it continues them itself)
-                if (ev.getResponseStatusCode().isPresent() || ev.getResponseErrorReason().isPresent()) return;
-                String id = ev.getRequestId().toString();
+                if (ev.get("responseStatusCode") != null || ev.get("responseErrorReason") != null) return;
+                String id = optStr(ev, "requestId");
+                if (id == null) return;
                 com.gatf.selenium.route.Route d = null;
                 try {
+                    Map<String, Object> rq = obj(ev, "request");
                     com.gatf.selenium.route.RouteTable t = routes;
-                    if (routesOn && t != null) d = t.match(ev.getRequest().getMethod(), ev.getRequest().getUrl(), postData(ev.getRequest()));
-                    Object[] c = com.gatf.selenium.route.CdpRoutes.command(d, id, toMap(ev.getRequest().getHeaders()));
+                    if (routesOn && t != null) d = t.match(str(rq, "method"), str(rq, "url"), postData(rq));
+                    Object[] c = com.gatf.selenium.route.CdpRoutes.command(d, id, headers(rq.get("headers")));
                     @SuppressWarnings("unchecked") Map<String, Object> params = (Map<String, Object>) c[1];
-                    devTools.send(new Command<Void>((String) c[0], params));
+                    cdp.send((String) c[0], params);
                 } catch (Exception e) {
                     // never leave a request paused: fall back to letting it through (said out loud: the real backend answers)
                     System.out.println("route: " + (d == null ? "continue" : d.toString()) + " failed (" + e.getMessage() + "); request sent to the network");
                     try {
                         Map<String, Object> cp = new LinkedHashMap<>();
                         cp.put("requestId", id);
-                        devTools.send(new Command<Void>("Fetch.continueRequest", cp));
+                        cdp.send("Fetch.continueRequest", cp);
                     } catch (Exception ignored) {}
                 }
-            });
+            }));
         }
-        devTools.send(new Command<Void>("Fetch.enable", p));
+        try {
+            call(Capability.ROUTE.name(), "Fetch.enable", p);
+        } catch (CdpException e) {
+            if (e.methodNotFound()) { routesOn = false; return false; }
+            throw e;
+        }
         return true;
     }
 
@@ -578,162 +641,200 @@ public final class CdpTransport implements BrowserControl {
     public synchronized void disableRoutes() {
         routesOn = false;
         try {
-            if (devTools == null) return;
+            if (cdp == null) return;
             if (routesKeepResponseStage) {   // netapix still needs its response-stage pauses
                 Map<String, Object> res = new LinkedHashMap<>();
                 res.put("urlPattern", "*");
                 res.put("requestStage", "Response");
                 Map<String, Object> p = new LinkedHashMap<>();
                 p.put("patterns", java.util.Collections.singletonList(res));
-                devTools.send(new Command<Void>("Fetch.enable", p));
+                cdp.send("Fetch.enable", p);
             } else {
-                devTools.send(new Command<Void>("Fetch.disable", new HashMap<>()));
+                cdp.send("Fetch.disable", new HashMap<String, Object>());
             }
         } catch (Exception ignored) {}
     }
 
-    // Request.postData, read reflectively: CDP marks it deprecated (postDataEntries), so a later devtools.vNNN may drop
-    // the getter; the body only breaks ties between HAR entries, so losing it degrades quietly. Absent for large bodies.
-    static String postData(Object request) {
-        try {
-            Object o = request.getClass().getMethod("getPostData").invoke(request);
-            if (o instanceof Optional) o = ((Optional<?>) o).orElse(null);
-            return o == null ? null : String.valueOf(o);
-        } catch (Exception | LinkageError e) {
-            return null;
-        }
+    // Request.postData (CDP marks it deprecated in favour of postDataEntries): the body only breaks ties between HAR
+    // entries, so its absence degrades quietly. Absent for large bodies.
+    static String postData(Map<String, Object> request) {
+        Object o = request == null ? null : request.get("postData");
+        return o == null ? null : String.valueOf(o);
     }
 
     // --- Δ212: session features, moved from SeleniumTest.initBrowser / upload (same CDP calls, same output) ---
 
     @Override
     public boolean supportsSession(SessionFeature f) {
-        if (devTools == null) return false;
+        if (cdp == null || off(f.name())) return false;   // Δ214: degraded for this run
         return f != SessionFeature.FILE_UPLOAD || driver instanceof JavascriptExecutor;
     }
 
     @Override
     public boolean logConsole(java.util.function.Consumer<String> out) {
-        if (devTools == null) return false;
-        devTools.send(Log.enable());
-        devTools.addListener(Log.entryAdded(), logEntry -> out.accept(SessionLines.console(logEntry.getLevel(), logEntry.getText())));
+        final String f = SessionFeature.CONSOLE_LOG.name();
+        if (cdp == null || off(f)) return false;
+        try { call(f, "Log.enable", new HashMap<String, Object>()); } catch (CdpException e) { if (e.methodNotFound()) return false; throw e; }
+        listen(f, "Log.entryAdded", ev -> {
+            Map<String, Object> e = obj(ev, "entry");
+            out.accept(SessionLines.console(str(e, "level"), optStr(e, "text")));
+        });
         return true;
     }
 
     @Override
     public boolean logNetwork(java.util.function.Consumer<String> out) {
-        if (devTools == null) return false;
-        devTools.send(Network.enable(Optional.<Integer>empty(), Optional.<Integer>empty(),
-                Optional.<Integer>empty(), Optional.<Boolean>empty(), Optional.<Boolean>empty()));
-        devTools.addListener(Network.requestWillBeSent(), ev -> {
-            try { out.accept(SessionLines.request(ev.getRequest().getMethod(), ev.getRequest().getUrl())); } catch (Exception ignored) {}
+        final String f = SessionFeature.NETWORK_LOG.name();
+        if (cdp == null || off(f)) return false;
+        try { call(f, "Network.enable", new HashMap<String, Object>()); } catch (CdpException e) { if (e.methodNotFound()) return false; throw e; }
+        listen(f, "Network.requestWillBeSent", ev -> {
+            Map<String, Object> rq = obj(ev, "request");
+            String line = SessionLines.request(str(rq, "method"), str(rq, "url"));
+            try { out.accept(line); } catch (RuntimeException ignored) {}
         });
-        devTools.addListener(Network.responseReceived(), ev -> {
-            try { out.accept(SessionLines.response(ev.getResponse().getStatus(), ev.getResponse().getUrl())); } catch (Exception ignored) {}
+        listen(f, "Network.responseReceived", ev -> {
+            Map<String, Object> rs = obj(ev, "response");
+            String line = SessionLines.response(optInt(rs, "status"), str(rs, "url"));
+            try { out.accept(line); } catch (RuntimeException ignored) {}
         });
         return true;
     }
 
+    /** As before Δ214: no Target.setDiscoverTargets is sent, so this listener does not fire over CDP (see Gaps). */
     @Override
     public boolean trackTabs(TabListener l) {
-        if (devTools == null) return false;
-        devTools.addListener(org.openqa.selenium.devtools.latest.target.Target.targetCreated(), targetCreatedEvent -> {
-            if ("page".equals(targetCreatedEvent.getType())) {
-                l.opened(targetCreatedEvent.getTargetId().toString(), targetCreatedEvent.getTitle(), targetCreatedEvent.getUrl());
-            }
+        final String f = SessionFeature.TAB_TRACKING.name();
+        if (cdp == null || off(f)) return false;
+        listen(f, "Target.targetCreated", ev -> {
+            Map<String, Object> ti = obj(ev, "targetInfo");
+            if ("page".equals(ti.get("type"))) l.opened(str(ti, "targetId"), optStr(ti, "title"), optStr(ti, "url"));
         });
-        devTools.addListener(org.openqa.selenium.devtools.latest.target.Target.targetDestroyed(), targetId -> l.closed(targetId.toString()));
+        listen(f, "Target.targetDestroyed", ev -> l.closed(str(ev, "targetId")));
         return true;
     }
 
     @Override
     public boolean disableCache() {
-        if (devTools == null) return false;
-        devTools.send(Network.setCacheDisabled(true));
+        final String f = SessionFeature.CACHE_DISABLED.name();
+        if (cdp == null || off(f)) return false;
+        try { call(f, "Network.setCacheDisabled", CdpClient.params("cacheDisabled", true)); } catch (CdpException e) { if (e.methodNotFound()) return false; throw e; }
         return true;
     }
 
     @Override
     public boolean ignoreCertErrors() {
-        if (devTools == null) return false;
-        devTools.send(org.openqa.selenium.devtools.latest.security.Security.setIgnoreCertificateErrors(true));
+        final String f = SessionFeature.INSECURE_CERTS.name();
+        if (cdp == null || off(f)) return false;
+        try { call(f, "Security.setIgnoreCertificateErrors", CdpClient.params("ignore", true)); } catch (CdpException e) { if (e.methodNotFound()) return false; throw e; }
         return true;
     }
 
     /** netapix: Fetch on the response stage, which works only when enabled right after the session is created. */
     @Override
+    @SuppressWarnings("unchecked")
     public boolean captureResponses(ResponseTap tap) {
-        if (devTools == null) return false;
-        List<org.openqa.selenium.devtools.latest.fetch.model.RequestPattern> lrp = new java.util.ArrayList<>();
-        lrp.add(new org.openqa.selenium.devtools.latest.fetch.model.RequestPattern(Optional.of("*"), Optional.empty(),
-                Optional.of(org.openqa.selenium.devtools.latest.fetch.model.RequestStage.RESPONSE)));
-        devTools.send(org.openqa.selenium.devtools.latest.fetch.Fetch.enable(Optional.of(lrp), Optional.empty()));
-        devTools.addListener(org.openqa.selenium.devtools.latest.fetch.Fetch.requestPaused(), requestPaused -> {
+        final String f = SessionFeature.RESPONSE_CAPTURE.name();
+        if (cdp == null || off(f)) return false;
+        Map<String, Object> pattern = new LinkedHashMap<>();
+        pattern.put("urlPattern", "*");
+        pattern.put("requestStage", "Response");
+        // verifier M1: not through listen(): a degraded feature must still continue every paused response
+        removers.add(cdp.on("Fetch.requestPaused", requestPaused -> {
             // M4: request-stage pauses belong to route (enableRoutes answers them); netapix handles responses only
-            if (!requestPaused.getResponseStatusCode().isPresent() && !requestPaused.getResponseErrorReason().isPresent()) return;
-            if (tap.active()) {
-                String rid = requestPaused.getRequestId().toString();
-                tap.seen(rid, requestPaused.getResponseStatusCode().orElse(null));
-                if (tap.wants(requestPaused.getRequest().getMethod(), requestPaused.getRequest().getUrl())) {
-                    Map<String, String> headerMap = new LinkedHashMap<>();
-                    for (org.openqa.selenium.devtools.latest.fetch.model.HeaderEntry he : requestPaused.getResponseHeaders().get()) {
-                        headerMap.put(he.getName(), he.getValue());
-                    }
-                    org.openqa.selenium.devtools.latest.fetch.Fetch.GetResponseBodyResponse firsb =
-                            devTools.send(org.openqa.selenium.devtools.latest.fetch.Fetch.getResponseBody(requestPaused.getRequestId()));
-                    tap.onResponse(rid, requestPaused.getResponseStatusCode().orElse(null), headerMap,
-                            ResponseTap.mimeType(headerMap), ResponseTap.decodeBody(firsb.getBody(), firsb.getBase64Encoded()));
-                }
+            Object sc = requestPaused.get("responseStatusCode");
+            if (sc == null && requestPaused.get("responseErrorReason") == null) return;
+            String rid = optStr(requestPaused, "requestId");
+            if (rid == null) {
+                ParityMatrix.degrade(f, "Fetch.requestPaused", "changed shape (no string 'requestId')", System.out::println);
+                return;
             }
             try {
-                devTools.send(org.openqa.selenium.devtools.latest.fetch.Fetch.continueResponse(requestPaused.getRequestId(),
-                        Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty()));
-            } catch (Exception e) {
-                e.printStackTrace();
+                if (!off(f) && tap.active()) {
+                    Integer status = sc instanceof Number ? Integer.valueOf(((Number) sc).intValue()) : null;
+                    tap.seen(rid, status);
+                    Map<String, Object> rq = obj(requestPaused, "request");
+                    if (tap.wants(str(rq, "method"), str(rq, "url"))) {
+                        Map<String, String> headerMap = new LinkedHashMap<>();
+                        Object hs = requestPaused.get("responseHeaders");
+                        if (hs instanceof List) for (Object he : (List<Object>) hs) {
+                            if (he instanceof Map) headerMap.put(String.valueOf(((Map<String, Object>) he).get("name")), String.valueOf(((Map<String, Object>) he).get("value")));
+                        }
+                        Map<String, Object> firsb = cdp.send("Fetch.getResponseBody", CdpClient.params("requestId", rid));
+                        tap.onResponse(rid, status, headerMap, ResponseTap.mimeType(headerMap),
+                                ResponseTap.decodeBody(optStr(firsb, "body"), Boolean.TRUE.equals(firsb.get("base64Encoded"))));
+                    }
+                }
+            } catch (ShapeChanged e) {
+                ParityMatrix.degrade(f, "Fetch.requestPaused", "changed shape (" + e.getMessage() + ")", System.out::println);
+            } finally {
+                try {
+                    cdp.send("Fetch.continueResponse", CdpClient.params("requestId", rid));
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
             }
-        });
-        return true;
-    }
-
-    /** upload: the element's CSS path (GatfUtil), then DOM.querySelector + DOM.setFileInputFiles. Failures are printed. */
-    @Override
-    public boolean setFileInput(Object element, List<String> files) {
-        if (devTools == null || !(driver instanceof JavascriptExecutor)) return false;
+        }));
         try {
-            String cssSelctor = (String) ((JavascriptExecutor) driver).executeScript("return window.GatfUtil.getCssSelector($(arguments[0]))", element);
-            org.openqa.selenium.devtools.latest.dom.model.Node node = devTools.send(
-                    org.openqa.selenium.devtools.latest.dom.DOM.getDocument(Optional.empty(), Optional.empty()));
-            org.openqa.selenium.devtools.latest.dom.model.NodeId nodeId = devTools.send(
-                    org.openqa.selenium.devtools.latest.dom.DOM.querySelector(node.getNodeId(), cssSelctor));
-            devTools.send(org.openqa.selenium.devtools.latest.dom.DOM.setFileInputFiles(files, Optional.of(nodeId), Optional.empty(), Optional.empty()));
-        } catch (Exception e) {
-            e.printStackTrace();
+            call(f, "Fetch.enable", CdpClient.params("patterns", java.util.Collections.singletonList(pattern)));
+        } catch (CdpException e) {
+            if (e.methodNotFound()) return false;
+            throw e;
         }
         return true;
     }
 
-    private static Map<String, String> toMap(Headers headers) {
+    /**
+     * upload: the element's CSS path (GatfUtil), then DOM.querySelector + DOM.setFileInputFiles. Failures are printed.
+     * Δ214: a Chrome without those DOM methods turns FILE_UPLOAD off and the files go in by sendKeys (one per line).
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    public boolean setFileInput(Object element, List<String> files) {
+        final String f = SessionFeature.FILE_UPLOAD.name();
+        if (cdp == null || !(driver instanceof JavascriptExecutor)) return false;
+        if (!off(f)) {
+            try {
+                String cssSelctor = (String) ((JavascriptExecutor) driver).executeScript("return window.GatfUtil.getCssSelector($(arguments[0]))", element);
+                Map<String, Object> doc = call(f, "DOM.getDocument", new HashMap<String, Object>());
+                Object rootId = obj(doc, "root").get("nodeId");
+                Map<String, Object> q = call(f, "DOM.querySelector", CdpClient.params("nodeId", rootId, "selector", cssSelctor));
+                call(f, "DOM.setFileInputFiles", CdpClient.params("files", files, "nodeId", q.get("nodeId")));
+                return true;
+            } catch (CdpException e) {
+                if (!e.methodNotFound()) { e.printStackTrace(); return true; }
+            } catch (ShapeChanged e) {
+                ParityMatrix.degrade(f, "DOM.getDocument", "changed shape (" + e.getMessage() + ")", System.out::println);
+            } catch (Exception e) {
+                e.printStackTrace();
+                return true;
+            }
+        }
+        if (!(element instanceof org.openqa.selenium.WebElement)) return false;
+        ((org.openqa.selenium.WebElement) element).sendKeys(String.join("\n", files));
+        return true;
+    }
+
+    private static Map<String, String> headers(Object headers) {
         Map<String, String> m = new LinkedHashMap<>();
-        if (headers != null) {
-            for (Map.Entry<String, Object> e : headers.entrySet()) {
-                m.put(e.getKey(), e.getValue() == null ? "" : String.valueOf(e.getValue()));
+        if (headers instanceof Map) {
+            for (Map.Entry<?, ?> e : ((Map<?, ?>) headers).entrySet()) {
+                m.put(String.valueOf(e.getKey()), e.getValue() == null ? "" : String.valueOf(e.getValue()));
             }
         }
         return m;
     }
 
-    private static String argsToText(List<RemoteObject> args) {
-        if (args == null || args.isEmpty()) return "";
+    @SuppressWarnings("unchecked")
+    static String argsToText(Object args) {
+        if (!(args instanceof List) || ((List<Object>) args).isEmpty()) return "";
         StringBuilder b = new StringBuilder();
-        for (RemoteObject a : args) {
+        for (Object o : (List<Object>) args) {
             if (b.length() > 0) b.append(' ');
-            String s = optStr(a.getDescription());
-            if (s == null && a.getValue() != null && a.getValue().isPresent()) s = String.valueOf(a.getValue().get());
+            Map<String, Object> a = o instanceof Map ? (Map<String, Object>) o : null;
+            String s = optStr(a, "description");
+            if (s == null && a != null && a.get("value") != null) s = String.valueOf(a.get("value"));
             b.append(s == null ? "" : s);
         }
         return b.toString();
     }
-
-    private static String optStr(Optional<String> o) { return (o != null && o.isPresent()) ? o.get() : null; }
-    private static Integer optInt(Optional<Integer> o) { return (o != null && o.isPresent()) ? o.get() : null; }
 }
