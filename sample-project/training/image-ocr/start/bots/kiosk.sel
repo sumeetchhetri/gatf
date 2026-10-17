@@ -1,0 +1,12 @@
+// Training lab: drive a self-service kiosk whose buttons are pictures on a canvas @rpa
+open chrome
+
+goto http://127.0.0.1:8090/kiosk/legend
+// TODO 1: save the legend's Pay and Cancel icons (id@icon-pay, id@icon-cancel) as bots/pay.png and bots/cancel.png with imgsave
+
+goto http://127.0.0.1:8090/kiosk/
+?? id@kiosk-status text ="Waiting"
+
+// TODO 2: click the Cancel button by its picture and check that the status says "Cancelled"
+// TODO 3: click the Pay button by its picture, with a stricter threshold of 0.95
+?? id@kiosk-status text ="Paid 12.50"

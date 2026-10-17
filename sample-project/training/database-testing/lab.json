@@ -1,7 +1,16 @@
 {
   "title": "Workflow and data: database assertions and fixtures",
   "page": "docs/training/database-testing.md",
-  "status": "todo-wave2",
-  "cards": "Δ185, Δ199, Δ200, Δ201",
-  "runs": []
+  "status": "ready",
+  "runs": [
+    {
+      "config": "gatf-config.json",
+      "exit": 0,
+      "passed": 5,
+      "failed": 0,
+      "contains": {
+        "gatf-config.json": ["StoreTestDataSource", "\"executeOnStart\": true"]
+      }
+    }
+  ]
 }

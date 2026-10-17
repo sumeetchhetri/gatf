@@ -1,0 +1,29 @@
+{
+  "baseUrl": "http://127.0.0.1:8090/",
+  "testCaseDir": "tests",
+  "outFilesDir": "out",
+  "isOrderByFileName": true,
+  "gatfTestDataConfig": {
+    "globalVariables": {
+      "user": "trainee",
+      "password": "gatf-training"
+    },
+    "dataSourceList": [
+      {
+        "dataSourceName": "shopstore",
+        "dataSourceClass": "com.gatf.executor.dataprovider.StoreTestDataSource",
+        "args": ["elasticsearch", "http://127.0.0.1:8090/search", "", "", "allowWrites=true", "queryTimeoutSec=10"]
+      }
+    ],
+    "dataSourceHooks": [
+      {
+        "hookName": "seedLegacyOrder",
+        "dataSourceName": "shopstore",
+        "executeOnStart": true,
+        "queryStrs": [
+          "PUT /orders/_doc/legacy-7 {\"productId\": \"p2\", \"qty\": 3, \"total\": 3.75, \"status\": \"shipped\", \"user\": \"legacy-import\"}"
+        ]
+      }
+    ]
+  }
+}

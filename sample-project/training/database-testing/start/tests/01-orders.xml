@@ -1,0 +1,47 @@
+<TestCases>
+  <!-- TODO 1: declare the shopstore data source in gatf-config.json first (Elasticsearch-style store at /search) -->
+  <TestCase>
+    <name>Log in</name>
+    <url>api/login</url>
+    <method>POST</method>
+    <headers>
+      <Content-Type>application/json</Content-Type>
+    </headers>
+    <content>{"user": "${user}", "password": "${password}"}</content>
+    <expectedResCode>200</expectedResCode>
+    <workflowContextParameterMap>
+      <authToken>token</authToken>
+    </workflowContextParameterMap>
+    <sequence>1</sequence>
+  </TestCase>
+  <TestCase>
+    <name>Place an order</name>
+    <url>api/orders</url>
+    <method>POST</method>
+    <headers>
+      <Authorization>Bearer ${authToken}</Authorization>
+      <Content-Type>application/json</Content-Type>
+    </headers>
+    <content>{"productId": "p1", "qty": 2}</content>
+    <expectedResCode>201</expectedResCode>
+    <workflowContextParameterMap>
+      <orderId>id</orderId>
+    </workflowContextParameterMap>
+    <!-- TODO 2: add dbAssertions: the order (its _id is $.id) is in the "orders" index of shopstore, once,
+         with status placed, qty 2 and total 9 -->
+    <sequence>2</sequence>
+  </TestCase>
+  <TestCase>
+    <name>Cancel the order</name>
+    <url>api/orders/${orderId}</url>
+    <method>DELETE</method>
+    <headers>
+      <Authorization>Bearer ${authToken}</Authorization>
+    </headers>
+    <expectedResCode>204</expectedResCode>
+    <!-- TODO 3: the shop keeps a cancelled order: check that the order's document now says status cancelled -->
+    <sequence>3</sequence>
+  </TestCase>
+  <!-- TODO 4: a caseType="db" case: the trainee has no order left in status placed, and there is no order for p3 -->
+  <!-- TODO 5: a dataSourceHooks entry that seeds the legacy order legacy-7 at start, and tests/02-store.xml that finds it -->
+</TestCases>

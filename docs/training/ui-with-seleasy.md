@@ -63,7 +63,7 @@ click role@button[name='Sign in']
 
 ### Subtests and traces
 
-A `subtest` is a named block reported on its own, so a failure says which part of the journey broke:
+A `subtest` is a named block reported on its own, so a failure says which part of the journey broke. Defining it does not run it: it runs where you `@call` it, in the order of the calls. A subtest that is never called never runs:
 
 ```sel title="ui/subtests.sel"
 open chrome
@@ -76,6 +76,8 @@ subtest "wrong password is refused"
 	click role@button[name='Sign in']
 	?? role@alert text ="Invalid username or password"
 }
+
+@call "wrong password is refused"
 ```
 
 With `enableTrace` the run writes a `*-trace.zip` in its out folder: screenshots, DOM, network and console for every action. Drop it on the console's **Trace Viewer** (Reports view) to replay the run step by step ([traces](../guide/concepts/traces.md)).
@@ -105,7 +107,7 @@ With `enableTrace` the run writes a `*-trace.zip` in its out folder: screenshots
 Folder: `sample-project/training/ui-seleasy`. Start the [training shop](index.md#start-the-training-shop), then open `http://127.0.0.1:8090/shop/` in your own browser and try it by hand: sign in as `trainee` / `gatf-training`, add things to the cart, check out.
 
 1. From `start/`, run `gatf test`. The script fails at its last line: nothing has been bought.
-2. Complete the three subtests in `ui/shop.sel` as the `TODO` comments say:
+2. Complete the three subtests in `ui/shop.sel` as the `TODO` comments say (the `@call` lines at the end already run them, in order):
    - **wrong password is refused**: assert the alert's text;
    - **sign in**: clear the password, type the right one, sign in, and assert that the welcome line shows `trainee`;
    - **buy two things**: add the Notebook and the Pen, assert `Cart: 2`, assert that the Backpack's button is disabled, check out, and assert the order status.

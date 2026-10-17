@@ -104,4 +104,4 @@ The solution is in `solution/`.
 
 ## Next
 
-The [notifications](notifications.md) module is coming. Going further: [reports](../how-to/reports.md), [watch a filtered suite](../how-to/watch-a-filtered-suite.md), [elastic workers](../how-to/elastic-workers.md).
+[Module 6b: Notifications](notifications.md) covers the runs nobody watches. Going further: [reports](../how-to/reports.md), [watch a filtered suite](../how-to/watch-a-filtered-suite.md), [elastic workers](../how-to/elastic-workers.md).

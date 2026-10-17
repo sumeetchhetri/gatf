@@ -172,4 +172,4 @@ The solution is in `solution/`.
 
 ## Next
 
-The [data matrices](data-matrices.md) and [database testing](database-testing.md) modules are coming. Going further: [API workflows](../how-to/api-workflows.md), [compare environments](../how-to/compare-environments.md), [database data sources](../how-to/database-data-sources.md).
+[Module 4b: Data matrices](data-matrices.md) runs this suite over profiles and data rows at once, and [module 4c: Database testing](database-testing.md) checks what it stored. Going further: [API workflows](../how-to/api-workflows.md), [compare environments](../how-to/compare-environments.md), [database data sources](../how-to/database-data-sources.md).

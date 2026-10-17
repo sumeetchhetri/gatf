@@ -27,3 +27,7 @@ subtest "buy two things"
 	click role@button[name=Checkout]
 	?? role@status text ="Order placed: 2 item(s)"
 }
+
+@call "wrong password is refused"
+@call "sign in"
+@call "buy two things"

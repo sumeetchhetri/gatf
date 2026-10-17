@@ -1,0 +1,22 @@
+<TestCases>
+  <TestCase>
+    <name>Where am I</name>
+    <url>api/whereami</url>
+    <method>GET</method>
+    <expectedResCode>200</expectedResCode>
+    <expectedNodes>
+      <string>$.region,==,${region}</string>
+    </expectedNodes>
+    <sequence>1</sequence>
+  </TestCase>
+  <TestCase>
+    <name>The product row matches the catalog</name>
+    <url>api/products/${productId}</url>
+    <method>GET</method>
+    <expectedResCode>200</expectedResCode>
+    <expectedNodes>
+      <string>$.name,==,${name}</string>
+    </expectedNodes>
+    <sequence>2</sequence>
+  </TestCase>
+</TestCases>

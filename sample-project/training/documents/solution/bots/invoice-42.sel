@@ -1,0 +1,22 @@
+// Training lab: read an invoice PDF, key it into the back office, file its lines in Excel and mail them @rpa
+open chrome
+
+// the PDF's ruled table becomes a list of rows keyed by its header: Item, Qty, Amount
+pdf tables "fixtures/invoice-42.pdf" index 0 into lines
+
+// file the lines in a workbook, then read one cell back (row 4 is the Backpack line)
+excel write "out/invoice-42.xlsx" sheet Lines table A1 from lines
+excel read "out/invoice-42.xlsx" sheet Lines cell C4 into backpack
+
+// key the Backpack line into the back office
+goto http://127.0.0.1:8090/backoffice/
+?? testid@invoice-count text ="0 invoices"
+type "Acme Ltd" label@Customer
+type "$v{backpack}" label@Amount
+click role@button[name='Save invoice']
+?? testid@invoice-count text ="1 invoice"
+?? text@=39.00 visible = true
+
+// mail the workbook to accounts payable, then wait for exactly that file to arrive
+email send to "ap@example.test" from "bot@example.test" subject "Invoice 42 keyed" body "The invoice lines are attached." attach "out/invoice-42.xlsx" server "smtp://127.0.0.1:3025"
+email receive server "imap://127.0.0.1:3143" user "ap@example.test" password "${secret:TRAINING_MAIL_PASSWORD}" subject "Invoice 42 keyed" attachfile "out/invoice-42.xlsx" within 15000 into mail

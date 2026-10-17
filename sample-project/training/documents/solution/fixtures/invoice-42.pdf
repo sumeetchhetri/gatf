@@ -1,0 +1,188 @@
+%PDF-1.4
+%gggg
+1 0 obj
+<<
+/Type /Catalog
+/Version /1.4
+/Pages 2 0 R
+>>
+endobj
+3 0 obj
+<<
+/Title (Invoice 42)
+/Producer (GATF training)
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Kids [4 0 R]
+/Count 1
+>>
+endobj
+4 0 obj
+<<
+/Type /Page
+/MediaBox [0.0 0.0 595.27563 841.8898]
+/Parent 2 0 R
+/Contents 5 0 R
+/Resources 6 0 R
+>>
+endobj
+5 0 obj
+<<
+/Length 824
+>>
+stream
+BT
+/F1 18 Tf
+60 770 Td
+(Invoice 42) Tj
+ET
+BT
+/F2 11 Tf
+60 745 Td
+(Training shop, 1 Example Street) Tj
+ET
+BT
+/F2 11 Tf
+60 728 Td
+(Customer: Acme Ltd) Tj
+ET
+1 w
+60 680 m
+510 680 l
+60 656 m
+510 656 l
+60 632 m
+510 632 l
+60 608 m
+510 608 l
+60 584 m
+510 584 l
+60 680 m
+60 584 l
+210 680 m
+210 584 l
+360 680 m
+360 584 l
+510 680 m
+510 584 l
+S
+BT
+/F1 11 Tf
+66 664 Td
+(Item) Tj
+ET
+BT
+/F1 11 Tf
+216 664 Td
+(Qty) Tj
+ET
+BT
+/F1 11 Tf
+366 664 Td
+(Amount) Tj
+ET
+BT
+/F2 11 Tf
+66 640 Td
+(Notebook) Tj
+ET
+BT
+/F2 11 Tf
+216 640 Td
+(2) Tj
+ET
+BT
+/F2 11 Tf
+366 640 Td
+(9.00) Tj
+ET
+BT
+/F2 11 Tf
+66 616 Td
+(Pen) Tj
+ET
+BT
+/F2 11 Tf
+216 616 Td
+(10) Tj
+ET
+BT
+/F2 11 Tf
+366 616 Td
+(12.50) Tj
+ET
+BT
+/F2 11 Tf
+66 592 Td
+(Backpack) Tj
+ET
+BT
+/F2 11 Tf
+216 592 Td
+(1) Tj
+ET
+BT
+/F2 11 Tf
+366 592 Td
+(39.00) Tj
+ET
+BT
+/F1 12 Tf
+60 554 Td
+(Total due: 60.50) Tj
+ET
+
+endstream
+endobj
+6 0 obj
+<<
+/Font 7 0 R
+>>
+endobj
+7 0 obj
+<<
+/F1 8 0 R
+/F2 9 0 R
+>>
+endobj
+8 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica-Bold
+/Encoding /WinAnsiEncoding
+>>
+endobj
+9 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica
+/Encoding /WinAnsiEncoding
+>>
+endobj
+xref
+0 10
+0000000000 65535 f
+0000000015 00000 n
+0000000145 00000 n
+0000000078 00000 n
+0000000202 00000 n
+0000000321 00000 n
+0000001198 00000 n
+0000001231 00000 n
+0000001272 00000 n
+0000001374 00000 n
+trailer
+<<
+/Root 1 0 R
+/Info 3 0 R
+/ID [<84E15CE4375D7E58A0D1A50302559409> <84E15CE4375D7E58A0D1A50302559409>]
+/Size 10
+>>
+startxref
+1471
+%%EOF

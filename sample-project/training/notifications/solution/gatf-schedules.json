@@ -1,0 +1,13 @@
+{
+  "schedules": [
+    {
+      "id": "nightly-api",
+      "name": "Nightly API checks",
+      "cron": "0 2 * * *",
+      "timezone": "UTC",
+      "pluginType": "executor-api",
+      "config": "gatf-config.json",
+      "overlap": "SKIP"
+    }
+  ]
+}

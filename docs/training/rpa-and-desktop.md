@@ -121,4 +121,4 @@ The solution is in `solution/`.
 
 ## Next
 
-The [image and OCR locators](image-and-ocr.md) and [Excel, PDF and email steps](documents.md) modules are coming. Going further: [record and crawl](../how-to/record-and-crawl.md), [files, OCR and PDF](../how-to/files-ocr-pdf.md), [schedules and triggers](../how-to/schedules-and-triggers.md) to run a bot on a timer.
+[Module 5b: Image and OCR locators](image-and-ocr.md) automates screens with nothing in the DOM, and [module 5c](documents.md) adds Excel, PDF and email steps. Going further: [record and crawl](../how-to/record-and-crawl.md), [files, OCR and PDF](../how-to/files-ocr-pdf.md), [schedules and triggers](../how-to/schedules-and-triggers.md) to run a bot on a timer.

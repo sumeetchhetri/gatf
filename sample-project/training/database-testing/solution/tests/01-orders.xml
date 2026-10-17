@@ -1,0 +1,94 @@
+<TestCases>
+  <TestCase>
+    <name>Log in</name>
+    <url>api/login</url>
+    <method>POST</method>
+    <headers>
+      <Content-Type>application/json</Content-Type>
+    </headers>
+    <content>{"user": "${user}", "password": "${password}"}</content>
+    <expectedResCode>200</expectedResCode>
+    <workflowContextParameterMap>
+      <authToken>token</authToken>
+    </workflowContextParameterMap>
+    <sequence>1</sequence>
+  </TestCase>
+  <TestCase>
+    <name>Place an order</name>
+    <url>api/orders</url>
+    <method>POST</method>
+    <headers>
+      <Authorization>Bearer ${authToken}</Authorization>
+      <Content-Type>application/json</Content-Type>
+    </headers>
+    <content>{"productId": "p1", "qty": 2}</content>
+    <expectedResCode>201</expectedResCode>
+    <workflowContextParameterMap>
+      <orderId>id</orderId>
+    </workflowContextParameterMap>
+    <dbAssertions>
+      <DbAssertion>
+        <name>the order is in the store</name>
+        <dataSource>shopstore</dataSource>
+        <collection>orders</collection>
+        <query>{"query": {"term": {"_id": ":id"}}}</query>
+        <binds>
+          <id>$.id</id>
+        </binds>
+        <rows>== 1</rows>
+        <columns>
+          <column>status == placed</column>
+          <column>qty == 2</column>
+          <column>total == 9</column>
+        </columns>
+      </DbAssertion>
+    </dbAssertions>
+    <sequence>2</sequence>
+  </TestCase>
+  <TestCase>
+    <name>Cancel the order</name>
+    <url>api/orders/${orderId}</url>
+    <method>DELETE</method>
+    <headers>
+      <Authorization>Bearer ${authToken}</Authorization>
+    </headers>
+    <expectedResCode>204</expectedResCode>
+    <dbAssertions>
+      <DbAssertion>
+        <name>the order is kept as cancelled</name>
+        <dataSource>shopstore</dataSource>
+        <collection>orders</collection>
+        <query>{"query": {"term": {"_id": ":orderId"}}}</query>
+        <rows>== 1</rows>
+        <columns>
+          <column>status == cancelled</column>
+        </columns>
+      </DbAssertion>
+    </dbAssertions>
+    <sequence>3</sequence>
+  </TestCase>
+  <TestCase caseType="db">
+    <name>No open order left and none for the backpack</name>
+    <dbAssertions>
+      <DbAssertion>
+        <name>the trainee's open orders</name>
+        <dataSource>shopstore</dataSource>
+        <collection>orders</collection>
+        <query>count {"query": {"bool": {"filter": [{"term": {"user": ":user"}}, {"term": {"status": "placed"}}]}}}</query>
+        <columns>
+          <column>count == 0</column>
+        </columns>
+      </DbAssertion>
+      <DbAssertion>
+        <name>backpack orders</name>
+        <dataSource>shopstore</dataSource>
+        <collection>orders</collection>
+        <query>count {"query": {"term": {"productId": "p3"}}}</query>
+        <columns>
+          <column>count == 0</column>
+        </columns>
+      </DbAssertion>
+    </dbAssertions>
+    <sequence>4</sequence>
+  </TestCase>
+</TestCases>

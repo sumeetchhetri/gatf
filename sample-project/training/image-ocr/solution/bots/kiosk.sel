@@ -1,0 +1,16 @@
+// Training lab: drive a self-service kiosk whose buttons are pictures on a canvas @rpa
+open chrome
+
+// the kiosk's legend shows each icon as an image: save two of them as templates, next to this script
+goto http://127.0.0.1:8090/kiosk/legend
+imgsave id@icon-pay 'bots/pay.png'
+imgsave id@icon-cancel 'bots/cancel.png'
+
+goto http://127.0.0.1:8090/kiosk/
+?? id@kiosk-status text ="Waiting"
+
+// the canvas has no elements to locate: find each button by its picture
+click image@'cancel.png'
+?? id@kiosk-status text ="Cancelled"
+click image@'pay.png'[threshold=0.95]
+?? id@kiosk-status text ="Paid 12.50"

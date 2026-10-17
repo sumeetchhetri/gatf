@@ -1,0 +1,17 @@
+<TestCases>
+  <TestCase caseType="db">
+    <name>The legacy order was seeded</name>
+    <dbAssertions>
+      <DbAssertion>
+        <dataSource>shopstore</dataSource>
+        <collection>orders</collection>
+        <query>{"query": {"bool": {"filter": [{"term": {"user": "legacy-import"}}, {"term": {"status": "shipped"}}]}}}</query>
+        <rows>== 1</rows>
+        <columns>
+          <column>_id == legacy-7</column>
+          <column>total >= 3</column>
+        </columns>
+      </DbAssertion>
+    </dbAssertions>
+  </TestCase>
+</TestCases>

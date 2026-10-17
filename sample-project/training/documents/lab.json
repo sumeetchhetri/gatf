@@ -1,7 +1,19 @@
 {
   "title": "RPA: Excel, PDF and email steps",
   "page": "docs/training/documents.md",
-  "status": "todo-wave2",
-  "cards": "Δ194",
-  "runs": []
+  "status": "ready",
+  "needs": ["browser"],
+  "env": { "TRAINING_MAIL_PASSWORD": "ap-training-mailbox" },
+  "runs": [
+    {
+      "config": "gatf-config.json",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "absent": ["$TRAINING_MAIL_PASSWORD"],
+      "contains": {
+        "fixtures/invoice-42.pdf.txt": ["Backpack", "Total due: 60.50"]
+      }
+    }
+  ]
 }

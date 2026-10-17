@@ -1,7 +1,27 @@
 {
   "title": "Workflow and data: data-matrix runs",
   "page": "docs/training/data-matrices.md",
-  "status": "todo-wave2",
-  "cards": "Δ175",
-  "runs": []
+  "status": "ready",
+  "runs": [
+    {
+      "config": "gatf-config.json",
+      "args": ["--matrix", "matrix.json"],
+      "exit": 0,
+      "passed": 12,
+      "failed": 0,
+      "contains": {
+        "out/gatf-results.json": ["\"matrixRow\"", "staging.p3"]
+      }
+    },
+    {
+      "config": "gatf-config.json",
+      "args": ["--matrix", "matrix-smoke.json"],
+      "exit": 0,
+      "passed": 4,
+      "failed": 0,
+      "contains": {
+        "out/gatf-results.json": ["dev.p1", "staging.p2"]
+      }
+    }
+  ]
 }

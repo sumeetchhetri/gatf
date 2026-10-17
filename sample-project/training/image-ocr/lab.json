@@ -1,7 +1,10 @@
 {
   "title": "RPA: image and OCR locators",
   "page": "docs/training/image-and-ocr.md",
-  "status": "todo-wave2",
-  "cards": "Δ193",
-  "runs": []
+  "status": "ready",
+  "needs": ["browser"],
+  "runs": [
+    { "config": "gatf-config.json", "exit": 0, "passed": 1, "failed": 0 },
+    { "config": "gatf-config-ocr.json", "needs": ["ocr"], "exit": 0, "passed": 1, "failed": 0 }
+  ]
 }

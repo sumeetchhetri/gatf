@@ -31,9 +31,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -66,6 +68,7 @@ import javax.tools.ToolProvider;
  *     --labs &lt;dir&gt;         lab root (default sample-project/training)
  *     --only a,b           only these modules
  *     --ui                 also run labs that need a local Chrome (otherwise they are listed as skipped)
+ *     --ocr                also run the runs that need Tesseract OCR ("needs": ["ocr"]), as well as Chrome
  *     --real-engines       load labs use the real wperfk instead of the recorded fixture engine output
  *     --keep               keep the work folders (printed) for inspection
  * </pre>
@@ -74,13 +77,17 @@ import javax.tools.ToolProvider;
  * a state into a temp folder, points it at the fixture (every "http://127.0.0.1:8090" becomes the fixture's URL),
  * resets the fixture, runs "gatf test" once per entry of "runs", and compares the exit code and the pass/fail counts
  * of gatf-results.json with the entry. The solution must match every run; the start state must differ in at least
- * one, so a lab is always a real exercise. A lab with "status": "todo-wave2" is listed and skipped.
+ * one, so a lab is always a real exercise. A lab with "status": "stub" is listed and skipped. A run with "console"
+ * (Δ206a) drives `gatf ui` instead of `gatf test`: see {@link Run}.
  */
 public class TrainingLabs {
 
     static final String LEARNER_BASE = "http://127.0.0.1:8090";
     static final String PARTNER_KEY_ENV = "TRAINING_PARTNER_KEY";
     static final String DEFAULT_PARTNER_KEY = "partner-key-7f3a9c";
+    /** Δ206a: the bearer token the shop's webhook inbox (/api/hooks/NAME) expects; the notifications lab sends it. */
+    static final String HOOK_TOKEN_ENV = "TRAINING_HOOK_TOKEN";
+    static final String DEFAULT_HOOK_TOKEN = "hook-token-51c2e8";
     static final List<String> TEXT_EXT = List.of(".json", ".xml", ".sel", ".props", ".properties", ".csv", ".txt", ".yml", ".yaml");
 
     public static void main(String[] args) throws Exception {
@@ -91,8 +98,8 @@ public class TrainingLabs {
             case "verify" -> System.exit(verify(Arrays.copyOfRange(args, 1, args.length)));
             case "list" -> System.exit(list(Arrays.copyOfRange(args, 1, args.length)));
             default -> {
-                System.out.println("usage: java tools/training/TrainingLabs.java serve [port] | check [--jar j|--cp cp] [--labs dir] [--only a,b] [--ui] [--real-engines] [--keep]"
-                        + " | verify <module> [--jar j] [--ui] | list");
+                System.out.println("usage: java tools/training/TrainingLabs.java serve [port] | check [--jar j|--cp cp] [--labs dir] [--only a,b] [--ui] [--ocr] [--real-engines] [--keep]"
+                        + " | verify <module> [--jar j] [--ui] [--ocr] | list");
                 System.exit("help".equals(cmd) ? 0 : 2);
             }
         }
@@ -109,6 +116,11 @@ public class TrainingLabs {
         final List<Map<String, Object>> invoices = java.util.Collections.synchronizedList(new ArrayList<>());
         final AtomicInteger orderSeq = new AtomicInteger();
         final AtomicInteger invoiceSeq = new AtomicInteger();
+        /** Δ206a: the search store at /search (indexes of documents by id); "orders" mirrors every placed order. */
+        final Map<String, Map<String, Map<String, Object>>> store = new ConcurrentHashMap<>();
+        /** Δ206a: the webhook inbox at /api/hooks/NAME: the bodies posted to each name, in order. */
+        final Map<String, List<String>> hooks = new ConcurrentHashMap<>();
+        final String hookToken = System.getenv().getOrDefault(HOOK_TOKEN_ENV, DEFAULT_HOOK_TOKEN);
 
         static final List<Map<String, Object>> PRODUCTS = List.of(
                 product("p1", "Notebook", 4.5, 12),
@@ -136,6 +148,8 @@ public class TrainingLabs {
             invoices.clear();
             orderSeq.set(0);
             invoiceSeq.set(0);
+            store.clear();
+            hooks.clear();
         }
 
         static Map<String, Object> product(String id, String name, double price, int stock) {
@@ -172,6 +186,35 @@ public class TrainingLabs {
             }
             if (p.equals("/shop/")) {
                 send(ex, 200, "text/html; charset=utf-8", SHOP_HTML);
+                return;
+            }
+            if (p.equals("/kiosk") || p.equals("/kiosk/legend/")) {
+                redirect(ex, p.equals("/kiosk") ? "/kiosk/" : "/kiosk/legend");
+                return;
+            }
+            if (p.equals("/kiosk/")) {
+                send(ex, 200, "text/html; charset=utf-8", KIOSK_HTML);
+                return;
+            }
+            if (p.equals("/kiosk/legend")) {
+                send(ex, 200, "text/html; charset=utf-8", KIOSK_LEGEND_HTML);
+                return;
+            }
+            if (p.startsWith("/kiosk/icons/") && p.endsWith(".png") && ICONS.containsKey(p.substring(13, p.length() - 4))) {
+                byte[] png = ICONS.get(p.substring(13, p.length() - 4));
+                ex.getResponseHeaders().add("Content-Type", "image/png");
+                ex.sendResponseHeaders(200, png.length);
+                try (OutputStream os = ex.getResponseBody()) {
+                    os.write(png);
+                }
+                return;
+            }
+            if (p.startsWith("/search/")) {
+                Search.handle(this, ex, m, p.substring("/search".length()), body);
+                return;
+            }
+            if (p.startsWith("/api/hooks/")) {
+                hook(ex, m, p.substring("/api/hooks/".length()), body);
                 return;
             }
             if (p.equals("/backoffice/")) {
@@ -249,6 +292,10 @@ public class TrainingLabs {
                 o.put("total", Math.round((Double) prod.get("price") * qty * 100) / 100.0);
                 o.put("status", "placed");
                 orders.put(id, o);
+                Map<String, Object> doc = new LinkedHashMap<>(o);
+                doc.remove("id");
+                doc.put("user", "trainee");
+                store.computeIfAbsent("orders", k -> java.util.Collections.synchronizedMap(new LinkedHashMap<>())).put(id, doc);
                 ex.getResponseHeaders().add("Location", "/api/orders/" + id);
                 send(ex, 201, "application/json", json(o));
                 return;
@@ -264,6 +311,9 @@ public class TrainingLabs {
                     send(ex, 404, "application/json", "{\"error\":\"no such order\"}");
                 } else if (m.equals("DELETE")) {
                     orders.remove(id);
+                    // the search store keeps a cancelled order, as a real order history would
+                    Map<String, Object> doc = store.getOrDefault("orders", Map.of()).get(id);
+                    if (doc != null) doc.put("status", "cancelled");
                     send(ex, 204, null, null);
                 } else {
                     send(ex, 200, "application/json", json(o));
@@ -299,6 +349,50 @@ public class TrainingLabs {
                 return;
             }
             send(ex, 404, "application/json", "{\"error\":\"not found\"}");
+        }
+
+        /**
+         * Δ206a: the webhook inbox. POST /api/hooks/NAME with "Authorization: Bearer &lt;hook token&gt;" records the body;
+         * GET /api/hooks/NAME lists what was posted. A wrong or missing token is refused with 401, like a real endpoint.
+         */
+        void hook(HttpExchange ex, String m, String name, String body) throws IOException {
+            if (!name.matches("[A-Za-z0-9_-]{1,40}")) {
+                send(ex, 404, "application/json", "{\"error\":\"not found\"}");
+                return;
+            }
+            if (m.equals("POST")) {
+                if (!("Bearer " + hookToken).equals(ex.getRequestHeaders().getFirst("Authorization"))) {
+                    send(ex, 401, "application/json", "{\"error\":\"bad or missing bearer token\"}");
+                    return;
+                }
+                hooks.computeIfAbsent(name, k -> java.util.Collections.synchronizedList(new ArrayList<>())).add(body);
+                send(ex, 200, "application/json", "{\"ok\":true}");
+                return;
+            }
+            send(ex, 200, "application/json", hooksJson(name));
+        }
+
+        /** {"count": n, "items": [posted bodies]}; a body that is not JSON is listed as a string. */
+        String hooksJson(String name) {
+            List<String> got;
+            List<String> l = hooks.getOrDefault(name, List.of());
+            synchronized (l) {
+                got = new ArrayList<>(l);
+            }
+            StringBuilder b = new StringBuilder("{\"count\":").append(got.size()).append(",\"items\":[");
+            for (int i = 0; i < got.size(); i++) {
+                if (i > 0) b.append(',');
+                String t = got.get(i).trim();
+                boolean json;
+                try {
+                    new Json(t).parse();
+                    json = true;
+                } catch (RuntimeException e) {
+                    json = false;
+                }
+                b.append(json ? t : q(got.get(i)));
+            }
+            return b.append("]}").toString();
         }
 
         /** The value of a top-level string or number field in a small JSON object, or of a form field. */
@@ -472,6 +566,326 @@ public class TrainingLabs {
             </html>
             """;
 
+    /**
+     * Δ206a: the kiosk's icons, 64x64 PNGs drawn once with Java2D. The kiosk page paints them onto a canvas with
+     * {@code drawImage} at their own size, so the canvas holds exactly these pixels and the legend page's
+     * {@code <img>} (which {@code imgsave} saves as a template) matches them.
+     */
+    static final Map<String, byte[]> ICONS = icons();
+
+    static Map<String, byte[]> icons() {
+        Map<String, byte[]> m = new LinkedHashMap<>();
+        for (String kind : List.of("pay", "cancel", "help")) {
+            java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(64, 64, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            java.awt.Graphics2D g = img.createGraphics();
+            g.setColor(java.awt.Color.WHITE);
+            g.fillRect(0, 0, 64, 64);
+            g.setColor(switch (kind) { case "pay" -> new java.awt.Color(0x1b7f3b); case "cancel" -> new java.awt.Color(0xb3261e); default -> new java.awt.Color(0x1f5fbf); });
+            g.fillRoundRect(0, 0, 64, 64, 24, 24);
+            g.setColor(java.awt.Color.WHITE);
+            g.setStroke(new java.awt.BasicStroke(8, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+            switch (kind) {
+                case "pay" -> g.drawPolyline(new int[] { 16, 28, 48 }, new int[] { 34, 46, 20 }, 3);
+                case "cancel" -> {
+                    g.drawLine(20, 20, 44, 44);
+                    g.drawLine(44, 20, 20, 44);
+                }
+                default -> {
+                    g.drawArc(22, 14, 20, 20, 180, -270);
+                    g.drawLine(32, 34, 32, 40);
+                    g.fillRect(28, 48, 8, 8);
+                }
+            }
+            g.dispose();
+            ByteArrayOutputStream png = new ByteArrayOutputStream();
+            try {
+                javax.imageio.ImageIO.write(img, "png", png);
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            m.put(kind, png.toByteArray());
+        }
+        return m;
+    }
+
+    /** The kiosk: one canvas with three icon buttons, their labels and the basket total, all painted. */
+    static final String KIOSK_HTML = """
+            <!doctype html>
+            <html lang="en">
+            <head><meta charset="utf-8"><title>Self-service kiosk</title>
+            <style>body{font-family:sans-serif;margin:2em}canvas{display:block;border:1px solid #ccc}</style></head>
+            <body>
+            <h1>Self-service kiosk</h1>
+            <canvas id="screen" width="520" height="240"></canvas>
+            <p id="kiosk-status" role="status">Waiting</p>
+            <script>
+            var ctx = document.getElementById('screen').getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 520, 240);
+            ctx.fillStyle = '#222222'; ctx.font = 'bold 28px sans-serif'; ctx.fillText('Total 12.50', 24, 48);
+            var buttons = [ { kind: 'help', x: 40, label: 'Help' }, { kind: 'cancel', x: 220, label: 'Cancel' }, { kind: 'pay', x: 400, label: 'Pay now' } ];
+            buttons.forEach(function (b) {
+              var img = new Image();
+              img.onload = function () { ctx.drawImage(img, b.x, 100); };
+              img.src = '/kiosk/icons/' + b.kind + '.png';
+              ctx.fillStyle = '#222222'; ctx.font = '22px sans-serif'; ctx.fillText(b.label, b.x - 4, 200);
+            });
+            var said = { pay: 'Paid 12.50', cancel: 'Cancelled', help: 'Help is on the way' };
+            document.getElementById('screen').addEventListener('click', function (ev) {
+              var r = ev.target.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+              buttons.forEach(function (b) {
+                if (x >= b.x && x <= b.x + 64 && y >= 100 && y <= 210) document.getElementById('kiosk-status').textContent = said[b.kind];
+              });
+            });
+            </script>
+            </body>
+            </html>
+            """;
+
+    /** The kiosk's legend: each icon as an image with an id, so a script can save it as a template with imgsave. */
+    static final String KIOSK_LEGEND_HTML = """
+            <!doctype html>
+            <html lang="en">
+            <head><meta charset="utf-8"><title>Kiosk icons</title>
+            <style>body{font-family:sans-serif;margin:2em}figure{display:inline-block;margin:0 2em 0 0}</style></head>
+            <body>
+            <h1>Kiosk icons</h1>
+            <figure><img id="icon-pay" src="/kiosk/icons/pay.png" width="64" height="64" alt="Pay"><figcaption>Pay</figcaption></figure>
+            <figure><img id="icon-cancel" src="/kiosk/icons/cancel.png" width="64" height="64" alt="Cancel"><figcaption>Cancel</figcaption></figure>
+            <figure><img id="icon-help" src="/kiosk/icons/help.png" width="64" height="64" alt="Help"><figcaption>Help</figcaption></figure>
+            </body>
+            </html>
+            """;
+
+    // =====================================================================================================
+    // Δ206a: the search store (an Elasticsearch-style subset) for the database-testing lab
+    // =====================================================================================================
+
+    /**
+     * A small in-memory document store under /search that answers the part of the Elasticsearch REST API the
+     * database-testing lab uses, so GATF's {@code elasticsearch} data source can query it with no server installed:
+     * {@code POST /<index>/_search} and {@code /_count} with the query DSL ({@code match_all}, {@code term},
+     * {@code terms}, {@code match}, {@code range}, {@code ids}, {@code bool} with {@code filter} / {@code must} /
+     * {@code must_not}), and {@code PUT|POST|GET|DELETE /<index>/_doc/<id>}. Anything else answers 400 with an
+     * Elasticsearch-style error that says what the store understands. The shop mirrors every order it places into
+     * the {@code orders} index and marks it {@code cancelled} when the order is deleted.
+     */
+    static final class Search {
+
+        static final String UNDERSTANDS = "the training store understands match_all, term, terms, match, range, ids and bool (filter, must, must_not)";
+
+        static void handle(Shop shop, HttpExchange ex, String m, String path, String body) throws IOException {
+            String[] seg = path.replaceAll("^/+", "").split("/");
+            try {
+                if (seg.length == 1 && seg[0].isEmpty()) {
+                    send(ex, 200, "{\"name\":\"training-shop\",\"version\":{\"number\":\"8.15.0\"},\"tagline\":\"You Know, for Search\"}");
+                    return;
+                }
+                String index = seg[0];
+                if (index.startsWith("_")) {
+                    error(ex, 400, "illegal_argument_exception", index.equals("_sql") ? "the training store has no SQL: use the query DSL"
+                            : "the training store does not support " + index);
+                    return;
+                }
+                if (!index.matches("[a-z0-9][a-z0-9_-]{0,63}")) {
+                    error(ex, 400, "invalid_index_name_exception", "the training store takes one index name, like orders");
+                    return;
+                }
+                String op = seg.length > 1 ? seg[1] : "";
+                Map<String, Map<String, Object>> docs = shop.store.get(index);
+                switch (op) {
+                    case "_search", "_count" -> {
+                        if (docs == null) {
+                            error(ex, 404, "index_not_found_exception", "no such index [" + index + "]");
+                            return;
+                        }
+                        Map<String, Object> req = body.isBlank() ? Map.of() : object(new Json(body, "the request body").parse(), "the request body");
+                        if (req.containsKey("aggs") || req.containsKey("aggregations")) throw new IllegalArgumentException("the training store has no aggregations");
+                        Object query = req.get("query");
+                        int size = req.get("size") instanceof Number n ? n.intValue() : 10;
+                        List<Map.Entry<String, Map<String, Object>>> hits = new ArrayList<>();
+                        synchronized (docs) {
+                            for (Map.Entry<String, Map<String, Object>> e : docs.entrySet()) {
+                                if (matches(query, e.getKey(), e.getValue())) hits.add(Map.entry(e.getKey(), new LinkedHashMap<>(e.getValue())));
+                            }
+                        }
+                        if (op.equals("_count")) {
+                            send(ex, 200, "{\"count\":" + hits.size() + "}");
+                            return;
+                        }
+                        StringBuilder b = new StringBuilder("{\"took\":1,\"timed_out\":false,\"hits\":{\"total\":{\"value\":").append(hits.size())
+                                .append(",\"relation\":\"eq\"},\"max_score\":1.0,\"hits\":[");
+                        for (int i = 0; i < Math.min(size, hits.size()); i++) {
+                            if (i > 0) b.append(',');
+                            b.append("{\"_index\":").append(Shop.q(index)).append(",\"_id\":").append(Shop.q(hits.get(i).getKey()))
+                                    .append(",\"_score\":1.0,\"_source\":").append(toJson(hits.get(i).getValue())).append('}');
+                        }
+                        send(ex, 200, b.append("]}}").toString());
+                    }
+                    case "_doc" -> {
+                        if (seg.length != 3 || !seg[2].matches("[A-Za-z0-9_.-]{1,64}")) throw new IllegalArgumentException("use /" + index + "/_doc/<id>");
+                        String id = seg[2];
+                        String head = "{\"_index\":" + Shop.q(index) + ",\"_id\":" + Shop.q(id);
+                        switch (m) {
+                            case "PUT", "POST" -> {
+                                Map<String, Object> src = object(new Json(body, "the document").parse(), "the document");
+                                Map<String, Map<String, Object>> idx = shop.store.computeIfAbsent(index, k -> java.util.Collections.synchronizedMap(new LinkedHashMap<>()));
+                                boolean had = idx.put(id, new LinkedHashMap<>(src)) != null;
+                                send(ex, had ? 200 : 201, head + ",\"result\":\"" + (had ? "updated" : "created") + "\"}");
+                            }
+                            case "DELETE" -> {
+                                boolean had = docs != null && docs.remove(id) != null;
+                                send(ex, had ? 200 : 404, head + ",\"result\":\"" + (had ? "deleted" : "not_found") + "\"}");
+                            }
+                            default -> {
+                                Map<String, Object> d = docs == null ? null : docs.get(id);
+                                send(ex, d == null ? 404 : 200, head + ",\"found\":" + (d != null) + (d == null ? "" : ",\"_source\":" + toJson(d)) + "}");
+                            }
+                        }
+                    }
+                    case "_refresh" -> send(ex, 200, "{\"_shards\":{\"total\":1,\"successful\":1,\"failed\":0}}");
+                    default -> error(ex, 400, "illegal_argument_exception", "use /" + index + "/_search, /_count or /_doc/<id>");
+                }
+            } catch (IllegalArgumentException e) {
+                error(ex, 400, "parsing_exception", e.getMessage());
+            }
+        }
+
+        @SuppressWarnings("unchecked")
+        static Map<String, Object> object(Object o, String what) {
+            if (!(o instanceof Map)) throw new IllegalArgumentException(what + " must be a JSON object");
+            return (Map<String, Object>) o;
+        }
+
+        /** Does the document match the query DSL clause (null: match_all)? */
+        @SuppressWarnings("unchecked")
+        static boolean matches(Object query, String id, Map<String, Object> doc) {
+            if (query == null) return true;
+            Map<String, Object> q = object(query, "a query clause");
+            if (q.size() != 1) throw new IllegalArgumentException("a query clause has exactly one key; " + UNDERSTANDS);
+            Map.Entry<String, Object> c = q.entrySet().iterator().next();
+            switch (c.getKey()) {
+                case "match_all":
+                    return true;
+                case "term":
+                case "match": {
+                    Map.Entry<String, Object> f = single(c.getValue(), c.getKey());
+                    Object want = f.getValue() instanceof Map<?, ?> mm ? (mm.containsKey("value") ? mm.get("value") : mm.get("query")) : f.getValue();
+                    Object have = field(f.getKey(), id, doc);
+                    if (c.getKey().equals("term") || !(want instanceof String) || !(have instanceof String)) return same(have, want);
+                    // match on text: lower-cased words, any word in common (as Elasticsearch's standard analyzer, roughly)
+                    Set<String> words = new HashSet<>(List.of(((String) have).toLowerCase(Locale.ROOT).split("\\W+")));
+                    for (String w : ((String) want).toLowerCase(Locale.ROOT).split("\\W+")) if (!w.isEmpty() && words.contains(w)) return true;
+                    return false;
+                }
+                case "terms": {
+                    Map.Entry<String, Object> f = single(c.getValue(), "terms");
+                    if (!(f.getValue() instanceof List)) throw new IllegalArgumentException("terms takes a list of values");
+                    Object have = field(f.getKey(), id, doc);
+                    for (Object v : (List<Object>) f.getValue()) if (same(have, v)) return true;
+                    return false;
+                }
+                case "ids": {
+                    Object vals = object(c.getValue(), "ids").get("values");
+                    if (!(vals instanceof List)) throw new IllegalArgumentException("ids takes {\"values\": [...]}");
+                    for (Object v : (List<Object>) vals) if (same(id, v)) return true;
+                    return false;
+                }
+                case "range": {
+                    Map.Entry<String, Object> f = single(c.getValue(), "range");
+                    Double have = number(field(f.getKey(), id, doc));
+                    if (have == null) return false;
+                    for (Map.Entry<String, Object> b : object(f.getValue(), "range").entrySet()) {
+                        Double lim = number(b.getValue());
+                        if (lim == null) throw new IllegalArgumentException("range bounds must be numbers");
+                        boolean ok = switch (b.getKey()) {
+                            case "gt" -> have > lim;
+                            case "gte" -> have >= lim;
+                            case "lt" -> have < lim;
+                            case "lte" -> have <= lim;
+                            default -> throw new IllegalArgumentException("range takes gt, gte, lt and lte");
+                        };
+                        if (!ok) return false;
+                    }
+                    return true;
+                }
+                case "bool": {
+                    for (Map.Entry<String, Object> part : object(c.getValue(), "bool").entrySet()) {
+                        List<Object> clauses = part.getValue() instanceof List ? (List<Object>) part.getValue() : List.of(part.getValue());
+                        for (Object cl : clauses) {
+                            boolean hit = matches(cl, id, doc);
+                            switch (part.getKey()) {
+                                case "filter", "must" -> {
+                                    if (!hit) return false;
+                                }
+                                case "must_not" -> {
+                                    if (hit) return false;
+                                }
+                                default -> throw new IllegalArgumentException("bool takes filter, must and must_not");
+                            }
+                        }
+                    }
+                    return true;
+                }
+                default:
+                    throw new IllegalArgumentException("unknown query [" + c.getKey() + "]: " + UNDERSTANDS);
+            }
+        }
+
+        static Map.Entry<String, Object> single(Object o, String what) {
+            Map<String, Object> m = object(o, what);
+            if (m.size() != 1) throw new IllegalArgumentException(what + " takes one field");
+            return m.entrySet().iterator().next();
+        }
+
+        /** A field of the document: {@code _id}, a name, or a dotted path; a {@code .keyword} suffix is ignored. */
+        @SuppressWarnings("unchecked")
+        static Object field(String name, String id, Map<String, Object> doc) {
+            String n = name.endsWith(".keyword") ? name.substring(0, name.length() - ".keyword".length()) : name;
+            if (n.equals("_id")) return id;
+            Object cur = doc;
+            for (String part : n.split("\\.")) {
+                if (!(cur instanceof Map)) return null;
+                cur = ((Map<String, Object>) cur).get(part);
+            }
+            return cur;
+        }
+
+        static boolean same(Object have, Object want) {
+            if (have == null || want == null) return have == want;
+            Double a = number(have), b = number(want);
+            if (a != null && b != null) return a.doubleValue() == b.doubleValue();
+            return String.valueOf(have).equals(String.valueOf(want));
+        }
+
+        static Double number(Object o) {
+            if (o instanceof Number n) return n.doubleValue();
+            if (o instanceof String s && s.matches("-?\\d+(\\.\\d+)?")) return Double.valueOf(s);
+            return null;
+        }
+
+        static void send(HttpExchange ex, int code, String json) throws IOException {
+            Shop.send(ex, code, "application/json", json);
+        }
+
+        static void error(HttpExchange ex, int code, String type, String reason) throws IOException {
+            send(ex, code, "{\"error\":{\"type\":" + Shop.q(type) + ",\"reason\":" + Shop.q(reason) + "},\"status\":" + code + "}");
+        }
+    }
+
+    /** JSON text for a parsed or built value: maps, lists, strings, numbers (whole numbers without ".0"), booleans, null. */
+    static String toJson(Object v) {
+        if (v == null) return "null";
+        if (v instanceof String s) return Shop.q(s);
+        if (v instanceof Boolean) return v.toString();
+        if (v instanceof Double d && d == Math.rint(d) && !d.isInfinite() && Math.abs(d) < 1e15) return Long.toString(d.longValue());
+        if (v instanceof Number) return v.toString();
+        if (v instanceof Map<?, ?> m) {
+            return m.entrySet().stream().map(e -> Shop.q(String.valueOf(e.getKey())) + ":" + toJson(e.getValue())).collect(Collectors.joining(",", "{", "}"));
+        }
+        if (v instanceof List<?> l) return l.stream().map(TrainingLabs::toJson).collect(Collectors.joining(",", "[", "]"));
+        return Shop.q(v.toString());
+    }
+
     static void serve(int port) throws Exception {
         String key = System.getenv().getOrDefault(PARTNER_KEY_ENV, DEFAULT_PARTNER_KEY);
         Shop shop = new Shop(port, key);
@@ -486,8 +900,15 @@ public class TrainingLabs {
     // The runner
     // =====================================================================================================
 
+    /**
+     * One run of a lab. {@code console} (Δ206a) is null for a {@code gatf test} run; {@code "execute"} runs
+     * {@code files} from the web console (and with {@code watch} records the live load feed to loadlive.txt);
+     * {@code "schedule"} fires the {@code schedule} with Run now and records its history (history.json) and what the
+     * shop's webhook inbox received (hooks.json). A console run checks counts only when lab.json gives them.
+     */
     record Run(String config, List<String> args, int exit, int passed, int failed, List<String> absent, Map<String, List<String>> contains,
-               boolean browser) {}
+               boolean browser, String console, List<String> files, String schedule, String status, boolean watch, Map<String, String> env,
+               boolean counted, boolean ocr) {}
 
     record Lab(String module, Path dir, String title, String page, String status, boolean browser, String engine,
                Map<String, String> env, List<Run> runs) {}
@@ -496,7 +917,7 @@ public class TrainingLabs {
         String jar, cp;
         Path labs = Paths.get("sample-project", "training");
         List<String> only = new ArrayList<>();
-        boolean ui, realEngines, keep;
+        boolean ui, ocr, realEngines, keep;
     }
 
     static Opts opts(String[] a) {
@@ -508,11 +929,13 @@ public class TrainingLabs {
                 case "--labs" -> o.labs = Paths.get(a[++i]);
                 case "--only" -> o.only = Arrays.asList(a[++i].split(","));
                 case "--ui" -> o.ui = true;
+                case "--ocr" -> o.ocr = true;
                 case "--real-engines" -> o.realEngines = true;
                 case "--keep" -> o.keep = true;
                 default -> throw new IllegalArgumentException("unknown option " + a[i]);
             }
         }
+        if (o.ocr) o.ui = true;   // the OCR runs drive Chrome too
         return o;
     }
 
@@ -547,8 +970,8 @@ public class TrainingLabs {
         try {
             for (Lab lab : labs) {
                 if (!o.only.isEmpty() && !o.only.contains(lab.module)) continue;
-                if (lab.status.equals("todo-wave2")) {
-                    System.out.println("TODO(wave2) " + lab.module + ": stub, not run");
+                if (lab.status.equals("stub")) {
+                    System.out.println("stub  " + lab.module + ": not written yet, not run");
                     todo++;
                     continue;
                 }
@@ -580,7 +1003,7 @@ public class TrainingLabs {
             if (!o.keep) deleteTree(work);
             else System.out.println("work folders kept under " + work);
         }
-        System.out.println("training-labs: " + ran + " lab(s) run, " + skipped + " skipped (browser), " + todo + " TODO(wave2)"
+        System.out.println("training-labs: " + ran + " lab(s) run, " + skipped + " skipped (browser), " + todo + " stub(s)"
                 + (problems.isEmpty() ? ": ok" : ": " + problems.size() + " problem(s)"));
         for (String p : problems) System.out.println("  - " + p);
         return problems.isEmpty() ? 0 : 1;
@@ -589,7 +1012,7 @@ public class TrainingLabs {
     /** A learner's check: their edited start/ folder must now meet every expectation of the lab. */
     static int verify(String[] a) throws Exception {
         if (a.length == 0 || a[0].startsWith("--")) {
-            System.out.println("usage: java tools/training/TrainingLabs.java verify <module> [--jar gatf.jar] [--ui]");
+            System.out.println("usage: java tools/training/TrainingLabs.java verify <module> [--jar gatf.jar] [--ui] [--ocr]");
             return 2;
         }
         String module = a[0];
@@ -599,8 +1022,8 @@ public class TrainingLabs {
             System.out.println("no lab named " + module + " under " + o.labs + " (java tools/training/TrainingLabs.java list)");
             return 2;
         }
-        if (lab.status.equals("todo-wave2")) {
-            System.out.println(module + " is not written yet (TODO(wave2))");
+        if (lab.status.equals("stub")) {
+            System.out.println(module + " is not written yet (a stub)");
             return 2;
         }
         if (lab.browser) o.ui = true;   // the learner asked for this lab: run it with their local browser
@@ -646,46 +1069,61 @@ public class TrainingLabs {
         int executed = 0;
         for (Run run : lab.runs) {
             if (run.browser && !o.ui) continue;   // a browser run inside a lab that otherwise runs headless
+            if (run.ocr && !o.ocr) continue;      // Δ206a: OCR needs Tesseract and its language data on the machine
             executed++;
             shop.reset();
-            Path cfg = dir.resolve(run.config);
+            String cfgName = run.config != null ? run.config : "gatf-config.json";
+            Path cfg = dir.resolve(cfgName);
             if (!Files.exists(cfg)) {
-                mm.add(run.config + ": missing");
+                mm.add(cfgName + ": missing");
                 continue;
             }
             if ("fixture".equals(lab.engine) && !o.realEngines) injectFakeEngine(dir, cfg);
             Path out = dir.resolve("out");
             deleteTree(out);
             deleteTree(dir.resolve("logs"));
-            List<String> cmd = new ArrayList<>(launcher);
-            cmd.add("test");
-            cmd.add(run.config);
-            cmd.addAll(run.args);
-            ProcessBuilder pb = new ProcessBuilder(cmd).directory(dir.toFile()).redirectErrorStream(true);
-            pb.environment().put(PARTNER_KEY_ENV, key);
-            pb.environment().put("NO_COLOR", "1");
-            pb.environment().putAll(lab.env);
-            Path log = dir.resolve("run-" + executed + "-" + run.config.replaceAll("[^A-Za-z0-9.-]", "_") + ".log");
-            pb.redirectOutput(log.toFile());
-            Process p = pb.start();
-            if (!p.waitFor(10, TimeUnit.MINUTES)) {
-                p.destroyForcibly();
-                mm.add(run.config + " " + run.args + ": timed out");
-                continue;
-            }
-            int exit = p.exitValue();
-            String label = run.config + (run.args.isEmpty() ? "" : " " + String.join(" ", run.args));
-            int[] counts = counts(dir.resolve("out").resolve("gatf-results.json"));
+            for (String f : CONSOLE_FILES) Files.deleteIfExists(dir.resolve(f));
+            Path log = dir.resolve("run-" + executed + "-" + cfgName.replaceAll("[^A-Za-z0-9.-]", "_") + ".log");
             List<String> local = new ArrayList<>();
-            if (exit != run.exit) local.add(label + ": exit " + exit + ", expected " + run.exit);
-            if (counts == null) local.add(label + ": no out/gatf-results.json");
-            else {
-                if (counts[0] != run.passed) local.add(label + ": " + counts[0] + " passed, expected " + run.passed);
-                if (counts[1] != run.failed) local.add(label + ": " + counts[1] + " failed, expected " + run.failed);
+            String label;
+            if (run.console != null) {
+                label = "console " + run.console + " " + (run.schedule != null ? run.schedule : cfgName + " " + run.files);
+                local.addAll(Console.run(run, cfgName, dir, shop, launcher, env(lab, run, key, shop), log));
+            } else {
+                List<String> cmd = new ArrayList<>(launcher);
+                cmd.add("test");
+                cmd.add(cfgName);
+                cmd.addAll(run.args);
+                ProcessBuilder pb = new ProcessBuilder(cmd).directory(dir.toFile()).redirectErrorStream(true);
+                pb.environment().putAll(env(lab, run, key, shop));
+                pb.redirectOutput(log.toFile());
+                Process p = pb.start();
+                if (!p.waitFor(10, TimeUnit.MINUTES)) {
+                    p.destroyForcibly();
+                    mm.add(cfgName + " " + run.args + ": timed out");
+                    continue;
+                }
+                int exit = p.exitValue();
+                label = cfgName + (run.args.isEmpty() ? "" : " " + String.join(" ", run.args));
+                if (exit != run.exit) local.add(label + ": exit " + exit + ", expected " + run.exit);
+            }
+            if (run.counted) {
+                int[] counts = counts(dir.resolve("out").resolve("gatf-results.json"));
+                if (counts == null) local.add(label + ": no out/gatf-results.json");
+                else {
+                    if (counts[0] != run.passed) local.add(label + ": " + counts[0] + " passed, expected " + run.passed);
+                    if (counts[1] != run.failed) local.add(label + ": " + counts[1] + " failed, expected " + run.failed);
+                }
             }
             for (String secret : run.absent) {
-                String s = secret.equals("$" + PARTNER_KEY_ENV) ? key : secret;
-                List<Path> leaks = filesContaining(List.of(dir.resolve("out"), dir.resolve("logs"), log), s);
+                String s = secret.startsWith("$") ? env(lab, run, key, shop).get(secret.substring(1)) : secret;
+                if (s == null || s.isEmpty()) {
+                    local.add("absent " + secret + ": no such variable in the run's environment");
+                    continue;
+                }
+                List<Path> roots = new ArrayList<>(List.of(dir.resolve("out"), dir.resolve("logs"), log, dir.resolve(SCHEDULE_HISTORY)));
+                for (String f : CONSOLE_FILES) roots.add(dir.resolve(f));
+                List<Path> leaks = filesContaining(roots, s);
                 if (!leaks.isEmpty()) local.add(label + ": " + (secret.startsWith("$") ? "the value of " + secret : "'" + secret + "'") + " leaked into " + rel(dir, leaks));
             }
             for (Map.Entry<String, List<String>> c : run.contains.entrySet()) {
@@ -701,6 +1139,207 @@ public class TrainingLabs {
         }
         if (executed == 0) mm.add("no run was executed");
         return new Outcome(mm, tail, executed);
+    }
+
+    /** The environment of every GATF process a run starts: the secrets the shop expects, then the lab's and the run's. */
+    static Map<String, String> env(Lab lab, Run run, String key, Shop shop) {
+        Map<String, String> e = new LinkedHashMap<>();
+        e.put(PARTNER_KEY_ENV, key);
+        e.put(HOOK_TOKEN_ENV, shop.hookToken);
+        e.put("NO_COLOR", "1");
+        e.putAll(lab.env);
+        e.putAll(run.env);
+        // OCR runs: `readimgtext` uses Tesseract's own lookup (TESSDATA_PREFIX, else ./), unlike ocr@ locators, which also
+        // try the usual install folders; point it at the first of those that has English data, unless the trainee set one.
+        if (run.ocr && !e.containsKey("TESSDATA_PREFIX") && System.getenv("TESSDATA_PREFIX") == null) {
+            for (String d : TESSDATA_DIRS) {
+                if (Files.isRegularFile(Paths.get(d, "eng.traineddata"))) {
+                    e.put("TESSDATA_PREFIX", d);
+                    break;
+                }
+            }
+        }
+        return e;
+    }
+
+    /** Where Tesseract's language data usually is (the same folders GATF's ocr@ locators try). */
+    static final List<String> TESSDATA_DIRS = List.of("/usr/share/tesseract-ocr/5/tessdata", "/usr/share/tesseract-ocr/4.00/tessdata",
+            "/usr/share/tessdata", "/usr/local/share/tessdata", "/opt/homebrew/share/tessdata", "/usr/local/share/tesseract-ocr/tessdata");
+
+    // =====================================================================================================
+    // Δ206a: console runs (the live load view and scheduled notifications happen in `gatf ui`, not `gatf test`)
+    // =====================================================================================================
+
+    /** Files a console run writes into the work folder; they are checked with "contains" and scanned for "absent". */
+    static final List<String> CONSOLE_FILES = List.of("loadlive.txt", "history.json", "hooks.json");
+    /** The console's whole schedule history (kept across runs, since "recover" needs the last status); scanned for "absent" too. */
+    static final String SCHEDULE_HISTORY = "gatf-schedules-history.jsonl";
+
+    static final class Console {
+
+        /**
+         * Starts {@code gatf ui} on a free loopback port in the work folder, does what the run asks (an Execute run of
+         * {@code files}, optionally recording the live load feed, or Run now on a schedule), writes what it saw into
+         * the work folder and stops the server. Returns the mismatches.
+         */
+        static List<String> run(Run run, String cfgName, Path dir, Shop shop, List<String> launcher, Map<String, String> env, Path log) throws Exception {
+            List<String> mm = new ArrayList<>();
+            int port;
+            try (java.net.ServerSocket s = new java.net.ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress())) {
+                port = s.getLocalPort();
+            }
+            List<String> cmd = new ArrayList<>(launcher);
+            cmd.addAll(List.of("-configtool", String.valueOf(port), "127.0.0.1", dir.toAbsolutePath().toString()));
+            ProcessBuilder pb = new ProcessBuilder(cmd).directory(dir.toFile()).redirectErrorStream(true);
+            pb.environment().putAll(env);
+            pb.redirectOutput(log.toFile());
+            Process p = pb.start();
+            String base = "http://127.0.0.1:" + port;
+            java.net.http.HttpClient http = java.net.http.HttpClient.newBuilder().proxy(java.net.http.HttpClient.Builder.NO_PROXY)
+                    .connectTimeout(java.time.Duration.ofSeconds(5)).build();
+            try {
+                if (!up(http, base, p)) {
+                    mm.add("the console did not start on port " + port + " (see " + log.getFileName() + ")");
+                    return mm;
+                }
+                String cfgQ = "config=" + java.net.URLEncoder.encode(cfgName, StandardCharsets.UTF_8);
+                if ("execute".equals(run.console)) execute(run, cfgQ, dir, http, base, mm);
+                else if ("schedule".equals(run.console)) schedule(run, dir, shop, http, base, mm);
+                else mm.add("unknown console run '" + run.console + "' (execute or schedule)");
+            } catch (Exception e) {
+                // An unexpected answer from the console is this run's mismatch, not the end of the whole check.
+                mm.add("console " + run.console + ": " + e);
+            } finally {
+                p.descendants().forEach(ProcessHandle::destroy);
+                p.destroy();
+                if (!p.waitFor(15, TimeUnit.SECONDS)) {
+                    p.descendants().forEach(ProcessHandle::destroyForcibly);
+                    p.destroyForcibly();
+                }
+            }
+            return mm;
+        }
+
+        static boolean up(java.net.http.HttpClient http, String base, Process p) throws InterruptedException {
+            long end = System.currentTimeMillis() + 120_000;
+            while (System.currentTimeMillis() < end && p.isAlive()) {
+                try {
+                    http.send(req(base + "/").GET().build(), java.net.http.HttpResponse.BodyHandlers.discarding());
+                    return true;
+                } catch (IOException e) {
+                    Thread.sleep(500);
+                }
+            }
+            return false;
+        }
+
+        static java.net.http.HttpRequest.Builder req(String url) {
+            return java.net.http.HttpRequest.newBuilder(java.net.URI.create(url)).timeout(java.time.Duration.ofSeconds(30));
+        }
+
+        static java.net.http.HttpResponse<String> call(java.net.http.HttpClient http, java.net.http.HttpRequest r) throws Exception {
+            return http.send(r, java.net.http.HttpResponse.BodyHandlers.ofString());
+        }
+
+        /** Execute view: start the API run, poll it to the end; with watch, record GET /loadlive meanwhile. */
+        static void execute(Run run, String cfgQ, Path dir, java.net.http.HttpClient http, String base, List<String> mm) throws Exception {
+            List<String> lines = java.util.Collections.synchronizedList(new ArrayList<>());
+            java.util.concurrent.CompletableFuture<java.net.http.HttpResponse<Void>> feed = null;
+            if (run.watch) {
+                feed = http.sendAsync(java.net.http.HttpRequest.newBuilder(java.net.URI.create(base + "/loadlive?" + cfgQ))
+                        .header("Accept", "text/event-stream").GET().build(), java.net.http.HttpResponse.BodyHandlers.fromLineSubscriber(
+                                new java.util.concurrent.Flow.Subscriber<String>() {
+                                    public void onSubscribe(java.util.concurrent.Flow.Subscription s) { s.request(Long.MAX_VALUE); }
+                                    public void onNext(String line) { lines.add(line); }
+                                    public void onError(Throwable t) { }
+                                    public void onComplete() { }
+                                }));
+                // sampling starts for cases that begin while a view is attached: wait for the hello event first
+                if (!waitFor(lines, "hello", 1, 20_000)) mm.add("loadlive: no hello event within 20 s");
+            }
+            String url = base + "/execute?pluginType=executor-api&" + cfgQ;
+            String files = run.files.stream().map(Shop::q).collect(Collectors.joining(",", "[", "]"));
+            java.net.http.HttpResponse<String> r = call(http, req(url).header("Content-Type", "application/json")
+                    .PUT(java.net.http.HttpRequest.BodyPublishers.ofString(files)).build());
+            if (!r.body().contains("Execution Started")) {
+                mm.add("execute: the run did not start: " + r.statusCode() + " " + clip(r.body()));
+            } else {
+                long end = System.currentTimeMillis() + 10 * 60_000;
+                String body = "";
+                boolean done = false;
+                while (!done && System.currentTimeMillis() < end) {
+                    Thread.sleep(1000);
+                    body = call(http, req(url).GET().build()).body();
+                    // anything but the end of the run is "still going": right after the start, a poll can answer an
+                    // error before the run's context exists
+                    done = body.contains("Execution completed") || body.contains("Execution failed");
+                }
+                if (!done) mm.add("execute: no end of the run after 10 minutes: " + clip(body));
+                else if (!body.contains("Execution completed")) mm.add("execute: " + clip(body));
+            }
+            if (feed != null) {
+                if (!waitFor(lines, "\"phase\":\"final\"", Math.max(1, run.files.size()), 20_000)) mm.add("loadlive: no final frame within 20 s of the run's end");
+                feed.cancel(true);
+                synchronized (lines) {
+                    Files.write(dir.resolve("loadlive.txt"), lines, StandardCharsets.UTF_8);
+                }
+            }
+        }
+
+        static boolean waitFor(List<String> lines, String needle, int times, long ms) throws InterruptedException {
+            long end = System.currentTimeMillis() + ms;
+            while (System.currentTimeMillis() < end) {
+                long n;
+                synchronized (lines) {
+                    n = lines.stream().filter(l -> l.contains(needle)).count();
+                }
+                if (n >= times) return true;
+                Thread.sleep(200);
+            }
+            return false;
+        }
+
+        /** Run now on a schedule, wait for its history entry to finish, then for the notifications it sends. */
+        @SuppressWarnings("unchecked")
+        static void schedule(Run run, Path dir, Shop shop, java.net.http.HttpClient http, String base, List<String> mm) throws Exception {
+            String id = java.net.URLEncoder.encode(run.schedule == null ? "" : run.schedule, StandardCharsets.UTF_8);
+            java.net.http.HttpResponse<String> r = call(http, req(base + "/schedules/run?id=" + id).POST(java.net.http.HttpRequest.BodyPublishers.noBody()).build());
+            if (r.statusCode() != 202) {
+                mm.add("schedule " + run.schedule + ": Run now answered " + r.statusCode() + " " + clip(r.body()));
+                return;
+            }
+            long end = System.currentTimeMillis() + 10 * 60_000;
+            String status = null, history = "";
+            while (System.currentTimeMillis() < end) {
+                Thread.sleep(1000);
+                history = call(http, req(base + "/schedules/history?limit=1&id=" + id).GET().build()).body();
+                Object runs = ((Map<String, Object>) new Json(history, "the schedule history").parse()).get("runs");
+                if (runs instanceof List<?> l && !l.isEmpty() && l.get(0) instanceof Map<?, ?> last) {
+                    String st = String.valueOf(last.get("status"));
+                    if (List.of("PASSED", "FAILED", "ERROR", "SKIPPED").contains(st)) {
+                        status = st;
+                        break;
+                    }
+                }
+            }
+            Files.writeString(dir.resolve("history.json"), history, StandardCharsets.UTF_8);
+            if (status == null) {
+                mm.add("schedule " + run.schedule + ": no finished run within 10 minutes");
+                return;
+            }
+            if (run.status != null && !run.status.equals(status)) mm.add("schedule " + run.schedule + ": " + status + ", expected " + run.status);
+            // notifications go out in the background after the run is recorded: give them a moment
+            long until = System.currentTimeMillis() + 15_000;
+            while (System.currentTimeMillis() < until && shop.hooks.values().stream().mapToInt(List::size).sum() == 0) Thread.sleep(250);
+            Thread.sleep(1000);
+            String hooks = shop.hooks.keySet().stream().sorted().map(n -> Shop.q(n) + ":" + shop.hooksJson(n)).collect(Collectors.joining(",", "{", "}"));
+            Files.writeString(dir.resolve("hooks.json"), hooks, StandardCharsets.UTF_8);
+        }
+
+        static String clip(String s) {
+            String t = s.replaceAll("\\s+", " ").trim();
+            return t.length() > 200 ? t.substring(0, 200) + "..." : t;
+        }
     }
 
     /** {passed, failed} from gatf-results.json's summary, or null. Flaky tests count as passed, as in the exit code. */
@@ -760,13 +1399,22 @@ public class TrainingLabs {
             runs.add(new Run((String) r.get("config"), (List<String>) r.getOrDefault("args", List.of()),
                     ((Number) r.getOrDefault("exit", 0)).intValue(), ((Number) r.getOrDefault("passed", 0)).intValue(),
                     ((Number) r.getOrDefault("failed", 0)).intValue(), (List<String>) r.getOrDefault("absent", List.of()), contains,
-                    ((List<Object>) r.getOrDefault("needs", List.of())).contains("browser")));
+                    ((List<Object>) r.getOrDefault("needs", List.of())).contains("browser"),
+                    (String) r.get("console"), (List<String>) r.getOrDefault("files", List.of()), (String) r.get("schedule"),
+                    (String) r.get("status"), Boolean.TRUE.equals(r.get("watch")), strings((Map<String, Object>) r.getOrDefault("env", Map.of())),
+                    r.get("console") == null || r.containsKey("passed") || r.containsKey("failed"),
+                    ((List<Object>) r.getOrDefault("needs", List.of())).contains("ocr")));
         }
-        Map<String, String> env = new LinkedHashMap<>();
-        for (Map.Entry<String, Object> e : ((Map<String, Object>) j.getOrDefault("env", Map.of())).entrySet()) env.put(e.getKey(), String.valueOf(e.getValue()));
+        Map<String, String> env = strings((Map<String, Object>) j.getOrDefault("env", Map.of()));
         List<Object> needs = (List<Object>) j.getOrDefault("needs", List.of());
         return new Lab(dir.getFileName().toString(), dir, (String) j.getOrDefault("title", ""), (String) j.getOrDefault("page", ""),
                 (String) j.getOrDefault("status", "ready"), needs.contains("browser"), (String) j.get("engine"), env, runs);
+    }
+
+    static Map<String, String> strings(Map<String, Object> m) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> e : m.entrySet()) out.put(e.getKey(), String.valueOf(e.getValue()));
+        return out;
     }
 
     // ---- preparing a work copy ----------------------------------------------------------------------------
@@ -922,10 +1570,16 @@ public class TrainingLabs {
     /** A minimal JSON reader (objects, arrays, strings, numbers, booleans, null) for lab.json. */
     static final class Json {
         final String s;
+        final String what;
         int i;
 
         Json(String s) {
+            this(s, "lab.json");
+        }
+
+        Json(String s, String what) {
             this.s = s;
+            this.what = what;
         }
 
         Object parse() {
@@ -1016,7 +1670,7 @@ public class TrainingLabs {
         }
 
         IllegalArgumentException err(String m) {
-            return new IllegalArgumentException("lab.json: " + m + " at offset " + i);
+            return new IllegalArgumentException(what + ": " + m + " at offset " + i);
         }
     }
 
