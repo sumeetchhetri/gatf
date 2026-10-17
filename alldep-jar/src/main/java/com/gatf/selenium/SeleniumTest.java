@@ -4528,6 +4528,20 @@ public abstract class SeleniumTest {
 		waitForReady(d);
 	}
 
+	/**
+	 * Δ211: whether this driver's DevTools has a CDP binding for its browser. Selenium hands out a no-op CDP when none of
+	 * the selenium-devtools-vNN on the classpath is at most 4 majors below the browser; its first call throws. Prints one
+	 * warning naming the browser version and the fix.
+	 */
+	static boolean cdpUsable(WebDriver driver) {
+		if(!(((HasDevTools)driver).getDevTools().getDomains() instanceof org.openqa.selenium.devtools.noop.NoOpDomains)) return true;
+		Object bv = driver instanceof org.openqa.selenium.HasCapabilities ? ((org.openqa.selenium.HasCapabilities)driver).getCapabilities().getBrowserVersion() : "?";
+		System.out.println("[gatf] WARNING: no CDP binding for browser " + bv + " in this GATF build; continuing without CDP"
+				+ " (network/console capture, tracing over CDP, netapix). Upgrade GATF, or pin the browser to a supported"
+				+ " version (Chrome 150-162 for this build).");
+		return false;
+	}
+
 	protected void initBrowser(WebDriver driver, boolean logconsole, boolean logdebug, boolean lognw, boolean hasNetapixCommand) {
 		state.logconsole = logconsole;
 		state.logdebug = logdebug;
@@ -4552,7 +4566,10 @@ public abstract class SeleniumTest {
 			if(__sf.isFile() && __sf.delete()) System.out.println("loginOnce: previous " + __sf.getPath() + " removed");
 		}
 		String sessionId = ((RemoteWebDriver)driver).getSessionId().toString();
-		if(driver instanceof HasDevTools) {
+		// Δ211: a browser newer (or older) than every CDP binding on the classpath gets Selenium's no-op CDP, whose first
+		// call throws. That used to fail the test at line 0; now the run carries on without the CDP extras.
+		boolean __cdp = driver instanceof HasDevTools && cdpUsable(driver);
+		if(__cdp) {
 			DevTools devTools = ((HasDevTools)driver).getDevTools();
 			state.BROWSER_FEATURES.put(sessionId+".SECURITY", true);
 			//BROWSER_FEATURES.put(sessionId+".INTERCEPTNW", interceptApiCall);
@@ -4647,7 +4664,7 @@ public abstract class SeleniumTest {
 		}
 		
 		// G9: trace any browser with DevTools (Chromium) OR a live BiDi socket (Firefox, Safari, BiDi-Chrome)
-		if(driver instanceof HasDevTools || com.gatf.selenium.trace.BidiRaw.available(driver)) {
+		if(__cdp || com.gatf.selenium.trace.BidiRaw.available(driver)) {
 			try {
 				// Streaming trace: functional UI runs only (not load, not multi-user). Read straight from
 				// config so no Command.java codegen change is needed. Never breaks browser init.
@@ -4655,12 +4672,12 @@ public abstract class SeleniumTest {
 				// Q3: traceMode decides whether this round traces (off / on / retain-on-failure / on-first-retry)
 				// Δ163o: TraceGate - the implicit default (no traceMode / enableTrace) traces Chromium over CDP outside a
 				// worker pool only, so it never changes how existing configs run (capabilities, pooling, protocol)
-				if(com.gatf.selenium.trace.TraceGate.startTrace(__cfg, driver instanceof HasDevTools, __workerPool__()!=null)
+				if(com.gatf.selenium.trace.TraceGate.startTrace(__cfg, __cdp, __workerPool__()!=null)
 						&& getSession()!=null && getSession().__trace__==null) {
 					String __sid = ((RemoteWebDriver)driver).getSessionId().toString();
 					com.gatf.selenium.trace.TraceConfig __tc = new com.gatf.selenium.trace.TraceConfig()
 							.setEnableTrace(true)
-							.setProtocol(driver instanceof HasDevTools ? __cfg.getTraceProtocol() : "bidi")
+							.setProtocol(__cdp ? __cfg.getTraceProtocol() : "bidi")
 							.setNetwork(__cfg.isTraceNetwork())
 							.setConsole(__cfg.isTraceConsole())
 							.setSnapshots(__cfg.isTraceSnapshots())
