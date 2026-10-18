@@ -34,7 +34,7 @@
 # To exercise the BiDi transport instead of CDP, add TRACE_PROTOCOL=bidi.
 #
 # Δ212: --protocol cdp|hybrid|auto|bidi|noop-cdp sets browserProtocol (noop-cdp = auto with
-# -Dgatf.cdp.disable=true, i.e. Selenium's no-op CDP binding). cdp, hybrid and auto must pass 15/15;
+# -Dgatf.cdp.disable=true, i.e. a session with no usable CDP). cdp, hybrid and auto must pass 15/15;
 # under bidi and noop-cdp the CDP-only checks (cpu, coverage, video) are reported as skipped.
 #   SELENIUM_REMOTE_URL=http://localhost:4444 JAVA_HOME=... tools/smoke/trace-e2e.sh --protocol hybrid
 #

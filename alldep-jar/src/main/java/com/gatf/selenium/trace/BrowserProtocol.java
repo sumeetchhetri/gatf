@@ -23,8 +23,8 @@ import java.util.Locale;
  * {@code auto}. Pure: no Selenium types, so every rule here is unit-tested.
  *
  * <ul>
- *  <li>{@code auto}: hybrid when the session has both a usable CDP and a BiDi socket; BiDi only when CDP is Selenium's
- *      no-op binding (Δ211) or switched off ({@code -Dgatf.cdp.disable=true}); CDP only when there is no BiDi socket.</li>
+ *  <li>{@code auto}: hybrid when the session has both a usable CDP and a BiDi socket; BiDi only when the session has no
+ *      CDP endpoint, its CDP connection fails (Δ214), or CDP is switched off ({@code -Dgatf.cdp.disable=true}); CDP only when there is no BiDi socket.</li>
  *  <li>{@code hybrid}: as auto (it is what auto picks when both exist).</li>
  *  <li>{@code bidi}: BiDi only; CDP only as a last resort when the session has no BiDi socket (warned).</li>
  *  <li>{@code cdp}: the pre-Δ212 behaviour: no {@code webSocketUrl} asked for, CDP for everything.</li>
@@ -45,7 +45,7 @@ public final class BrowserProtocol {
 
     /** System property that overrides the config's {@code browserProtocol}. */
     public static final String PROP = "gatf.browserProtocol";
-    /** System property that makes CDP unusable, as Selenium's no-op binding does (Δ211); for tests and e2e. */
+    /** System property that makes CDP unusable, as a session without a CDP endpoint is; for tests and e2e. */
     public static final String CDP_DISABLE_PROP = "gatf.cdp.disable";
 
     private BrowserProtocol() {}

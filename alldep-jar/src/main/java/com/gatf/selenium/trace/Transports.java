@@ -16,13 +16,13 @@
 package com.gatf.selenium.trace;
 
 import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.devtools.DevTools;
-import org.openqa.selenium.devtools.HasDevTools;
+import com.gatf.selenium.cdp.CdpClient;
+import com.gatf.selenium.cdp.CdpClients;
 
 /**
  * Selects the transport for a driver by {@code protocol} (D-2). {@code cdp} (default) builds a
- * {@link CdpTransport} over the driver's existing DevTools session; {@code bidi} builds the
- * {@link BiDiTransport} skeleton. A driver with no DevTools falls back to the inert BiDi
+ * {@link CdpTransport} over the session's {@link CdpClient} (Δ214); {@code bidi} builds the
+ * {@link BiDiTransport} skeleton. A driver with no CDP falls back to the inert BiDi
  * transport so tracing degrades quietly instead of failing. Δ212: {@code auto} resolves per session
  * ({@link BrowserProtocol#resolve}), and "has CDP" means {@link #cdpUsable}.
  *
@@ -42,19 +42,11 @@ public final class Transports {
         if ("hybrid".equals(p)) {
             // G10: BiDi for everything it can serve; CDP only for the Chromium-only domains (CPU/coverage/screencast)
             BiDiTransport bidi = new BiDiTransport(driver, cfg);
-            if (cdpUsable(driver)) {   // Δ212: not Selenium's no-op binding (Δ211), not -Dgatf.cdp.disable
-                try {
-                    return new HybridTransport(bidi, new CdpTransport(driver, ((HasDevTools) driver).getDevTools(), cfg));
-                } catch (Exception cdpUnavailable) {
-                    return bidi;
-                }
-            }
-            return bidi;   // e.g. Firefox: CPU/coverage simply unsupported
+            CdpClient c = cdpUsable(driver) ? CdpClients.get(driver) : null;   // Δ214: GATF's own CDP client, any Chrome version
+            return c != null ? new HybridTransport(bidi, new CdpTransport(driver, c, cfg)) : bidi;   // e.g. Firefox: CPU/coverage simply unsupported
         }
-        if (cdpUsable(driver)) {
-            DevTools dt = ((HasDevTools) driver).getDevTools();
-            return new CdpTransport(driver, dt, cfg);
-        }
+        CdpClient c = cdpUsable(driver) ? CdpClients.get(driver) : null;
+        if (c != null) return new CdpTransport(driver, c, cfg);
         return new BiDiTransport(driver, cfg);
     }
 
@@ -68,16 +60,13 @@ public final class Transports {
     }
 
     /**
-     * Δ212 (Δ211): the driver has DevTools with a real CDP binding for its browser (not Selenium's no-op one, whose first
-     * call throws) and CDP is not switched off with {@code -Dgatf.cdp.disable=true}. Prints nothing.
+     * Δ214: the session advertises a CDP endpoint (Chromium: {@code se:cdp} or {@code debuggerAddress}), its CDP
+     * connection opens, and CDP is not switched off with {@code -Dgatf.cdp.disable=true}. No CDP version check: GATF
+     * speaks CDP by method name ({@link CdpClient}). Prints one warning when the connection fails.
      */
     public static boolean cdpUsable(WebDriver driver) {
-        if (!(driver instanceof HasDevTools) || BrowserProtocol.cdpDisabled()) return false;
-        try {
-            return !(((HasDevTools) driver).getDevTools().getDomains() instanceof org.openqa.selenium.devtools.noop.NoOpDomains);
-        } catch (RuntimeException e) {
-            return false;
-        }
+        if (BrowserProtocol.cdpDisabled() || !CdpClients.available(driver)) return false;
+        return CdpClients.get(driver) != null;
     }
 
     /**

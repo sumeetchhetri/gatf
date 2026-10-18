@@ -93,19 +93,7 @@ import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebDriverException;
 import org.openqa.selenium.WebElement;
-import org.openqa.selenium.devtools.DevTools;
 import org.openqa.selenium.devtools.HasDevTools;
-import org.openqa.selenium.devtools.latest.dom.DOM;
-import org.openqa.selenium.devtools.latest.dom.model.Node;
-import org.openqa.selenium.devtools.latest.dom.model.NodeId;
-import org.openqa.selenium.devtools.latest.fetch.Fetch;
-import org.openqa.selenium.devtools.latest.fetch.model.HeaderEntry;
-import org.openqa.selenium.devtools.latest.fetch.model.RequestPattern;
-import org.openqa.selenium.devtools.latest.fetch.model.RequestStage;
-import org.openqa.selenium.devtools.latest.log.Log;
-import org.openqa.selenium.devtools.latest.network.Network;
-import org.openqa.selenium.devtools.latest.page.Page.PrintToPDFResponse;
-import org.openqa.selenium.devtools.latest.target.Target;
 import org.openqa.selenium.interactions.Actions;
 import org.openqa.selenium.logging.LogEntry;
 import org.openqa.selenium.logging.LogType;
@@ -1221,6 +1209,7 @@ public abstract class SeleniumTest {
 					DRV_FEATURES.remove(sessionId);
 					Object[] __sf = __sessions__.remove(sessionId);   // Δ212: the session features end with the script (verifier m9)
 					if(__sf != null && __sf[1] != null) ((com.gatf.selenium.trace.BrowserControl) __sf[1]).close();
+					com.gatf.selenium.cdp.CdpClients.close(d);   // Δ214: the session's CDP connection ends with the script
 				} catch (Exception e) {
 				}
 				try {
@@ -4560,21 +4549,26 @@ public abstract class SeleniumTest {
 	}
 
 	/**
-	 * Δ211: whether this driver's DevTools has a CDP binding for its browser. Selenium hands out a no-op CDP when none of
-	 * the selenium-devtools-vNN on the classpath is at most 4 majors below the browser; its first call throws. Prints one
-	 * warning naming the browser version and the fix.
+	 * Δ214: whether this session speaks CDP: a Chromium session with a CDP endpoint whose connection opens (GATF's own
+	 * version-neutral CdpClient: no CDP binding, so any Chrome version). A failed connection prints one warning
+	 * (CdpClients); a non-Chromium session prints nothing.
 	 */
 	static boolean cdpUsable(WebDriver driver) {
-		if(com.gatf.selenium.trace.BrowserProtocol.cdpDisabled()) {   // Δ212: -Dgatf.cdp.disable=true acts as the no-op binding
-			System.out.println("[gatf] CDP switched off (-Dgatf.cdp.disable=true); continuing without CDP");
+		if(com.gatf.selenium.trace.BrowserProtocol.cdpDisabled()) {   // Δ212: -Dgatf.cdp.disable=true: no CDP
+			if(com.gatf.selenium.cdp.CdpEndpoint.chromium(__caps__(driver))) {
+				System.out.println("[gatf] CDP switched off (-Dgatf.cdp.disable=true); continuing without CDP");
+			}
 			return false;
 		}
-		if(com.gatf.selenium.trace.Transports.cdpUsable(driver)) return true;
-		Object bv = driver instanceof org.openqa.selenium.HasCapabilities ? ((org.openqa.selenium.HasCapabilities)driver).getCapabilities().getBrowserVersion() : "?";
-		System.out.println("[gatf] WARNING: no CDP binding for browser " + bv + " in this GATF build; continuing without CDP"
-				+ " (network/console capture, tracing over CDP, netapix). Upgrade GATF, or pin the browser to a supported"
-				+ " version (Chrome 150-162 for this build).");
-		return false;
+		return com.gatf.selenium.trace.Transports.cdpUsable(driver);
+	}
+
+	private static Map<String, Object> __caps__(WebDriver d) {
+		try {
+			return d instanceof org.openqa.selenium.HasCapabilities ? ((org.openqa.selenium.HasCapabilities)d).getCapabilities().asMap() : null;
+		} catch (RuntimeException e) {
+			return null;
+		}
 	}
 
 	/** Δ212: per browser session id, {effective protocol, the BrowserControl serving its session features (or null)}. */
@@ -4599,9 +4593,8 @@ public abstract class SeleniumTest {
 	/** Δ212: the transport that sets file inputs for {@code d} (its session's, else one for its effective protocol), or null. */
 	private com.gatf.selenium.trace.BrowserControl __uploadControl__(WebDriver d) {
 		com.gatf.selenium.trace.BrowserControl c = __sessionControl__(d);
-		if(c == null && (d instanceof HasDevTools || com.gatf.selenium.trace.BidiRaw.available(d))) {
-			String eff = __effective__(d);
-			if(com.gatf.selenium.trace.BrowserProtocol.usesCdp(eff)) ((HasDevTools)d).getDevTools().createSessionIfThereIsNotOne();
+		if(c == null && (com.gatf.selenium.cdp.CdpClients.available(d) || com.gatf.selenium.trace.BidiRaw.available(d))) {
+			String eff = __effective__(d);   // Δ214: resolving opens the session's CdpClient when it uses CDP
 			c = com.gatf.selenium.trace.Transports.session(d, eff);
 			if(c != null && d instanceof RemoteWebDriver && ((RemoteWebDriver)d).getSessionId() != null) {
 				__sessions__.put(((RemoteWebDriver)d).getSessionId().toString(), new Object[] {eff, c});
@@ -4679,9 +4672,10 @@ public abstract class SeleniumTest {
 			if(__sf.isFile() && __sf.delete()) System.out.println("loginOnce: previous " + __sf.getPath() + " removed");
 		}
 		String sessionId = ((RemoteWebDriver)driver).getSessionId().toString();
-		// Δ211: a browser newer (or older) than every CDP binding on the classpath gets Selenium's no-op CDP, whose first
-		// call throws. That used to fail the test at line 0; now the run carries on without the CDP extras.
-		boolean __cdp = driver instanceof HasDevTools && cdpUsable(driver);
+		// Δ214: CDP by method name over GATF's own client (no CDP binding, any Chrome version); a session whose CDP
+		// connection fails carries on without the CDP extras. A re-init (netapix) starts from a new client.
+		boolean __hadCdp = com.gatf.selenium.cdp.CdpClients.isOpen(driver);
+		boolean __cdp = cdpUsable(driver);
 		// Δ212 (D-3): browserProtocol decides which protocol serves this session's features; the CDP calls that used to
 		// live here moved behind BrowserControl (CdpTransport), each with a BiDi port (BiDiTransport)
 		boolean __bidi = com.gatf.selenium.trace.BidiRaw.available(driver);
@@ -4694,9 +4688,7 @@ public abstract class SeleniumTest {
 		String __tproto = com.gatf.selenium.trace.BrowserProtocol.traceProtocol(__lcfg != null ? __lcfg.getTraceProtocol() : null, __eff);
 		if(__cdp && (com.gatf.selenium.trace.BrowserProtocol.usesCdp(__eff) || com.gatf.selenium.trace.BrowserProtocol.usesCdp(__tproto)
 				|| com.gatf.selenium.trace.BrowserProtocol.usesCdp(__routeProtocol__(__lcfg, __eff)))) {
-			DevTools devTools = ((HasDevTools)driver).getDevTools();
-			devTools.createSession();
-			devTools.clearListeners();
+			if(__hadCdp) __cdp = com.gatf.selenium.cdp.CdpClients.fresh(driver) != null;   // was DevTools createSession + clearListeners
 		}
 		// browserProtocol cdp keeps the pre-Δ212 rule: these features exist only over CDP (verifier M1)
 		com.gatf.selenium.trace.BrowserControl __sc = "cdp".equals(__mode) && !"cdp".equals(__eff) ? null
@@ -4845,9 +4837,8 @@ public abstract class SeleniumTest {
 		
 		//final String murl = url.indexOf("?")!=-1?url.substring(0, url.indexOf("?")):url;
 		// Δ212: re-init only a session whose features run over CDP (a BiDi session never has a CDP session to find)
-		if(driver instanceof HasDevTools && com.gatf.selenium.trace.BrowserProtocol.usesCdp(__effective__(driver))) {
-			DevTools devTools = ((HasDevTools)driver).getDevTools();
-			if(devTools.getCdpSession()==null) {
+		if(com.gatf.selenium.cdp.CdpClients.available(driver) && com.gatf.selenium.trace.BrowserProtocol.usesCdp(__effective__(driver))) {
+			if(!com.gatf.selenium.cdp.CdpClients.isOpen(driver) && !com.gatf.selenium.cdp.CdpClients.failed(driver)) {   // verifier M2: no retry loop
 				initBrowser(driver, state.logconsole, state.logdebug, state.lognw, state.hasNetapixCommand);
 			}
 			/*List<RequestPattern> lrp = new ArrayList<>();
