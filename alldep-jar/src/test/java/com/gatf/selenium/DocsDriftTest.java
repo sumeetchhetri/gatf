@@ -381,8 +381,8 @@ class DocsDriftTest {
     /** The first non-blank message in the cause chain (the parser wraps its line-level error), with the parser's own detail. */
     static String reason(Throwable e) {
         for (Throwable t = e; t != null; t = t.getCause()) {
-            if (t instanceof Command.GatfSelCodeParseError) {
-                Command.GatfSelCodeParseError pe = (Command.GatfSelCodeParseError) t;
+            if (t instanceof GatfSelCodeParseError) {
+                GatfSelCodeParseError pe = (GatfSelCodeParseError) t;
                 if (pe.getAllErrors() != null && !pe.getAllErrors().isEmpty()) return reason(pe.getAllErrors().get(0));
                 if (pe.getDetails() != null) return "parse error at line " + pe.getDetails()[1] + ": " + pe.getDetails()[0]
                         + (pe.getMessage() == null || pe.getMessage().isBlank() ? "" : " (" + pe.getMessage().trim().split("\n")[0] + ")");

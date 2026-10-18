@@ -69,7 +69,7 @@ class CommandTest {
 
     /** Raw (global timeouts off) codegen of one action statement, for a project with autoWait on or off. */
     private static String rawActionCode(String cmd, boolean autoWait) {
-        Command.CommandState st = new Command.CommandState();
+        CommandState st = new CommandState();
         st.autoWait = autoWait;
         Object[] details = new Object[]{cmd, 1, new java.io.File("t.sel"), "", st, ""};
         return Command.handleActions(cmd, null, details, st).javacode();
@@ -127,7 +127,7 @@ class CommandTest {
     }
 
     private static FindCommand find(String expr) {
-        return new FindCommand(expr, new Object[] { expr, 1, new java.io.File("t.sel"), "", null, "" }, new Command.CommandState());
+        return new FindCommand(expr, new Object[] { expr, 1, new java.io.File("t.sel"), "", null, "" }, new CommandState());
     }
 
     private static String findError(String expr) {
@@ -168,7 +168,7 @@ class CommandTest {
     @Test
     void forbidOnlyFindsTheScriptsOwnOnlyMarker() {
         // E10: Command.read fails the transpile at this subtest when forbidOnly is on; an imported file's `only` does not count
-        Command.CommandState st = new Command.CommandState();
+        CommandState st = new CommandState();
         Object[] at = { "subtest \"search\"", 3, "f.sel", "", st, "f.sel" };
         new SubTestCommand("\"search\"", at, st, false);
         assertThat(st.firstOnly()).isNull();
@@ -183,7 +183,7 @@ class CommandTest {
     }
 
     /** One statement through Command.parse, sharing {@code st} across calls like Command.read does for a file. */
-    private static Command parseLine(String line, Command.CommandState st) {
+    private static Command parseLine(String line, CommandState st) {
         return Command.parse(new Object[]{line, 1, new java.io.File("t.sel"), "", st, ""}, st, null);
     }
 
@@ -191,7 +191,7 @@ class CommandTest {
     void waitDirectionCodegenIsPinned() {
         // Δ145b: ??+ / wait till visible wait until the element is NOT found (isVisible=true: handleWaitFuncWL returns
         // once the find comes back empty); ??- / ?? / wait for wait until it is found. REFERENCE.md documents this.
-        Command.CommandState st = new Command.CommandState();
+        CommandState st = new CommandState();
         for (String s : new String[] { "??+ id@x", "wait till visible id@x" }) {
             WaitTillElementVisibleOrInvisibleCommand w = (WaitTillElementVisibleOrInvisibleCommand) parseLine(s, st);
             assertThat(w.isVisible).as(s).isTrue();
@@ -207,7 +207,7 @@ class CommandTest {
     @Test
     void commentEndOutsideABlockCommentIsOrdinaryText() {
         // Δ145b: an unquoted '*/' ended a "comment" on any line, so these statements generated nothing
-        Command.CommandState st = new Command.CommandState();
+        CommandState st = new CommandState();
         assertThat(parseLine("route **/api/users fulfill 200 users.json", st)).isInstanceOf(RouteCommand.class);
         assertThat(((RouteCommand) parseLine("unroute **/api/users", st)).statement).isEqualTo("unroute **/api/users");
         Command x = parseLine("click xpath@//div/*/a", st);   // global timeouts on (the default): a waited click
@@ -215,25 +215,25 @@ class CommandTest {
         assertThat(((WaitTillElementVisibleOrInvisibleCommand) x).cond.by).isEqualTo("xpath");
         assertThat(((WaitTillElementVisibleOrInvisibleCommand) x).cond.classifier).contains("div/*/a");
         assertThat(st.commentStart).isFalse();
-        assertThatThrownBy(() -> parseLine("*/", st)).isInstanceOf(Command.GatfSelCodeParseError.class)
+        assertThatThrownBy(() -> parseLine("*/", st)).isInstanceOf(GatfSelCodeParseError.class)
                 .satisfies(e -> assertThat(e.getCause()).hasMessageContaining("without an open '/*'"));
     }
 
     @Test
     void blockCommentsOpenAndCloseOnlyWhereTheyShould() {
-        Command.CommandState st = new Command.CommandState();
+        CommandState st = new CommandState();
         Command one = parseLine("/* one line */", st);
-        assertThat(one).isInstanceOf(Command.CommentCommand.class);
+        assertThat(one).isInstanceOf(CommentCommand.class);
         assertThat(one.javacode()).isEqualTo("// one line ");
         assertThat(st.commentStart).isFalse();
-        assertThat(parseLine("/* a // b */", st)).isInstanceOf(Command.CommentCommand.class);   // the trailing-// strip skips '/*' lines
+        assertThat(parseLine("/* a // b */", st)).isInstanceOf(CommentCommand.class);   // the trailing-// strip skips '/*' lines
         assertThat(st.commentStart).isFalse();
-        Command.MultiCommentCommand open = (Command.MultiCommentCommand) parseLine("/*", st);
+        MultiCommentCommand open = (MultiCommentCommand) parseLine("/*", st);
         assertThat(st.commentStart).isTrue();
-        assertThat(parseLine("click id@x", st)).isInstanceOf(Command.ValueCommand.class);
-        assertThat(parseLine("\"a quoted */ does not close it\"", st)).isInstanceOf(Command.ValueCommand.class);
+        assertThat(parseLine("click id@x", st)).isInstanceOf(ValueCommand.class);
+        assertThat(parseLine("\"a quoted */ does not close it\"", st)).isInstanceOf(ValueCommand.class);
         assertThat(st.commentStart).isTrue();
-        assertThat(parseLine("??+ id@x */", st)).isInstanceOf(Command.EndMultiCommentCommand.class);   // was a wait command
+        assertThat(parseLine("??+ id@x */", st)).isInstanceOf(EndMultiCommentCommand.class);   // was a wait command
         assertThat(st.commentStart).isFalse();
         open.b.append("\"q */ q\"\n");
         assertThat(open.javacode()).isEqualTo("/*\n\"q * / q\"\n*/");   // a quoted */ cannot end the Java comment early
@@ -244,11 +244,11 @@ class CommandTest {
         // Δ163a: javac decodes backslash-u escapes before comments, so an escaped line feed in a comment (a crawled page
         // title, an imported line) would end the Java comment and compile what follows; the backslashes are doubled
         String bs = "\\";
-        Command.CommandState st = new Command.CommandState();
+        CommandState st = new CommandState();
         Command line = parseLine("// Shop " + bs + "u000a static { pwned(); }", st);
-        assertThat(line).isInstanceOf(Command.CommentCommand.class);
+        assertThat(line).isInstanceOf(CommentCommand.class);
         assertThat(line.javacode()).contains(bs + bs + "u000a").doesNotContain(" " + bs + "u000a");
-        Command.MultiCommentCommand block = (Command.MultiCommentCommand) parseLine("/*", st);
+        MultiCommentCommand block = (MultiCommentCommand) parseLine("/*", st);
         block.b.append(bs + "u002a/ static { pwned(); }\n");
         assertThat(block.javacode()).contains(bs + bs + "u002a/").doesNotContain("\n" + bs + "u002a");
     }
@@ -256,32 +256,32 @@ class CommandTest {
     @Test
     void elseIfnotIsNegatedWithAnySpacing() {
         // Δ145b: was startsWith("else ifnot  ") (two spaces) + substring(8), so `else ifnot x` ran as `else if` on "ot x"
-        Command.CommandState st = new Command.CommandState();
+        CommandState st = new CommandState();
         for (String s : new String[] { "else ifnot id@x", "else ifnot   id@x", "else\tifnot\tid@x", "else  ifnot id@x" }) {
-            Command.ElseIfCommand e = (Command.ElseIfCommand) parseLine(s, st);
+            ElseIfCommand e = (ElseIfCommand) parseLine(s, st);
             assertThat(e.negation).as(s).isTrue();
             assertThat(e.conds.get(0).by).as(s).isEqualTo("id");
             assertThat(e.conds.get(0).classifier).as(s).isEqualTo("x");
         }
         for (String s : new String[] { "else if id@x", "else  if id@x" }) {
-            Command.ElseIfCommand e = (Command.ElseIfCommand) parseLine(s, st);
+            ElseIfCommand e = (ElseIfCommand) parseLine(s, st);
             assertThat(e.negation).as(s).isFalse();
             assertThat(e.conds.get(0).classifier).as(s).isEqualTo("x");
         }
-        assertThat(((Command.ElseIfCommand) parseLine(":?! id@x", st)).negation).isTrue();
+        assertThat(((ElseIfCommand) parseLine(":?! id@x", st)).negation).isTrue();
         assertThat(((IfCommand) parseLine("ifnot id@x", st)).negation).isTrue();
         assertThat(((IfCommand) parseLine("?! id@x", st)).negation).isTrue();
-        assertThat(parseLine("else", st)).isInstanceOf(Command.ElseCommand.class);
+        assertThat(parseLine("else", st)).isInstanceOf(ElseCommand.class);
     }
 
     @Test
     void forcedDoubleClickDoubleClicks() {
         // Δ145c: under global timeouts (the default) `doubleclick` / `dblclick` became a wait with action null (no double-click)
-        Command.CommandState st = new Command.CommandState();
+        CommandState st = new CommandState();
         for (String s : new String[] { "doubleclick id@x", "dblclick id@x", "?? id@x doubleclick", "??5 id@x dblclick" }) {
             WaitTillElementVisibleOrInvisibleCommand w = (WaitTillElementVisibleOrInvisibleCommand) parseLine(s, st);
             assertThat(w.children).as(s).hasSize(1);
-            assertThat(w.children.get(0)).as(s).isInstanceOf(Command.DoubleClickCommand.class);
+            assertThat(w.children.get(0)).as(s).isInstanceOf(DoubleClickCommand.class);
             assertThat(w.javacode()).as(s).contains("new String[]{}, \"doubleclick\", null, null, \"Element not found by selector id@'x' ");
         }
     }
@@ -289,9 +289,9 @@ class CommandTest {
     @Test
     void hoverclickIsNotForceWrappedAndClicksTheSecondElement() {
         // Δ145c: a forced `hoverclick A B` produced only "wait for A"; HoverAndClickCommand waits for both itself
-        Command.CommandState st = new Command.CommandState();
+        CommandState st = new CommandState();
         Command c = parseLine("hoverclick id@a id@b", st);
-        assertThat(c).isInstanceOf(Command.HoverAndClickCommand.class);
+        assertThat(c).isInstanceOf(HoverAndClickCommand.class);
         String code = c.javacode();
         assertThat(code).doesNotContain("null[0]").doesNotContain("(List<WebElement>)null");
         int a = code.indexOf("evaluate(\"a\")"), keep = code.indexOf("List<WebElement> ___w___"), b = code.indexOf("evaluate(\"b\")");
@@ -304,9 +304,9 @@ class CommandTest {
     @Test
     void hoverclickAfterAWaitIsAParseError() {
         // Δ145c: `?? <loc> hoverclick` built no action at all (a silent no-op)
-        Command.CommandState st = new Command.CommandState();
+        CommandState st = new CommandState();
         for (String s : new String[] { "?? id@a hoverclick", "??10 id@a hoverclick id@b", "??- id@a hoverclick" }) {
-            assertThatThrownBy(() -> parseLine(s, st)).as(s).isInstanceOf(Command.GatfSelCodeParseError.class)
+            assertThatThrownBy(() -> parseLine(s, st)).as(s).isInstanceOf(GatfSelCodeParseError.class)
                     .satisfies(e -> assertThat(e.getCause()).hasMessageContaining("hoverclick cannot follow a ?? wait"));
         }
     }
@@ -314,8 +314,8 @@ class CommandTest {
     @Test
     void frameAndTabKeepTheGranularityWhereTheyAreWritten() {
         // Δ145c (finishes Δ156b): a later `timeout` line changed the retry sleep of every frame/tab block written before it
-        Command.CommandState st = new Command.CommandState();
-        Command.FrameCommand f = (Command.FrameCommand) parseLine("frame \"f\"", st);
+        CommandState st = new CommandState();
+        FrameCommand f = (FrameCommand) parseLine("frame \"f\"", st);
         f.children.add(parseLine("click id@x", st));
         TabCommand t = (TabCommand) parseLine("tab 1", st);
         TabCommand tn = (TabCommand) parseLine("tab \"named\"", st);
@@ -324,13 +324,13 @@ class CommandTest {
         assertThat(f.javacode()).contains("sleep(1000);").doesNotContain("sleep(250);");
         assertThat(t.javacode()).contains("sleep(1000);").doesNotContain("sleep(250);");
         assertThat(tn.javacode()).contains("sleep(1000);").doesNotContain("sleep(250);");
-        assertThat(((Command.FrameCommand) parseLine("frame \"g\"", st)).sleepGranularity).isEqualTo(250L);
+        assertThat(((FrameCommand) parseLine("frame \"g\"", st)).sleepGranularity).isEqualTo(250L);
     }
 
     @Test
     void ifAndElseIfRoundTripKeepTheNegation() {
         // Δ145c: toCmd() wrote "?" / ":?" for ?! / :?! / ifnot / else ifnot
-        Command.CommandState st = new Command.CommandState();
+        CommandState st = new CommandState();
         assertThat(parseLine("?! id@x", st).toCmd()).startsWith("?!");
         assertThat(parseLine("ifnot id@x", st).toCmd()).startsWith("?!");
         assertThat(parseLine("? id@x", st).toCmd()).startsWith("?").doesNotStartWith("?!");
@@ -340,7 +340,7 @@ class CommandTest {
     }
 
     /** One FindCommand as Command.parse builds it (the text is masked by sanitize() first). */
-    private static FindCommand find(String text, Command.CommandState st) {
+    private static FindCommand find(String text, CommandState st) {
         return new FindCommand(st.sanitize(text), new Object[]{text, 1, new java.io.File("t.sel"), "", st, ""}, st);
     }
 
@@ -348,7 +348,7 @@ class CommandTest {
     void findKeepsTheTimeoutCountsWhereItIsWritten() {
         // Δ145d: javacodeonly / javacodeifonly / the transient provider read state.timeoutNum / ifTimeoutNum at codegen,
         // so a later `timeout` line changed the retry count of every find written before it
-        Command.CommandState st = new Command.CommandState();
+        CommandState st = new CommandState();
         FindCommand f = find("id@x", st);
         assertThat(f.javacodeonly()).contains("___ce___, 60, \"\"");
         parseLine("timeout 30 5", st);
@@ -364,8 +364,8 @@ class CommandTest {
     @Test
     void frameTabAndScreenshotMasksKeepTheTimeoutCountsWhereTheyAreWritten() {
         // Δ145d: the retry count of frame / tab blocks and the if-timeout of screenshot-compare masks, as the find above
-        Command.CommandState st = new Command.CommandState();
-        Command.FrameCommand f = (Command.FrameCommand) parseLine("frame \"f\"", st);
+        CommandState st = new CommandState();
+        FrameCommand f = (FrameCommand) parseLine("frame \"f\"", st);
         f.children.add(parseLine("click id@x", st));
         TabCommand t = (TabCommand) parseLine("tab 1", st);
         TabCommand tn = (TabCommand) parseLine("tab \"named\"", st);
@@ -378,7 +378,7 @@ class CommandTest {
         }
         assertThat(sc.javacode()).contains("___ce___, 1, \"\"").doesNotContain("___ce___, 5, \"\"");
         assertThat(parseLine("frame \"g\"", st).javacode()).isEqualTo("switchToFrame(___ocw___, \"g\");\n");
-        Command.FrameCommand g = (Command.FrameCommand) parseLine("frame \"g\"", st);
+        FrameCommand g = (FrameCommand) parseLine("frame \"g\"", st);
         g.children.add(parseLine("click id@x", st));
         assertThat(g.javacode()).contains("++==30)throw");
     }
@@ -386,7 +386,7 @@ class CommandTest {
     @Test
     void findToCmdRoundTrips() {
         // Δ145d: toCmd() wrote `@'value` with no closing quote (and Java-escaped the value), so the text did not parse back
-        Command.CommandState st = new Command.CommandState();
+        CommandState st = new CommandState();
         String[] lines = { "id@x", "css@'div > a.b'", "xpath@\"//a[@title='x y']\"", "xpath@'//a[@x=\"1\"]'", "id@x title",
                 "role@button[name=Save]", "text@'=Order placed'", "relative tag@div above id@x", "title",
                 "eval 1 == 1", "browser-scope chrome", "session-scope 's 1'", "label@'C:\\dir\\x'" };

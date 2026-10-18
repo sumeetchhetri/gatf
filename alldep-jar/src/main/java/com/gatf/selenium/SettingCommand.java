@@ -70,4 +70,8 @@ public class SettingCommand extends Command {
         		"\tsetting clk_focus true",
             };
         }
+    /** Δ207: parse factory for `setting` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new SettingCommand(cmd.substring(8).trim(), cmdDetails, state);
+    }
 }

@@ -90,4 +90,16 @@ public class DocStepCommand extends Command {
             "\temail receive server \"imap://localhost:3143\" user \"ap@example.test\" password \"${secret:MAIL_PASSWORD}\" subject \"Invoice 42\" attachfile \"out/summary.xlsx\" within 10000 into mail",
         };
     }
+    /** Δ207: parse factory for `excel` (Δ194) (moved from the Command.parse dispatch). */
+    static Command parseExcel(String cmd, Object[] cmdDetails, CommandState state) {
+        return new DocStepCommand("excel", state.unsanitize(cmd.substring(6).trim()), cmdDetails, state);
+    }
+    /** Δ207: parse factory for `pdf` (Δ194) (moved from the Command.parse dispatch). */
+    static Command parsePdf(String cmd, Object[] cmdDetails, CommandState state) {
+        return new DocStepCommand("pdf", state.unsanitize(cmd.substring(4).trim()), cmdDetails, state);
+    }
+    /** Δ207: parse factory for `email` (Δ194) (moved from the Command.parse dispatch). */
+    static Command parseEmail(String cmd, Object[] cmdDetails, CommandState state) {
+        return new DocStepCommand("email", state.unsanitize(cmd.substring(6).trim()), cmdDetails, state);
+    }
 }

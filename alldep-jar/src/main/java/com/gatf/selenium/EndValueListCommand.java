@@ -30,4 +30,10 @@ public class EndValueListCommand extends Command {
 		public static String[] toSampleSelCmd() {
 			return null;
 		}
+    /** Δ207: parse factory for `]` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        EndValueListCommand comd = new EndValueListCommand(cmdDetails, state);
+        comd.type = "]";
+        return comd;
+    }
 }

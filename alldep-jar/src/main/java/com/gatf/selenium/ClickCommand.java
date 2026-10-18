@@ -15,7 +15,7 @@
 */
 package com.gatf.selenium;
 
-import com.gatf.selenium.Command.FindCommandImpl;   // nested supertype: resolved in file scope, not via inheritance
+import com.gatf.selenium.FindCommandImpl;   // nested supertype: resolved in file scope, not via inheritance
 
 /** Δ182 — promoted verbatim from the nested Command.ClickCommand (element actions family; inherits the same members/nested types). */
 public class ClickCommand extends FindCommandImpl {

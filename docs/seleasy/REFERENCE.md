@@ -371,7 +371,10 @@ Examples :-
 	sleep {time-in-ms}
 Examples :-
 	sleep 10000
+	sleep ${delay}
 ```
+
+The argument is a whole number of milliseconds (`0` up to `9223372036854775807`), or a `${variable}` that is evaluated when the step runs and must then hold such a number. Anything else (`sleep 1e3`, `sleep -5`, `sleep soon`, a value too large for a long) is a parse error naming the line and column; up to 5.0.0 it silently became `sleep 0`. A variable whose value is not a whole number fails the step at run time.
 
 ## Element actions
 

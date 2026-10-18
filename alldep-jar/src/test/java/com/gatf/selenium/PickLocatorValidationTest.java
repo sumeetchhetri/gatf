@@ -49,7 +49,7 @@ class PickLocatorValidationTest {
     private static FindCommand find(String expr) {
         // as Command.parse does it: quoted text is masked (sanitize) before the statement is split on whitespace, so
         // role@button[name='Save draft'] reaches FindCommand as one token and is unmasked inside it
-        Command.CommandState st = new Command.CommandState();
+        CommandState st = new CommandState();
         return new FindCommand(st.sanitize(expr), new Object[] { expr, 1, new File("t.sel"), "", null, "" }, st);
     }
 

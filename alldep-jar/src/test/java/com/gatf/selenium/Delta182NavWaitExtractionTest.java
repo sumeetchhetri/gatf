@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test;
 class Delta182NavWaitExtractionTest {
 
     private static Command parseLine(String line) {
-        Command.CommandState st = new Command.CommandState();
+        CommandState st = new CommandState();
         return Command.parse(new Object[] { line, 3, new java.io.File("t.sel"), "", st, "t.sel" }, st, null);
     }
 
@@ -65,7 +65,7 @@ class Delta182NavWaitExtractionTest {
         same("waitready", WaitForReady.class, "waitready", "waitForReady(___cw___);\n");
         same("sleep 250", SleepCommand.class, "sleep 250", "sleep(250);\n");
         same("sleep   1000  ", SleepCommand.class, "sleep 1000", "sleep(1000);\n");
-        same("sleep soon", SleepCommand.class, "sleep 0", "sleep(0);\n");   // unparsable stays a silent 0, as before
+        // Δ215 (in Δ207): `sleep soon` was a silent sleep(0); it is now a parse error (Delta207DispatchTest pins it)
     }
 
     /** Every class Δ182 promoted out of Command.java (navigation + waits, then nine more families; see DELTA-182). */
@@ -132,10 +132,8 @@ class Delta182NavWaitExtractionTest {
             "WaitForReady",
             "WarnCommand" };
 
-    /** Left nested on purpose: moving them needs a non-verbatim edit elsewhere (Δ207 takes them; see DELTA-182). */
-    static final String[] LEFT_NESTED = { "CommandState", "GatfSelCodeParseError", "CommentCommand", "MultiCommentCommand",
-            "EndMultiCommentCommand", "ValueCommand", "FindCommandImpl", "ElseIfCommand", "ElseCommand", "ProviderLoopCommand",
-            "FrameCommand", "HoverAndClickCommand", "DoubleClickCommand" };
+    /** Δ182 left these nested (moving them needed edits outside the class); Δ207 promoted them, so Command has no nested class left. */
+    static final String[] LEFT_NESTED = {};
 
     @Test
     void theMovedClassesAreTopLevelAndNoLongerNestedInCommand() throws Exception {

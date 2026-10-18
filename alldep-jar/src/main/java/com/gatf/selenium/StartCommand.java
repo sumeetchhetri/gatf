@@ -30,4 +30,13 @@ public class StartCommand extends Command {
 		public static String[] toSampleSelCmd() {
 			return null;
 		}
+    /** Δ207: parse factory for `{` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        if(!cmd.trim().equals("{")) {
+        	throwError(cmdDetails, new RuntimeException("Start command should not have any following statements"));
+        }
+        StartCommand comd = new StartCommand(cmdDetails, state);
+        comd.type = "{";
+        return comd;
+    }
 }

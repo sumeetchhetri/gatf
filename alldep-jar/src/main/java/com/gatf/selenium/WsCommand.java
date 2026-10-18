@@ -97,4 +97,8 @@ public class WsCommand extends Command {
             "\tws expectclose chat 4001 within 3000",
         };
     }
+    /** Δ207: parse factory for `ws` (Δ166 WebSocket steps) (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new WsCommand(state.unsanitize(cmd.substring(3).trim()), cmdDetails, state);
+    }
 }

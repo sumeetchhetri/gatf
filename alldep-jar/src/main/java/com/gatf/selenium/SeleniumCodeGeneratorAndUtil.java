@@ -157,7 +157,7 @@ public class SeleniumCodeGeneratorAndUtil {
 	    List<String> commands = new ArrayList<String>();
 		Command cmd = Command.read(context.getResourceFile(fileName), commands, context);
 		if(outCmd!=null) outCmd[0] = cmd;
-		/*if(cmd.children.size()>0 && !(cmd.children.get(0) instanceof Command.BrowserCommand)) {
+		/*if(cmd.children.size()>0 && !(cmd.children.get(0) instanceof BrowserCommand)) {
 			throw new RuntimeException("open should be the first execution command in a test script");
 		}*/
 		String sourceCode =  cmd.javacode();
@@ -314,7 +314,7 @@ public class SeleniumCodeGeneratorAndUtil {
                     if(!ok || errCd) {
                         // Δ163n (bug 3): report ECJ errors on the .sel line (GATF_LINE markers) instead of returning null,
                         // which callers turned into "Unable to compile seleasy script" with no line for the editor's X marker
-                        Command.GatfSelCodeParseError mapped = mapCompileErrors(sourceCode, errDiags, context);
+                        GatfSelCodeParseError mapped = mapCompileErrors(sourceCode, errDiags, context);
                         if(mapped != null) throw mapped;
                         return null;
                     }
@@ -347,7 +347,7 @@ public class SeleniumCodeGeneratorAndUtil {
 	}
 	
 	// Δ163n: ECJ diagnostics -> parse errors on the .sel line that produced the failing Java line (null when none map)
-	static Command.GatfSelCodeParseError mapCompileErrors(String sourceCode, List<Diagnostic<? extends JavaFileObject>> errs, AcceptanceTestContext context) {
+	static GatfSelCodeParseError mapCompileErrors(String sourceCode, List<Diagnostic<? extends JavaFileObject>> errs, AcceptanceTestContext context) {
 		List<String> lines = sourceCode.lines().collect(Collectors.toList());
 		String tcdir = null;
 		try {
@@ -367,7 +367,7 @@ public class SeleniumCodeGeneratorAndUtil {
 			javacPerLine.computeIfAbsent(key, k -> new ArrayList<>()).add(jm);
 			textPerLine.computeIfAbsent(key, k -> new java.util.LinkedHashSet<>()).add(SelCompileErrors.message(jm, d.getLineNumber()));
 		}
-		List<Command.GatfSelCodeParseError> all = new ArrayList<>();
+		List<GatfSelCodeParseError> all = new ArrayList<>();
 		for (java.util.Map.Entry<String, Object[]> en : perLine.entrySet()) {
 			Object[] sl = en.getValue();
 			String abs = (String) sl[0];
@@ -384,11 +384,11 @@ public class SeleniumCodeGeneratorAndUtil {
 			}
 			String msg = SelCompileErrors.plain(javacPerLine.get(en.getKey()));
 			String javac = String.join("\n", textPerLine.get(en.getKey()));
-			all.add(new Command.GatfSelCodeParseError("Compile error at line " + ln + " in file " + rel + " (" + text.trim() + "): " + msg,
+			all.add(new GatfSelCodeParseError("Compile error at line " + ln + " in file " + rel + " (" + text.trim() + "): " + msg,
 					new Object[] { text, ln, abs, null, null, rel }, new RuntimeException(msg)).at(null, javac));
 		}
 		if(all.isEmpty()) return null;
-		Command.GatfSelCodeParseError first = all.get(0);
+		GatfSelCodeParseError first = all.get(0);
 		first.multiple = all;
 		return first;
 	}

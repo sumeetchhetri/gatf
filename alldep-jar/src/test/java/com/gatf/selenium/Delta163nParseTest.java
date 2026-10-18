@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 /** Δ163n bug 3 (error X on the .sel line): xpath syntax, throwParseError(null) NPE, ECJ error mapping via GATF_LINE. */
 class Delta163nParseTest {
 
-    private static Command parseLine(String line, Command.CommandState st) {
+    private static Command parseLine(String line, CommandState st) {
         return Command.parse(new Object[] { line, 7, new java.io.File("t.sel"), "", st, "t.sel" }, st, null);
     }
 
@@ -36,10 +36,10 @@ class Delta163nParseTest {
     void throwParseErrorWithNullDetailsReportsTheReasonOnTheLine() {
         // base: "Cannot load from object array because "o" is null" (the 25 throwParseError(null, ...) call sites)
         for (String[] c : new String[][] { { "scroll sideways", "scroll with one of" }, { "confirm maybe", "confirm dialog can be accepted" } }) {
-            Command.CommandState st = new Command.CommandState();
-            assertThatThrownBy(() -> parseLine(c[0], st)).as(c[0]).isInstanceOf(Command.GatfSelCodeParseError.class)
+            CommandState st = new CommandState();
+            assertThatThrownBy(() -> parseLine(c[0], st)).as(c[0]).isInstanceOf(GatfSelCodeParseError.class)
                     .satisfies(e -> {
-                        Object[] d = ((Command.GatfSelCodeParseError) e).getDetails();
+                        Object[] d = ((GatfSelCodeParseError) e).getDetails();
                         assertThat(d[1]).isEqualTo(7);
                         assertThat(String.valueOf(d[3])).contains(c[1]).doesNotContain("is null");
                     });
@@ -49,9 +49,9 @@ class Delta163nParseTest {
     @Test
     void malformedXpathIsAParseErrorAgain() {
         for (String s : new String[] { "click xpath@\"//div[\"", "?? xpath@//a][ click", "??5 relative tag@input above xpath@\"//div[\"" }) {
-            Command.CommandState st = new Command.CommandState();
-            assertThatThrownBy(() -> parseLine(s, st)).as(s).isInstanceOf(Command.GatfSelCodeParseError.class)
-                    .satisfies(e -> assertThat(String.valueOf(((Command.GatfSelCodeParseError) e).getDetails()[3])).contains("Invalid xpath expression"));
+            CommandState st = new CommandState();
+            assertThatThrownBy(() -> parseLine(s, st)).as(s).isInstanceOf(GatfSelCodeParseError.class)
+                    .satisfies(e -> assertThat(String.valueOf(((GatfSelCodeParseError) e).getDetails()[3])).contains("Invalid xpath expression"));
         }
     }
 
@@ -59,7 +59,7 @@ class Delta163nParseTest {
     void validTemplatedOrUnknownFunctionXpathsStillParse() {
         for (String s : new String[] { "click xpath@\"//a[text()=\\\"Log in\\\"]\"", "click xpath@\"//*[contains(text(),'a')]\"", "click xpath@\"(//a)[1]\"", "click xpath@\"//div[$v{idx}]\"",
                 "click xpath@\"//a[matches(.,'x')]\"", "click xpath@\"ddd-@index\"" }) {
-            assertThat(parseLine(s, new Command.CommandState())).as(s).isNotNull();
+            assertThat(parseLine(s, new CommandState())).as(s).isNotNull();
         }
     }
 

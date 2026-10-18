@@ -53,4 +53,9 @@ public class BrowserCommand extends Command {
 				"\topen firefox \"my-ff-sess\"",
             };
         }
+    /** Δ207: parse factory for `open` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        String name = cmd.substring(5).trim();
+        return new BrowserCommand(name, cmdDetails, state);
+    }
 }

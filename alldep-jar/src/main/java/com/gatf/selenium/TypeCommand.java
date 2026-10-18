@@ -53,13 +53,13 @@ import org.reflections.Reflections;
 import com.gatf.executor.core.AcceptanceTestContext;
 import com.gatf.executor.core.GatfExecutorConfig;
 import com.gatf.executor.core.WorkflowContextHandler;
-import com.gatf.selenium.Command.ProviderLoopCommand.ProviderType;
+import com.gatf.selenium.ProviderLoopCommand.ProviderType;
 import com.gatf.selenium.SeleniumTest.GatfRunTimeError;
 import com.gatf.selenium.plugins.ApiPlugin;
 import com.gatf.selenium.plugins.CurlPlugin;
 import com.gatf.selenium.plugins.JsonPlugin;
 import com.gatf.selenium.plugins.XmlPlugin;
-import com.gatf.selenium.Command.FindCommandImpl;   // nested supertype: resolved in file scope, not via inheritance
+import com.gatf.selenium.FindCommandImpl;   // nested supertype: resolved in file scope, not via inheritance
 
 /** G8 — promoted verbatim from the nested Command.TypeCommand (inherits the same members/nested types). */
 @SuppressWarnings("unused")

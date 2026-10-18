@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
  * Δ163p (bug 6): parse-time lexical check of one seleasy line, so a broken quote is one seleasy error with a line and a
  * column instead of several javac errors on the generated Java ("unclosed string literal (generated line 133)").
  * <p>
- * It reads the line exactly as {@code Command.CommandState.sanitize} does: the same double-quote pattern masks every
+ * It reads the line exactly as {@code CommandState.sanitize} does: the same double-quote pattern masks every
  * {@code "…"} value, a trailing {@code // comment} is ignored (as {@code Command.stripTrailingLineComment} drops it),
  * and whatever {@code "} is left over is the error. Only double quotes are checked: a stray single quote
  * ({@code type O'Brien}, {@code type 'abc}) is emitted as plain text and compiles today, so flagging it would reject

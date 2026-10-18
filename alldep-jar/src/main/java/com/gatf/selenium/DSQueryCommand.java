@@ -49,4 +49,14 @@ public class DSQueryCommand extends Command {
 				"\t#dsq sqldb \"update some_table set cola = 'value' where colb = 1\""
             };
         }
+    /** Δ207: parse factory for `dsq` (moved from the Command.parse dispatch). */
+    static Command parseDsq(String cmd, Object[] cmdDetails, CommandState state) {
+        cmd = cmd.substring(4).trim();
+        return new DSQueryCommand(cmd, cmdDetails, state);
+    }
+    /** Δ207: parse factory for `ds query` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        cmd = cmd.substring(9).trim();
+        return new DSQueryCommand(cmd, cmdDetails, state);
+    }
 }

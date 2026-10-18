@@ -1,0 +1,5 @@
+{
+  "features": [
+    {"id": "command:sleep", "kind": "command", "tests": ["Delta207DispatchTest#aSleepVariableIsEvaluatedAtRunTime", "Delta207DispatchTest#aBadSleepLiteralIsAParseErrorWithLineAndColumn"]}
+  ]
+}

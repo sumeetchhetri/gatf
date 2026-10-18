@@ -15,7 +15,7 @@
 */
 package com.gatf.selenium;
 
-import com.gatf.selenium.Command.ValueCommand;   // nested supertype: resolved in file scope, not via inheritance
+import com.gatf.selenium.ValueCommand;   // nested supertype: resolved in file scope, not via inheritance
 
 /** Δ182 — promoted verbatim from the nested Command.FailCommand (results family; inherits the same members/nested types). */
 public class FailCommand extends ValueCommand {
@@ -42,4 +42,8 @@ public class FailCommand extends ValueCommand {
         		"\tfail \"Sub-Test failed\"",
             };
         }
+    /** Δ207: parse factory for `fail` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new FailCommand(cmd.equalsIgnoreCase("fail")?"":cmd.substring(5).trim(), cmdDetails, state);
+    }
 }

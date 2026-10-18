@@ -87,4 +87,8 @@ public class DbFixtureCommand extends Command {
             "\tdb teardown shopdb",
         };
     }
+    /** Δ207: parse factory for `db seed|restore|teardown|snapshot|diff` (Δ201 DB fixtures + state diff) (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new DbFixtureCommand(state.unsanitize(cmd.substring(3).trim()), cmdDetails, state);
+    }
 }

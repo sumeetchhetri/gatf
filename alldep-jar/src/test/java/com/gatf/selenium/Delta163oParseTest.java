@@ -72,7 +72,7 @@ class Delta163oParseTest {
 
     @Test
     void hoverclickAwaitsTheClickTargetAfterTheHover() {
-        Command.CommandState st = new Command.CommandState();
+        CommandState st = new CommandState();
         st.autoWait = true;
         String js = Command.parse(new Object[] { "hoverclick id@menu id@item", 1, new File("t.sel"), "", st, "t.sel" }, st, null).javacode();
         int hover = js.indexOf("\"hover\")"), moved = js.indexOf(".perform();"), click = js.indexOf("___ce___.get(0), \"click\")");
@@ -105,13 +105,13 @@ class Delta163oParseTest {
     void parseErrorTextNamesEveryErrorAndItsCause() {
         // verifier round: -validate-sel printed "Validation failed: " (the multi-error wrapper's message is "")
         Object[] d = { "?? xpath@\"//div[\"", 3, null, null, null, "t.sel" };
-        Command.GatfSelCodeParseError one = new Command.GatfSelCodeParseError("Error at line 3 in file t.sel", d,
+        GatfSelCodeParseError one = new GatfSelCodeParseError("Error at line 3 in file t.sel", d,
                 new RuntimeException("Invalid xpath expression //div["));
-        Command.GatfSelCodeParseError two = new Command.GatfSelCodeParseError("Duplicate subtest defined login", d);
-        String txt = Command.parseErrorText(new Command.GatfSelCodeParseError(java.util.Arrays.asList(one, two)));
+        GatfSelCodeParseError two = new GatfSelCodeParseError("Duplicate subtest defined login", d);
+        String txt = Command.parseErrorText(new GatfSelCodeParseError(java.util.Arrays.asList(one, two)));
         assertThat(txt).isEqualTo("Error at line 3 in file t.sel: Invalid xpath expression //div[\nDuplicate subtest defined login");
         assertThat(Command.parseErrorText(two)).isEqualTo("Duplicate subtest defined login");
-        assertThat(Command.parseErrorText(new Command.GatfSelCodeParseError(java.util.Collections.emptyList()))).isEqualTo("parse error");
+        assertThat(Command.parseErrorText(new GatfSelCodeParseError(java.util.Collections.emptyList()))).isEqualTo("parse error");
     }
 
     @Test

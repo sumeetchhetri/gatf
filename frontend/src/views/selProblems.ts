@@ -14,7 +14,7 @@
     limitations under the License.
 */
 // Δ163p (bug 6): the save errors of a .sel file as one problem per line. A server error is
-// [lineText, line, file, message, column?, compilerDetails?] (Command.GatfSelCodeParseError.details); the message is
+// [lineText, line, file, message, column?, compilerDetails?] (GatfSelCodeParseError.details); the message is
 // seleasy wording, the compiler's own text (javac) is only shown under a "details" toggle.
 import type { SelParseError } from '../api';
 import { normPath } from './testFilesState';

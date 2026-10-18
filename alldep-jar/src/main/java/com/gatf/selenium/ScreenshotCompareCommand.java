@@ -119,4 +119,8 @@ public class ScreenshotCompareCommand extends Command {
             "\tscreenshot compare dashboard mask id@clock mask css@'.ad-banner'",
         };
     }
+    /** Δ207: parse factory for `screenshot compare` (M9 visual regression; the bare / tab-separated form reaches the command's own needs-a-name error, not `screenshot`) (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new ScreenshotCompareCommand(cmd.replaceFirst("(?i)^screenshot\\s+compare", "").trim(), cmdDetails, state);
+    }
 }

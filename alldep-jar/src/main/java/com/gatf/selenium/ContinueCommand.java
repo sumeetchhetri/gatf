@@ -35,4 +35,8 @@ public class ContinueCommand extends Command {
         		"\tcontinue",
             };
         }
+    /** Δ207: parse factory for `continue` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new ContinueCommand(cmdDetails, state);
+    }
 }

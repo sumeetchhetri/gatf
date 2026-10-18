@@ -53,7 +53,7 @@ import org.reflections.Reflections;
 import com.gatf.executor.core.AcceptanceTestContext;
 import com.gatf.executor.core.GatfExecutorConfig;
 import com.gatf.executor.core.WorkflowContextHandler;
-import com.gatf.selenium.Command.ProviderLoopCommand.ProviderType;
+import com.gatf.selenium.ProviderLoopCommand.ProviderType;
 import com.gatf.selenium.SeleniumTest.GatfRunTimeError;
 import com.gatf.selenium.plugins.ApiPlugin;
 import com.gatf.selenium.plugins.CurlPlugin;
@@ -129,4 +129,17 @@ public class TransientProviderCommand extends Command {
 				"\t#tp prov1 var1,var2 id@'abc' text,attr@abc",
             };
         }
+    /** Δ207: parse factory for `#transient-provider` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        cmd = cmd.substring(19).trim();
+        if(cmd.isEmpty()) {
+        	throwParseErrorS(cmdDetails, new RuntimeException("Provider details required"));
+        }
+        return new TransientProviderCommand(cmd.trim(), cmdDetails, state);
     }
+    /** Δ207: parse factory for `#tp` (an empty argument is not an error here, unlike `#transient-provider`) (moved from the Command.parse dispatch). */
+    static Command parseTp(String cmd, Object[] cmdDetails, CommandState state) {
+        cmd = cmd.substring(4).trim();
+        return new TransientProviderCommand(cmd.trim(), cmdDetails, state);
+    }
+}

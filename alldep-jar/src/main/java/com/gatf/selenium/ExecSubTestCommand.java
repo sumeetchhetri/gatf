@@ -53,7 +53,7 @@ import org.reflections.Reflections;
 import com.gatf.executor.core.AcceptanceTestContext;
 import com.gatf.executor.core.GatfExecutorConfig;
 import com.gatf.executor.core.WorkflowContextHandler;
-import com.gatf.selenium.Command.ProviderLoopCommand.ProviderType;
+import com.gatf.selenium.ProviderLoopCommand.ProviderType;
 import com.gatf.selenium.SeleniumTest.GatfRunTimeError;
 import com.gatf.selenium.plugins.ApiPlugin;
 import com.gatf.selenium.plugins.CurlPlugin;
@@ -343,4 +343,8 @@ public class ExecSubTestCommand extends Command {
 				"\t@call \"func1\" @1 (arg1:1 arg2:abc)\n\t{\n\t\tselect index@$v{arg1} id@\"$v{arg2}\"\n\t}\n\n"
         	};
         }
+    /** Δ207: parse factory for `@call` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new ExecSubTestCommand(cmd.substring(6).trim(), cmdDetails, state);
     }
+}

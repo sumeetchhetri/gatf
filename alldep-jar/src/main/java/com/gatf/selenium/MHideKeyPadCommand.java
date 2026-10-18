@@ -34,4 +34,8 @@ public class MHideKeyPadCommand extends Command {
         		"\thidekeypad",
             };
         }
+    /** Δ207: parse factory for `hidekeypad` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new MHideKeyPadCommand(cmdDetails, state);
+    }
 }

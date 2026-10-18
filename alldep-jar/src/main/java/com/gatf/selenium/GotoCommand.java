@@ -39,4 +39,12 @@ public class GotoCommand extends Command {
         		"\tgoto http://abc.com/testpage.html"
             };
         }
+    /** Δ207: parse factory for `goto` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        String url = cmd.substring(5).trim();
+        url = unSantizedUnQuoted(url, state);
+        GotoCommand comd = new GotoCommand(cmdDetails, state);
+        comd.url = url;
+        return comd;
+    }
 }

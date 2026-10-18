@@ -48,4 +48,8 @@ public class ConfigPropsCommand extends Command {
 	    		"\tconfig t2.props"
             };
         }
+    /** Δ207: parse factory for `config` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new ConfigPropsCommand(cmd.substring(7).trim(), cmdDetails, state);
+    }
 }

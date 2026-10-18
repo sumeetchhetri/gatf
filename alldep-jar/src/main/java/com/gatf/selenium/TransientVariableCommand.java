@@ -53,7 +53,7 @@ import org.reflections.Reflections;
 import com.gatf.executor.core.AcceptanceTestContext;
 import com.gatf.executor.core.GatfExecutorConfig;
 import com.gatf.executor.core.WorkflowContextHandler;
-import com.gatf.selenium.Command.ProviderLoopCommand.ProviderType;
+import com.gatf.selenium.ProviderLoopCommand.ProviderType;
 import com.gatf.selenium.SeleniumTest.GatfRunTimeError;
 import com.gatf.selenium.plugins.ApiPlugin;
 import com.gatf.selenium.plugins.CurlPlugin;
@@ -122,4 +122,12 @@ public class TransientVariableCommand extends Command {
 				"\t#tv var1 id@'abc' attr@data-prop",
             };
         }
+    /** Δ207: parse factory for `#transient-variable` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new TransientVariableCommand(cmd.substring(20).trim(), cmdDetails, state, false);
     }
+    /** Δ207: parse factory for `#tv` (moved from the Command.parse dispatch). */
+    static Command parseTv(String cmd, Object[] cmdDetails, CommandState state) {
+        return new TransientVariableCommand(cmd.substring(4).trim(), cmdDetails, state, false);
+    }
+}

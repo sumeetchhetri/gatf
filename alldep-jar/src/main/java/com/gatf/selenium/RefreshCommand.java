@@ -32,4 +32,8 @@ public class RefreshCommand extends Command {
         RefreshCommand(Object[] cmdDetails, CommandState state) {
             super(cmdDetails, state);
         }
+    /** Δ207: parse factory for `refresh` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new RefreshCommand(cmdDetails, state);
+    }
 }

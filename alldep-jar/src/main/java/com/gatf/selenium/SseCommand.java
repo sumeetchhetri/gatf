@@ -56,4 +56,8 @@ public class SseCommand extends Command {
             "\tsse close feed",
         };
     }
+    /** Δ207: parse factory for `sse` (Δ166 server-sent events steps) (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new SseCommand(state.unsanitize(cmd.substring(4).trim()), cmdDetails, state);
+    }
 }

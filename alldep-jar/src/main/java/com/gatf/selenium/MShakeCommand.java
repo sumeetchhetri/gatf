@@ -34,4 +34,8 @@ public class MShakeCommand extends Command {
         		"\tshake",
             };
         }
+    /** Δ207: parse factory for `shake` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new MShakeCommand(cmdDetails, state);
+    }
 }

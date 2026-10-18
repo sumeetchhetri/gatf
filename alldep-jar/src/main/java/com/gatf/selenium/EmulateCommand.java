@@ -73,4 +73,10 @@ public class EmulateCommand extends Command {
             "\temulate reset",
         };
     }
+    /** Δ207: parse factory for `emulate` (M8 emulation) (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        Command comd = new EmulateCommand(state.unsanitize(cmd.substring(8).trim()), cmdDetails, state);
+        state.hasEmulateCommand = true;
+        return comd;
+    }
 }

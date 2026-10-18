@@ -53,4 +53,12 @@ public class JavaControlCommand extends Command {
 	    		"\t#jfor(int i=0;i<10;i++){}"
             };
         }
+    /** Δ207: parse factory for `#j` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        cmd = cmd.substring(2).trim();
+        if(!cmd.matches("(if|try|catch|finally|else|else if|while|for|continue|break|\\{|\\}|synchronized).*")) {
+        	throwParseErrorS(cmdDetails, new RuntimeException("Only following java control statements allowed - if|try|catch|finally|else|else if|while|for|continue|break|\\{|\\}|synchronized"));
+        }
+        return new JavaControlCommand(cmd, cmdDetails, state);
+    }
 }

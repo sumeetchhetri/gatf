@@ -48,4 +48,8 @@ public class PrintPDFCommand extends Command {
         		"\tprintpdf '/path/to/page.pdf' text ;",
             };
         }
+    /** Δ207: parse factory for `printpdf` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new PrintPDFCommand(cmd.substring(9).trim(), cmdDetails, state);
+    }
 }

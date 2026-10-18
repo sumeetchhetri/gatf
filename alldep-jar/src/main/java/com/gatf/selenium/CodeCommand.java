@@ -53,7 +53,7 @@ import org.reflections.Reflections;
 import com.gatf.executor.core.AcceptanceTestContext;
 import com.gatf.executor.core.GatfExecutorConfig;
 import com.gatf.executor.core.WorkflowContextHandler;
-import com.gatf.selenium.Command.ProviderLoopCommand.ProviderType;
+import com.gatf.selenium.ProviderLoopCommand.ProviderType;
 import com.gatf.selenium.SeleniumTest.GatfRunTimeError;
 import com.gatf.selenium.plugins.ApiPlugin;
 import com.gatf.selenium.plugins.CurlPlugin;
@@ -328,4 +328,30 @@ public class CodeCommand extends Command {
             }
             return "";
         }
+    /** Δ207: parse factory for `<<<` and `<<<(lang) args` (moved from the Command.parse dispatch). */
+    static Command parseBlock(String cmd, Object[] cmdDetails, CommandState state) {
+        String lang = "java";
+        String argnames = "";
+        if(cmd.startsWith("<<<(") && cmd.indexOf(")", cmd.indexOf("<<<("))!=-1) {
+            lang = cmd.substring(4, cmd.indexOf(")"));
+            if(cmd.length()>cmd.indexOf(")")+1) {
+                argnames = cmd.substring(cmd.indexOf(")")+1).trim();
+            }
+        }
+        Command comd = new CodeCommand(lang, argnames, cmdDetails, state);
+        state.codeStart = true;
+        return comd;
     }
+    /** Δ207: parse factory for `begin code in` (moved from the Command.parse dispatch). */
+    static Command parseBeginCode(String cmd, Object[] cmdDetails, CommandState state) {
+        String lang = cmd.substring(14);
+        String argnames = null;
+        if(lang.indexOf(" ")!=-1) {
+        	argnames = lang.substring(lang.indexOf(" ")+1);
+        	lang = lang.substring(0, lang.indexOf(" "));
+        }
+        Command comd = new CodeCommand(lang, argnames, cmdDetails, state);
+        state.codeStart = true;
+        return comd;
+    }
+}

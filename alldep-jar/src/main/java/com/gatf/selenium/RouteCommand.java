@@ -64,4 +64,10 @@ public class RouteCommand extends Command {
             "\tunroute all",
         };
     }
+    /** Δ207: parse factory for `route` and `unroute` (M4 network mocking) (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        Command comd = new RouteCommand(state.unsanitize(cmd), cmdDetails, state);
+        state.hasRouteCommand = true;
+        return comd;
+    }
 }

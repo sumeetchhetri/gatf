@@ -37,4 +37,8 @@ public class DynPropsCommand extends Command {
 	    		"\tdynprops t2.props"
             };
         }
+    /** Δ207: parse factory for `dynprops` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new DynPropsCommand(cmd.substring(9).trim(), cmdDetails, state);
+    }
 }

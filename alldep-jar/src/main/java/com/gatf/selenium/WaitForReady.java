@@ -32,4 +32,8 @@ public class WaitForReady extends Command {
         WaitForReady(Object[] cmdDetails, CommandState state) {
             super(cmdDetails, state);
         }
+    /** Δ207: parse factory for `waitready` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new WaitForReady(cmdDetails, state);
+    }
 }

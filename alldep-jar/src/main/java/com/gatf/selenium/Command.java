@@ -15,6 +15,10 @@
 */
 package com.gatf.selenium;
 
+import static com.gatf.selenium.CommandKeyword.kw;
+import static com.gatf.selenium.CommandKeyword.when;
+import static com.gatf.selenium.CommandKeyword.Match.*;
+
 import java.awt.event.KeyEvent;
 import java.io.File;
 import java.io.FileInputStream;
@@ -56,7 +60,7 @@ import org.reflections.Reflections;
 import com.gatf.executor.core.AcceptanceTestContext;
 import com.gatf.executor.core.GatfExecutorConfig;
 import com.gatf.executor.core.WorkflowContextHandler;
-import com.gatf.selenium.Command.ProviderLoopCommand.ProviderType;
+import com.gatf.selenium.ProviderLoopCommand.ProviderType;
 import com.gatf.selenium.SeleniumTest.GatfRunTimeError;
 import com.gatf.selenium.plugins.ApiPlugin;
 import com.gatf.selenium.plugins.CurlPlugin;
@@ -68,320 +72,6 @@ import com.gatf.selenium.plugins.XmlPlugin;
 
 public class Command {
 	
-    protected static class CommandState {
-    	XPathFactory factory = XPathFactory.newInstance();
-        boolean commentStart = false, codeStart = false, started = false;
-        String origBasePath = "";
-        String basePath = "";
-        boolean isImportedFile = false;
-        String testcaseDir = "";
-        int concExec = 0;
-        int starts = 0;
-        int ends = 0;
-       
-        int ifTimeoutNum = 1;
-        int timeoutNum = 60;
-        long timeoutSleepGranularity = 1000;
-       
-        int modeExecType = 0;
-        boolean isSTGenPhase = false;
-        boolean modeEnableGlobalTimeouts = true;
-        boolean modeEnableConcurrentWebDriver = false;
-        boolean hasNetapixCommand = false;
-        // E13: this file is the configured loginOnce script: a plain `close` first saves the storage state
-        boolean isLoginOnceScript = false;
-        // M4: the script uses route/unroute: non-Chromium sessions then ask for a BiDi socket (webSocketUrl)
-        boolean hasRouteCommand = false;
-        /** M8/M11: emulate / clock need CDP or the BiDi socket (webSocketUrl asked for like route's). */
-        boolean hasEmulateCommand = false;
-        // M1: the project's config has autoWait on; codegen then also emits probes for raw Actions drags
-        boolean autoWait = false;
-
-        int NUMBER = 1;
-        int NUMBER_COND = 1;
-        int NUMBER_EXC = 1;
-        int NUMBER_ST = 1;
-        int NUMBER_AL = 1;
-        int NUMBER_RD = 1;
-        int NUMBER_TH = 1;
-        int loopCounter = 0;
-        String invXpathErrs = "";
-
-        int NUMBER_SC = 1;
-        Stack<String> stck = new Stack<String>();
-        String sc = null, psc = null;
-
-        int NUMBER_PARC = 1;
-        Stack<String> stckPar = new Stack<String>();
-        String parc = null, pparc = null;
-
-        int NUMBER_ITER = 1;
-        Stack<String> stckIter = new Stack<String>();
-        String itr = null, pitr = null;
-
-        int NUMBER_ICNTXT = 1;
-        Stack<String> stckifcnt = new Stack<String>();
-        String ifcnt = null, pifcnt = null;
-
-        List<Object[]> subtestDetails = new ArrayList<Object[]>();
-        Set<String> systemReservedKeys = new HashSet<String>() {{
-        	add("loop over");
-        	add("begin code in");
-        	add("end code");
-        	add("if");
-        	add("ifnot");
-        	add("else if");
-        	add("else ifnot");
-        	add("else");
-        	add("wait till visible");
-        	add("wait for");
-        }};
-		Set<String> subtestDups = new HashSet<String>();
-        List<Command> allSubTests = new ArrayList<Command>();
-        Set<String> layers = new HashSet<String>();
-        
-        String layerStr = null;
-        
-        Properties configProps = null;
-        Map<String, String> dynProps = new HashMap<String, String>();
-        Map<String, String> functions = new HashMap<>();
-        
-        String getLayers() {
-            if(layerStr==null) {
-                StringBuilder b = new StringBuilder();
-                for (String s : layers) {
-                    b.append("evaluate(\"" + esc(s) + "\")");
-                    b.append(",");
-                }
-                if(b.length()>0 && b.charAt(b.length()-1)==',') {
-                   b.deleteCharAt(b.length()-1);
-                } else {
-                    b.append("\"\"");
-                }
-                layerStr = b.toString();
-            }
-            return layerStr;
-        }
-        
-        /** M6: the file's hook block of this kind, or null. */
-        SubTestCommand hook(String kind) {
-            for (Command c : allSubTests) {
-                if(c instanceof SubTestCommand && kind.equals(((SubTestCommand)c).hook)) return (SubTestCommand)c;
-            }
-            return null;
-        }
-
-        /** M6: true when a subtest of this script (not an imported one) is marked {@code only}. */
-        boolean hasOnly() {
-            return firstOnly() != null;
-        }
-
-        /** E10: the first subtest of this script (not an imported one) marked {@code only}, or null. */
-        SubTestCommand firstOnly() {
-            for (Command c : allSubTests) {
-                if(c instanceof SubTestCommand && "only".equals(((SubTestCommand)c).marker) && !((SubTestCommand)c).imported) return (SubTestCommand)c;
-            }
-            return null;
-        }
-
-        void addSubtest(SubTestCommand st) {
-            if(st.hook!=null) {
-                if(isImportedFile) return;   // M6: hooks belong to their own script; an imported file lends subtests/funcs only
-                if(hook(st.hook)!=null) {
-                    throwError(st.fileLineDetails, new RuntimeException("Duplicate " + st.hook + " hook defined"));
-                }
-                allSubTests.add(st);
-                return;
-            }
-            st.imported = isImportedFile;
-            if(subtestDups.contains(st.name)) {
-                throwError(st.fileLineDetails, new RuntimeException("Duplicate "+(st.isAFunc?"func":"subtest")+" defined"));
-            }
-            for (String rkey : systemReservedKeys) {
-				if(rkey.startsWith(st.name)) {
-					throwError(st.fileLineDetails, new RuntimeException((st.isAFunc?"func":"subtest") + " name cannot begin with a reserved keyword ["+rkey.trim()+"]"));
-				}
-			}
-            subtestDups.add(st.name);
-            allSubTests.add(st);
-            //subtestDetails.add(new Object[]{st.name, st.sessionName, st.sessionId+"", st.fileLineDetails, st.fName, true, st.isAFunc});
-        }
-        
-        void addSubtest(ExecSubTestCommand st) {
-            if(!st.state.isImportedFile) {
-            	subtestDetails.add(new Object[]{st.subt.name, st.sessionName, st.sessionId+"", st.fileLineDetails, st.subt.fName, false, st.subt.isAFunc});
-            }
-        }
-
-        /**
-         * Δ163o: the parser peeks at the statement after a var / plugin / frame / tab / window / transient-provider line
-         * (nextCommand) and, when no block follows, rewinds and parses it again. Constructing a subtest/func or an @call
-         * registers it, so the re-parse failed with "Duplicate subtest defined" (or listed the call twice). Undo that.
-         */
-        void unpeek(Command peeked) {
-            if(peeked instanceof SubTestCommand) {
-                SubTestCommand st = (SubTestCommand) peeked;
-                allSubTests.remove(st);
-                if(st.hook == null) subtestDups.remove(st.name);
-            } else if(peeked instanceof ExecSubTestCommand && !subtestDetails.isEmpty()) {
-                ExecSubTestCommand ec = (ExecSubTestCommand) peeked;
-                Object[] last = subtestDetails.get(subtestDetails.size() - 1);
-                if(last[3] == ec.fileLineDetails) subtestDetails.remove(subtestDetails.size() - 1);
-            }
-        }
-        Map<String, String> qss = new HashMap<String, String>();
-        Set<String> visitedFiles = new HashSet<String>();
-
-        String varnamerandom() {
-            return "___vd___" + NUMBER_RD++;
-        }
-
-        String alvarname() {
-            return "___a___" + NUMBER_AL++;
-        }
-
-        String varname() {
-            return "___w___" + NUMBER++;
-        }
-
-        String currvarname() {
-            return "___w___" + (NUMBER-1);
-        }
-
-        String evarname() {
-            return "___e___" + NUMBER_EXC++;
-        }
-
-        String currvarnamesc() {
-            return sc;
-        }
-
-        String thisat() {
-            return "___th___" + NUMBER_TH++;
-        }
-
-        String currthisat() {
-            return "___th___" + (NUMBER_TH-1);
-        }
-
-        String prevvarnamesc() {
-            stck.pop();
-            sc = stck.size()==1?stck.peek():psc;
-            return psc;
-        }
-
-        void pushSc() {
-            psc = sc;
-            sc = "___sc___" + NUMBER_SC++;
-            stck.push(sc);
-        }
-
-        String currvarnameparc() {
-            return parc;
-        }
-
-        String prevvarnameparc() {
-            stckPar.pop();
-            parc = stckPar.size()==1?stckPar.peek():pparc;
-            return pparc;
-        }
-
-        void pushParc() {
-            pparc = parc;
-            parc = "___pc___" + NUMBER_PARC++;
-            stckPar.push(parc);
-        }
-
-        String currvarnameifcnt() {
-            return ifcnt;
-        }
-
-        String prevvarnameifcnt() {
-            stckifcnt.pop();
-            ifcnt = stckifcnt.size()==1?stckifcnt.peek():pifcnt;
-            return pifcnt;
-        }
-
-        void pushifcnt() {
-            pifcnt = ifcnt;
-            ifcnt = "___ifcnt___" + NUMBER_ICNTXT++;
-            stckifcnt.push(ifcnt);
-        }
-
-        String condvarname() {
-            return "___c___" + NUMBER_COND++;
-        }
-
-        String currcondvarname() {
-            return "___c___" + (NUMBER_COND-1);
-        }
-
-        String currvarnameitr() {
-            return itr;
-        }
-
-        String prevvarnameitr() {
-            stckIter.pop();
-            itr = stckIter.size()==1?stckIter.peek():pitr;
-            return pitr;
-        }
-
-        void pushItr() {
-            pitr = itr;
-            itr = "___itr___" + NUMBER_ITER++;
-            stckIter.push(itr);
-        }
-
-        String unsanitize(String val) {
-            if(val.trim().isEmpty())return val;
-            for (String qs : qss.keySet())
-            {
-                val = val.replace(qss.get(qs), qs);
-            }
-            for (String qs : qss.keySet())
-            {
-                val = val.replace(qss.get(qs), qs);
-            }
-            return val;
-        }
-
-        String sanitize(String cmd) {
-            Pattern p = Pattern.compile("\"(?:\\\\\\\"|[^\\\"])*\"");
-            Matcher m = p.matcher(cmd);
-            while (m.find()) {
-            	String g = m.toMatchResult().group();
-                if(!qss.containsKey(g)) {
-                	String repl = "######" + UUID.randomUUID().toString() + "######";
-                    qss.put(g, repl);
-                    cmd = cmd.replace(g, repl);
-                } else {
-                	cmd = cmd.replace(g, qss.get(g));
-                }
-            }
-            /*for (String qs : qss.keySet())
-            {
-                cmd = cmd.replace(qs, qss.get(qs));
-            }*/
-            p = Pattern.compile("'(?:\\\\'|[^'])*'");
-            m = p.matcher(cmd);
-            while (m.find()) {
-            	String g = m.toMatchResult().group();
-                if(!qss.containsKey(g)) {
-                	String repl = "######" + UUID.randomUUID().toString() + "######";
-                    qss.put(g, repl);
-                    cmd = cmd.replace(g, repl);
-                } else {
-                	cmd = cmd.replace(g, qss.get(g));
-                }
-            }
-            /*for (String qs : qss.keySet())
-            {
-                cmd = cmd.replace(qs, qss.get(qs));
-            }*/
-            return cmd;
-        }
-    }
-
     protected boolean isTop = false;
     // Q1: concurrent - loaded and read by parallel sessions/servers (was a plain HashMap)
     protected static Map<String, String> plugins = new java.util.concurrent.ConcurrentHashMap<String, String>();
@@ -505,34 +195,6 @@ public class Command {
         return s;
     }
 
-    public static class GatfSelCodeParseError extends GatfRunTimeError {
-    	Object[] details;
-    	List<GatfSelCodeParseError> multiple = new ArrayList<GatfSelCodeParseError>();
-        public GatfSelCodeParseError(String message, Object[] o) {
-            super(message);
-            details = new Object[] {o[0], o[1], o[5], ""};
-        }
-        public GatfSelCodeParseError(String message, Object[] o, Throwable e) {
-            super(message, e);
-            details = new Object[] {o[0], o[1], o[5], e.getMessage()};
-        }
-        public GatfSelCodeParseError(List<GatfSelCodeParseError> errs) {
-            super("");
-            multiple = errs;
-        }
-        public Object[] getDetails() {
-        	return details;
-        }
-        public List<GatfSelCodeParseError> getAllErrors() {
-        	return multiple;
-        }
-        /** Δ163p: details[4] = 1-based column (or null), details[5] = compiler text for the editor's "details" toggle (or null). */
-        public GatfSelCodeParseError at(Integer column, String more) {
-            if(details != null && details.length >= 4) details = new Object[] {details[0], details[1], details[2], details[3], column, more};
-            return this;
-        }
-    }
-
     /** Δ163p (bug 6): a lexical error (SelLexer) as one parse error on its line, with the column. */
     static GatfSelCodeParseError lexError(Object[] o, SelLexer.LexError lx) {
         return new GatfSelCodeParseError("Error parsing command at line "+o[1]+" in file "+o[2]+" ("+o[0].toString().trim()+")", o,
@@ -628,9 +290,205 @@ public class Command {
         return cmd;
     }
 
+    /**
+     * Δ207: the seleasy statement dispatch, keyword → parse factory (a static method on the command's class). Command.parse
+     * tries the rows in order once the block states (value list, block comment, code block) are handled; the first match
+     * wins, so a longer keyword must come before a shorter one it starts with ("??+" before "??", "screenshot compare"
+     * before "screenshot"). A line no row matches is blank (a no-op), a plugin, a func/subtest call, or an error.
+     * tools/gen-commands/gen_commands.py builds docs/seleasy/commands.json from the kw(...) rows; see CommandKeyword.
+     */
+    static final List<CommandKeyword> KEYWORDS = List.of(
+        kw(STARTS, "??+", WaitTillElementVisibleOrInvisibleCommand::parseVisibleIf),
+        kw(STARTS, "wait till visible ", WaitTillElementVisibleOrInvisibleCommand::parseWaitTillVisible),
+        kw(STARTS, "??-", WaitTillElementVisibleOrInvisibleCommand::parseInvisibleIf),
+        kw(STARTS, "wait for ", WaitTillElementVisibleOrInvisibleCommand::parseWaitFor),
+        kw(STARTS, "??~", WaitTillElementVisibleOrInvisibleCommand::parseSoft),
+        kw(STARTS, "??", WaitTillElementVisibleOrInvisibleCommand::parseWait),
+        kw(STARTS, "//", CommentCommand::parse),
+        kw(STARTS, "/*", MultiCommentCommand::parse),
+        // Δ145b: a '*/' with no open block comment is an error, no longer a silent no-op; a '*/' elsewhere in a
+        // line (route **/api/x, xpath@//div/*/a) is ordinary text and the statement runs
+        when((c, lc) -> c.indexOf("*/")==0, Command::parseStrayCommentEnd),
+        kw(EQUALS, "<<<", CodeCommand::parseBlock),
+        kw(STARTS, "<<<(", CodeCommand::parseBlock),
+        kw(EQUALS, ">>>", EndCodeCommand::parse),
+        kw(STARTS, "begin code in ", CodeCommand::parseBeginCode),
+        kw(EQUALS, "end code", EndCodeCommand::parse),
+        kw(STARTS, "?", IfCommand::parseQ),
+        kw(STARTS, "?!", IfCommand::parseQ),
+        kw(STARTS, "if ", IfCommand::parse),
+        kw(STARTS, "ifnot ", IfCommand::parse),
+        kw(STARTS, ":?", ElseIfCommand::parseColon),
+        kw(STARTS, ":?!", ElseIfCommand::parseColon),
+        // Δ145b: the condition starts after the matched keyword, with any run of spaces/tabs between the words
+        // (ELSE_IF); the two literal rows are subsumed by it and stay for tools/gen-commands
+        kw(STARTS, "else if ", ElseIfCommand::parse),
+        kw(STARTS, "else ifnot ", ElseIfCommand::parse),
+        when((c, lc) -> ELSE_IF.matcher(c).lookingAt(), ElseIfCommand::parse),
+        kw(STARTS, ":", ElseCommand::parse),
+        kw(EQUALS, "else", ElseCommand::parse),
+        kw(STARTS, "#j", JavaControlCommand::parse),
+        kw(STARTS, "#sql ", ProviderLoopCommand::parseSql),
+        kw(STARTS, "#mongo ", ProviderLoopCommand::parseMongo),
+        kw(STARTS, "#file ", ProviderLoopCommand::parseFile),
+        kw(STARTS, "#provider ", ProviderLoopCommand::parseProvider),
+        kw(STARTS, "#p ", ProviderLoopCommand::parseP),
+        kw(STARTS, "#provider-sf ", ProviderLoopCommand::parseProviderSf),
+        kw(STARTS, "#p-sf ", ProviderLoopCommand::parsePSf),
+        kw(STARTS, "#counter ", ProviderLoopCommand::parseCounter),
+        kw(STARTS, "#c ", ProviderLoopCommand::parseC),
+        kw(STARTS, "#optional ", ProviderLoopCommand::parseOptional),
+        kw(STARTS, "#o ", ProviderLoopCommand::parseO),
+        kw(STARTS, "#transient-provider ", TransientProviderCommand::parse),
+        kw(STARTS, "#transient-variable ", TransientVariableCommand::parse),
+        kw(STARTS, "#tv ", TransientVariableCommand::parseTv),
+        kw(STARTS, "#tp ", TransientProviderCommand::parseTp),
+        // #transient-suite-provider / #tsp (TransientProviderCommand with suite=true) stay disabled
+        kw(STARTS, "## ", ScopedLoopCommand::parseScoped),
+        kw(STARTS, "# ", ScopedLoopCommand::parseHash),
+        kw(STARTS, "loop over ", ScopedLoopCommand::parseLoopOver),
+        kw(STARTS, "readfile ", ReadFileCommand::parse),
+        kw(STARTS, "#readfile ", ReadFileCommand::parse),   // Δ163o: #readfile is the documented form
+        kw(STARTS, "filevar ", FileVarCommand::parse),
+        kw(STARTS, "dsq ", DSQueryCommand::parseDsq),
+        kw(STARTS, "ds query ", DSQueryCommand::parse),
+        kw(STARTS, "[", ValueListCommand::parse),
+        kw(STARTS, "]", EndValueListCommand::parse),
+        kw(STARTS, "{", StartCommand::parse),
+        kw(STARTS, "}", EndCommand::parse),
+        kw(STARTS, "pass ", PassCommand::parse),
+        kw(EQUALS_IC, "pass", PassCommand::parse),
+        kw(STARTS, "fail ", FailCommand::parse),
+        kw(EQUALS_IC, "fail", FailCommand::parse),
+        kw(STARTS, "warn ", WarnCommand::parse),
+        kw(EQUALS_IC, "warn", WarnCommand::parse),
+        kw(STARTS_LC, "open ", BrowserCommand::parse),
+        kw(STARTS_LC, "mode ", ModeCommand::parse),
+        // capability_set (CapabilitySetPropertyCommand) stays disabled
+        kw(STARTS_LC, "goto ", GotoCommand::parse),
+        kw(STARTS_LC, "timeout ", TimeoutCommand::parse),
+        kw(STARTS_LC, "layer ", LayerCommand::parse),
+        kw(EQUALS_LC, "break", BreakCommand::parse),
+        kw(EQUALS_LC, "continue", ContinueCommand::parse),
+        kw(EQUALS_LC, "back", BackCommand::parse),
+        kw(EQUALS_LC, "forward", ForwardCommand::parse),
+        kw(EQUALS_LC, "refresh", RefreshCommand::parse),
+        kw(STARTS_LC, "close", CloseCommand::parse),
+        kw(STARTS_LC, "scroll ", ScrollCommand::parse),
+        kw(EQUALS_LC, "waitready", WaitForReady::parse),
+        kw(EQUALS_LC, "maximize", MaximizeCommand::parse),
+        kw(STARTS_LC, "setting ", SettingCommand::parse),
+        kw(STARTS_LC, "frame ", FrameCommand::parse),
+        kw(STARTS_LC, "tab ", TabCommand::parse),
+        kw(STARTS_LC, "window ", WindowCommand::parse),
+        kw(EQUALS_IC, "window", WindowCommand::parse),
+        kw(STARTS_LC, "printpdf ", PrintPDFCommand::parse),   // re-enabled (transport-agnostic print)
+        kw(STARTS_LC, "mail ", MailCommand::parse),
+        kw(STARTS_LC, "http", HttpCommand::parse),
+        kw(STARTS_LC, "wopensave ", WindowOpenSaveInterceptJsCommand::parse),
+        kw(STARTS_LC, "netapix ", NetworkAPIInterceptCommand::parse),
+        kw(STARTS_LC, "a11y ", A11yCommand::parse),   // M10 accessibility
+        kw(STARTS_LC, "db seed ", DbFixtureCommand::parse),   // Δ201 DB fixtures + state diff
+        kw(STARTS_LC, "db restore ", DbFixtureCommand::parse),
+        kw(STARTS_LC, "db teardown ", DbFixtureCommand::parse),
+        kw(STARTS_LC, "db snapshot ", DbFixtureCommand::parse),
+        kw(STARTS_LC, "db diff ", DbFixtureCommand::parse),
+        kw(STARTS_LC, "graphql ", GraphQLCommand::parse),   // Δ164 GraphQL request
+        kw(STARTS_LC, "ws ", WsCommand::parse),   // Δ166 WebSocket steps
+        kw(STARTS_LC, "sse ", SseCommand::parse),   // Δ166 server-sent events steps
+        kw(STARTS_LC, "db ", DbCommand::parse),   // Δ185 database query / assert steps
+        kw(STARTS_LC, "excel ", DocStepCommand::parseExcel),   // Δ194 Excel cells / ranges / tables
+        kw(STARTS_LC, "pdf ", DocStepCommand::parsePdf),   // Δ194 PDF text / tables / form fields
+        kw(STARTS_LC, "email ", DocStepCommand::parseEmail),   // Δ194 email send / receive-and-check
+        kw(STARTS_LC, "clock ", ClockCommand::parse),   // M11 clock control
+        kw(STARTS_LC, "emulate ", EmulateCommand::parse),   // M8 emulation
+        kw(STARTS_LC, "state ", StateCommand::parse),   // M5 auth state
+        kw(STARTS_LC, "route ", RouteCommand::parse),   // M4 network mocking
+        kw(EQUALS_LC, "unroute", RouteCommand::parse),
+        kw(STARTS_LC, "unroute ", RouteCommand::parse),
+        kw(STARTS_LC, "sleep ", SleepCommand::parse),
+        // the element verbs: handleActions dispatches them (typeExStr / clickExStr cover type|sendkeys|chord|randomize and click)
+        when((c, lc) -> lc.matches(Command.typeSwStr) || lc.matches(Command.typeExStr), Command::parseAction),
+        kw(STARTS_LC, "select ", Command::parseAction),
+        when((c, lc) -> lc.matches(Command.clickSwStr) || lc.matches(Command.clickExStr), Command::parseAction),
+        kw(STARTS_LC, "doubleclick ", Command::parseAction),
+        kw(EQUALS_LC, "doubleclick", Command::parseAction),
+        kw(STARTS_LC, "dblclick ", Command::parseAction),
+        kw(EQUALS_LC, "dblclick", Command::parseAction),
+        kw(STARTS_LC, "hover ", Command::parseAction),
+        kw(EQUALS_LC, "hover", Command::parseAction),
+        kw(STARTS_LC, "actions ", Command::parseAction),
+        kw(STARTS_LC, "hoverclick ", Command::parseAction),
+        kw(STARTS_LC, "clear ", Command::parseAction),
+        kw(EQUALS_LC, "clear", Command::parseAction),
+        kw(STARTS_LC, "submit ", Command::parseAction),
+        kw(EQUALS_LC, "submit", Command::parseAction),
+        kw(STARTS_LC, "upload ", Command::parseAction),
+        kw(STARTS_LC, "robot ", RobotCommand::parse),
+        kw(EQUALS_LC, "scrollup", RobotCommand::parse),
+        kw(EQUALS_LC, "scrolldown", RobotCommand::parse),
+        kw(EQUALS_LC, "scrollpageup", RobotCommand::parse),
+        kw(EQUALS_LC, "scrollpagedown", RobotCommand::parse),
+        kw(STARTS_LC, "var ", VarCommand::parse),
+        kw(STARTS_LC, "jsvar ", JsVarCommand::parse),
+        kw(STARTS_LC, "exec ", ExecCommand::parse),
+        kw(STARTS_LC, "execjs ", ExecJsCommand::parse),
+        kw(STARTS_LC, "execjsfile ", ExecJsFileCommand::parse),
+        kw(STARTS_LC, "canvas ", CanvasCommand::parse),
+        // M6: beforeAll / beforeEach / afterEach / afterAll blocks (HOOK_BLOCK) and only|skip|fixme subtest (SUBTEST_MARKER)
+        when((c, lc) -> HOOK_BLOCK.matcher(c.trim()).matches(), SubTestCommand::parseHook),
+        when((c, lc) -> SUBTEST_MARKER.matcher(c).find(), SubTestCommand::parseMarker),
+        kw(STARTS_LC, "subtest ", SubTestCommand::parse),
+        kw(STARTS_LC, "func ", SubTestCommand::parseFunc),
+        kw(STARTS_LC, "@call ", ExecSubTestCommand::parse),
+        // `@<name>` (ExecSubTestCommand) stays disabled
+        kw(STARTS_LC, "require ", RequireCommand::parse),
+        kw(STARTS_LC, "import ", ImportCommand::parse),
+        kw(STARTS_LC, "include ", IncludeCommand::parse),
+        kw(STARTS_LC, "config ", ConfigPropsCommand::parse),
+        kw(STARTS_LC, "dynprops ", DynPropsCommand::parse),
+        kw(STARTS_LC, "screenshot compare ", ScreenshotCompareCommand::parse),   // M9 visual regression
+        when((c, lc) -> lc.matches("screenshot\\s+compare(\\s.*)?"), ScreenshotCompareCommand::parse),
+        kw(STARTS_LC, "screenshot", ScreenshotCommand::parse),
+        kw(STARTS_LC, "ele-screenshot ", EleScreenshotCommand::parse),
+        kw(STARTS_LC, "imgsave ", SaveImageCommand::parse),
+        kw(STARTS_LC, "readimgtext ", ReadImageTextCommand::parse),
+        kw(STARTS_LC, "ocr ", ReadImageTextCommand::parseOcr),
+        kw(STARTS_LC, "readqrbar ", ReadQRCodeBarCodeCommand::parse),
+        kw(STARTS_LC, "qrcode ", ReadQRCodeBarCodeCommand::parseQrcode),
+        kw(STARTS_LC, "barcode ", ReadQRCodeBarCodeCommand::parseBarcode),
+        kw(STARTS_LC, "alert ", AlertCommand::parse),
+        kw(STARTS_LC, "alert", AlertCommand::parseBare),
+        kw(STARTS_LC, "confirm ", ConfirmCommand::parse),
+        kw(STARTS_LC, "confirm", ConfirmCommand::parseBare),
+        kw(STARTS_LC, "zoom ", MZoomCommand::parse),
+        kw(STARTS_LC, "pinch ", MPinchCommand::parse),
+        kw(STARTS_LC, "tap ", MTapCommand::parse),
+        kw(EQUALS_LC, "rotate", MRotateCommand::parse),
+        kw(EQUALS_LC, "hidekeypad", MHideKeyPadCommand::parse),
+        kw(STARTS_LC, "touch ", MTouchActionCommand::parse),
+        kw(STARTS_LC, "swipe ", MSwipeCommand::parse),
+        kw(EQUALS_LC, "shake", MShakeCommand::parse)
+    );
+
+    /** Δ207: the element verbs. Δ145c: hoverclick is never force-wrapped: HoverAndClickCommand waits for both of its elements itself. */
+    static Command parseAction(String cmd, Object[] cmdDetails, CommandState state) {
+        if(state.modeEnableGlobalTimeouts && !cmd.toLowerCase().startsWith("hoverclick ")) {
+            return new WaitTillElementVisibleOrInvisibleCommand(state.timeoutNum+"", cmd, cmdDetails, state, false, true);
+        }
+        return handleActions(cmd, null, cmdDetails, state);
+    }
+
+    /** Δ207: a line starting with '*' + '/' while no block comment is open. */
+    static Command parseStrayCommentEnd(String cmd, Object[] cmdDetails, CommandState state) {
+        throwParseErrorS(cmdDetails, new RuntimeException("'*/' without an open '/*' block comment"));
+        return null;
+    }
+
     static Command parse(Object[] cmdDetails, CommandState state, Command parent) {
         String cmd = utf8Trim(cmdDetails[0].toString().trim());
         Command comd = null;
+        CommandKeyword hit;
         cmd = state.sanitize(cmd);
         // Phase 7: drop a trailing end-of-line // comment before dispatch (values inside
         // quotes are already placeholder-masked by sanitize; :// URL schemes are preserved).
@@ -686,489 +544,9 @@ public class Command {
         } else if(state.codeStart && (!cmd.equals(">>>") && !cmd.equals("end code"))) {
             comd = new ValueCommand(cmdDetails, state);
             ((ValueCommand)comd).value = cmd;
-        } else if(cmd.startsWith("??+")) {
-        	String time = state.timeoutNum+"";
-            Matcher m = WAIT_IF.matcher(cmd);
-            int start = 3;
-            if(m.find()) {
-                time = m.group(2);
-                start = m.end(2) + 1;
-            }
-            cmd = cmd.substring(start).trim();
-            comd = new WaitTillElementVisibleOrInvisibleCommand(time, cmd, cmdDetails, state, true, false);
-        } else if(cmd.startsWith("wait till visible ")) {
-        	String time = state.timeoutNum+"";
-            /*Matcher m = WAIT_IF.matcher(cmd);
-            int start = 3;
-            if(m.find()) {
-                time = m.group(2);
-                start = m.end(2) + 1;
-            }*/
-            cmd = cmd.substring(18).trim();
-            comd = new WaitTillElementVisibleOrInvisibleCommand(time, cmd, cmdDetails, state, true, false);
-        } else if(cmd.startsWith("??-")) {
-        	String time = state.timeoutNum+"";
-        	Matcher m = WAIT_IF.matcher(cmd);
-        	int start = 3;
-        	if(m.find()) {
-        		time = m.group(2);
-        		start = m.end(2) + 1;
-        	}
-        	cmd = cmd.substring(start).trim();
-        	comd = new WaitTillElementVisibleOrInvisibleCommand(time, cmd, cmdDetails, state, false, false);
-        } else if(cmd.startsWith("wait for ")) {
-        	String time = state.timeoutNum+"";
-            /*Matcher m = WAIT_IF.matcher(cmd);
-            int start = 3;
-            if(m.find()) {
-                time = m.group(2);
-                start = m.end(2) + 1;
-            }*/
-            cmd = cmd.substring(9).trim();
-            comd = new WaitTillElementVisibleOrInvisibleCommand(time, cmd, cmdDetails, state, false, false);
-        } else if(cmd.startsWith("??~")) {
-        	// M2: soft assertion — record the failure and continue; the script fails at the end listing them all
-        	String time = state.timeoutNum+"";
-        	Matcher m = WAIT_SOFT.matcher(cmd);
-        	int start = 3;
-        	if(m.find() && !m.group(1).isEmpty()) {
-        		time = m.group(1);
-        		start = m.end(1);
-        	}
-        	cmd = cmd.substring(start).trim();
-        	comd = new WaitTillElementVisibleOrInvisibleCommand(time, cmd, cmdDetails, state, false, false);
-        	((WaitTillElementVisibleOrInvisibleCommand)comd).soft = true;
-        } else if(cmd.startsWith("??")) {
-        	String time = state.timeoutNum+"";
-        	Matcher m = WAIT.matcher(cmd);
-        	int start = 2;
-        	if(m.find()) {
-        		time = m.group(1);
-        		start = m.end(1) + 1;
-        	}
-        	cmd = cmd.substring(start).trim();
-        	comd = new WaitTillElementVisibleOrInvisibleCommand(time, cmd, cmdDetails, state, false, false);
-        } else if (cmd.startsWith("//")) {
-            cmd = cmd.substring(2);
-            comd = new CommentCommand(cmd, cmdDetails, state);
-        } else if (cmd.startsWith("/*")) {
-            cmd = cmd.substring(2);
-            if(!cmd.contains("*/")) {
-                comd = new MultiCommentCommand(cmdDetails, state);
-                ((MultiCommentCommand)comd).b.append(state.unsanitize(cmd)+"\n");
-                state.commentStart = true;
-            } else {
-                // Δ145b: /* … */ on one line is a whole comment and opens no block (as sel-lint and SelDocs read it)
-                comd = new CommentCommand(cmd.substring(0, cmd.indexOf("*/")), cmdDetails, state);
-            }
-        } else if (cmd.indexOf("*/")==0) {
-            // Δ145b: a '*/' with no open block comment is an error, no longer a silent no-op; a '*/' elsewhere in a
-            // line (route **/api/x, xpath@//div/*/a) is ordinary text and the statement runs
-            throwParseErrorS(cmdDetails, new RuntimeException("'*/' without an open '/*' block comment"));
-        } else if (cmd.equals("<<<") || cmd.startsWith("<<<(")) {
-            String lang = "java";
-            String argnames = "";
-            if(cmd.startsWith("<<<(") && cmd.indexOf(")", cmd.indexOf("<<<("))!=-1) {
-                lang = cmd.substring(4, cmd.indexOf(")"));
-                if(cmd.length()>cmd.indexOf(")")+1) {
-                    argnames = cmd.substring(cmd.indexOf(")")+1).trim();
-                }
-            }
-            comd = new CodeCommand(lang, argnames, cmdDetails, state);
-            state.codeStart = true;
-        } else if (cmd.equals(">>>")) {
-            state.codeStart = false;
-            comd = new EndCodeCommand(cmdDetails, state);
-        } else if (cmd.startsWith("begin code in ")) {
-            String lang = cmd.substring(14);
-            String argnames = null;
-            if(lang.indexOf(" ")!=-1) {
-            	argnames = lang.substring(lang.indexOf(" ")+1);
-            	lang = lang.substring(0, lang.indexOf(" "));
-            }
-            comd = new CodeCommand(lang, argnames, cmdDetails, state);
-            state.codeStart = true;
-        } else if (cmd.equals("end code")) {
-            state.codeStart = false;
-            comd = new EndCodeCommand(cmdDetails, state);
-        } else if (cmd.startsWith("?") || cmd.startsWith("?!")) {
-            boolean isIfNot = cmd.startsWith("?!");
-            cmd = cmd.substring((isIfNot?2:1)).trim();
-            comd = new IfCommand(cmd, isIfNot, cmdDetails, state);
-            //((IfCommand)comd).cond = new FindCommand(cmd, cmdDetails, state);
-            //((IfCommand)comd).cond.suppressErr = true;
-        } else if (cmd.startsWith("if ") || cmd.startsWith("ifnot ")) {
-            boolean isIfNot = cmd.startsWith("ifnot ");
-            cmd = cmd.substring((isIfNot?6:3)).trim();
-            comd = new IfCommand(cmd, isIfNot, cmdDetails, state);
-            //((IfCommand)comd).cond = new FindCommand(cmd, cmdDetails, state);
-            //((IfCommand)comd).cond.suppressErr = true;
-        } else if (cmd.startsWith(":?") || cmd.startsWith(":?!")) {
-            boolean isIfNot = cmd.startsWith(":?!");
-            cmd = cmd.substring((isIfNot?3:2)).trim();
-            comd = new ElseIfCommand(cmd, isIfNot, cmdDetails, state);
-            //((ElseIfCommand)comd).cond = new FindCommand(cmd, cmdDetails, state);
-            //((ElseIfCommand)comd).cond.suppressErr = true;
-        } else if (cmd.startsWith("else if ") || cmd.startsWith("else ifnot ") || ELSE_IF.matcher(cmd).lookingAt()) {
-            // Δ145b: the condition starts after the matched keyword (was startsWith("else ifnot  ") with two spaces,
-            // so `else ifnot x` ran as `else if` on "ot x"); any run of spaces/tabs between the words is accepted.
-            // The startsWith literals are subsumed by ELSE_IF and stay for tools/gen-commands.
-            Matcher em = ELSE_IF.matcher(cmd);
-            em.lookingAt();
-            boolean isIfNot = "ifnot".equals(em.group(1));
-            cmd = cmd.substring(em.end()).trim();
-            comd = new ElseIfCommand(cmd, isIfNot, cmdDetails, state);
-            //((ElseIfCommand)comd).cond = new FindCommand(cmd, cmdDetails, state);
-            //((ElseIfCommand)comd).cond.suppressErr = true;
-        } else if (cmd.startsWith(":")) {
-            cmd = cmd.substring(1).trim();
-            comd = new ElseCommand(cmdDetails, state);
-        } else if (cmd.equals("else")) {
-            cmd = cmd.substring(4).trim();
-            comd = new ElseCommand(cmdDetails, state);
-        } else if (cmd.startsWith("#j")) {
-            cmd = cmd.substring(2).trim();
-            if(!cmd.matches("(if|try|catch|finally|else|else if|while|for|continue|break|\\{|\\}|synchronized).*")) {
-            	throwParseErrorS(cmdDetails, new RuntimeException("Only following java control statements allowed - if|try|catch|finally|else|else if|while|for|continue|break|\\{|\\}|synchronized"));
-            }
-            comd = new JavaControlCommand(cmd, cmdDetails, state);
-        } else if (cmd.startsWith("#sql ")) {
-            cmd = cmd.substring(5).trim();
-            if(cmd.isEmpty()) {
-            	throwParseErrorS(cmdDetails, new RuntimeException("Provider details required"));
-            }
-            comd = new ProviderLoopCommand(cmd.trim(), cmdDetails, state, false, ProviderType.InlineSQL);
-        } else if (cmd.startsWith("#mongo ")) {
-            cmd = cmd.substring(7).trim();
-            if(cmd.isEmpty()) {
-            	throwParseErrorS(cmdDetails, new RuntimeException("Provider details required"));
-            }
-            comd = new ProviderLoopCommand(cmd.trim(), cmdDetails, state, false, ProviderType.InlineMongo);
-        } else if (cmd.startsWith("#file ")) {
-            cmd = cmd.substring(6).trim();
-            if(cmd.isEmpty()) {
-            	throwParseErrorS(cmdDetails, new RuntimeException("Provider details required"));
-            }
-            comd = new ProviderLoopCommand(cmd.trim(), cmdDetails, state, false, ProviderType.InlineFile);
-        } else if (cmd.startsWith("#provider ")) {
-            cmd = cmd.substring(10).trim();
-            if(cmd.isEmpty()) {
-            	throwParseErrorS(cmdDetails, new RuntimeException("Provider details required"));
-            }
-            comd = new ProviderLoopCommand(cmd.trim(), cmdDetails, state, false, ProviderType.Provided);
-        } else if (cmd.startsWith("#p ")) {
-            cmd = cmd.substring(3).trim();
-            if(cmd.isEmpty()) {
-            	throwParseErrorS(cmdDetails, new RuntimeException("Provider details required"));
-            }
-            comd = new ProviderLoopCommand(cmd.trim(), cmdDetails, state, false, ProviderType.Provided);
-        } else if (cmd.startsWith("#provider-sf ")) {
-            cmd = cmd.substring(13).trim();
-            if(cmd.isEmpty()) {
-            	throwParseErrorS(cmdDetails, new RuntimeException("Provider details required"));
-            }
-            comd = new ProviderLoopCommand(cmd.trim(), cmdDetails, state, true, ProviderType.Provided);
-        } else if (cmd.startsWith("#p-sf ")) {
-            cmd = cmd.substring(6).trim();
-            if(cmd.isEmpty()) {
-            	throwParseErrorS(cmdDetails, new RuntimeException("Provider details required"));
-            }
-            comd = new ProviderLoopCommand(cmd.trim(), cmdDetails, state, true, ProviderType.Provided);
-        } else if (cmd.startsWith("#counter ")) {
-            cmd = cmd.substring(9).trim();
-            if(cmd.isEmpty()) {
-            	throwParseErrorS(cmdDetails, new RuntimeException("Counter details required"));
-            }
-            comd = new ProviderLoopCommand(cmd.trim(), cmdDetails, state, false, ProviderType.Counter);
-        } else if (cmd.startsWith("#c ")) {
-            cmd = cmd.substring(3).trim();
-            if(cmd.isEmpty()) {
-            	throwParseErrorS(cmdDetails, new RuntimeException("Counter details required"));
-            }
-            comd = new ProviderLoopCommand(cmd.trim(), cmdDetails, state, false, ProviderType.Counter);
-        } else if (cmd.startsWith("#optional ")) {
-            cmd = cmd.substring(10).trim();
-            if(cmd.isEmpty()) {
-            	throwParseErrorS(cmdDetails, new RuntimeException("Optional condition/dynprops variable for code enablement required"));
-            }
-            comd = new ProviderLoopCommand(cmd.trim(), cmdDetails, state, false, ProviderType.Optional);
-        } else if (cmd.startsWith("#o ")) {
-            cmd = cmd.substring(3).trim();
-            if(cmd.isEmpty()) {
-            	throwParseErrorS(cmdDetails, new RuntimeException("Optional condition/dynprops variable for code enablement required"));
-            }
-            comd = new ProviderLoopCommand(cmd.trim(), cmdDetails, state, false, ProviderType.Optional);
-        } else if (cmd.startsWith("#transient-provider ")) {
-            cmd = cmd.substring(19).trim();
-            if(cmd.isEmpty()) {
-            	throwParseErrorS(cmdDetails, new RuntimeException("Provider details required"));
-            }
-            comd = new TransientProviderCommand(cmd.trim(), cmdDetails, state);
-        } else if (cmd.startsWith("#transient-variable ")) {
-            comd = new TransientVariableCommand(cmd.substring(20).trim(), cmdDetails, state, false);
-        } else if (cmd.startsWith("#tv ")) {
-            comd = new TransientVariableCommand(cmd.substring(4).trim(), cmdDetails, state, false);
-        } else if (cmd.startsWith("#tp ")) {
-            cmd = cmd.substring(4).trim();
-            if(cmd.isEmpty()) {
-                //exception
-            }
-            comd = new TransientProviderCommand(cmd.trim(), cmdDetails, state);
-        } /*else if (cmd.startsWith("#transient-suite-provider ")) {
-            cmd = cmd.substring(25).trim();
-            if(cmd.isEmpty()) {
-            	throwParseErrorS(cmdDetails, new RuntimeException("Provider details required"));
-            }
-            comd = new TransientProviderCommand(cmd.trim(), cmdDetails, state, true);
-        } else if (cmd.startsWith("#tsp ")) {
-            cmd = cmd.substring(4).trim();
-            if(cmd.isEmpty()) {
-            	throwParseErrorS(cmdDetails, new RuntimeException("Provider details required"));
-            }
-            comd = new TransientProviderCommand(cmd.trim(), cmdDetails, state, true);
-        }*/ else if (cmd.startsWith("## ")) {
-            cmd = cmd.substring(3).trim();
-            FindCommand cond = new FindCommand(cmd, cmdDetails, state);
-            comd = new ScopedLoopCommand(cmdDetails, state, cond);
-        } else if (cmd.startsWith("# ")) {
-            cmd = cmd.substring(2).trim();
-            FindCommand cond = new FindCommand(cmd, cmdDetails, state);
-            comd = new ScopedLoopCommand(cmdDetails, state, cond);
-        } else if (cmd.startsWith("loop over ")) {
-            cmd = cmd.substring(10).trim();
-            FindCommand cond = new FindCommand(cmd, cmdDetails, state);
-            comd = new ScopedLoopCommand(cmdDetails, state, cond);
-        } else if (cmd.startsWith("readfile ") || cmd.startsWith("#readfile ")) {   // Δ163o: #readfile is the documented form
-            comd = new ReadFileCommand(cmd.substring(cmd.indexOf("readfile ") + 9).trim(), cmdDetails, state);
-        } else if (cmd.startsWith("filevar ")) {
-            comd = new FileVarCommand(cmd.substring(8).trim(), cmdDetails, state);
-        } else if (cmd.startsWith("dsq ")) {
-            cmd = cmd.substring(4).trim();
-            comd = new DSQueryCommand(cmd, cmdDetails, state);
-        } else if (cmd.startsWith("ds query ")) {
-            cmd = cmd.substring(9).trim();
-            comd = new DSQueryCommand(cmd, cmdDetails, state);
-        } else if (cmd.startsWith("[")) {
-            comd = new ValueListCommand(cmdDetails, state);
-            //((ValueListCommand)comd).type = "[";
-        } else if (cmd.startsWith("]")) {
-            comd = new EndValueListCommand(cmdDetails, state);
-            ((EndValueListCommand)comd).type = "]";
-        } else if (cmd.startsWith("{")) {
-        	if(!cmd.trim().equals("{")) {
-        		throwError(cmdDetails, new RuntimeException("Start command should not have any following statements"));
-        	}
-            comd = new StartCommand(cmdDetails, state);
-            ((StartCommand)comd).type = "{";
-        } else if (cmd.startsWith("}")) {
-        	if(!cmd.trim().equals("}")) {
-        		throwError(cmdDetails, new RuntimeException("End command should not have any following statements"));
-        	}
-            comd = new EndCommand(cmdDetails, state);
-            ((EndCommand)comd).type = "}";
-        } else if (cmd.startsWith("pass ") || cmd.equalsIgnoreCase("pass")) {
-            comd = new PassCommand(cmd.equalsIgnoreCase("pass")?"":cmd.substring(5).trim(), cmdDetails, state);
-        } else if (cmd.startsWith("fail ") || cmd.equalsIgnoreCase("fail")) {
-            comd = new FailCommand(cmd.equalsIgnoreCase("fail")?"":cmd.substring(5).trim(), cmdDetails, state);
-        } else if (cmd.startsWith("warn ") || cmd.equalsIgnoreCase("warn")) {
-            comd = new WarnCommand(cmd.equalsIgnoreCase("warn")?"":cmd.substring(5).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("open ")) {
-            String name = cmd.substring(5).trim();
-            comd = new BrowserCommand(name, cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("mode ")) {
-            String name = cmd.substring(5).trim();
-            comd = new ModeCommand(name, cmdDetails, state);
-        } /*else if (cmd.toLowerCase().startsWith("capability_set ")) {
-            comd = new CapabilitySetPropertyCommand(cmd.substring(15));
-        }*/ else if (cmd.toLowerCase().startsWith("goto ")) {
-            String url = cmd.substring(5).trim();
-            url = unSantizedUnQuoted(url, state);
-            comd = new GotoCommand(cmdDetails, state);
-            ((GotoCommand)comd).url = url;
-        } else if (cmd.toLowerCase().startsWith("timeout ")) {
-        	comd = new TimeoutCommand(cmd.substring(8), cmdDetails, state);
-        	state.timeoutNum = ((TimeoutCommand)comd).counter;
-        	state.ifTimeoutNum = ((TimeoutCommand)comd).ifCounter;
-        	state.timeoutSleepGranularity = ((TimeoutCommand)comd).sleepGranularity;
-        } else if (cmd.toLowerCase().startsWith("layer ")) {
-            comd = new LayerCommand(cmd.substring(6).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().equals("break")) {
-            comd = new BreakCommand(cmdDetails, state);
-        } else if (cmd.toLowerCase().equals("continue")) {
-            comd = new ContinueCommand(cmdDetails, state);
-        } else if (cmd.toLowerCase().equals("back")) {
-            comd = new BackCommand(cmdDetails, state);
-        } else if (cmd.toLowerCase().equals("forward")) {
-            comd = new ForwardCommand(cmdDetails, state);
-        } else if (cmd.toLowerCase().equals("refresh")) {
-            comd = new RefreshCommand(cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("close")) {
-            comd = new CloseCommand(cmd.substring(5), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("scroll ")) {
-            comd = new ScrollCommand(cmd.substring(7).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().equals("waitready")) {
-            comd = new WaitForReady(cmdDetails, state);
-        } else if (cmd.toLowerCase().equals("maximize")) {
-            comd = new MaximizeCommand(cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("setting ")) {
-            comd = new SettingCommand(cmd.substring(8).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("frame ")) {
-            comd = new FrameCommand(cmd.substring(6).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("tab ")) {
-            comd = new TabCommand(cmd.substring(4).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("window ") || cmd.equalsIgnoreCase("window")) {
-            comd = new WindowCommand(cmd.length()>6?cmd.substring(7).trim():"", cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("frame ")) {
-            comd = new FrameCommand(cmd.substring(6).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("printpdf ")) {
-            comd = new PrintPDFCommand(cmd.substring(9).trim(), cmdDetails, state);   // re-enabled (transport-agnostic print)
-        } else if (cmd.toLowerCase().startsWith("mail ")) {
-            comd = new MailCommand(cmd.substring(5).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("http")) {
-            comd = new HttpCommand(cmd.substring(5).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("wopensave ")) {
-            comd = new WindowOpenSaveInterceptJsCommand(cmd.substring(10).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("netapix ")) {
-            comd = new NetworkAPIInterceptCommand(cmd.substring(8).trim(), cmdDetails, state);
-            state.hasNetapixCommand = true;
-        } else if (cmd.toLowerCase().startsWith("a11y ")) {
-            comd = new A11yCommand(state.unsanitize(cmd.substring(5).trim()), cmdDetails, state);   // M10 accessibility
-        } else if (cmd.toLowerCase().startsWith("db seed ") || cmd.toLowerCase().startsWith("db restore ") || cmd.toLowerCase().startsWith("db teardown ")
-                || cmd.toLowerCase().startsWith("db snapshot ") || cmd.toLowerCase().startsWith("db diff ")) {
-            comd = new DbFixtureCommand(state.unsanitize(cmd.substring(3).trim()), cmdDetails, state);   // Δ201 DB fixtures + state diff
-        } else if (cmd.toLowerCase().startsWith("graphql ")) {
-            comd = new GraphQLCommand(cmd.substring(8).trim(), cmdDetails, state);   // Δ164 GraphQL request
-        } else if (cmd.toLowerCase().startsWith("ws ")) {
-            comd = new WsCommand(state.unsanitize(cmd.substring(3).trim()), cmdDetails, state);   // Δ166 WebSocket steps
-        } else if (cmd.toLowerCase().startsWith("sse ")) {
-            comd = new SseCommand(state.unsanitize(cmd.substring(4).trim()), cmdDetails, state);   // Δ166 server-sent events steps
-        } else if (cmd.toLowerCase().startsWith("db ")) {
-            comd = new DbCommand(cmd.substring(3).trim(), cmdDetails, state);   // Δ185 database query / assert steps
-        } else if (cmd.toLowerCase().startsWith("excel ")) {
-            comd = new DocStepCommand("excel", state.unsanitize(cmd.substring(6).trim()), cmdDetails, state);   // Δ194 Excel cells / ranges / tables
-        } else if (cmd.toLowerCase().startsWith("pdf ")) {
-            comd = new DocStepCommand("pdf", state.unsanitize(cmd.substring(4).trim()), cmdDetails, state);   // Δ194 PDF text / tables / form fields
-        } else if (cmd.toLowerCase().startsWith("email ")) {
-            comd = new DocStepCommand("email", state.unsanitize(cmd.substring(6).trim()), cmdDetails, state);   // Δ194 email send / receive-and-check
-        } else if (cmd.toLowerCase().startsWith("clock ")) {
-            comd = new ClockCommand(state.unsanitize(cmd.substring(6).trim()), cmdDetails, state);   // M11 clock control
-            state.hasEmulateCommand = true;   // the per-document clock needs CDP or the BiDi socket
-        } else if (cmd.toLowerCase().startsWith("emulate ")) {
-            comd = new EmulateCommand(state.unsanitize(cmd.substring(8).trim()), cmdDetails, state);   // M8 emulation
-            state.hasEmulateCommand = true;
-        } else if (cmd.toLowerCase().startsWith("state ")) {
-            comd = new StateCommand(cmd.substring(6).trim(), cmdDetails, state);   // M5 auth state
-        } else if (cmd.toLowerCase().startsWith("route ") || cmd.toLowerCase().equals("unroute") || cmd.toLowerCase().startsWith("unroute ")) {
-            comd = new RouteCommand(state.unsanitize(cmd), cmdDetails, state);   // M4 network mocking
-            state.hasRouteCommand = true;
-        } else if (cmd.toLowerCase().startsWith("sleep ")) {
-            comd = new SleepCommand(cmd.substring(6).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().matches(typeSwStr) || cmd.toLowerCase().matches(typeExStr) ||cmd.toLowerCase().startsWith("select ") 
-                || cmd.toLowerCase().matches(clickSwStr) || cmd.toLowerCase().matches(clickExStr)
-                || cmd.toLowerCase().startsWith("doubleclick ") || cmd.toLowerCase().equals("doubleclick")
-                || cmd.toLowerCase().startsWith("dblclick ") || cmd.toLowerCase().equals("dblclick")
-                || cmd.toLowerCase().startsWith("hover ") || cmd.toLowerCase().equals("hover")
-                || cmd.toLowerCase().startsWith("actions ") || cmd.toLowerCase().startsWith("hoverclick ") 
-                || cmd.toLowerCase().startsWith("clear ") || cmd.toLowerCase().equals("clear")
-                || cmd.toLowerCase().startsWith("submit ") || cmd.toLowerCase().equals("submit")
-                || cmd.toLowerCase().startsWith("upload ")) {
-        	// Δ145c: hoverclick is never force-wrapped: HoverAndClickCommand waits for both of its elements itself
-        	if(state.modeEnableGlobalTimeouts && !cmd.toLowerCase().startsWith("hoverclick ")) {
-        		comd = new WaitTillElementVisibleOrInvisibleCommand(state.timeoutNum+"", cmd, cmdDetails, state, false, true);
-        	} else {
-        		comd = handleActions(cmd, null, cmdDetails, state);
-        	}
-        } else if(cmd.toLowerCase().startsWith("robot ") ||  cmd.toLowerCase().equals("scrollup") 
-                || cmd.toLowerCase().equals("scrolldown") || cmd.toLowerCase().equals("scrollpageup") 
-                || cmd.toLowerCase().equals("scrollpagedown")) {
-        	comd = new RobotCommand(cmd.substring(cmd.toLowerCase().startsWith("robot ")?6:0), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("var ")) {
-            comd = new VarCommand(cmd.substring(4).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("jsvar ")) {
-            comd = new JsVarCommand(cmd.substring(6).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("exec ")) {
-            comd = new ExecCommand(cmd.substring(5).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("execjs ")) {
-            comd = new ExecJsCommand(cmd.substring(7).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("execjsfile ")) {
-            comd = new ExecJsFileCommand(cmd.substring(11).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("canvas ")) {
-            comd = new CanvasCommand(cmd.substring(7).trim(), cmdDetails, state);
-        } else if (HOOK_BLOCK.matcher(cmd.trim()).matches()) {
-            // M6: beforeAll / beforeEach / afterEach / afterAll block, generated like a func and called around subtests
-            String hk = hookName(cmd.trim());
-            comd = new SubTestCommand("\"" + hk + "\"", cmdDetails, state, true, hk, null);
-        } else if (SUBTEST_MARKER.matcher(cmd).find()) {
-            // M6: only | skip | fixme subtest ...
-            Matcher sm = SUBTEST_MARKER.matcher(cmd);
-            sm.find();
-            comd = new SubTestCommand(cmd.substring(sm.end()).trim(), cmdDetails, state, false, null, sm.group(1).toLowerCase());
-        } else if (cmd.toLowerCase().startsWith("subtest ")) {
-            comd = new SubTestCommand(cmd.substring(8).trim(), cmdDetails, state, false);
-        } else if (cmd.toLowerCase().startsWith("func ")) {
-            comd = new SubTestCommand(cmd.substring(5).trim(), cmdDetails, state, true);
-        } else if (cmd.toLowerCase().startsWith("@call ")) {
-            comd = new ExecSubTestCommand(cmd.substring(6).trim(), cmdDetails, state);
-        } /*else if (cmd.toLowerCase().startsWith("@")) {
-            comd = new ExecSubTestCommand(cmd.substring(1).trim(), cmdDetails, state, true);
-        }*/ else if (cmd.toLowerCase().startsWith("require ")) {
-            comd = new RequireCommand(cmd.substring(8).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("import ")) {
-            comd = new ImportCommand(cmd.substring(7).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("include ")) {
-            comd = new IncludeCommand(cmd.substring(8).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("config ")) {
-            comd = new ConfigPropsCommand(cmd.substring(7).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("dynprops ")) {
-            comd = new DynPropsCommand(cmd.substring(9).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("screenshot compare ") || cmd.toLowerCase().matches("screenshot\\s+compare(\\s.*)?")) {
-            // M9 visual regression (the bare / tab-separated form reaches the command's own "needs a name" error, not `screenshot`)
-            comd = new ScreenshotCompareCommand(cmd.replaceFirst("(?i)^screenshot\\s+compare", "").trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("screenshot")) {
-            comd = new ScreenshotCommand(cmd.substring(10).trim(), cmdDetails, state, false);
-        } else if (cmd.toLowerCase().startsWith("ele-screenshot ")) {
-            comd = new EleScreenshotCommand(cmd.substring(15).trim(), cmdDetails, state, false);
-        } else if (cmd.toLowerCase().startsWith("imgsave ")) {
-            comd = new SaveImageCommand(cmd.substring(8).trim(), cmdDetails, state, false);
-        } else if (cmd.toLowerCase().startsWith("readimgtext ")) {
-            comd = new ReadImageTextCommand(cmd.substring(12).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("ocr ")) {
-            comd = new ReadImageTextCommand(cmd.substring(4).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("readqrbar ")) {
-            comd = new ReadQRCodeBarCodeCommand(cmd.substring(10).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("qrcode ")) {
-            comd = new ReadQRCodeBarCodeCommand(cmd.substring(7).trim(), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("barcode ")) {
-            comd = new ReadQRCodeBarCodeCommand(cmd.substring(8).trim(), cmdDetails, state);
-        } else if(cmd.toLowerCase().startsWith("alert ")) {
-            comd = new AlertCommand(cmd.substring(6).trim(), cmdDetails, state);
-        } else if(cmd.toLowerCase().startsWith("alert")) {
-            comd = new AlertCommand("", cmdDetails, state);
-        } else if(cmd.toLowerCase().startsWith("confirm ")) {
-            comd = new ConfirmCommand(cmd.substring(8).trim(), cmdDetails, state);
-        } else if(cmd.toLowerCase().startsWith("confirm")) {
-            comd = new ConfirmCommand("", cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("zoom ") || cmd.toLowerCase().startsWith("pinch ") 
-                || cmd.toLowerCase().startsWith("tap ") || cmd.toLowerCase().equals("rotate")
-                || cmd.toLowerCase().equals("hidekeypad") || cmd.toLowerCase().startsWith("touch ")
-                || cmd.toLowerCase().startsWith("swipe ") || cmd.toLowerCase().equals("shake")) {
-            if(cmd.toLowerCase().startsWith("zoom ")) {
-                comd = new MZoomCommand(cmd.substring(5).trim(), cmdDetails, state);
-            } else if(cmd.toLowerCase().startsWith("pinch ")) {
-                comd = new MPinchCommand(cmd.substring(6).trim(), cmdDetails, state);
-            } else if(cmd.toLowerCase().startsWith("tap ")) {
-                comd = new MTapCommand(cmd.substring(4).trim(), cmdDetails, state);
-            } else if(cmd.toLowerCase().trim().equals("rotate")) {
-                comd = new MRotateCommand(cmdDetails, state);
-            } else if(cmd.toLowerCase().trim().equals("hidekeypad")) {
-                comd = new MHideKeyPadCommand(cmdDetails, state);
-            } else if(cmd.toLowerCase().startsWith("touch ")) {
-                comd = new MTouchActionCommand(cmd.substring(6).trim(), cmdDetails, state);
-            } else if(cmd.toLowerCase().startsWith("swipe ")) {
-                comd = new MSwipeCommand(cmd.substring(6), cmdDetails, state);
-            } else if(cmd.toLowerCase().trim().equals("shake")) {
-                comd = new MShakeCommand(cmdDetails, state);
-            }
+        } else if ((hit = CommandKeyword.find(KEYWORDS, cmd)) != null) {
+            // Δ207: a statement keyword (KEYWORDS): the matching row's parse factory builds the command
+            comd = hit.factory.parse(cmd, cmdDetails, state);
         } else if (cmd.trim().isEmpty()) {
             comd = new NoopCommand(cmdDetails, state);
         } else {
@@ -2263,61 +1641,6 @@ public class Command {
 
     // G8: ExecCommand promoted to its own file (ExecCommand.java)
 
-    public static class CommentCommand extends Command {
-        String val;
-        String javacode() {
-            // Δ163a: javac decodes backslash-u unicode escapes before it reads comments, so an escaped line feed in the text (a crawled page
-            // title, an imported line) would end this comment and compile the rest as code; doubled backslashes are inert
-            return "//" + val.replace("\\", "\\\\");
-        }
-        CommentCommand(String val, Object[] cmdDetails, CommandState state) {
-            super(cmdDetails, state);
-            this.val = state.unsanitize(val);
-        }
-        public static String[] toSampleSelCmd() {
-        	return new String[] {
-				"Single line comment",
-				"\t//..."
-        	};
-        }
-    }
-
-    public static class MultiCommentCommand extends Command {
-        StringBuilder b = new StringBuilder();
-        String javacode() {
-            // Δ145b: a quoted '*/' in the comment text must not end the generated Java comment early
-            return "/*" + b.substring(2).replace("\\", "\\\\").replace("*/", "* /") + "*/";   // Δ163a: backslash-u escapes inert, as above
-        }
-        MultiCommentCommand(Object[] cmdDetails, CommandState state) {
-            super(cmdDetails, state);
-            b.append("/*");
-        }
-        public static String[] toSampleSelCmd() {
-        	return new String[] {
-				"Block level comment",
-				"\t/*\n\t Some multi line comment\n\t Some multi line comment 2\n\t*/"
-        	};
-        }
-    }
-
-    public static class EndMultiCommentCommand extends Command {
-        String type;
-        String value;
-        EndMultiCommentCommand(String value, Object[] cmdDetails, CommandState state) {
-            super(cmdDetails, state);
-            this.value = value;
-        }
-        String toCmd() {
-            return type;
-        }
-        String javacode() {
-            return "";
-        }
-		public static String[] toSampleSelCmd() {
-			return null;
-		}
-    }
-
     // G8: CodeCommand promoted to its own file (CodeCommand.java)
 
     // G8: ExecSubTestCommand promoted to its own file (ExecSubTestCommand.java)
@@ -2326,32 +1649,6 @@ public class Command {
     // G8: SubTestCommand promoted to its own file (SubTestCommand.java)
 
     // G8: VarCommand promoted to its own file (VarCommand.java)
-
-    public static class ValueCommand extends Command {
-        String value;
-        String value() {
-            return value;
-        }
-        String toCmd() {
-            return value;
-        }
-        String javacode() {
-            return value;
-        }
-        ValueCommand(Object[] cmdDetails, CommandState state) {
-            super(cmdDetails, state);
-        }
-        public static String[] toSampleSelCmd() {
-        	return new String[] {
-				"Value",
-				"\t{primtive-value}",
-				"Examples :-",
-	    		"\t'abc'",
-	    		"\t123",
-	    		"\ttrue"
-            };
-        }
-    }
 
     // G8: WaitTillElementVisibleOrInvisibleCommand promoted to its own file (WaitTillElementVisibleOrInvisibleCommand.java)
     
@@ -2423,108 +1720,7 @@ public class Command {
         }
     }*/
 
-    public static class FindCommandImpl extends Command {
-        protected FindCommand cond;
-        FindCommandImpl(Object[] cmdDetails, CommandState state) {
-            super(cmdDetails, state);
-        }
-		public static String[] toSampleSelCmd() {
-			return null;
-		}
-    }
-
     // G8: IfCommand promoted to its own file (IfCommand.java)
-
-    public static class ElseIfCommand extends Command {
-    	List<FindCommand> conds = new ArrayList<>();
-        boolean negation;
-        ElseIfCommand(String cmd, boolean negation, Object[] cmdDetails, CommandState state) {
-            super(cmdDetails, state);
-            this.negation = negation;
-            String[] parts = cmd.trim().split("&");
-            for (String part : parts) {
-            	if(part.charAt(0)==part.charAt(part.length()-1)) {
-                    if(part.charAt(0)=='"' || part.charAt(0)=='\'') {
-                    	part = part.substring(1, part.length()-1);
-                    }
-                }
-            	conds.add(new FindCommand(part, cmdDetails, state));
-			}
-        }
-        String toCmd() {
-            StringBuilder b = new StringBuilder();
-            b.append(negation?":?!":":?");   // Δ145c: was ":?" — the round-trip text lost the negation
-            for (FindCommand fcmd : conds) {
-            	b.append(fcmd.toCmd());
-            	b.append(" ");
-			}
-            if(!children.isEmpty())
-            {
-                b.append("\n{\n");
-                for (Command c : children) {
-                    b.append(c.toCmd());
-                    b.append("\n");
-                }
-                b.append("}");
-            }
-            return b.toString();
-        }
-        String javacode() {
-            StringBuilder b = new StringBuilder();
-            String vrd = state.currvarnameifcnt();
-            b.append(IfCommand.getFp(this, conds, children, negation, state, vrd));
-            return b.toString();
-        }
-        public static String[] toSampleSelCmd() {
-        	return new String[] {
-        		"Else-If block, needs to be superseded by an If block",
-        		"\t:? {find-expr}\n\t{\n\t\tcode\n\t}",
-				"Examples :-",
-				"\t:? xpath@\"ddd\"\n\t{\n\t\texec @print(\"else-if\")\n\t}"
-            };
-        }
-    }
-
-    public static class ElseCommand extends Command {
-        ElseCommand(Object[] cmdDetails, CommandState state) {
-            super(cmdDetails, state);
-        }
-        String toCmd() {
-            StringBuilder b = new StringBuilder();
-            b.append(":");
-            if(!children.isEmpty())
-            {
-                b.append("\n{\n");
-                for (Command c : children) {
-                    b.append(c.toCmd());
-                    b.append("\n");
-                }
-                b.append("}");
-            }
-            return b.toString();
-        }
-        String javacode() {
-            StringBuilder b = new StringBuilder();
-            if(!children.isEmpty())
-            {
-                b.append("\n");
-                for (Command c : children) {
-                	b.append(genDebugInfo(c));
-                    b.append(c.javacode());
-                    b.append("\n");
-                }
-            }
-            return b.toString();
-        }
-        public static String[] toSampleSelCmd() {
-        	return new String[] {
-        		"Else block, needs to be superseded by an If or Else-If block",
-        		"\t:\n\t{\n\t\tcode\n\t}",
-				"Examples :-",
-				"\t:\n\t{\n\t\texec @print(\"else\")\n\t}"
-            };
-        }
-    }
 
     /*public static class LoopCommand extends Command {
 		FindCommand cond;
@@ -2574,340 +1770,6 @@ public class Command {
 
     // G8: ScopedLoopCommand promoted to its own file (ScopedLoopCommand.java)
 
-    public static class ProviderLoopCommand extends Command {
-    	enum ProviderType {
-    		Counter, Provided, InlineSQL, InlineMongo, InlineFile, Optional
-    	}
-    	
-        String name, dsn, query, filePath, collName;
-        String[] vars, props;
-        int index = Integer.MIN_VALUE;
-        int end = Integer.MIN_VALUE;
-        boolean isStateFul = false;
-        boolean isValid = true;
-        ProviderType type = ProviderType.Provided;
-        ProviderLoopCommand(String val, Object[] cmdDetails, CommandState state, boolean isStateFul, ProviderType type) {
-            super(cmdDetails, state);
-            this.isStateFul = isStateFul;
-            this.type = type;
-            String[] parts = val.trim().split("[\t ]+");
-            if(type==ProviderType.Optional) {
-            	isValid = false;
-    			if(state.dynProps.containsKey(parts[0].trim()) && state.dynProps.get(parts[0].trim()).toLowerCase().matches("yes|true|1|enabled|on")) {
-    				isValid = true;
-    			}
-            } else if(type==ProviderType.Counter) {
-            	if(parts.length==1 && !parts[0].trim().isEmpty()) {
-            		try
-                    {
-            			index = 0;
-                        end = Integer.valueOf(parts[0].trim());
-                    }
-                    catch (Exception e)
-                    {
-                        throwError(fileLineDetails, new RuntimeException("Counter end should be a number"));
-                    }
-            	} else if(parts.length==2) {
-	                if(!parts[0].trim().isEmpty()) {
-	                    try
-	                    {
-	                        index = Integer.valueOf(parts[0].trim());
-	                    }
-	                    catch (Exception e)
-	                    {
-	                        throwError(fileLineDetails, new RuntimeException("Counter start should be a number"));
-	                    }
-	                }
-	                if(!parts[1].trim().isEmpty()) {
-	                    try
-	                    {
-	                        end = Integer.valueOf(parts[1].trim());
-	                    }
-	                    catch (Exception e)
-	                    {
-	                        throwError(fileLineDetails, new RuntimeException("Counter end should be a number"));
-	                    }
-	                }
-            	}
-                if(index!=Integer.MIN_VALUE && end!=Integer.MIN_VALUE && index<end) {
-                } else {
-                    throwError(fileLineDetails, new RuntimeException("Counter needs both start and end values and start should be less than end"));
-                }
-            } else if(type==ProviderType.InlineSQL) {
-                if(parts.length==3) {
-                	String t = unSantizedUnQuoted(parts[0].trim(), state);
-                	dsn = t.trim();
-                	t = unSantizedUnQuoted(parts[1].trim(), state);
-                	query = t.trim();
-                	// Δ199a (wave-2 merge): a Redis data source takes a read command (HGETALL user:1); Δ199 changed the runtime
-                	// but not this parse rule, so the documented Redis form never parsed
-                	if(!query.toLowerCase().matches("^(select|with|call)[\t ]+.*") && type==ProviderType.InlineSQL
-                			&& !com.gatf.db.RedisCommand.READ.contains(query.trim().split("[\t ]+")[0].toUpperCase(java.util.Locale.ROOT))) {
-                		throwParseError(cmdDetails, new RuntimeException("SQL provider only allows select|with|call queries, or a Redis read command on a Redis data source"));
-                	}
-                	t = unSantizedUnQuoted(parts[2].trim(), state);
-                	vars= t.split(",");
-                } else {
-                    throwParseError(cmdDetails, new RuntimeException("SQL provider command should have the syntax `#sql {dsn} {query} {var1,var2,..}`"));
-                }
-            } else if(type==ProviderType.InlineMongo) {
-                // Δ184: was parts.length==3 while reading parts[3] and parts[4], so #mongo never parsed; the 4th argument is
-                // the document fields and the 5th the variable names, as documented and as toCmd() writes them
-                if(parts.length==5) {
-                	String t = unSantizedUnQuoted(parts[0].trim(), state);
-                	dsn = t.trim();
-                	t = unSantizedUnQuoted(parts[1].trim(), state);
-                	collName = t.trim();
-                	t = unSantizedUnQuoted(parts[2].trim(), state);
-                	query = t.trim();
-            		try {
-						WorkflowContextHandler.OM.readTree(query);
-					} catch (Exception e) {
-						throwParseError(cmdDetails, new RuntimeException("Mongo provider needs valid json queries"));
-					}
-                	t = unSantizedUnQuoted(parts[3].trim(), state);
-                	props= t.split(",");
-                	t = unSantizedUnQuoted(parts[4].trim(), state);
-                	vars= t.split(",");
-                	if(vars.length!=props.length) {
-                		throwParseError(cmdDetails, new RuntimeException("Mongo provider needs same number of source/target property names"));
-                	}
-                } else {
-                	if(type==ProviderType.InlineMongo)
-                		throwParseError(cmdDetails, new RuntimeException("Mongo provider command should have the syntax `#mongo {dsn} {collection-name} {query} {col1,col2,..} {var1,var2,..}`"));
-                    throwParseError(cmdDetails, new RuntimeException("SQL provider command should have the syntax `#sql {dsn} {query} {var1,var2,..}`"));
-                }
-            } else if(type==ProviderType.InlineFile) {
-                if(parts.length==2) {
-                	String t = unSantizedUnQuoted(parts[0].trim(), state);
-                	filePath = t.trim();
-                	t = unSantizedUnQuoted(parts[1].trim(), state);
-                	vars= t.split(",");
-                } else {
-                    throwParseError(cmdDetails, new RuntimeException("File provider command should have the syntax `#file {filepath} {var1,var2,..}`"));
-                }
-            } else {
-                name = unSantizedUnQuoted(parts[0].trim(), state);
-                if(parts.length>1 && !parts[1].trim().isEmpty()) {
-                	if(isStateFul) {
-                		throwError(fileLineDetails, new RuntimeException("Stateful Providers cannot specify index/start"));
-                	}
-                    try
-                    {
-                        index = Integer.valueOf(parts[1].trim());
-                    }
-                    catch (Exception e)
-                    {
-                        throwError(fileLineDetails, new RuntimeException("Provider index/start should be a number"));
-                    }
-                }
-                if(parts.length>2 && !parts[2].trim().isEmpty()) {
-                	if(isStateFul) {
-                		throwError(fileLineDetails, new RuntimeException("Stateful Providers cannot specify end"));
-                	}
-                    try
-                    {
-                        end = Integer.valueOf(parts[2].trim());
-                    }
-                    catch (Exception e)
-                    {
-                        throwError(fileLineDetails, new RuntimeException("Provider end should be a number"));
-                    }
-                }
-            }
-        }
-        String toCmd() {
-            StringBuilder b = new StringBuilder();
-            if(type==ProviderType.InlineSQL) {
-                b.append("#sql ");
-                b.append(dsn);
-                b.append(" ");
-                b.append(query);
-                b.append(" ");
-                b.append(StringUtils.join(vars, ","));
-            } else if(type==ProviderType.InlineMongo) {
-                b.append("#mongo ");
-                b.append(dsn);
-                b.append(" ");
-                b.append(collName);
-                b.append(" ");
-                b.append(query);
-                b.append(" ");
-                b.append(StringUtils.join(props, ","));
-                b.append(" ");
-                b.append(StringUtils.join(vars, ","));
-            } else if(type==ProviderType.InlineFile) {
-                b.append("#sql ");
-                b.append(dsn);
-                b.append(" ");
-                b.append(query);
-                b.append(" ");
-                b.append(StringUtils.join(vars, ","));
-            } else {
-            	if(type==ProviderType.Counter) {
-            		b.append("#counter ");
-            		b.append(index);
-            		b.append(" ");
-            		b.append(end);
-            	} else {
-	            	if(isStateFul) {
-		            	b.append("#provider-sf ");
-		            	b.append(name);
-		            } else {
-		            	b.append("#provider ");
-		            	b.append(name);
-	            		b.append(" ");
-	            		b.append(index);
-	            		b.append(" ");
-	            		b.append(end);
-		            }
-            	}
-            }
-            if(!children.isEmpty())
-            {
-                b.append("\n{\n");
-                for (Command c : children) {
-                    b.append(c.toCmd());
-                    b.append("\n");
-                }
-                b.append("}");
-            }
-            return b.toString();
-        }
-        String javacode() {
-        	StringBuilder b = new StringBuilder();
-        	if(type==ProviderType.Optional)
-            {
-        		if(isValid) {
-	        		for (Command c : children) {
-	                	b.append(genDebugInfo(c));
-	                    b.append(c.javacode());
-	                    b.append("\n");
-	                }
-        		}
-        		return b.toString();
-            }
-            String vrn1 = state.varname();
-            b.append("Map<String, Object> "+vrn1+" = get__loopcontext__();\n");
-            b.append("\nset__loopcontext__(\"\");\n");
-            if(type==ProviderType.Counter)
-            {
-                state.loopCounter++;
-                state.pushItr();
-                String loopname = state.currvarnameitr();
-                b.append("\nfor(int " + loopname + "="+index+";"+loopname+"<" + end + ";"+loopname+"++) {\n");
-                b.append("\nadd__loopcontext__arg(\"a1\","+loopname+");\n");
-                for (Command c : children) {
-                	b.append(genDebugInfo(c));
-                    b.append(c.javacode());
-                    b.append("\n");
-                }
-                b.append("}");
-                state.prevvarnameitr();
-                state.loopCounter--;
-            }
-            else if(index>=0)
-            {
-                b.append("set__provname__(\"" + esc(name) + "\");\n");
-                b.append("set__provpos__(\"" + esc(name) + "\", " + index + ");\n{\n");
-                state.pushItr();
-                String loopname = state.currvarnameitr();
-                b.append("int "+loopname + " = " + index +";\n");
-                b.append("\nadd__loopcontext__arg(\"a1\","+loopname+");\n");
-                for (Command c : children) {
-                	b.append(genDebugInfo(c));
-                    b.append(c.javacode());
-                    b.append("\n");
-                }
-                b.append("}");
-                state.prevvarnameitr();
-                b.append("rem__provname__(\"" + esc(name) + "\");\n");
-            }
-            else if(!children.isEmpty())
-            {
-                state.loopCounter++;
-                if(type==ProviderType.InlineSQL) {
-                	name = UUID.randomUUID().toString();
-                	b.append("int "+state.varname()+" = getSQLProviderTestDataMap(\""+esc(name)+"\", \""+esc(dsn)+"\", evaluate(\""+esc(query)+"\"), \""+esc(StringUtils.join(vars, ","))+"\").size();\n");
-                } else if(type==ProviderType.InlineMongo) {
-                	name = UUID.randomUUID().toString();
-                	b.append("int "+state.varname()+" = getMongoProviderTestDataMap(\""+esc(name)+"\", \""+esc(dsn)+"\", evaluate(\""+esc(query)+"\"), \""+esc(collName)+"\", \""+esc(StringUtils.join(props, ","))+"\", \""+esc(StringUtils.join(vars, ","))+"\").size();\n");
-                } else if(type==ProviderType.InlineFile) {
-                	name = UUID.randomUUID().toString();
-                	b.append("int "+state.varname()+" = getFileProviderTestDataMap(\""+esc(name)+"\", \""+esc(filePath)+"\", \""+esc(StringUtils.join(vars, ","))+"\").size();\n");
-                } else {
-                	b.append("int "+state.varname()+" = getProviderTestDataMap(\""+esc(name)+"\").size();\n");
-                }
-                b.append("set__provname__(\"" + esc(name) + "\");\n");
-                String provLength = state.currvarname();
-                state.pushItr();
-                String loopname = state.currvarnameitr();
-                if(isStateFul) {
-                	b.append("initStateFulProvider(\""+esc(name)+"\");");
-                }
-                String indx = index>=0?index+"":"0";
-                String endx = "((" + end + ">" + index + " && " + end + "<" + provLength + ")?"+end+":"+provLength+")";
-                if(index==Integer.MIN_VALUE && end==Integer.MIN_VALUE) {
-                	indx = "0";
-                	endx = provLength;
-                } else if(end==Integer.MIN_VALUE) {
-                	endx = provLength;
-                }
-                if(isStateFul) {
-                	b.append("\nfor(int " + loopname + "=preStateFulProvider(\""+esc(name)+"\", 0);"+loopname+"<" + provLength + ";"+loopname+"++) {\n");
-                } else {
-                	b.append("\nfor(int " + loopname + "="+indx+";"+loopname+"<" + endx + ";"+loopname+"++) {\n");
-                }
-                b.append("\nadd__loopcontext__arg(\"a1\","+loopname+");\n");
-                b.append("set__provpos__(\"" + esc(name) + "\", " + loopname + ");\n");
-                for (Command c : children) {
-                	b.append(genDebugInfo(c));
-                    b.append(c.javacode());
-                    b.append("\n");
-                }
-                if(isStateFul) {
-                	b.append("postStateFulProvider(\""+esc(name)+"\", "+loopname+");\n");
-                }
-                b.append("}");
-                state.prevvarnameitr();
-                b.append("rem__provname__(\"" + esc(name) + "\");\n");
-                if(type==ProviderType.InlineSQL || type==ProviderType.InlineMongo || type==ProviderType.InlineFile) {
-                	b.append("delProvider(\""+esc(name)+"\");\n");
-                }
-                state.loopCounter--;
-            }
-            b.append("\nset__loopcontext__("+vrn1+");\n");
-            return b.toString();
-        }
-        public static String[] toSampleSelCmd() {
-        	return new String[] {
-        		"Provider Loop block",
-        		"\t#provider {find-expr}\n\t{\n\t\tcode\n\t}",
-        		"\t#p {find-expr}\n\t{\n\t\tcode\n\t}",
-        		"\t#counter {start-index} {end-index}\n\t{\n\t\tcode\n\t}",
-        		"\t#counter {end-index}\n\t{\n\t\tcode\n\t}",
-        		"\t#c {start-index} {end-index}\n\t{\n\t\tcode\n\t}",
-        		"\t#c {end-index}\n\t{\n\t\tcode\n\t}",
-        		"\t#sql {dsn} {query} {var1,var2,..}\n\t{\n\t\tcode\n\t}",
-        		"\t#mongo {dsn} {collection-name} {query} {col1,col2,..} {var1,var2,..}\n\t{\n\t\tcode\n\t}",
-        		"\t#file {filepath} {var1,var2,..}\n\t{\n\t\tcode\n\t}",
-				"Examples :-",
-				"\t#provider \"provider-name\"\n\t{\n\t\texec @print(@index)\n\t\tclick xpath@'$provider-variable-1'\n\t}",
-				"\t#provider \"provider-name\" 0 3\n\t{\n\t\texec @print(@index)\n\t\tclick xpath@'$provider-variable-1'\n\t}",
-				"\t#provider \"provider-name\" 2\n\t{\n\t\texec @print(@index)\n\t\tclick xpath@'$provider-variable-1'\n\t}",
-				"\t#p \"provider-name\"\n\t{\n\t\texec @print(@index)\n\t\tclick xpath@'$provider-variable-1'\n\t}",
-				"\t#p \"provider-name\" 0 3\n\t{\n\t\texec @print(@index)\n\t\tclick xpath@'$provider-variable-1'\n\t}",
-				"\t#p \"provider-name\" 2\n\t{\n\t\texec @print(@index)\n\t\tclick xpath@'$provider-variable-1'\n\t}",
-				"\t#counter 0 5\n\t{\n\t\texec @print(@index)\n\t}",
-				"\t#counter 5\n\t{\n\t\texec @print(@index)\n\t}",
-				"\t#c 0 5\n\t{\n\t\texec @print(@index)\n\t}",
-				"\t#c 5\n\t{\n\t\texec @print(@index)\n\t}",
-				"\t#sql sqldsn \"select col1,col2 from some_table\" \"var1,var2\"\n\t{\n\t\texec @print(@index)\n\t\texec @print(@var1)\n\t\tclick xpath@'$var2'\n\t}",
-				"\t#file \"/tmp/path/file.txt\" \"var1,var2\"\n\t{\n\t\texec @print(@index)\n\t\texec @print(@var1)\n\t\tclick xpath@'$var2'\n\t}"
-            };
-        }
-    }
-
     // G8: ReadFileCommand promoted to its own file (ReadFileCommand.java)
 
     // G8: TransientVariableCommand promoted to its own file (TransientVariableCommand.java)
@@ -2915,58 +1777,6 @@ public class Command {
     // G8: TransientProviderCommand promoted to its own file (TransientProviderCommand.java)
 
     // G8: TimeoutCommand promoted to its own file (TimeoutCommand.java)
-
-    public static class FrameCommand extends Command {
-        // Δ145c: the `timeout ... <granularity>` in effect where this frame is written (as FindCommand): a later
-        // `timeout` line must not change this statement's retry sleep
-        long sleepGranularity = state.timeoutSleepGranularity;
-        // Δ145d: and the retry count (`timeout` seconds) in effect here, for the same reason
-        int timeoutNum = state.timeoutNum;
-        FrameCommand(String cmd, Object[] cmdDetails, CommandState state) {
-            super(cmdDetails, state);
-            name = unSantizedUnQuoted(cmd, state);
-        }
-        String name() {
-            return name;
-        }
-        String toCmd() {
-            return "frame " + name;
-        }
-        String javacode() {
-        	if(children.size()>0) {
-        		StringBuilder b = new StringBuilder();
-        		String cntvar = state.varnamerandom();
-        		b.append("int "+cntvar+" = 0;\n");
-                b.append("\nwhile(true) {\n");
-        		b.append("\ntry {\n");
-        		b.append("switchToFrame(___ocw___, \""+esc(name)+"\");\n");
-        		for (Command c : children) {
-                	b.append(genDebugInfo(c));
-                    b.append(c.javacode());
-                    b.append("\n");
-                }
-        		b.append("\nbreak;\n} catch(Exception e){}\n");
-                b.append("sleep("+sleepGranularity+");\n");
-                b.append("if("+cntvar+"++=="+timeoutNum+")throw new RuntimeException(\"Unable to move to frame ("+name+")\");\n");
-                b.append("}\n");
-        		b.append("switchToFrame(___ocw___, \"\");\n");//Switch to main frame
-        		return b.toString();
-        	}
-            return "switchToFrame(___ocw___, \""+esc(name)+"\");\n";
-        }
-        public static String[] toSampleSelCmd() {
-        	return new String[] {
-        		"Select frame or use a scoped frame block",
-        		"\tframe main|parent|1..N|{some-name}",
-				"Examples :-",
-				"\tframe main",
-				"\tframe parent",
-				"\tframe 2",
-				"\tframe \"my-frame\"",
-				"\tframe\n\t{...\n\t}"
-            };
-        }
-    }
 
     // G8: WindowCommand promoted to its own file (WindowCommand.java)
 
@@ -3032,119 +1842,9 @@ public class Command {
 
     // G8: SelectCommand promoted to its own file (SelectCommand.java)
 
-    public static class HoverAndClickCommand extends FindCommandImpl {
-        FindCommand cond;//hover element
-        FindCommand condCe;
-        public HoverAndClickCommand(Object[] cmdDetails, CommandState state) {
-            super(cmdDetails, state);
-        }
-        HoverAndClickCommand(String val, Object[] cmdDetails, CommandState state) {
-            super(cmdDetails, state);
-            String[] t = val.trim().split("[\t ]+");
-            if(t.length>0) {
-                cond = new FindCommand(t[0], fileLineDetails, state);
-            }
-            if(t.length>1) {
-                condCe = new FindCommand(t[1], fileLineDetails, state);
-            }
-        }
-        String toCmd() {
-            return "hoverclick " + (cond!=null?cond.toCmd():"") +  (condCe!=null?(" "+condCe.toCmd()):"");
-        }
-        String javacode() {
-            StringBuilder b = new StringBuilder();
-            if(cond!=null) {
-                b.append(cond.javacodeonly());
-                //b.append("\nAssert.assertTrue("+condHe.condition()+");");
-            }
-            // Δ145c: both finds now leave their match in ___ce___ (handleWaitFuncWL); keep the hover match before the
-            // second find overwrites it (was currvarname()/topele(), which no longer name the found elements → null[0])
-            String hevarnm = state.varname();
-            b.append("\nList<WebElement> "+hevarnm+" = ___ce___;\n");
-            if(state.autoWait && condCe!=null) {
-                // Δ163o: under autoWait, hover first and only then find the CLICK target and wait until it is actionable:
-                // a menu item that the hover reveals (CSS :hover, or inserted on mouseover) does not exist / is hidden before it
-                String hvvrnm = state.varname();
-                b.append("\norg.openqa.selenium.interactions.Actions "+hvvrnm+" = new org.openqa.selenium.interactions.Actions(___cw___);");
-                b.append("\nawaitActionable(___cw___, "+hevarnm+".get(0), \"hover\");");
-                b.append("\n"+hvvrnm+".moveToElement("+hevarnm+".get(0)).perform();");
-                b.append(condCe.javacodeonly());
-                b.append("\nawaitActionable(___cw___, ___ce___.get(0), \"click\");");
-                b.append("\nnew org.openqa.selenium.interactions.Actions(___cw___).moveToElement(___ce___.get(0)).click().perform();");
-                return b.toString();
-            }
-            if(condCe!=null) {
-                b.append(condCe.javacodeonly());
-            }
-            String hvvrnm = state.varname();
-            b.append("\norg.openqa.selenium.interactions.Actions "+hvvrnm+" = new org.openqa.selenium.interactions.Actions(___cw___);");
-            if(state.autoWait) b.append("\nawaitActionable(___cw___, "+hevarnm+".get(0), \"hover\");");
-            b.append("\n"+hvvrnm+".moveToElement("+hevarnm+".get(0)).click("+(condCe!=null?"___ce___":hevarnm)+".get(0)).perform();");
-            return b.toString();
-        }
-        String selcode(String varnm) {
-            if(varnm==null) {
-                varnm = state.currvarname();
-            }
-            String hvvrnm = state.varname();
-            StringBuilder b = new StringBuilder();
-            b.append("\norg.openqa.selenium.interactions.Actions "+hvvrnm+" = new org.openqa.selenium.interactions.Actions(___cw___);");
-            b.append("\n"+hvvrnm+".moveToElement("+varnm+".get(0)).click().perform();");
-            return b.toString();
-        }
-        public static String[] toSampleSelCmd() {
-        	return new String[] {
-        		"Hover over an element and click some other element",
-        		"\thoverclick {find-expr} {find-expr}",
-        		"Examples :-",
-        		"\thoverclick id@'hoverele' id@'clickele'",
-            };
-        }
-    }
-
     // G8: ActionsCommand promoted to its own file (ActionsCommand.java)
 
     // G8: RobotCommand promoted to its own file (RobotCommand.java)
-
-    public static class DoubleClickCommand extends FindCommandImpl {
-        String toCmd() {
-            return "doubleclick" + (cond!=null?cond.toCmd():"");
-        }
-        String javacode() {
-            StringBuilder b = new StringBuilder();
-            if(cond!=null) {
-                b.append(cond.javacodeonly());
-                //b.append("\nAssert.assertTrue("+cond.condition()+");");
-            }
-            String hvvrnm = state.varname();
-            b.append("\norg.openqa.selenium.interactions.Actions "+hvvrnm+" = new org.openqa.selenium.interactions.Actions(___cw___);");
-            if(state.autoWait) b.append("\nawaitActionable(___cw___, ___ce___.get(0), \"dblclick\");");
-            b.append(cond.getActionable("doubleClick", null, hvvrnm));
-            return b.toString();
-        }
-        String selcode(String varnm) {
-            if(varnm==null) {
-                varnm = state.currvarname();
-            }
-            String hvvrnm = state.varname();
-            StringBuilder b = new StringBuilder();
-            b.append("\norg.openqa.selenium.interactions.Actions "+hvvrnm+" = new org.openqa.selenium.interactions.Actions(___cw___);");
-            b.append(cond.getActionable("doubleClick", null, hvvrnm));
-            return b.toString();
-        }
-        public DoubleClickCommand(Object[] cmdDetails, CommandState state) {
-            super(cmdDetails, state);
-        }
-        public static String[] toSampleSelCmd() {
-        	return new String[] {
-        		"Double Click element",
-        		"\tdoubleclick {find-expr}",
-        		"\tdblclick {find-expr}",
-        		"Examples :-",
-        		"\tdoubleclick id@'ele1'",
-            };
-        }
-    }
 
     // G8: MTapCommand promoted to its own file (MTapCommand.java)
 

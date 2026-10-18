@@ -15,7 +15,7 @@
 */
 package com.gatf.selenium;
 
-import com.gatf.selenium.Command.FindCommandImpl;   // nested supertype: resolved in file scope, not via inheritance
+import com.gatf.selenium.FindCommandImpl;   // nested supertype: resolved in file scope, not via inheritance
 
 /** Δ182 — promoted verbatim from the nested Command.ReadImageTextCommand (capture family; inherits the same members/nested types). */
 public class ReadImageTextCommand extends FindCommandImpl {
@@ -56,4 +56,12 @@ public class ReadImageTextCommand extends FindCommandImpl {
 	    		"\treadimgtext image@'price-box.png' pricetext"
             };
         }
+    /** Δ207: parse factory for `readimgtext` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new ReadImageTextCommand(cmd.substring(12).trim(), cmdDetails, state);
+    }
+    /** Δ207: parse factory for `ocr` (moved from the Command.parse dispatch). */
+    static Command parseOcr(String cmd, Object[] cmdDetails, CommandState state) {
+        return new ReadImageTextCommand(cmd.substring(4).trim(), cmdDetails, state);
+    }
 }

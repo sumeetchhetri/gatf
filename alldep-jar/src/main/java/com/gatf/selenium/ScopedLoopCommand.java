@@ -53,7 +53,7 @@ import org.reflections.Reflections;
 import com.gatf.executor.core.AcceptanceTestContext;
 import com.gatf.executor.core.GatfExecutorConfig;
 import com.gatf.executor.core.WorkflowContextHandler;
-import com.gatf.selenium.Command.ProviderLoopCommand.ProviderType;
+import com.gatf.selenium.ProviderLoopCommand.ProviderType;
 import com.gatf.selenium.SeleniumTest.GatfRunTimeError;
 import com.gatf.selenium.plugins.ApiPlugin;
 import com.gatf.selenium.plugins.CurlPlugin;
@@ -129,4 +129,22 @@ public class ScopedLoopCommand extends Command {
 				"\t## class@\"ddd\"\n\t{\n\t\texec @print(@index)\n\t\tclick xpath@\"ddd-@index\"\n\t}"
             };
         }
+    /** Δ207: parse factory for `##` (moved from the Command.parse dispatch). */
+    static Command parseScoped(String cmd, Object[] cmdDetails, CommandState state) {
+        cmd = cmd.substring(3).trim();
+        FindCommand cond = new FindCommand(cmd, cmdDetails, state);
+        return new ScopedLoopCommand(cmdDetails, state, cond);
     }
+    /** Δ207: parse factory for `#` (moved from the Command.parse dispatch). */
+    static Command parseHash(String cmd, Object[] cmdDetails, CommandState state) {
+        cmd = cmd.substring(2).trim();
+        FindCommand cond = new FindCommand(cmd, cmdDetails, state);
+        return new ScopedLoopCommand(cmdDetails, state, cond);
+    }
+    /** Δ207: parse factory for `loop over` (moved from the Command.parse dispatch). */
+    static Command parseLoopOver(String cmd, Object[] cmdDetails, CommandState state) {
+        cmd = cmd.substring(10).trim();
+        FindCommand cond = new FindCommand(cmd, cmdDetails, state);
+        return new ScopedLoopCommand(cmdDetails, state, cond);
+    }
+}

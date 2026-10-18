@@ -104,7 +104,7 @@ public final class SelSuiteGate implements SelGate {
                 Command cmd;
                 try {
                     cmd = Command.read(f.toFile(), new ArrayList<String>(), context());
-                } catch (Command.GatfSelCodeParseError pe) {
+                } catch (GatfSelCodeParseError pe) {
                     out.addAll(details(e.getKey(), pe));
                     continue;
                 } catch (Exception x) {
@@ -156,19 +156,19 @@ public final class SelSuiteGate implements SelGate {
         try {
             Command.read(f.toFile(), new ArrayList<String>(), context());
             return new ArrayList<SelGate.Diag>();
-        } catch (Command.GatfSelCodeParseError pe) {
+        } catch (GatfSelCodeParseError pe) {
             return details(name, pe);
         } catch (Exception e) {
             return new ArrayList<SelGate.Diag>();
         }
     }
 
-    private static List<SelGate.Diag> details(String name, Command.GatfSelCodeParseError pe) {
+    private static List<SelGate.Diag> details(String name, GatfSelCodeParseError pe) {
         List<SelGate.Diag> out = new ArrayList<SelGate.Diag>();
-        List<Command.GatfSelCodeParseError> all = new ArrayList<Command.GatfSelCodeParseError>();
+        List<GatfSelCodeParseError> all = new ArrayList<GatfSelCodeParseError>();
         if (pe.getAllErrors() != null && !pe.getAllErrors().isEmpty()) all.addAll(pe.getAllErrors());
         else all.add(pe);
-        for (Command.GatfSelCodeParseError e : all) {
+        for (GatfSelCodeParseError e : all) {
             if (out.size() >= LintDiagnostics.MAX_DIAGNOSTICS) break;
             Object[] d = e.getDetails();
             Integer line = d != null && d.length > 1 && d[1] instanceof Integer ? (Integer) d[1] : null;

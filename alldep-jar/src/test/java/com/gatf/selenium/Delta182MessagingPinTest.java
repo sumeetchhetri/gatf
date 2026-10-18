@@ -42,7 +42,7 @@ class Delta182MessagingPinTest {
     }
 
     static String run(String line) {
-        Command.CommandState st = new Command.CommandState();
+        CommandState st = new CommandState();
         try {
             Command c = Command.parse(new Object[] { line, 3, new java.io.File("t.sel"), "", st, "t.sel" }, st, null);
             return c == null ? "NULL" : norm(dump(c));

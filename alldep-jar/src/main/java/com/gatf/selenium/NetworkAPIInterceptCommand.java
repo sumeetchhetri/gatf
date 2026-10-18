@@ -66,4 +66,10 @@ public class NetworkAPIInterceptCommand extends Command {
         		"\tnetapix off json $.store.book[0].title --> creates context parameter by name ${apiJson}=some-value",
             };
         }
+    /** Δ207: parse factory for `netapix` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        Command comd = new NetworkAPIInterceptCommand(cmd.substring(8).trim(), cmdDetails, state);
+        state.hasNetapixCommand = true;
+        return comd;
+    }
 }
