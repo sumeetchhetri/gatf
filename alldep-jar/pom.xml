@@ -154,7 +154,9 @@
 				<version>1.15.1</version>
 				<configuration>
 					<workingDirectory>${project.parent.basedir}/frontend</workingDirectory>
-					<installDirectory>${project.parent.basedir}/frontend/.mvn-node</installDirectory>
+					<!-- One folder per Node version: the plugin unpacks a new Node's npm over the old one in place, and the mixed npm
+					     fails with "Class extends value undefined is not a constructor or null" (seen on v22.11.0 -> v22.23.5). -->
+					<installDirectory>${project.parent.basedir}/frontend/.mvn-node/${frontend.node.version}</installDirectory>
 					<skip>${skipFrontend}</skip>
 				</configuration>
 				<executions>
