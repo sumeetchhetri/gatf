@@ -123,7 +123,7 @@ final class DriverInitCodegen {
             	if(!plainLocal(config, "chrome")) {
             		b.append("{ WebDriver __wd__ = __workerDriver__(__bkey__); set___d___(__wd__ != null ? __wd__ : __workerAdopt__(__bkey__, getDockerDriver(__bkey__))); }\n");   // H3 (Δ154): worker browser pool
             	} else {
-            		b.append("{ WebDriver __wd__ = __workerDriver__(__bkey__); set___d___(__wd__ != null ? __wd__ : __workerAdopt__(__bkey__, new org.openqa.selenium.chrome.ChromeDriver(___dc___))); }\n");   // H3 (Δ154): worker browser pool
+            		b.append("{ WebDriver __wd__ = __workerDriver__(__bkey__); set___d___(__wd__ != null ? __wd__ : __workerAdopt__(__bkey__, __localDriver__(__bkey__, ___dc___, () -> new org.openqa.selenium.chrome.ChromeDriver(___dc___)))); }\n");   // H3 (Δ154): worker browser pool
             	}
             } else if(config.getName().startsWith("firefox")) {
             	b.append("org.openqa.selenium.firefox.FirefoxProfile ___dcprf___ = new org.openqa.selenium.firefox.FirefoxProfile();\n");
@@ -136,8 +136,8 @@ final class DriverInitCodegen {
                         b.append("___dc___.setCapability(\""+esc(e.getKey())+"\", \""+esc(e.getValue())+"\");\n");
                     }
                 }
-                b.append("___dc___.getProfile().setAcceptUntrustedCertificates(true);\n");
-                b.append("___dc___.getProfile().setAssumeUntrustedCertificateIssuer(true);\n");
+                // Δ212: FirefoxProfile.setAcceptUntrustedCertificates / setAssumeUntrustedCertificateIssuer are gone in
+                // Selenium 4.54 (Δ211), so no `open firefox` script compiled; acceptInsecureCerts below does the same
                 b.append("___dc___.setCapability(CapabilityType.ACCEPT_INSECURE_CERTS, true);\n");
                 // G8 fix: local, de-duplicated (was: appended to the shared config on every generation; a null
                 // arguments value became the literal token "null")
@@ -159,7 +159,7 @@ final class DriverInitCodegen {
             	if(!plainLocal(config, "firefox")) {
             		b.append("{ WebDriver __wd__ = __workerDriver__(__bkey__); set___d___(__wd__ != null ? __wd__ : __workerAdopt__(__bkey__, getDockerDriver(__bkey__))); }\n");   // H3 (Δ154): worker browser pool
             	} else {
-            		b.append("{ WebDriver __wd__ = __workerDriver__(__bkey__); set___d___(__wd__ != null ? __wd__ : __workerAdopt__(__bkey__, new org.openqa.selenium.firefox.FirefoxDriver(___dc___))); }\n");   // H3 (Δ154): worker browser pool
+            		b.append("{ WebDriver __wd__ = __workerDriver__(__bkey__); set___d___(__wd__ != null ? __wd__ : __workerAdopt__(__bkey__, __localDriver__(__bkey__, ___dc___, () -> new org.openqa.selenium.firefox.FirefoxDriver(___dc___)))); }\n");   // H3 (Δ154): worker browser pool
             	}
             } else if(config.getName().equalsIgnoreCase("ie")) {
                 b.append("org.openqa.selenium.ie.InternetExplorerOptions ___dc___ = new org.openqa.selenium.ie.InternetExplorerOptions();\n");
@@ -234,7 +234,7 @@ final class DriverInitCodegen {
             	if(!plainLocal(config, "edge")) {   // Δ145d: as chrome/firefox/ie: a selected device cloud (Δ157) routes plain edge too
             		b.append("{ WebDriver __wd__ = __workerDriver__(__bkey__); set___d___(__wd__ != null ? __wd__ : __workerAdopt__(__bkey__, getDockerDriver(__bkey__))); }\n");   // H3 (Δ154): worker browser pool
             	} else {
-            		b.append("{ WebDriver __wd__ = __workerDriver__(__bkey__); set___d___(__wd__ != null ? __wd__ : __workerAdopt__(__bkey__, new org.openqa.selenium.edge.EdgeDriver(___dc___))); }\n");   // H3 (Δ154): worker browser pool
+            		b.append("{ WebDriver __wd__ = __workerDriver__(__bkey__); set___d___(__wd__ != null ? __wd__ : __workerAdopt__(__bkey__, __localDriver__(__bkey__, ___dc___, () -> new org.openqa.selenium.edge.EdgeDriver(___dc___)))); }\n");   // H3 (Δ154): worker browser pool
             	}
             } else if(config.getName().equalsIgnoreCase("remote-chrome")) {
                 b.append("DesiredCapabilities ___dc___ = DesiredCapabilities.chrome();\n");

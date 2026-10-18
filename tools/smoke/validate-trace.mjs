@@ -20,6 +20,7 @@
 // ran — performance/memory, cpu, coverage and video. Dependency-free (node:fs + node:zlib).
 //
 // Usage:  node tools/smoke/validate-trace.mjs <output-dir>     # defaults to '.'
+//         node tools/smoke/validate-trace.mjs <output-dir> --cdp-features required|skip   # Δ212 (trace-e2e.sh --protocol)
 // Exit non-zero on any failed check or if no trace bundle is found.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -78,6 +79,10 @@ function readZip(file) {
 
 function main() {
   const outdir = process.argv[2] || '.';
+  const ci = process.argv.indexOf('--cdp-features');
+  const cdpFeatures = ci > 0 ? process.argv[ci + 1] : '';
+  if (cdpFeatures && cdpFeatures !== 'required' && cdpFeatures !== 'skip') { console.log(`FAIL: --cdp-features required|skip, not ${cdpFeatures}`); return 2; }
+  let skipped = 0;
   const tz = findTrace(outdir);
   if (!tz) {
     console.log(`FAIL: no *-trace.zip found under ${outdir}`);
@@ -86,8 +91,8 @@ function main() {
     return 1;
   }
   console.log(`trace bundle: ${tz} (${fs.statSync(tz).size} bytes)`);
-  let fails = 0;
-  const check = (cond, msg) => { console.log((cond ? '  ok  ' : ' FAIL ') + msg); if (!cond) fails++; };
+  let fails = 0, passed = 0;
+  const check = (cond, msg) => { console.log((cond ? '  ok  ' : ' FAIL ') + msg); if (!cond) fails++; else passed++; };
 
   const { names, read } = readZip(tz);
 
@@ -116,16 +121,23 @@ function main() {
 
   check([...names].some((n) => n.startsWith('snapshots/')) || names.has('snapshots.ndjson'), 'snapshots present');
 
-  if (meta.recMetrics) check(names.has('performance.json') && names.has('memory.json'), 'performance.json + memory.json present (metrics)');
-  if (meta.recCpu) check(names.has('cpu.cpuprofile'), 'cpu.cpuprofile present');
-  if (meta.recCoverage) check(names.has('coverage.json'), 'coverage.json present');
-  if (meta.recVideo) check(names.has('video.mp4') || [...names].some((n) => n.startsWith('frames/')), 'video.mp4 (or frames/ fallback) present');
+  // Δ212: --cdp-features required (cdp / hybrid / auto: every recorder must have run, 15/15) | skip (BiDi only: the
+  // CDP-only recorders are reported as skipped, never failed) | default (legacy: checked only when the recorder ran)
+  const cdpOnly = (rec, cond, msg) => {
+    if (cdpFeatures === 'skip' && !rec) { console.log('  skip ' + msg + ' (CDP-only feature; this session runs on BiDi only)'); skipped++; return; }
+    if (cdpFeatures === 'required' || rec) check(Boolean(rec) && cond, msg);
+  };
+  if (cdpFeatures === 'required' || meta.recMetrics) check(Boolean(meta.recMetrics) && names.has('performance.json') && names.has('memory.json'), 'performance.json + memory.json present (metrics)');
+  cdpOnly(meta.recCpu, names.has('cpu.cpuprofile'), 'cpu.cpuprofile present');
+  cdpOnly(meta.recCoverage, names.has('coverage.json'), 'coverage.json present');
+  cdpOnly(meta.recVideo, names.has('video.mp4') || [...names].some((n) => n.startsWith('frames/')), 'video.mp4 (or frames/ fallback) present');
 
   check('truncatedBodies' in meta, 'metadata carries body-cap counters');
 
   console.log();
   console.log(`bundle entries: ${[...names].sort().join(', ')}`);
   console.log();
+  console.log(`checks: ${passed} passed, ${fails} failed, ${skipped} skipped`);
   if (fails === 0) {
     console.log('TRACE E2E VALIDATION PASSED - the recorder pipeline works against a real browser.');
     return 0;

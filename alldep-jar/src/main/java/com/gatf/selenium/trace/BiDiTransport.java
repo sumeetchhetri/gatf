@@ -461,6 +461,200 @@ public final class BiDiTransport implements BrowserControl {
         }
     }
 
+    // --- Δ212: session features over WebDriver BiDi (the ports of SeleniumTest.initBrowser's CDP calls) ---
+    private volatile String tapCollector;   // netapix's own data collector (separate from the trace's)
+    volatile boolean tapOn;   // captureResponses is listening (package-private for BiDiSessionFeaturesTest)
+    /** The BiDi modules the session features subscribed with; close() unsubscribes them. */
+    private final List<AutoCloseable> sessionModules = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @Override
+    public boolean supportsSession(SessionFeature f) {
+        return hasBiDi() && (f != SessionFeature.INSECURE_CERTS || insecureCertsAccepted());
+    }
+
+    // acceptInsecureCerts is a session capability: Δ212 asks for it on Chromium unless browserProtocol is cdp
+    private boolean insecureCertsAccepted() {
+        try {
+            Object v = ((org.openqa.selenium.HasCapabilities) driver).getCapabilities().getCapability("acceptInsecureCerts");
+            return Boolean.TRUE.equals(v) || "true".equals(String.valueOf(v));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** log.entryAdded: page console calls and uncaught JS errors (CDP's browser-side Log entries have no BiDi event). */
+    @Override
+    public boolean logConsole(java.util.function.Consumer<String> out) {
+        if (!hasBiDi()) return false;
+        try {
+            LogInspector li = new LogInspector(driver);
+            sessionModules.add(li);
+            li.onConsoleEntry(e -> { try { out.accept(SessionLines.console(e.getLevel(), e.getText())); } catch (Exception ignored) {} });
+            li.onJavaScriptLog(e -> { try { out.accept(SessionLines.console(e.getLevel(), e.getText())); } catch (Exception ignored) {} });
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** network.beforeRequestSent + network.responseCompleted. */
+    @Override
+    public boolean logNetwork(java.util.function.Consumer<String> out) {
+        if (!hasBiDi()) return false;
+        try {
+            Network n = new Network(driver);
+            sessionModules.add(n);
+            n.onBeforeRequestSent(ev -> { try { out.accept(SessionLines.request(ev.getRequest().getMethod(), ev.getRequest().getUrl())); } catch (Exception ignored) {} });
+            n.onResponseCompleted(ev -> { try { out.accept(SessionLines.response(ev.getResponseData().getStatus(), ev.getResponseData().getUrl())); } catch (Exception ignored) {} });
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** browsingContext.contextCreated / contextDestroyed, top-level contexts only (CDP: "page" targets). */
+    @Override
+    public boolean trackTabs(TabListener l) {
+        if (!hasBiDi()) return false;
+        try {
+            org.openqa.selenium.bidi.module.BrowsingContextInspector bi = new org.openqa.selenium.bidi.module.BrowsingContextInspector(driver);
+            sessionModules.add(bi);
+            bi.onBrowsingContextCreated(c -> { if (c.getParentBrowsingContext() == null) l.opened(c.getId(), "", c.getUrl()); });
+            bi.onBrowsingContextDestroyed(c -> { if (c.getParentBrowsingContext() == null) l.closed(c.getId()); });
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** network.setCacheBehavior bypass (all contexts). */
+    @Override
+    public boolean disableCache() {
+        if (!hasBiDi()) return false;
+        try {
+            Map<String, Object> p = new LinkedHashMap<>();
+            p.put("cacheBehavior", "bypass");
+            BidiRaw.send(driver, "network.setCacheBehavior", p);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Nothing to send: in effect when the session was created with acceptInsecureCerts. */
+    @Override
+    public boolean ignoreCertErrors() { return hasBiDi() && insecureCertsAccepted(); }
+
+    /**
+     * netapix over BiDi: network.responseCompleted, plus a network data collector that exists only while a netapix step
+     * waits ({@link #responseCaptureWindow}), then network.getData for the match. Not network.addIntercept(responseStarted)
+     * + continueResponse: a body cannot be read while its response is paused (getData answers "no such network data"
+     * until the request completes; Δ212 BiDi probe on Chrome 153), and an intercept pauses every response. Closing the
+     * window removes the collector, which frees every body it kept (verifier m8: no per-response round trip outside it).
+     */
+    @Override
+    public boolean captureResponses(ResponseTap tap) {
+        if (!hasBiDi()) return false;
+        try {
+            Network n = new Network(driver);
+            sessionModules.add(n);
+            n.onResponseCompleted(ev -> {
+                try {
+                    String collector = tapCollector;
+                    if (collector == null || !tap.active()) return;
+                    RequestData req = ev.getRequest();
+                    String rid = req.getRequestId();
+                    ResponseData resp = ev.getResponseData();
+                    tap.seen(rid, resp.getStatus());
+                    if (!tap.wants(req.getMethod(), req.getUrl())) return;
+                    Map<String, String> h = headers(resp.getHeaders());
+                    String mime = ResponseTap.mimeType(h);
+                    Map<String, Object> gp = new LinkedHashMap<>();
+                    gp.put("dataType", "response");
+                    gp.put("request", rid);
+                    gp.put("collector", collector);
+                    gp.put("disown", true);
+                    String body = null;
+                    try {
+                        Object g = BidiRaw.send(driver, "network.getData", gp);
+                        byte[] b = decodeBytes(g instanceof Map ? ((Map<?, ?>) g).get("bytes") : null);
+                        body = b == null ? null : new String(b, java.nio.charset.StandardCharsets.UTF_8);
+                    } catch (Exception noBody) { /* over the size cap, a redirect, or evicted: status + headers only */ }
+                    tap.onResponse(rid, resp.getStatus(), h, mime != null ? mime : stripParams(resp.getMimeType()), body);
+                } catch (Exception ignored) {
+                }
+            });
+            tapOn = true;
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Δ212: a netapix step starts (open) or ends: add or remove netapix's data collector. */
+    @Override
+    public void responseCaptureWindow(boolean open) {
+        if (!tapOn) return;
+        if (open) {
+            if (tapCollector != null) return;
+            try {
+                Map<String, Object> p = new LinkedHashMap<>();
+                p.put("dataTypes", java.util.Collections.singletonList("response"));
+                p.put("maxEncodedDataSize", TAP_MAX_BODY);
+                Object r = BidiRaw.send(driver, "network.addDataCollector", p);
+                Object id = r instanceof Map ? ((Map<?, ?>) r).get("collector") : null;
+                if (id != null) tapCollector = String.valueOf(id);
+            } catch (Exception ignored) { /* no collector: the match is reported with status + headers only */ }
+        } else {
+            removeTapCollector();
+        }
+    }
+
+    private void removeTapCollector() {
+        String tc = tapCollector;
+        tapCollector = null;
+        if (tc != null) {
+            try {
+                Map<String, Object> p = new LinkedHashMap<>();
+                p.put("collector", tc);
+                BidiRaw.send(driver, "network.removeDataCollector", p);
+            } catch (Exception ignored) {}
+        }
+    }
+
+    static final long TAP_MAX_BODY = 20L * 1024 * 1024;
+
+    private static String stripParams(String mime) {
+        return mime == null || mime.indexOf(';') == -1 ? mime : mime.substring(0, mime.indexOf(';'));
+    }
+
+    /**
+     * upload: input.setFiles on the element (a classic element id is its BiDi shared id) in the current top-level
+     * context; if the browser refuses (an element inside a frame, say), classic sendKeys of the paths.
+     */
+    @Override
+    public boolean setFileInput(Object element, List<String> files) {
+        if (!hasBiDi() || !(element instanceof org.openqa.selenium.WebElement) || files == null || files.isEmpty()) return false;
+        try {
+            if (element instanceof org.openqa.selenium.remote.RemoteWebElement) {
+                Map<String, Object> ref = new LinkedHashMap<>();
+                ref.put("sharedId", ((org.openqa.selenium.remote.RemoteWebElement) element).getId());
+                Map<String, Object> p = new LinkedHashMap<>();
+                p.put("context", driver.getWindowHandle());
+                p.put("element", ref);
+                p.put("files", files);
+                BidiRaw.send(driver, "input.setFiles", p);
+                return true;
+            }
+        } catch (Exception refused) { /* fall through to classic */ }
+        try {
+            ((org.openqa.selenium.WebElement) element).sendKeys(String.join("\n", files));
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     // BiDi network.BytesValue: {type:"string", value:"..."} | {type:"base64", value:"..."}
     static byte[] decodeBytes(Object bytes) {
         if (!(bytes instanceof Map)) return null;
@@ -531,6 +725,12 @@ public final class BiDiTransport implements BrowserControl {
                 BidiRaw.send(driver, "network.removeDataCollector", p);
             } catch (Exception ignored) {}
         }
+        removeTapCollector();   // Δ212: netapix's collector
+        tapOn = false;
+        for (AutoCloseable m : sessionModules) {   // Δ212: the session features' listeners (verifier m11)
+            try { m.close(); } catch (Exception ignored) {}
+        }
+        sessionModules.clear();
         this.networkOn = false;
         this.consoleOn = false;
         this.netListener = null;

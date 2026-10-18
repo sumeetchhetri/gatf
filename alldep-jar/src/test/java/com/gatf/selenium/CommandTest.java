@@ -484,6 +484,17 @@ class CommandTest {
     }
 
     @Test
+    void openFirefoxGeneratesCompilingCode() throws Exception {
+        // Δ212: FirefoxProfile lost setAcceptUntrustedCertificates / setAssumeUntrustedCertificateIssuer in Selenium 4.54,
+        // so no `open firefox` script compiled (found by trace-e2e --browser firefox)
+        for (String key : new String[] { "firefox", "firefox-dkr" }) {
+            String code = driverBlock(key);
+            assertThat(code).doesNotContain("getProfile()").contains("ACCEPT_INSECURE_CERTS");
+            assertThat(compileDriverBlock(key, code)).as(key).isEmpty();
+        }
+    }
+
+    @Test
     void openSafariGoesThroughGetDockerDriverWithoutInsecureCerts() throws Exception {
         // Δ145d (from Δ159): safaridriver refuses acceptInsecureCerts=true; a direct SafariDriver skipped the Grid and the
         // tracing webSocketUrl that BrowserDrivers.create adds

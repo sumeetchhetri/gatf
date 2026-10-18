@@ -33,12 +33,22 @@
 #
 # To exercise the BiDi transport instead of CDP, add TRACE_PROTOCOL=bidi.
 #
+# Δ212: --protocol cdp|hybrid|auto|bidi|noop-cdp sets browserProtocol (noop-cdp = auto with
+# -Dgatf.cdp.disable=true, i.e. Selenium's no-op CDP binding). cdp, hybrid and auto must pass 15/15;
+# under bidi and noop-cdp the CDP-only checks (cpu, coverage, video) are reported as skipped.
+#   SELENIUM_REMOTE_URL=http://localhost:4444 JAVA_HOME=... tools/smoke/trace-e2e.sh --protocol hybrid
+#
 # Env:
 #   SELENIUM_REMOTE_URL   required, e.g. http://localhost:4444 (official image / Grid)
 #   JAVA_HOME             required, a full JDK (the generated-test javac)
 #   GATF_JAR              explicit shaded jar (else auto-resolved / built)
 #   BUILD=1 | --build     force the Maven build
-#   TRACE_PROTOCOL        cdp (default) | bidi
+#   TRACE_PROTOCOL        traceProtocol override: bidi | hybrid (unset: follows --protocol)
+#   --protocol P          browserProtocol: cdp | hybrid | auto | bidi | noop-cdp (unset: the config default, auto)
+#   --browser B           chrome (default) | edge | firefox: the script's `open chrome` opens B instead. Firefox has
+#                         no CDP, so its CDP-only checks are reported as skipped
+#   TRACE_SEL             the script to run (default sample-project/tests/trace-smoke.sel, which opens
+#                         https://example.com); point it at a local page where the Grid has no internet
 #
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -46,7 +56,38 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 cd "${REPO_ROOT}"
 
 BUILD="${BUILD:-0}"
-for a in "$@"; do case "$a" in --build) BUILD=1 ;; -h|--help) sed -n '2,34p' "$0"; exit 0 ;; esac; done
+PROTOCOL=""
+BROWSER="chrome"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --build) BUILD=1 ;;
+    --protocol) PROTOCOL="${2:-}"; shift ;;
+    --protocol=*) PROTOCOL="${1#--protocol=}" ;;
+    --browser) BROWSER="${2:-}"; shift ;;
+    --browser=*) BROWSER="${1#--browser=}" ;;
+    -h|--help) sed -n '2,45p' "$0"; exit 0 ;;
+  esac
+  shift
+done
+JAVA_PROPS=()
+CDP_FEATURES=""
+case "${PROTOCOL}" in
+  "") ;;
+  cdp|hybrid|auto) CDP_FEATURES="required" ;;
+  bidi) CDP_FEATURES="skip" ;;
+  noop-cdp) CDP_FEATURES="skip"; JAVA_PROPS+=("-Dgatf.cdp.disable=true") ;;
+  *) echo "--protocol must be cdp, hybrid, auto, bidi or noop-cdp (got '${PROTOCOL}')"; exit 2 ;;
+esac
+case "${BROWSER}" in
+  chrome|edge) BROWSER_ARGS="--headless=new --no-sandbox --disable-dev-shm-usage" ;;
+  firefox) BROWSER_ARGS="-headless"; CDP_FEATURES="skip" ;;
+  *) echo "--browser must be chrome, edge or firefox (got '${BROWSER}')"; exit 2 ;;
+esac
+BROWSER_PROTOCOL="${PROTOCOL}"
+# without --protocol, trace over CDP as before; with it, an unset TRACE_PROTOCOL follows the session's protocol
+TRACE_PROTOCOL_XML="${TRACE_PROTOCOL:-}"
+[ -z "${PROTOCOL}" ] && [ -z "${TRACE_PROTOCOL_XML}" ] && TRACE_PROTOCOL_XML="cdp"
+[ "${PROTOCOL}" = "noop-cdp" ] && BROWSER_PROTOCOL="auto"
 
 log()  { printf '\n\033[1m== %s ==\033[0m\n' "$*"; }
 note() { printf '   %s\n' "$*"; }
@@ -78,7 +119,7 @@ note "jar: ${GATF_JAR}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "${WORK}"' EXIT
 mkdir -p "${WORK}/data" "${WORK}/out"
-cp sample-project/tests/trace-smoke.sel "${WORK}/data/"
+sed "s/^open chrome\b/open ${BROWSER}/" "${TRACE_SEL:-sample-project/tests/trace-smoke.sel}" > "${WORK}/data/trace-smoke.sel"
 
 CONFIG="${WORK}/gatf-trace-config.xml"
 cat > "${CONFIG}" <<EOF
@@ -94,7 +135,8 @@ cat > "${CONFIG}" <<EOF
   <loadTestingEnabled>false</loadTestingEnabled>
   <isSeleniumExecutor>true</isSeleniumExecutor>
   <enableTrace>true</enableTrace>
-  <traceProtocol>${TRACE_PROTOCOL:-cdp}</traceProtocol>
+${TRACE_PROTOCOL_XML:+  <traceProtocol>${TRACE_PROTOCOL_XML}</traceProtocol>}
+${BROWSER_PROTOCOL:+  <browserProtocol>${BROWSER_PROTOCOL}</browserProtocol>}
   <traceNetwork>true</traceNetwork>
   <traceConsole>true</traceConsole>
   <traceSnapshots>true</traceSnapshots>
@@ -110,8 +152,8 @@ cat > "${CONFIG}" <<EOF
   </seleniumScripts>
   <seleniumDriverConfigs>
     <seleniumDriverConfig>
-      <name>chrome</name>
-      <arguments>--headless=new --no-sandbox --disable-dev-shm-usage</arguments>
+      <name>${BROWSER}</name>
+      <arguments>${BROWSER_ARGS}</arguments>
     </seleniumDriverConfig>
   </seleniumDriverConfigs>
   <javaHome>${JAVA_HOME}/</javaHome>
@@ -120,14 +162,14 @@ cat > "${CONFIG}" <<EOF
 </gatf-execute-config>
 EOF
 
-log "run (all recorders enabled, protocol=${TRACE_PROTOCOL:-cdp}) against ${SELENIUM_REMOTE_URL}"
+log "run (all recorders enabled, browser=${BROWSER}, browserProtocol=${PROTOCOL:-default}, traceProtocol=${TRACE_PROTOCOL_XML:-session}) against ${SELENIUM_REMOTE_URL}"
 note "workdir: ${WORK}"
 # The -selenium executor resolves testCases/out AND the config file relative to the current
 # dir (new File(testCasesBasePath, configFile)), so run from WORK and pass the config by name.
 # SELENIUM_REMOTE_URL is already exported, so addWdm drives the official Grid via se:cdp.
-if ! ( cd "${WORK}" && "${JAVA_HOME}/bin/java" -jar "${GATF_JAR}" -selenium "$(basename "${CONFIG}")" ); then
+if ! ( cd "${WORK}" && "${JAVA_HOME}/bin/java" ${JAVA_PROPS[@]+"${JAVA_PROPS[@]}"} -jar "${GATF_JAR}" -selenium "$(basename "${CONFIG}")" ); then
   note "GATF exited non-zero -- validating any trace.zip that was still produced."
 fi
 
 log "validate the produced trace.zip"
-node "${REPO_ROOT}/tools/smoke/validate-trace.mjs" "${WORK}/out"
+node "${REPO_ROOT}/tools/smoke/validate-trace.mjs" "${WORK}/out" ${CDP_FEATURES:+--cdp-features "${CDP_FEATURES}"}

@@ -180,6 +180,14 @@ final class BrowserDrivers {
 		}
 	}
 
+	/** Δ212 m6: drop the BiDi socket request GATF added (and acceptInsecureCerts when GATF added that too). */
+	static void stripSocket(org.openqa.selenium.Capabilities caps, boolean insecureCertsToo) {
+		if (!(caps instanceof org.openqa.selenium.MutableCapabilities)) return;
+		org.openqa.selenium.MutableCapabilities m = (org.openqa.selenium.MutableCapabilities) caps;
+		m.setCapability("webSocketUrl", (Object) null);
+		if (insecureCertsToo) m.setCapability("acceptInsecureCerts", (Object) null);
+	}
+
 	static WebDriver create(String browserName, org.openqa.selenium.Capabilities caps, AcceptanceTestContext ___cxt___) {
 		// G9: tracing over WebDriver BiDi needs the session to negotiate a BiDi socket ('webSocketUrl').
 		// Non-Chromium browsers (Firefox, Safari) have no CDP, so they always trace over BiDi; Chrome/Edge
