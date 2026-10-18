@@ -126,7 +126,7 @@ public class FindCommand extends Command {
                     by1 = state.unsanitize(by1);
                     classifier1 = parts[1].substring(parts[1].indexOf("@")+1).trim();
                     classifier1 = state.unsanitize(classifier1);
-                    if(classifier1.charAt(0)==classifier1.charAt(classifier1.length()-1)) {
+                    if(classifier1.length()>1 && classifier1.charAt(0)==classifier1.charAt(classifier1.length()-1)) {   // Δ203: was an index error on '' / a lone quote
                         if(classifier1.charAt(0)=='"' || classifier1.charAt(0)=='\'') {
                         	classifier1 = classifier1.substring(1, classifier1.length()-1);
                         }
@@ -154,7 +154,7 @@ public class FindCommand extends Command {
                     by = state.unsanitize(by);
                     classifier = parts[3].substring(parts[3].indexOf("@")+1).trim();
                     classifier = state.unsanitize(classifier);
-                    if(classifier.charAt(0)==classifier.charAt(classifier.length()-1)) {
+                    if(classifier.length()>1 && classifier.charAt(0)==classifier.charAt(classifier.length()-1)) {   // Δ203
                         if(classifier.charAt(0)=='"' || classifier.charAt(0)=='\'') {
                             classifier = classifier.substring(1, classifier.length()-1);
                         }
@@ -184,6 +184,9 @@ public class FindCommand extends Command {
 	                    by = state.unsanitize(by);
 	                    classifier = parts[0].substring(parts[0].indexOf("@")+1).trim();
 	                    classifier = state.unsanitize(classifier);
+	                    if(classifier.isEmpty() || classifier.equals("'") || classifier.equals("\"")) {   // Δ203: was an index error, reported as 'Index 0 out of bounds'
+	                        throwError(cmdDetails, new RuntimeException("Invalid selector, " + by + "@ needs a value, e.g. " + by + "@'value'"));
+	                    }
 	                    if(classifier.charAt(0)==classifier.charAt(classifier.length()-1)) {
 	                        if(classifier.charAt(0)=='"' || classifier.charAt(0)=='\'') {
 	                            classifier = classifier.substring(1, classifier.length()-1);

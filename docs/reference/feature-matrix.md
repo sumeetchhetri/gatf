@@ -20,8 +20,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | Importers | 7 | 7 | 0 | 100.0 % |
 | Exporters | 2 | 2 | 0 | 100.0 % |
 | Plugins | 9 | 6 | 3 | 66.7 % |
-| Declared by cards | 324 | 324 | 0 | 100.0 % |
-| **Total** | 898 | 658 | 240 | 73.3 % |
+| Declared by cards | 326 | 326 | 0 | 100.0 % |
+| **Total** | 900 | 660 | 240 | 73.3 % |
 
 ## Seleasy commands
 
@@ -619,14 +619,14 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `postman` | `ApiImportersTest` |
 | `har` | `ApiImportersTest` |
 | `openapi` | `OpenApiImporterTest` |
-| `flow` | `FlowToLoadTest` |
+| `flow` | `FlowToLoadTest`, `FlowToLoadWperfkParityTest#aMultipartStepSaysItsLoadRunsWithoutTheBody`, `FlowToLoadWperfkParityTest#everyStepRunsWithTheFlowsUsersDurationAndRate` |
 
 ## Exporters
 
 | Feature | Tests |
 |---|---|
-| `playwright` | `ExportGoldenTest`, `PlaywrightExporterTest` |
-| `selenium-java` | `ExportSeleniumCompileTest`, `SeleniumJavaExporterTest`, `SeleniumJavaGoldenTest` |
+| `playwright` | `ExportCatalogAuditTest#everyDecisionMatchesWhatTheExporterDoes`, `ExportCatalogAuditTest#everyPartialSampleShowsItsTodoOrNote`, `ExportFuzzTest#corpusAndFuzzedPlaywrightExportsTypecheck`, `ExportGoldenTest`, `PlaywrightExporterTest` |
+| `selenium-java` | `ExportCatalogAuditTest#everyDecisionMatchesWhatTheExporterDoes`, `ExportFuzzTest#fuzzedScriptsExportAndCompileAsSeleniumJava`, `ExportSeleniumCompileTest`, `SeleniumJavaExporterTest`, `SeleniumJavaGoldenTest` |
 
 ## Plugins
 
@@ -937,6 +937,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `debug-adapter` | `debug.test.mjs` |
 | `grammar` | `grammar-catalog.test.mjs`, `grammar.test.mjs` |
 | `plugin-completion` | `plugins.test.mjs`, `server.test.mjs` |
+| `seleasy.transpiler-escaping` | `TranspilerFuzzTest#everyCodegenCorpusScriptCompiles`, `TranspilerFuzzTest#fuzzedScriptsAreParseErrorsOrCompile`, `TranspilerFuzzTest#referenceVarExamplesCompile` |
+| `seleasy.parse-errors-on-their-line` | `ParseErrorLineTest#everyMalformedStatementIsAParseErrorOnItsLine`, `ParseErrorLineTest#optionalHttpAndMailArgumentsMayBeLeftOut` |
 | `runtime.http.virtual-dispatch` | `HttpDispatchTest` |
 | `runtime.http.max-timeout` | `HttpDispatchTest#theRequestTimeoutStillApplies`, `HttpDispatchTest#timeoutUsesTheConfiguredValueElseTheCeiling` |
 | `ui.server.graceful-shutdown` | `ServerShutdownTest` |

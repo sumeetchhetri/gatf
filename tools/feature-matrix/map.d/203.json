@@ -1,0 +1,9 @@
+{
+  "features": [
+    {"id": "exporter:playwright", "kind": "exporter", "tests": ["ExportCatalogAuditTest#everyDecisionMatchesWhatTheExporterDoes", "ExportCatalogAuditTest#everyPartialSampleShowsItsTodoOrNote", "ExportFuzzTest#corpusAndFuzzedPlaywrightExportsTypecheck"]},
+    {"id": "exporter:selenium-java", "kind": "exporter", "tests": ["ExportCatalogAuditTest#everyDecisionMatchesWhatTheExporterDoes", "ExportFuzzTest#fuzzedScriptsExportAndCompileAsSeleniumJava"]},
+    {"id": "importer:flow", "kind": "importer", "tests": ["FlowToLoadWperfkParityTest#everyStepRunsWithTheFlowsUsersDurationAndRate", "FlowToLoadWperfkParityTest#aMultipartStepSaysItsLoadRunsWithoutTheBody"]},
+    {"id": "seleasy.transpiler-escaping", "kind": "api-feature", "declared": true, "tests": ["TranspilerFuzzTest#fuzzedScriptsAreParseErrorsOrCompile", "TranspilerFuzzTest#everyCodegenCorpusScriptCompiles", "TranspilerFuzzTest#referenceVarExamplesCompile"]},
+    {"id": "seleasy.parse-errors-on-their-line", "kind": "api-feature", "declared": true, "tests": ["ParseErrorLineTest#everyMalformedStatementIsAParseErrorOnItsLine", "ParseErrorLineTest#optionalHttpAndMailArgumentsMayBeLeftOut"]}
+  ]
+}

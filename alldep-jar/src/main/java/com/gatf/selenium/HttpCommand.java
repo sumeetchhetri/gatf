@@ -24,23 +24,23 @@ public class HttpCommand extends Command {
     	HttpCommand(String cmd, Object[] cmdDetails, CommandState state) {
             super(cmdDetails, state);
             String[] parts = cmd.trim().split("[\t ]+");
-            if(StringUtils.isBlank(parts[0])) {
+            if(parts.length<=0 || StringUtils.isBlank(parts[0])) {
             	throwParseError(null, new RuntimeException("Http Simulator Request Checker command needs test name argument"));
             }
             name = unSantizedUnQuoted(parts[0].trim(), state);
-            if(StringUtils.isBlank(parts[1])) {
+            if(parts.length<=1 || StringUtils.isBlank(parts[1])) {
             	throwParseError(null, new RuntimeException("Http Simulator Request Checker command needs from address argument"));
             }
             from = unSantizedUnQuoted(parts[1].trim(), state);
-            if(StringUtils.isBlank(parts[2])) {
+            if(parts.length<=2 || StringUtils.isBlank(parts[2])) {
             	throwParseError(null, new RuntimeException("Http Simulator Request Checker command needs to address argument"));
             }
             to = unSantizedUnQuoted(parts[2].trim(), state);
-            if(StringUtils.isBlank(parts[3])) {
+            if(parts.length<=3 || StringUtils.isBlank(parts[3])) {
             	throwParseError(null, new RuntimeException("Http Simulator Request Checker command needs content argument"));
             }
             content = unSantizedUnQuoted(parts[3].trim(), state);
-            if(StringUtils.isNotBlank(parts[4])) {
+            if(parts.length>4 && StringUtils.isNotBlank(parts[4])) {
 	            try {
 					timeout = Long.parseLong(parts[4].trim());
 				} catch (Exception e) {

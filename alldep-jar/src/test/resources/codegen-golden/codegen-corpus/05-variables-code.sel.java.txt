@@ -97,19 +97,19 @@ Object var1 = var0;
 
 ___add_var__("var1", var1);
 /*GATF_LINE@<ROOT>/tests/05-variables-code.sel:6*/__set__cln__("<ROOT>/tests/05-variables-code.sel:6");
-String var2 = 123455;
+String var2 = java.util.Objects.toString(123455, null);
 
 ___add_var__("var2", var2);
 /*GATF_LINE@<ROOT>/tests/05-variables-code.sel:7*/__set__cln__("<ROOT>/tests/05-variables-code.sel:7");
-String var3 = 123.455;
+String var3 = java.util.Objects.toString(123.455, null);
 
 ___add_var__("var3", var3);
 /*GATF_LINE@<ROOT>/tests/05-variables-code.sel:8*/__set__cln__("<ROOT>/tests/05-variables-code.sel:8");
-String var4 = true;
+String var4 = java.util.Objects.toString(true, null);
 
 ___add_var__("var4", var4);
 /*GATF_LINE@<ROOT>/tests/05-variables-code.sel:9*/__set__cln__("<ROOT>/tests/05-variables-code.sel:9");
-String var5 = new java.util.Date();
+String var5 = java.util.Objects.toString(new java.util.Date(), null);
 
 ___add_var__("var5", var5);
 /*GATF_LINE@<ROOT>/tests/05-variables-code.sel:10*/__set__cln__("<ROOT>/tests/05-variables-code.sel:10");Object var6 = null;

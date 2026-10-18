@@ -26,7 +26,9 @@ public class GotoCommand extends Command {
         }
         String javacode() {
             //String exnm = state.evarname();
-            return "navigateTo(___cw___, evaluate(\""+state.sanitize(url).replace("\\", "\\\\")+"\"));\n";
+            // Δ203: was state.sanitize(url), which put a ######uuid###### placeholder in place of any quoted part of the URL
+            // (goto 'http://x/?q="a"' navigated to the placeholder) and left a lone " unescaped (the Java did not compile)
+            return "navigateTo(___cw___, evaluate(\""+url.replace("\\", "\\\\").replace("\"", "\\\"")+"\"));\n";
         }
         GotoCommand(Object[] cmdDetails, CommandState state) {
             super(cmdDetails, state);

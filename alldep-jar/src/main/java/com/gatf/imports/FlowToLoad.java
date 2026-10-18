@@ -30,6 +30,7 @@ import com.gatf.executor.core.PerformanceConfig;
 import com.gatf.executor.core.TestCase;
 import com.gatf.executor.core.WorkflowContextHandler;
 import com.gatf.executor.perf.LoadConfigOverlay;
+import com.gatf.executor.perf.PerfArgs;
 
 /**
  * M17 "load-test this flow": a functional UI run's {@code network.har} (from its trace) becomes a load test. The HAR
@@ -61,6 +62,8 @@ public final class FlowToLoad {
     public static final List<String> ENGINES = List.of("wperfk", "vegeta", "autocannon", "wrk", "wrk2");
     /** Δ163m: wperfk is the default load engine (decision D-5). */
     public static final String DEFAULT_ENGINE = "wperfk";
+    /** Δ203: the engines whose command line is {@link PerfArgs#wrk} (wperfk is wrk/wrk2-compatible). */
+    public static final List<String> WRK_FAMILY = List.of("wperfk", "wrk", "wrk2");
 
     public static final class Options {
         public int users = 10;
@@ -130,6 +133,7 @@ public final class FlowToLoad {
             users.add(u);
         }
         int step = 0;
+        PerformanceConfig first = null;
         for (TestCase tc : res.testCases) {
             step++;
             PerformanceConfig pc = new PerformanceConfig();
@@ -139,6 +143,7 @@ public final class FlowToLoad {
             if (o.rate > 0) pc.setRate(o.rate);
             else if (o.engine.equals("vegeta")) pc.setExtras(CLOSED_LOOP);   // users = concurrent workers, not vegeta's 50 req/s
             tc.setPerfConfig(pc);
+            if (first == null) first = pc;
             String d = "load step " + step + " of " + res.testCases.size();
             tc.setDescription(tc.getDescription() == null || tc.getDescription().isEmpty() ? d : tc.getDescription() + " — " + d);
         }
@@ -148,7 +153,10 @@ public final class FlowToLoad {
         for (ApiRequest r : reqs) {
             if (!ApiRequest.SUPPORTED_METHODS.contains(r.upperMethod())) continue;
             if (!r.formParts.isEmpty()) {
-                res.unsupported(r.line, r.upperMethod() + " " + r.url, "multipart body: in the API cases, but not in the vegeta targets file");
+                // Δ203: one row; no load engine sends a multipart body (wperfk's Lua script carries the method, headers and a text body only)
+                res.unsupported(r.line, r.upperMethod() + " " + r.url, "multipart body: " + o.engine
+                        + " sends no multipart body, so this load step runs without one and it is not in the vegeta targets file (the "
+                        + USERS_SUFFIX + " replay keeps it)");
                 continue;
             }
             String full = fullUrl(r);
@@ -180,6 +188,14 @@ public final class FlowToLoad {
         res.stat("durationSeconds", o.durationSeconds);
         if (o.rate > 0) res.stat("rate", o.rate);
         res.stat("vegetaTargets", inTargets);
+        if (o.engine.equals("wrk") && o.rate > 0) {
+            // Δ203: plain wrk has no rate flag (PerfArgs.wrk sends -R for wperfk and wrk2 only): say so, as the steps run closed-loop
+            res.unsupported(0, "rate " + o.rate, "wrk has no rate flag, so the steps run closed-loop at full speed; use wperfk or wrk2 for a rate");
+        }
+        if (WRK_FAMILY.contains(o.engine)) {
+            // Δ203: the flags every step's case runs with, from the same builder the executor uses (WrkTestCaseExecutor)
+            res.stat("engineArgs", o.engine + " " + String.join(" ", PerfArgs.wrk(o.engine, first)) + " [-s <step>.lua] <step url>");
+        }
         res.stat("vegetaCommand", "vegeta attack -format=json -targets=" + ImportResult.sideFileName(res.fileName, TARGETS_SUFFIX)
                 + (o.rate > 0 ? " -rate=" + o.rate : " -rate=0 -max-workers=" + o.users) + " -duration=" + o.durationSeconds + "s | vegeta report");
         return res;

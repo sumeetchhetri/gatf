@@ -72,7 +72,11 @@ public class IfCommand extends Command {
             this.negation = negation;
             String[] parts = cmd.trim().split("&");
             for (String part : parts) {
-            	if(part.charAt(0)==part.charAt(part.length()-1)) {
+            	String p = part.trim();   // Δ203: '? ' and '? \'' were index errors, reported without a reason
+            	if(p.isEmpty() || p.equals("'") || p.equals("\"")) {
+            		throwParseError(null, new RuntimeException("if needs a condition, e.g. ? id@'name' (conditions joined with &)"));
+            	}
+            	if(part.length()>1 && part.charAt(0)==part.charAt(part.length()-1)) {
                     if(part.charAt(0)=='"' || part.charAt(0)=='\'') {
                     	part = part.substring(1, part.length()-1);
                     }

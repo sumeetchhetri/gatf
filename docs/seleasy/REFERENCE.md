@@ -841,6 +841,8 @@ Examples :-
 	var var1 new java.util.Date()
 ```
 
+A double- or single-quoted value is text (`var who 'Ada'`). A double-quoted value is a Java string literal, so `"a\nb"` holds a newline; in a single-quoted value a backslash is literal (`'C:\temp'`). A number, boolean or other Java expression, such as `'a' + other`, is stored as its text (`123455`, `true`), and `@name` keeps the other variable's object.
+
 ### Read File line by line
 
 ```sel
