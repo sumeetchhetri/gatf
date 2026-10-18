@@ -84,7 +84,7 @@ public class GatfPluginExecutionHandler extends HttpHandler {
 			gatfConfig = getGatfPluginConfig(pluginType, mojo, request.getParameter("config"));
 			if(request.getMethod().equals(Method.GET) ) {
 				if(isStarted.get()) {
-					out.put("is_paused", mojo.getContext().isPauseElSearch(false));
+					out.put("is_paused", mojo.getContext()!=null && mojo.getContext().isPauseElSearch(false)); // wave-3 merge: null right after PUT /execute
 					if(pluginType.startsWith("executor-")) {
 						byte[] status = RuntimeReportUtil.getEntry();
 						if(status==null) {
@@ -281,7 +281,7 @@ public class GatfPluginExecutionHandler extends HttpHandler {
         			response.setStatus(HttpStatus.OK_200);
 				} else if(isStarted.get()) {
 					out.put("error", "Execution already in progress..");
-					out.put("is_paused", mojo.getContext().isPauseElSearch(false));
+					out.put("is_paused", mojo.getContext()!=null && mojo.getContext().isPauseElSearch(false)); // wave-3 merge: null right after PUT /execute
 					throw new RuntimeException(WorkflowContextHandler.OM.writeValueAsString(out));
 				} else {
 					out.put("error", "Unknown Error...");

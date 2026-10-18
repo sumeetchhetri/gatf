@@ -14,14 +14,14 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | Seleasy commands | 158 | 128 | 30 | 81.0 % |
 | CLI commands | 19 | 6 | 13 | 31.6 % |
 | CLI flags | 89 | 51 | 38 | 57.3 % |
-| Config fields | 207 | 86 | 121 | 41.5 % |
+| Config fields | 208 | 87 | 121 | 41.8 % |
 | REST endpoints | 70 | 35 | 35 | 50.0 % |
 | SPA routes | 12 | 12 | 0 | 100.0 % |
 | Importers | 7 | 7 | 0 | 100.0 % |
 | Exporters | 2 | 2 | 0 | 100.0 % |
 | Plugins | 9 | 6 | 3 | 66.7 % |
-| Declared by cards | 302 | 302 | 0 | 100.0 % |
-| **Total** | 875 | 635 | 240 | 72.6 % |
+| Declared by cards | 324 | 324 | 0 | 100.0 % |
+| **Total** | 898 | 658 | 240 | 73.3 % |
 
 ## Seleasy commands
 
@@ -415,6 +415,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `GatfExecutorConfig.loadMetrics` | `LoadMetricsRunIT` |
 | `GatfExecutorConfig.workers` | `ElasticTransportAndConfigTest`, `ElasticWorkerAdversarialTest` |
 | `GatfExecutorConfig.assertLegacyExistsOnly` | `ResponseValidatorCompareTest#theDefaultIsToCompare`, `ResponseValidatorCompareTest#theLegacyConfigFieldRestoresExistsOnly` |
+| `GatfExecutorConfig.browserProtocol` | `BrowserProtocolTest`, `TransportParityTest`, `trace-e2e.sh` |
 | `GatfTestDataConfig.globalVariables` | *gap* |
 | `GatfTestDataConfig.compareEnvBaseUrls` | *gap* |
 | `GatfTestDataConfig.dataSourceList` | *gap* |
@@ -946,7 +947,29 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `training.broken-lab-fails` | `TrainingLabsIT#aBrokenLabFailsTheCheck` |
 | `training.learner-verify` | `TrainingLabsIT#verifyReportsAnUnfinishedLab` |
 | `training.curriculum-structure` | `TrainingCurriculumTest#everyLabConfigAndApiTestBindsStrictly`, `TrainingCurriculumTest#everyLabHasItsPageAndEveryModulePageHasALab`, `TrainingCurriculumTest#everyLabScriptTranspiles`, `TrainingCurriculumTest#everyRepositoryLinkInTheTrainingPagesResolves` |
+| `training.wave2-modules` | `TrainingCurriculumTest#everyLabHasItsPageAndEveryModulePageHasALab`, `TrainingLabsIT#everyLabSolutionRunsGreenAndNoStartStateDoes`, `invoice-42.sel`, `kiosk.sel` |
+| `training.console-runs` | `TrainingLabsIT#everyLabSolutionRunsGreenAndNoStartStateDoes` |
+| `training.shop-search-store` | `TrainingLabsIT#everyLabSolutionRunsGreenAndNoStartStateDoes` |
 | `tool.bidi-probe` | `test-bidi-probe.sh` |
+| `transport.browser-protocol.resolution` | `BiDiSessionFeaturesTest#transportsSessionAndCdpUsable`, `BrowserProtocolTest` |
+| `transport.hybrid-cdp-parity-matrix` | `TransportParityTest#chromiumMatrixHybridAndAutoEqualCdp`, `TransportParityTest#docsTableIsGeneratedFromTheMatrix`, `TransportParityTest#hybridNeverLosesAFeatureWhateverBidiSupports`, `trace-e2e.sh` |
+| `transport.bidi-only-unavailable-warning` | `TransportParityTest#bidiOnlyListsCdpOnlyFeaturesAsUnavailableAndWarnsOncePerRun`, `trace-e2e.sh` |
+| `transport.session-features-bidi` | `BiDiSessionFeaturesTest`, `TransportParityTest#hybridSessionFeaturesCallTheRoutedSideAndFallBackAtRunTime` |
+| `selenium.netapix-response-match` | `ResponseTapTest` |
+| `transport.websocketurl-retry-fallback` | `CommandTest#openFirefoxGeneratesCompilingCode`, `SocketStripTest`, `SocketFallbackTest` |
+| `db.valkey.provider` | `DataSourceConsoleStoresTest#valkeyDataSourceUsesTheValkeyKindWithRedisArgs`, `RedisFixturesTest#valkeyIsABuiltInKindOnTheRedisProvider`, `RedisFixturesTest#valkeySeedSnapshotDiffRestoreTeardown` |
+| `db.fixtures.redis-valkey` | `RedisFixturesTest` |
+| `db.fixtures.cassandra` | `StoreDialectsTest#cassandraReadsTheKeyFromSystemSchemaAndBindsEveryValue` |
+| `db.fixtures.search` | `StoreDialectsTest#elasticMissingIndexIsAnEmptySnapshotAndWritesNeedAllowWrites`, `StoreDialectsTest#elasticSeedsWithBulkRefreshesBeforeChecksAndDeletesById` |
+| `db.fixtures.clickhouse` | `StoreDialectsTest#clickhouseSeedsJsonEachRowAndDeletesWithASyncMutation` |
+| `db.fixtures.dynamodb` | `StoreDialectsTest#dynamoBatchesTwentyFiveTypesValuesAndFailsOnUnprocessedItems` |
+| `db.fixtures.neo4j` | `CypherGuardFixtureTest`, `StoreDialectsTest#neo4jWritesOnlyThroughTheFixturePath` |
+| `db.fixtures.all-stores` | `StoreDialectsTest#everyBuiltInKindHasADialect`, `StoreDialectsTest#tableSpecsAcceptRedisKeysAndIndexNames` |
+| `ui.data-source-panel.store-kinds` | `DataSourceConsoleStoresTest#storeKindsAreListedButNotQueried`, `DataSourcePanel.test.tsx` |
+| `transport.cdp-version-neutral-client` | `CdpClientTest#aMissingAnswerTimesOut`, `CdpClientTest#attachesFlatToThePageAndFollowsNewTargets`, `CdpClientTest#closeFailsPendingCallsAndLaterSends`, `CdpClientTest#concurrentSendsAreAllAnswered`, `CdpClientTest#eventsReachTheirListenersInOrderOnlyForThePageSession`, `CdpClientTest#listenerClosingTheClientDoesNotHang`, `CdpClientTest#listenerSendingWhileManyEventsQueue`, `CdpClientTest#sendsOnThePageSessionAndReturnsTheResult`, `CdpClientTest#throwingListenersAndJunkFramesDoNotStopDispatch`, `CdpTransportPortTest`, `trace-e2e.sh` |
+| `transport.cdp-endpoint-discovery` | `CdpClientTest#gridEndpointIsSeCdpRewrittenToTheGridAddress`, `CdpClientTest#gridSessionThroughRemoteWebDriverAttaches`, `CdpClientTest#gridSessionThroughRemoteWebDriverGetsRewriteAndAuth`, `CdpClientTest#handshakeCarriesGridBasicAuthButNeverPrintsIt`, `CdpClientTest#localEndpointIsDebuggerAddressThenJsonVersion`, `CdpClientTest#onlyChromiumSessionsHaveAnEndpoint`, `CdpClientTest#rewriteOnlyInternalHosts` |
+| `transport.cdp-per-feature-degrade` | `CdpClientTest#anUnknownMethodSaysMethodNotFound`, `CdpTransportPortTest#aChangedEventShapeTurnsThatFeatureOffAndHybridFallsBackToBidi`, `CdpTransportPortTest#aMethodChromeDroppedTurnsThatFeatureOffWithOneWarning`, `CdpTransportPortTest#netapixDegradeNeverLeavesPausedResponsesHanging`, `CdpTransportPortTest#uploadFallsBackToSendKeysWhenTheDomMethodsAreGone` |
+| `build.no-cdp-binding` | `ReleaseHygieneTest#dependabotWatchesTheSeleniumVersionProperty`, `CdpClientTest#noCdpBindingOnTheClasspath`, `CdpClientTest#seleniumCoreIsOneVersion` |
 
 ## Gap list
 

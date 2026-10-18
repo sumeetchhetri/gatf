@@ -100,8 +100,8 @@ describe('Δ201 DataSourcePanel', () => {
     const withStores: DataSourcesIndex = {
       ...idx,
       dataSources: [
-        { name: 'cache', kind: 'valkey' as string as DataSourceInfo['kind'], url: null, allowWrites: true },
-        { name: 'search', kind: 'opensearch' as string as DataSourceInfo['kind'], url: null, allowWrites: false },
+        { name: 'cache', kind: 'valkey', url: null, allowWrites: true },
+        { name: 'search', kind: 'opensearch', url: null, allowWrites: false },
         ...idx.dataSources,
       ],
     };
