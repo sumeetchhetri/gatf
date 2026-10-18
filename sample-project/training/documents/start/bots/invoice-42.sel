@@ -1,0 +1,13 @@
+// Training lab: read an invoice PDF, key it into the back office, file its lines in Excel and mail them @rpa
+open chrome
+
+// TODO 1: read the first ruled table of fixtures/invoice-42.pdf into the variable lines (pdf tables ... index 0)
+// TODO 2: write lines as a table at A1 of sheet Lines in out/invoice-42.xlsx, then read cell C4 back into backpack
+
+goto http://127.0.0.1:8090/backoffice/
+?? testid@invoice-count text ="0 invoices"
+// TODO 3: key customer "Acme Ltd" with the amount $v{backpack}, save, and check the amount 39.00 is listed
+?? testid@invoice-count text ="1 invoice"
+
+// TODO 4: email out/invoice-42.xlsx to ap@example.test through the simulator (smtp://127.0.0.1:3025)
+// TODO 5: wait for that message with exactly that attachment (imap://127.0.0.1:3143, password ${secret:TRAINING_MAIL_PASSWORD})

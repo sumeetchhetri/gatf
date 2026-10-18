@@ -1,0 +1,31 @@
+{
+  "features": [
+    {
+      "id": "training.wave2-modules",
+      "kind": "training",
+      "tests": [
+        "TrainingLabsIT#everyLabSolutionRunsGreenAndNoStartStateDoes",
+        "TrainingCurriculumTest#everyLabHasItsPageAndEveryModulePageHasALab",
+        "sample-project/training/image-ocr/solution/bots/kiosk.sel",
+        "sample-project/training/documents/solution/bots/invoice-42.sel"
+      ],
+      "declared": true
+    },
+    {
+      "id": "training.console-runs",
+      "kind": "training",
+      "tests": [
+        "TrainingLabsIT#everyLabSolutionRunsGreenAndNoStartStateDoes"
+      ],
+      "declared": true
+    },
+    {
+      "id": "training.shop-search-store",
+      "kind": "training",
+      "tests": [
+        "TrainingLabsIT#everyLabSolutionRunsGreenAndNoStartStateDoes"
+      ],
+      "declared": true
+    }
+  ]
+}

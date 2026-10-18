@@ -1,0 +1,17 @@
+<TestCases>
+  <TestCase>
+    <!-- TODO 2: rename the case "Products under load": the Products* threshold is scoped to it by name -->
+    <name>Load the catalog</name>
+    <url>api/products</url>
+    <method>GET</method>
+    <expectedResCode>200</expectedResCode>
+    <perfConfig>
+      <type>wperfk</type>
+      <connections>10</connections>
+      <threads>2</threads>
+      <durationSeconds>5</durationSeconds>
+      <latency>true</latency>
+    </perfConfig>
+  </TestCase>
+  <!-- TODO 3: in gatf-config.json, add the four slo thresholds and a loadMetrics block with intervalMs 1000 -->
+</TestCases>

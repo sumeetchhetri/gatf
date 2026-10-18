@@ -51,7 +51,7 @@ import com.gatf.executor.core.WorkflowContextHandler;
 /**
  * Δ206: the training curriculum's structure, without running anything (TrainingLabsIT runs the labs). Every lab under
  * sample-project/training has a module page under docs/training and every module page has a lab; a ready module page
- * has its objectives, lesson, lab and self-check; a stub is marked TODO(wave2) on both sides; every repository link in
+ * has its objectives, lesson, lab and self-check; a stub is marked TODO(stub) on both sides; every repository link in
  * the training pages resolves; every lab config and API test file binds strictly to the model; every lab script
  * transpiles through Command, start and solution alike.
  */
@@ -118,11 +118,11 @@ class TrainingCurriculumTest {
                         problems.add(page + ": no 'Track · Time' line");
                     }
                 }
-                if (text.contains("TODO(wave2)")) problems.add(page + ": a ready module still says TODO(wave2)");
-            } else if (status.equals("todo-wave2")) {
-                if (!text.contains("TODO(wave2)")) problems.add(page + ": a stub module must say TODO(wave2)");
-                if (!Files.exists(dir.resolve("README.md")) || !read(dir.resolve("README.md")).contains("TODO(wave2)")) {
-                    problems.add(module + ": a stub lab needs a README.md that says TODO(wave2)");
+                if (text.contains("TODO(stub)")) problems.add(page + ": a ready module still says TODO(stub)");
+            } else if (status.equals("stub")) {
+                if (!text.contains("TODO(stub)")) problems.add(page + ": a stub module must say TODO(stub)");
+                if (!Files.exists(dir.resolve("README.md")) || !read(dir.resolve("README.md")).contains("TODO(stub)")) {
+                    problems.add(module + ": a stub lab needs a README.md that says TODO(stub)");
                 }
                 if (lab.path("runs").size() != 0) problems.add(module + ": a stub lab has runs");
             } else {
@@ -136,7 +136,7 @@ class TrainingCurriculumTest {
             }
         }
         if (!problems.isEmpty()) fail(String.join("\n", problems));
-        assertTrue(ready >= 8, "ready labs: " + ready);
+        assertTrue(ready >= 14, "ready labs: " + ready);   // Δ206a: every lab is written
     }
 
     @Test
@@ -180,7 +180,7 @@ class TrainingCurriculumTest {
             }
         }
         if (!problems.isEmpty()) fail(String.join("\n", problems));
-        assertTrue(configs >= 16 && cases >= 12, "configs " + configs + ", API test files " + cases);
+        assertTrue(configs >= 30 && cases >= 25, "configs " + configs + ", API test files " + cases);
     }
 
     /** As CodegenGoldenTest does for sample-project/tests: each lab state is a project; every .sel in it transpiles. */
@@ -201,6 +201,10 @@ class TrainingCurriculumTest {
             GatfExecutorConfig config = Command.getConfig(work.resolve("gatf-config.json").toString(), work.toString());
             config.setTestCasesBasePath(work.toString());
             config.setOutFilesBasePath(work.toString());
+            // Transpiling needs no simulators; the documents lab's mail simulator binds fixed ports
+            // and would clash with itself between the start and solution states.
+            if (config.getMailSimulator() != null) config.getMailSimulator().setEnabled(false);
+            if (config.getHtttpServerSimulator() != null) config.getHtttpServerSimulator().setEnabled(false);
             AcceptanceTestContext ctx = new AcceptanceTestContext();
             ctx.setGatfExecutorConfig(config);
             ctx.validateAndInit(true, false);
@@ -216,7 +220,7 @@ class TrainingCurriculumTest {
             }
         }
         if (!problems.isEmpty()) fail(String.join("\n", problems));
-        assertTrue(n >= 5, "lab scripts transpiled: " + n);
+        assertTrue(n >= 10, "lab scripts transpiled: " + n);
     }
 
     static List<Path> files(Path root) throws Exception {

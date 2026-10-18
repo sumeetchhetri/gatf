@@ -52,7 +52,13 @@ class TrainingLabsIT {
         assertEquals(0, r.exit, r.out);
         assertTrue(r.out.contains("ok    foundations-api/solution"), r.out);
         assertTrue(r.out.contains("ok    workflow-data/start is not green yet"), r.out);
-        assertTrue(r.out.contains("TODO(wave2) database-testing"), r.out);
+        // Δ206a: the six wave-2 modules are written: two console labs and two headless labs run here too
+        assertTrue(r.out.contains("ok    database-testing/solution"), r.out);
+        assertTrue(r.out.contains("ok    data-matrices/solution"), r.out);
+        assertTrue(r.out.contains("ok    live-load-view/solution"), r.out);
+        assertTrue(r.out.contains("ok    notifications/solution"), r.out);
+        assertTrue(r.out.contains("ok    notifications/start is not green yet"), r.out);
+        assertTrue(r.out.contains(" 0 stub(s): ok"), r.out);
     }
 
     /** The point of running labs in CI: a solution that no longer meets its lab.json fails the build. */

@@ -1,0 +1,15 @@
+{
+  "timeoutSeconds": 10,
+  "retries": 2,
+  "notifiers": [
+    {
+      "id": "shop-hook",
+      "type": "webhook",
+      "url": "${secret:file:secrets/shop-hook.txt}",
+      "headers": { "Authorization": "Bearer ${secret:TRAINING_HOOK_TOKEN}" },
+      "on": ["fail", "recover"],
+      "schedules": ["nightly-api"],
+      "template": "{{schedule}} {{event}}: {{failedCount}} failed\n{{failedTests}}"
+    }
+  ]
+}

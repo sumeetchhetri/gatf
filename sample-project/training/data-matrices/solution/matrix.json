@@ -1,0 +1,5 @@
+{
+  "mode": "cartesian",
+  "profiles": ["dev", "staging"],
+  "data": { "file": "tests/data/products.csv", "header": true, "idColumn": "productId" }
+}

@@ -1,0 +1,12 @@
+{
+  "baseUrl": "http://127.0.0.1:8090/",
+  "testCaseDir": "tests",
+  "outFilesDir": "out",
+  "isOrderByFileName": true,
+  "gatfTestDataConfig": {
+    "globalVariables": {
+      "user": "trainee",
+      "password": "gatf-training"
+    }
+  }
+}

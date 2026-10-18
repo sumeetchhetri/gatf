@@ -21,3 +21,7 @@ subtest "buy two things"
 	//         check out and wait for "Order placed: 2 item(s)"
 	?? role@status text ="Order placed: 2 item(s)"
 }
+
+@call "wrong password is refused"
+@call "sign in"
+@call "buy two things"

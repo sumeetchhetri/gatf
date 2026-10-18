@@ -113,4 +113,4 @@ Your numbers depend on your machine. In CI, and in `verify`, the lab runs agains
 
 ## Next
 
-[Module 7: Extending with plugins](extending-with-plugins.md) writes your own load engine. The [live load view](live-load-view.md) module is coming. Going further: [load testing](../how-to/load-testing.md) (concurrent users), [load metrics export](../how-to/load-metrics-export.md), [elastic workers](../how-to/elastic-workers.md).
+[Module 7: Extending with plugins](extending-with-plugins.md) writes your own load engine. [Module 3b: The live load view](live-load-view.md) watches this run while it goes. Going further: [load testing](../how-to/load-testing.md) (concurrent users), [load metrics export](../how-to/load-metrics-export.md), [elastic workers](../how-to/elastic-workers.md).

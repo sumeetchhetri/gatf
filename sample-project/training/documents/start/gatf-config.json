@@ -1,0 +1,23 @@
+{
+  "testCaseDir": "bots",
+  "outFilesDir": "out",
+  "isSeleniumExecutor": true,
+  "seleniumScripts": [
+    "invoice-42.sel"
+  ],
+  "autoWait": true,
+  "webFirstAssertions": true,
+  "seleniumDriverConfigs": [
+    {
+      "name": "chrome",
+      "arguments": "--headless=new"
+    }
+  ],
+  "mailSimulator": {
+    "enabled": true,
+    "login": "ap@example.test",
+    "password": "ap-training-mailbox",
+    "smtpPort": 3025,
+    "imapPort": 3143
+  }
+}

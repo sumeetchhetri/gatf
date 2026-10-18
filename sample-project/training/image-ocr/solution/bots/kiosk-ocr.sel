@@ -1,0 +1,9 @@
+// Training lab: the same kiosk, by the words painted on the canvas (needs Tesseract OCR) @rpa
+open chrome
+goto http://127.0.0.1:8090/kiosk/
+?? id@kiosk-status text ="Waiting"
+
+// read the painted total, then press the button labelled "Pay now"
+readimgtext ocr@'/total\s+[0-9.]+/i' totalLine
+click ocr@'Pay now'
+?? id@kiosk-status text ="Paid 12.50"

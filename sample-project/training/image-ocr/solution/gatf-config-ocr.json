@@ -1,0 +1,16 @@
+{
+  "testCaseDir": "bots",
+  "outFilesDir": "out",
+  "isSeleniumExecutor": true,
+  "seleniumScripts": [
+    "kiosk-ocr.sel"
+  ],
+  "autoWait": true,
+  "webFirstAssertions": true,
+  "seleniumDriverConfigs": [
+    {
+      "name": "chrome",
+      "arguments": "--headless=new --window-size=1280,900 --force-device-scale-factor=1"
+    }
+  ]
+}
