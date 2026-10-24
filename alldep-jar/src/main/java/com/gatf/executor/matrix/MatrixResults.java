@@ -46,7 +46,7 @@ import com.gatf.secret.Redactor;
  * {@code gatf merge-reports} (of a sharded matrix run) keeps rows apart.
  * <ul>
  * <li>{@code gatf-results.json}: every test record gets {@code matrixRow} (the stable row id), and {@code profile},
- *     {@code browser}, {@code row} for the axes the matrix has (what {@code gatf docs} reads as the run variant); the
+ *     {@code browser}, {@code axes} (Δ218: named axis → value), {@code row} for the axes the matrix has (what {@code gatf docs} reads as the run variant); the
  *     summary gets {@code matrixRow}, {@code matrixLabel} and the child's {@code exitCode}.</li>
  * <li>{@code gatf-junit.xml}: each suite is renamed {@code [<label>] <suite>} and carries a {@code gatf.matrix.row}
  *     property, so CI tools list rows separately.</li>
@@ -112,6 +112,7 @@ public final class MatrixResults {
         t.put("matrixRow", r.id);
         if (r.profile != null) t.put("profile", r.profile);
         if (r.browser != null) t.put("browser", r.browser);
+        if (!r.axes.isEmpty()) t.put("axes", new LinkedHashMap<String, Object>(r.axes));   // Δ218: named axes
         if (r.dataKey != null) t.put("row", Redactor.mask(r.dataKey));
     }
 

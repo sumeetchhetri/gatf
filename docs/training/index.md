@@ -19,7 +19,7 @@ The labs are in the repository under [`sample-project/training`](https://github.
 | Load | [3. Load and SLOs](load-and-slos.md) | 50 min | `load-slos` |
 | Load | [3b. The live load view](live-load-view.md) | 40 min | `live-load-view` |
 | Workflow and data | [4. Workflows, data, profiles and secrets](workflow-and-data.md) | 60 min | `workflow-data` |
-| Workflow and data | [4b. Data matrices](data-matrices.md) | 45 min | `data-matrices` |
+| Workflow and data | [4b. Data matrices](data-matrices.md) | 55 min | `data-matrices` |
 | Workflow and data | [4c. Database testing](database-testing.md) | 60 min | `database-testing` |
 | RPA | [5. RPA and desktop apps](rpa-and-desktop.md) | 60 min | `rpa-desktop` |
 | RPA | [5b. Image and OCR locators](image-and-ocr.md) | 45 min | `image-ocr` |

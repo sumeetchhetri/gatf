@@ -255,11 +255,15 @@ export interface RunSummary {
 }
 // Δ175: gatf test --matrix: summary.matrix of the merged gatf-results.json / index.data.json
 export interface MatrixRunSummary {
-  mode: 'cartesian' | 'zip';
+  mode: 'cartesian' | 'zip' | 'pairwise';
   total: number;
   axes: string[];
   idColumn?: string;
-  rows: { matrixRow: string; label: string; profile?: string; browser?: string; row?: string; dir: string; exitCode: number }[];
+  rows: { matrixRow: string; label: string; profile?: string; browser?: string; axes?: Record<string, string>; row?: string; dir: string; exitCode: number }[];
+  // Δ218: every combination (pairwise, or with exclude / require), what the rules dropped, the pairwise seed
+  cartesian?: number;
+  excluded?: number;
+  seed?: number;
 }
 export interface MergedShard {
   name: string;

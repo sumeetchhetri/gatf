@@ -259,4 +259,29 @@ class MatrixRunnerTest {
         assertThat(MatrixRunner.childArgs(new String[] { "--reporter", "json" }, new MatrixRow(0, null, "chrome", null, null)))
                 .containsExactly("--reporter", "junit,json");
     }
+
+    @Test
+    void pairwiseRunWithNamedAxesAndExclusionsReportsTheCartesianCountAndRunsEveryRow() throws Exception {
+        // Δ218: profiles × browsers × a named axis, pairwise, staging/firefox excluded
+        File spec = new File(tmp, "pw.json");
+        Files.writeString(spec.toPath(), "{\"mode\":\"pairwise\",\"profiles\":[\"dev\",\"staging\",\"prod\"],\"browsers\":[\"chrome\",\"firefox\"],"
+                + "\"axes\":{\"client\":[\"web\",\"mobile\"]},\"exclude\":[{\"profile\":\"staging\",\"browser\":\"firefox\"}]}");
+        FakeChild child = new FakeChild();
+        child.crash = "none";
+        child.fail = "none";
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        MatrixRunner.Outcome o = MatrixRunner.run(config("out"), "pw.json", null, null, new String[0], tmp, sink(out), sink(out), child);
+        String console = out.toString(StandardCharsets.UTF_8);
+        assertThat(console).contains(" row(s), pairwise (cartesian 12, seed 1), profiles dev,staging,prod, browsers chrome,firefox, client web,mobile");
+        assertThat(o.exitCode).isEqualTo(0);
+        assertThat(child.calls).hasSize(o.rows.size());
+        assertThat(o.rows.size()).isBetween(6, 9);
+        for (MatrixRow r : o.rows) assertThat(r.id).doesNotStartWith("staging.firefox");
+        for (File f : child.rowFiles) assertThat(f).doesNotExist();
+        JsonNode m = OM.readTree(new File(tmp, "out/gatf-results.json")).path("summary").path("matrix");
+        assertThat(m.path("mode").asText()).isEqualTo("pairwise");
+        assertThat(m.path("cartesian").asLong()).isEqualTo(12);
+        assertThat(m.path("axes").toString()).isEqualTo("[\"profile\",\"browser\",\"client\"]");
+        assertThat(m.path("rows").get(0).path("axes").path("client").asText()).isIn("web", "mobile");
+    }
 }

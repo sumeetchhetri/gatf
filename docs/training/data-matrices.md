@@ -6,14 +6,15 @@ sidebar_position: 7
 
 # Module 4b: Data matrices
 
-**Track:** Workflow and data · **Time:** 45 minutes (lesson 20, lab 25) · **Lab:** [`data-matrices`](https://github.com/sumeetchhetri/gatf/tree/master/sample-project/training/data-matrices)
+**Track:** Workflow and data · **Time:** 55 minutes (lesson 25, lab 30) · **Lab:** [`data-matrices`](https://github.com/sumeetchhetri/gatf/tree/master/sample-project/training/data-matrices)
 
 ## Objectives
 
 After this module you can:
 
 - run one suite over every combination of environment profiles and data rows with `gatf test --matrix`;
-- choose between every combination (`cartesian`) and paired rows (`zip`) to keep a matrix small;
+- choose between every combination (`cartesian`), paired rows (`zip`) and every pair of values (`pairwise`) to keep a matrix small;
+- drop combinations that make no sense with `exclude`;
 - read a matrix run's results per row, and tell a data problem from an environment problem.
 
 It builds on [module 4](workflow-and-data.md): profiles and data rows, now combined in one run.
@@ -85,7 +86,29 @@ Matrices grow fast: three profiles, two browsers and twenty users are 120 rows, 
 }
 ```
 
-Two rows: `dev` with `p1`, `staging` with `p2`. There are no exclusion lists or pairwise selection: when you need a hand-picked set of combinations, list them as data rows (a `profile`-like column in the data works too, as an ordinary variable).
+Two rows: `dev` with `p1`, `staging` with `p2`.
+
+### Every pair, not every combination
+
+Most bugs need only **two** values to line up: a client with a product, a profile with a client. `"mode": "pairwise"` picks rows so that every pair of values from any two axes runs at least once, which takes far fewer rows than every combination. Add named axes with `axes`: each value becomes a variable for its row (`${client}`), like a data column.
+
+```json title="matrix-pairwise.json"
+{
+  "mode": "pairwise",
+  "profiles": ["dev", "staging"],
+  "axes": { "client": ["web", "mobile", "partner"] },
+  "data": { "file": "tests/data/products.csv", "header": true, "idColumn": "productId" },
+  "exclude": [ { "profile": "staging", "client": "partner" } ]
+}
+```
+
+Every combination would be 2 × 3 × 3 = 18 rows. Partners never use staging, so `exclude` drops the 3 rows with both `staging` and `partner`: a row is dropped when it matches **every** key of an entry, and a key's value can be a list (`"client": ["mobile", "partner"]`). `require` has the same shape and keeps only the rows that match one of its entries. Pairwise covers every pair that is still allowed in 9 rows:
+
+```text
+Matrix run: 9 row(s), pairwise (cartesian 18, seed 1), profiles dev,staging, client web,mobile,partner, 3 data row(s) from data file products.csv
+```
+
+The rows are the same on every run and every machine; `"seed": 7` picks another set that covers every pair too. Pairwise finds pair problems, not the rare bug that needs three values at once: keep a `cartesian` run for the combinations that matter most.
 
 ### Reading the results per row
 
@@ -117,7 +140,8 @@ Folder: `sample-project/training/data-matrices`. Start the [training shop](index
 2. Create `matrix.json`: `cartesian`, profiles `dev` and `staging`, data from `tests/data/products.csv` with its header row and `productId` as the id column. Run `gatf test gatf-config.json --matrix matrix.json`: 6 rows, 12 tests.
 3. Two rows fail. Find them in the summary and in `out/gatf-results.json` (search for `"failed"`). Decide whether the data or an environment is wrong, and fix it. Run again: 12 tests pass.
 4. Create `matrix-smoke.json`: `zip`, the same two profiles, and two inline data rows (`p1` Notebook, `p2` Pen) with `productId` as the id column. Run it: 2 rows, `dev.p1` and `staging.p2`, 4 tests.
-5. Check your work: `java tools/training/TrainingLabs.java verify data-matrices`.
+5. Create `matrix-pairwise.json`: `pairwise`, the two profiles, an axis `client` with `web`, `mobile` and `partner`, the same data file, and an `exclude` entry for `staging` with `partner`. Run it: 9 rows instead of 18, 18 tests. Check in the summary that no row has both `staging` and `partner`, and that every client meets every product.
+6. Check your work: `java tools/training/TrainingLabs.java verify data-matrices`.
 
 The solution is in `solution/`.
 
@@ -126,16 +150,18 @@ The solution is in `solution/`.
 1. Two profiles, two browsers and a data file of five rows, in `cartesian` mode: how many rows run?
 2. The same axes in `zip` mode: what happens?
 3. One profile fails for every data row. What does that suggest?
-4. Why can't you combine `--matrix "profiles=dev,staging"` with `--env staging`?
-5. Where do you find the logs of one failing row?
+4. Three axes of three values each, in `pairwise` mode: how many combinations are there, and how many rows run at least?
+5. Why can't you combine `--matrix "profiles=dev,staging"` with `--env staging`?
+6. Where do you find the logs of one failing row?
 
 ### Answers
 
 1. 2 × 2 × 5 = 20.
 2. The run stops before any row: `zip` needs axes of the same length (or of length one).
 3. The environment behind that profile (its URL, data or configuration), not the test data.
-4. Each row already runs with `--env <profile>`; the profiles axis replaces `--env`.
-5. Under `out/matrix/row-<id>/`, for example `out/matrix/row-staging.p3/`.
+4. 27 combinations; at least 9 rows, because the first two axes alone have 3 × 3 = 9 pairs (with the default seed, GATF needs 9).
+5. Each row already runs with `--env <profile>`; the profiles axis replaces `--env`.
+6. Under `out/matrix/row-<id>/`, for example `out/matrix/row-staging.p3/`.
 
 ## Next
 

@@ -212,7 +212,7 @@ public final class TestDocsGenerator {
         return out;
     }
 
-    /** Δ190: a record's run variant: {@code variant}, else {@code profile} / browser / {@code row} (Δ175, Δ190a). */
+    /** Δ190: a record's run variant: {@code variant}, else {@code profile} / browser / Δ218 {@code axes} ({@code name=value}) / {@code row} (Δ175, Δ190a). */
     static String variant(JsonNode t) {
         if (t.hasNonNull("variant")) return t.path("variant").asText("");
         List<String> parts = new ArrayList<String>();
@@ -221,6 +221,11 @@ public final class TestDocsGenerator {
         else {
             java.util.regex.Matcher m = java.util.regex.Pattern.compile("^\\[([^\\]]*)\\]").matcher(t.path("name").asText(""));
             if (m.find() && (t.hasNonNull("profile") || t.hasNonNull("row"))) parts.add(m.group(1));
+        }
+        // Δ218: named matrix axes, in the order and form of MatrixRow.label
+        for (java.util.Iterator<java.util.Map.Entry<String, JsonNode>> it = t.path("axes").fields(); it.hasNext();) {
+            java.util.Map.Entry<String, JsonNode> e = it.next();
+            parts.add(e.getKey() + "=" + e.getValue().asText(""));
         }
         if (t.hasNonNull("row")) parts.add("row " + t.path("row").asText(""));
         parts.removeIf(String::isEmpty);

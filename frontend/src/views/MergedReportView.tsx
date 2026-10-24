@@ -15,7 +15,7 @@
 */
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import type { MergedIndexData, RunSummary } from '../api';
+import type { MatrixRunSummary, MergedIndexData, RunSummary } from '../api';
 import type { RunResults } from '../report/results';
 import RunInsights from '../components/RunInsights';
 import { fmtMs } from '../util';
@@ -39,6 +39,15 @@ export function SummaryTiles({ s }: { s: RunSummary }) {
       ))}
     </div>
   );
+}
+
+/** Δ218: " (cartesian 18, 3 excluded, seed 1)" for a pairwise run or one with exclude / require rules; "" otherwise. */
+export function matrixSize(m: MatrixRunSummary): string {
+  const bits: string[] = [];
+  if (m.cartesian !== undefined) bits.push(`cartesian ${m.cartesian}`);
+  if (m.excluded !== undefined) bits.push(`${m.excluded} excluded`);
+  if (m.seed !== undefined) bits.push(`seed ${m.seed}`);
+  return bits.length ? ` (${bits.join(', ')})` : '';
 }
 
 /** M7: the index written by `gatf merge-reports`: overall totals, every shard with its own reports, flaky + failures. */
@@ -73,7 +82,7 @@ export default function MergedReportView({
       <SummaryTiles s={data.summary} />
       <div className="muted small">
         {matrix
-          ? `${data.shards.length} of ${matrix.total} matrix row(s), ${matrix.mode}` + (matrix.axes.length ? ': ' + matrix.axes.join(' \u00d7 ') : '')
+          ? `${data.shards.length} of ${matrix.total} matrix row(s), ${matrix.mode}` + (matrix.axes.length ? ': ' + matrix.axes.join(' \u00d7 ') : '') + matrixSize(matrix)
           : `${data.shards.length} shard(s) merged`}
         {data.generated ? ' \u00b7 ' + new Date(data.generated).toLocaleString() : ''}
       </div>

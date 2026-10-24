@@ -1,0 +1,60 @@
+{
+  "features": [
+    {
+      "id": "matrix.expansion.pairwise",
+      "kind": "workflow",
+      "declared": true,
+      "tests": [
+        "PairwiseGeneratorTest",
+        "MatrixPairwiseTest#pairwiseCoversEveryPairOfProfileBrowserAxisAndDataWithFewerRows",
+        "MatrixPairwiseTest#theSeedPicksTheRowsAndTheDefaultSeedIsFixed",
+        "MatrixRunnerTest#pairwiseRunWithNamedAxesAndExclusionsReportsTheCartesianCountAndRunsEveryRow"
+      ]
+    },
+    {
+      "id": "matrix.exclude-require",
+      "kind": "workflow",
+      "declared": true,
+      "tests": [
+        "PairwiseGeneratorTest#randomExcludeAndRequireRulesAreHonouredAndEveryAllowedPairIsCovered",
+        "MatrixPairwiseTest#excludeDropsMatchingRowsInEveryModeAndPairwiseStillCoversTheRest",
+        "MatrixPairwiseTest#requireKeepsOnlyMatchingRowsAndDataColumnsCanBeKeys",
+        "MatrixPairwiseTest#badRulesAndAxesFailBeforeAnyRowWithoutLeakingDataValues"
+      ]
+    },
+    {
+      "id": "matrix.named-axes",
+      "kind": "workflow",
+      "declared": true,
+      "tests": [
+        "MatrixPairwiseTest#namedAxisValuesBecomeRowVariablesAndAreInTheSummary"
+      ]
+    },
+    {
+      "id": "matrix.legacy-expansion-unchanged",
+      "kind": "workflow",
+      "declared": true,
+      "tests": [
+        "MatrixPairwiseTest#cartesianAndZipWithoutTheNewKeysExpandExactlyAsBefore",
+        "MatrixPairwiseTest#plainCartesianAndZipSummariesAndConsoleNotesAreUnchanged"
+      ]
+    },
+    {
+      "id": "report.matrix-pairwise-summary",
+      "kind": "workflow",
+      "declared": true,
+      "tests": [
+        "frontend/src/views/MergedReportMatrix.test.tsx"
+      ]
+    },
+    {
+      "id": "training.data-matrices-pairwise",
+      "kind": "training",
+      "declared": true,
+      "tests": [
+        "TrainingLabsIT#everyLabSolutionRunsGreenAndNoStartStateDoes",
+        "TrainingCurriculumTest#everyLabHasItsPageAndEveryModulePageHasALab"
+      ]
+    }
+  ]
+}
