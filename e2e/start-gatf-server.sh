@@ -48,6 +48,10 @@ if [ -n "${GATF_E2E_CHROMEDRIVER:-}" ]; then
   [ -n "${GATF_E2E_CHROME_BINARY:-}" ] && export GATF_CHROME_BINARY="${GATF_E2E_CHROME_BINARY}"
   echo "GATF e2e: local chrome, driver=${GATF_E2E_CHROMEDRIVER} binary=${GATF_E2E_CHROME_BINARY:-<default>}"
 fi
+# Run a private copy of the jar: a rebuild (mvn package, trace-e2e.sh --build) replaces target/*.jar in place, and a
+# server still running from it (Playwright reuses an existing server outside CI) then fails with NoClassDefFoundError
+# on every class it had not loaded yet.
+cp "${JAR}" "${PROJ}/.gatf-e2e.jar" && JAR="${PROJ}/.gatf-e2e.jar"
 echo "GATF e2e server: jar=${JAR} proj=${PROJ} port=${PORT}"
 # The GATF server uses SELENIUM_REMOTE_URL for selenium runs (T4c). Take it from GATF_SELENIUM_GRID so
 # it reaches GATF *without* Playwright seeing it (Playwright reserves SELENIUM_REMOTE_URL to route its
