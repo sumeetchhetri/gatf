@@ -73,9 +73,43 @@ public interface StoreDialect {
     /**
      * Δ213: whether table names ignore case, so {@code Users} and {@code users} are one tracked table (SQL). Stores
      * with case-sensitive names (Redis keys, Neo4j labels, DynamoDB tables, ...) return false. Default true.
+     * Δ219: MongoDB collection names are case-sensitive too.
      */
     default boolean namesIgnoreCase() {
         return true;
+    }
+
+    /**
+     * Δ219: a fresh snapshot of the same table as {@code earlier}, with its key and its recorded facts (a derived
+     * table needs them to know what to read). The default is {@link #snapshot} with {@code earlier}'s key.
+     */
+    default TableSnapshot again(DbProvider p, TableSnapshot earlier) {
+        return snapshot(p, earlier.table(), earlier.key());
+    }
+
+    /**
+     * Δ219: snapshots of tables derived from the tracked ones, taken together with them (Neo4j: the relationships
+     * between nodes of the tracked labels that have a key). The default is none.
+     */
+    default List<TableSnapshot> derived(DbProvider p, List<TableSnapshot> tracked) {
+        return List.of();
+    }
+
+    /**
+     * Δ219: after a restore wrote {@code target}'s rows back, puts back what the rows don't carry (Redis: the key's
+     * TTL). Returns false when the table is now expected absent (a Redis key whose recorded TTL has run out, so it is
+     * deleted). The default does nothing and returns true.
+     */
+    default boolean restoreMeta(DbProvider p, TableSnapshot target) {
+        return true;
+    }
+
+    /**
+     * Δ219: on teardown, drops a table the seed created ({@code before} recorded it {@link TableSnapshot#MISSING}).
+     * Only search indices are dropped; the default does nothing.
+     */
+    default boolean dropCreated(DbProvider p, TableSnapshot before) {
+        return false;
     }
 
     String KINDS = "jdbc, mongo, cassandra, redis, valkey, elasticsearch, opensearch, clickhouse, dynamodb and neo4j";

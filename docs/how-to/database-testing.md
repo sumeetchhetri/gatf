@@ -78,9 +78,9 @@ The same steps and hooks work on every built-in store. A "table" is the store's 
 | `elasticsearch`, `opensearch` | one index | a document; `_id` | `_bulk` with `refresh=true` | `_bulk` delete by `_id` |
 | `clickhouse` | `table` or `db.table` | a row; only a key you name (`events(id)`) | `INSERT … FORMAT JSONEachRow` | `ALTER TABLE … DELETE` (waits for the mutation), or `TRUNCATE` |
 | `dynamodb` | a table | an item; the table's key schema | `BatchWriteItem` (an unprocessed item fails the seed) | `DeleteItem` by key |
-| `neo4j` | a node label | a node's properties; only a key you name (`Person(id)`) | `UNWIND … CREATE` | `DETACH DELETE` by key |
+| `neo4j` | a node label, plus `<Label>:rels` for a keyed label's relationships | a node's properties; only a key you name (`Person(id)`) | `UNWIND … CREATE` | `DETACH DELETE` by key; a relationship by its ends, type and properties |
 
-Writes need `allowWrites: true` on the data source, as above. The Redis, Valkey, search, ClickHouse, DynamoDB and Neo4j data sources also have their own `allowWrites=true` argument, the switch for hooks and `dsq`, and a fixture write needs it too. Cassandra has no such argument, so on Cassandra the data source flag alone gates fixture writes. Neo4j queries and assertions stay read-only: fixtures write through a separate path that only accepts `CREATE`, `MERGE`, `SET` and `DELETE` on nodes, never a procedure, `LOAD CSV`, schema or admin command.
+Writes need `allowWrites: true` on the data source, as above. The Redis, Valkey, search, ClickHouse, DynamoDB and Neo4j data sources also have their own `allowWrites=true` argument, the switch for hooks and `dsq`, and a fixture write needs it too. Cassandra has no such argument, so on Cassandra the data source flag alone gates fixture writes. Neo4j queries and assertions stay read-only: fixtures write through a separate path that only accepts `CREATE`, `MERGE`, `SET` and `DELETE` on nodes and relationships, never a procedure, `LOAD CSV`, schema or admin command.
 
 One fixture per store, each seeded with `db seed {dsn} "fixtures/<file>"`:
 
@@ -133,7 +133,22 @@ db teardown search
 db teardown graph
 ```
 
-Redis/Valkey rules: a row's type is inferred (`field` makes a hash, `member` with `score` a zset, `member` a set, `value` a string) except for a list, which needs `"type": "list"`. `ttl` (seconds) is set after the write; TTLs are not compared or restored. A snapshot reads only the keys it names: no `KEYS`, `SCAN` or `FLUSH*`, ever.
+Redis/Valkey rules: a row's type is inferred (`field` makes a hash, `member` with `score` a zset, `member` a set, `value` a string) except for a list, which needs `"type": "list"`. `ttl` (seconds) is set after the write. A snapshot reads only the keys it names: no `KEYS`, `SCAN` or `FLUSH*`, ever.
+
+Redis/Valkey TTLs: a snapshot records each key's TTL (`PTTL`). A restore or teardown puts a key's TTL back: the same expiry time with `PEXPIRE`, or `PERSIST` for a key that had none. A key whose recorded expiry has passed by then is deleted, as Redis would have done. `db diff` ignores TTLs unless the data source says `"compareTtl": true`; then a TTL that was added, removed or moved by more than a second counts as one updated row of that key, shown as `ttl: 30000 ms -> none`:
+
+```json title="gatf-config.json (excerpt)"
+{ "dataSourceName": "cache", "dataSourceClass": "com.gatf.executor.dataprovider.RedisTestDataSource",
+  "args": ["nodes=localhost:6379", "allowWrites=true"], "allowWrites": true, "compareTtl": true }
+```
+
+```sel title="tests/session-ttl.sel"
+db snapshot cache tables sess:1 as s
+click id@remember-me
+db diff s expect updated sess:1 1
+```
+
+Neo4j relationships: for each label you name with a key, `<Label>:rels` tracks the relationships from its nodes to nodes of another keyed label in the same step (`db snapshot graph tables Person(id),Company(cid) as g` also tracks `Person:rels` and `Company:rels`). A row is one relationship: `_type`, `_start` and `_end` (the two nodes' keys), `_endLabel`, and the relationship's properties. Expect them like any table (`db diff g expect inserted Person:rels 1`), and `db restore graph tables Person` restores `Person:rels` with it. A restore re-creates a deleted relationship after its nodes, deletes one the test added, and replaces one whose properties changed. Restoring a label also restores the relationships that point to it (`db restore graph tables Company` brings back a deleted company's incoming `WORKS_AT`). A node with two tracked labels has its relationships listed under the first label in the step.
 
 ## Limits
 
@@ -143,12 +158,12 @@ Redis/Valkey rules: a row's type is inferred (`field` makes a hash, `member` wit
 - A restore never writes generated columns. An identity column declared `GENERATED ALWAYS` can't be re-inserted, so a deleted row in such a table can't be restored.
 - A restore is not one transaction. If it stops part-way, run it again: it works from a fresh diff.
 - The console refuses side-effecting functions it knows (file, sequence and OS functions). Point it at a read-only database user all the same.
-- Search indices are refreshed before each snapshot, so documents the application wrote are seen (if the user may not refresh, the snapshot reads without it); an index that doesn't exist yet is an empty snapshot. An index the seed created stays after the teardown, empty, with the mapping the seed's documents gave it.
+- Search indices are refreshed before each snapshot, so documents the application wrote are seen (if the user may not refresh, the snapshot reads without it); an index that doesn't exist yet is an empty snapshot. Teardown deletes an index the seed created (missing before the seed, there after it); an index that existed before the seed is only emptied back to its earlier documents.
 - ClickHouse primary keys need not be unique, so GATF never assumes one: name a key (`events(id)`) to see updates, otherwise rows are compared whole and a restore empties the table and writes it back.
-- Neo4j fixtures track nodes, not relationships. Name a key (`Person(id)`) for a label that has nodes before the seed: a restore then only touches nodes that changed, and an update keeps a node's relationships and other labels. Without a key, a restore deletes every node of the label and creates the recorded ones again, so it is refused when any node of the label has a relationship or a second label. A pre-existing node that the test deletes comes back with its properties and the fixture's label only.
+- Neo4j fixtures seed nodes. Relationships are tracked only between nodes of labels named with a key in the same step (two `db seed` steps don't link their labels); a relationship to or from any other node is not. Name a key (`Person(id)`) for a label that has nodes before the seed: a restore then only touches nodes that changed, and an update keeps a node's relationships and other labels. Without a key, a restore deletes every node of the label and creates the recorded ones again, so it is refused when any node of the label has a relationship or a second label. A pre-existing node that the test deletes comes back with its properties, the fixture's label and its tracked relationships only. Parallel relationships of one type between the same two nodes are told apart by their properties.
 - DynamoDB sets (`SS`, `NS`, `BS`) and binary (`B`) values keep their type through a snapshot and a restore.
 - Cassandra and DynamoDB seeds overwrite an existing row with the same key (they upsert); the teardown puts the original row back.
-- Redis TTLs are not compared or restored. A key that is put back is written again, so a pre-existing key that had a TTL comes back without one.
-- Redis keys, Neo4j labels, search indices and ClickHouse and DynamoDB tables are case-sensitive: `User` and `user` are two tables. JDBC, MongoDB and Cassandra names are tracked ignoring case, as before.
+- Redis TTLs are compared to the nearest second, and only with `"compareTtl": true`; times are taken on the GATF machine's clock.
+- Redis keys, Neo4j labels, search indices, MongoDB collections and ClickHouse and DynamoDB tables are case-sensitive: `User` and `user` are two tables. MongoDB collection names used to be tracked ignoring case (`Users` and `users` as one collection); they are now tracked as written. JDBC and Cassandra names are tracked ignoring case, as before. One step can't list two tables whose names differ only in case.
 
 Syntax: [Database fixtures & state diff](../seleasy/REFERENCE.md#database-fixtures--state-diff).

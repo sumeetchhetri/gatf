@@ -102,4 +102,15 @@ public class GatfTestDataSource implements Serializable {
 	public void setAllowWrites(boolean allowWrites) {
 		this.allowWrites = allowWrites;
 	}
+
+	/** Δ219: a db diff on this data source also reports a Redis/Valkey key's TTL change (added, removed or moved by more than a second). Default false. */
+	private boolean compareTtl;
+
+	public boolean isCompareTtl() {
+		return compareTtl;
+	}
+
+	public void setCompareTtl(boolean compareTtl) {
+		this.compareTtl = compareTtl;
+	}
 }

@@ -1013,6 +1013,7 @@ public class AcceptanceTestContext {
 			// Δ184: newResourceCheckoutTimeMs was read from the config but never passed on; queryTimeoutSec is new
 			testDataSource.setNewResourceCheckoutTimeMs(dataSource.getNewResourceCheckoutTimeMs());
 			testDataSource.setAllowWrites(dataSource.isAllowWrites());   // Δ201: fixtures write only when allowed
+			testDataSource.setCompareTtl(dataSource.isCompareTtl());   // Δ219
 			if(testDataSource instanceof SQLDatabaseTestDataSource) {
 				((SQLDatabaseTestDataSource)testDataSource).setQueryTimeoutSec(dataSource.getQueryTimeoutSec());
 			}

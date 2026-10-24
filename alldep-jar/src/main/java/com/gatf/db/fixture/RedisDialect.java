@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.LongSupplier;
 
 import com.gatf.db.DbException;
 import com.gatf.db.DbProvider;
@@ -45,9 +46,25 @@ import com.gatf.db.DbValues;
  * </ul>
  * Snapshot rows also carry {@code type}. A fixture row may set {@code type} (required for a list, inferred otherwise:
  * {@code field} → hash, {@code member} + {@code score} → zset, {@code member} → set, {@code value} → string) and
- * {@code ttl} in seconds (applied with {@code EXPIRE}; TTLs are not compared or restored).
+ * {@code ttl} in seconds (applied with {@code EXPIRE}).
+ *
+ * <p>Δ219: a snapshot also records the key's TTL ({@code PTTL}) as an expiry time on GATF's clock
+ * ({@link TableSnapshot#EXPIRES_AT}). A restore or teardown puts it back: {@code PEXPIRE} with the time left until
+ * the recorded expiry, or {@code PERSIST} for a key that had none; a key whose recorded expiry has passed is deleted,
+ * as Redis would have done. A diff compares TTLs only when the data source asks ({@code compareTtl}).
  */
 final class RedisDialect implements StoreDialect {
+
+    private final LongSupplier clock;
+
+    RedisDialect() {
+        this(System::currentTimeMillis);
+    }
+
+    /** For tests: a clock in epoch ms. */
+    RedisDialect(LongSupplier clock) {
+        this.clock = clock;
+    }
 
     /** Names are case-sensitive in this store. */
     @Override
@@ -176,7 +193,43 @@ final class RedisDialect implements StoreDialect {
             }
             k = new ArrayList<>(key);
         }
-        return new TableSnapshot(table, cols, k, rows).checkUniqueKey();
+        TableSnapshot snap = new TableSnapshot(table, cols, k, rows).checkUniqueKey();
+        if (type.equals("none")) return snap;
+        long pttl = pttl(p, table);
+        if (pttl == -2) return new TableSnapshot(table, List.of(TYPE), List.of(), List.of());   // expired between the reads: gone
+        return snap.withMeta(TableSnapshot.PTTL, pttl).withMeta(TableSnapshot.EXPIRES_AT, pttl < 0 ? -1L : clock.getAsLong() + pttl);
+    }
+
+    /** {@code PTTL}: ms left, -1 for no TTL, -2 for no key. */
+    private static long pttl(DbProvider p, String key) {
+        Object v = single(read(p, "PTTL ?", key));
+        return v == null ? -2 : Long.parseLong(DbValues.asString(v).trim());
+    }
+
+    /**
+     * Δ219: puts back the TTL {@code target} recorded: {@code PERSIST} when it had none, {@code PEXPIRE} with the
+     * time left until the recorded expiry, or {@code DEL} when that time has passed (returns false: the key is
+     * expected gone). A key {@code target} had absent is left alone.
+     */
+    @Override
+    public boolean restoreMeta(DbProvider p, TableSnapshot target) {
+        String table = key(target.table());
+        Object at = target.meta(TableSnapshot.EXPIRES_AT);
+        if (!(at instanceof Long)) return true;
+        long expiresAt = (Long) at;
+        long now = pttl(p, table);
+        if (now == -2) return true;   // nothing to put a TTL on (the row restore left it absent; the check will say)
+        if (expiresAt < 0) {
+            if (now >= 0) write(p, "PERSIST", List.of(table));
+            return true;
+        }
+        long left = expiresAt - clock.getAsLong();
+        if (left <= 0) {
+            write(p, "DEL", List.of(table));
+            return false;
+        }
+        if (now < 0 || Math.abs(now - left) > DbDiff.TTL_TOLERANCE_MS / 2) write(p, "PEXPIRE", List.of(table, left));
+        return true;
     }
 
     private static Map<String, Object> row(String type, String col, Object v) {

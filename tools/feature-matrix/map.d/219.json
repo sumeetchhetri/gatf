@@ -1,0 +1,9 @@
+{
+  "features": [
+    { "id": "db.fixtures.redis-ttl", "kind": "backend", "declared": true, "tests": ["FixtureLimitsTest#redisTtlIsRecordedRestoredAndComparedOnlyWhenAsked", "FixtureLimitsTest#ttlChangeIsAnUpdatedRowOnlyBeyondTheTolerance"] },
+    { "id": "db.fixtures.neo4j-relationships", "kind": "backend", "declared": true, "tests": ["FixtureLimitsTest#neo4jTracksRelationshipsBetweenKeyedLabels", "FixtureLimitsTest#neo4jRestoreRecreatesADeletedRelationshipAfterItsNodes", "FixtureLimitsAdversarialTest"] },
+    { "id": "db.fixtures.search-created-index-drop", "kind": "backend", "declared": true, "tests": ["FixtureLimitsTest#teardownDropsOnlyTheIndicesTheSeedCreated", "FixtureLimitsTest#anIndexSomeoneElseDroppedFirstIsNotAnError"] },
+    { "id": "config:GatfTestDataSource.compareTtl", "tests": ["DbStepsAcceptTest#compareTtlIsCarriedFromTheConfigToTheDataSource", "FixtureLimitsTest#redisTtlIsRecordedRestoredAndComparedOnlyWhenAsked"] },
+    { "id": "db.fixtures.mongo-case-sensitive", "kind": "backend", "declared": true, "tests": ["FixtureLimitsTest#mongoCollectionNamesAreCaseSensitive"] }
+  ]
+}

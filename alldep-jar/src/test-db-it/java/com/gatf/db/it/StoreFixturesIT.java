@@ -186,7 +186,65 @@ class StoreFixturesIT {
         redisLike(REDIS, "redis");
     }
 
+    /** Δ219: a pre-existing key's TTL is compared only when asked, and restore and teardown put it back. */
+    static void redisTtl(GenericContainer<?> c, String kind) {
+        RedisDbProvider p = (RedisDbProvider) DbProviders.create(kind);
+        p.open(DbConfig.builder("kv").url(kind + "://" + c.getHost() + ":" + c.getMappedPort(6379)).password(PASS)
+                .option("allowWrites", "true").build());
+        p.execute(DbQuery.of("HSET sess:219 user old").build());
+        p.execute(DbQuery.of("PEXPIRE sess:219 600000").build());
+        p.execute(DbQuery.of("SET plain:219 1").build());
+        DbFixtures f = new DbFixtures(p, "ds", true, null, false);
+        DbFixtures.State st = new DbFixtures.State();
+        f.seed(st, FixtureLoader.parse("ttl.json", "{\"sess:219\": [{\"field\": \"cart\", \"value\": \"2\"}], \"plain:219\": [{\"value\": \"2\"}]}", null), List.of());
+        Map<String, TableSnapshot> snap = f.snapshot(TableSpec.parseList("sess:219,plain:219"));
+        p.execute(DbQuery.of("PERSIST sess:219").build());
+        p.execute(DbQuery.of("EXPIRE plain:219 100").build());
+        assertThat(DiffExpect.parse("none").check(f.diff(snap))).isEmpty();
+        assertThat(DiffExpect.parse("updated sess:219 1, updated plain:219 1").check(new DbFixtures(p, "ds", true, null, false).compareTtl(true).diff(snap))).isEmpty();
+        f.restore(st, List.of());
+        assertThat(((Number) rows(p, "PTTL sess:219", null).get(0).get("value")).longValue()).isBetween(590_000L, 600_000L);
+        assertThat(rows(p, "PTTL plain:219", null)).containsExactly(Map.of("value", -1L));
+        assertThat(DiffExpect.parse("none").check(new DbFixtures(p, "ds", true, null, false).compareTtl(true).diff(snap))).isEmpty();
+        p.execute(DbQuery.of("DEL sess:219").build());   // the app deletes it: teardown re-creates it with its TTL
+        f.teardown(st);
+        assertThat(rows(p, "HGETALL sess:219", null)).containsExactly(Map.of("user", "old"));
+        assertThat(((Number) rows(p, "PTTL sess:219", null).get(0).get("value")).longValue()).isBetween(590_000L, 600_000L);
+        assertThat(rows(p, "GET plain:219", null)).containsExactly(Map.of("value", "1"));
+        p.execute(DbQuery.of("DEL sess:219 plain:219").build());
+        p.close();
+    }
+
+    @Test
+    void valkeyTtl() {
+        redisTtl(VALKEY, "valkey");
+    }
+
+    @Test
+    void redisTtl() {
+        redisTtl(REDIS, "redis");
+    }
+
     // ---------------------------------------------------------------- OpenSearch
+
+    /** Δ219: teardown deletes the index the seed created, and only that one. */
+    @Test
+    void opensearchCreatedIndexIsDropped() {
+        ElasticDbProvider p = open(new ElasticDbProvider(true), DbConfig.builder("os").url(http(OS, 9200)).option("allowWrites", "true").build());
+        p.execute(DbQuery.of("PUT /fx-219-old/_doc/0?refresh=true {\"n\":0}").build());
+        DbFixtures f = new DbFixtures(p, "ds", true, null, false);
+        DbFixtures.State st = new DbFixtures.State();
+        f.seed(st, FixtureLoader.parse("ix.json", "{\"fx-219-old\": [{\"_id\": \"1\", \"n\": 1}], \"fx-219-new\": [{\"_id\": \"1\", \"n\": 1}]}", null),
+                TableSpec.parseList("fx-219-never"));
+        assertThat(rows(p, "count", "fx-219-new")).containsExactly(Map.of("count", 1));
+        assertThat(f.teardown(st)).contains("dropped [fx-219-new], created by the seed");
+        assertThatThrownBy(() -> rows(p, "count", "fx-219-new")).hasMessageContaining("404");
+        p.refresh("fx-219-old");
+        assertThat(rows(p, "{\"query\":{\"match_all\":{}}}", "fx-219-old")).extracting(m -> m.get("_id")).containsExactly("0");
+        p.execute(DbQuery.of("DELETE /fx-219-old").build());
+        p.close();
+    }
+
 
     @Test
     void opensearch() {
@@ -330,7 +388,29 @@ class StoreFixturesIT {
         p.close();
     }
 
-    // ---------------------------------------------------------------- Cassandra
+    /** Δ219: relationships between nodes of keyed labels are diffed, restored and torn down. */
+    @Test
+    void neo4jRelationships() {
+        Neo4jDbProvider p = open(new Neo4jDbProvider(), DbConfig.builder("neo").url(http(NEO, 7474)).user("neo4j").password(PASS)
+                .option("allowWrites", "true").build());
+        p.fixtureWrite("CREATE (a:Dev {id: 10})-[:KNOWS {since: 1}]->(:Dev {id: 11}), (a)-[:WORKS_AT]->(:Firm {cid: 'c1'})", Map.of());
+        String fixture = "{\"Dev\": [{\"id\": 12}], \"Firm\": [{\"cid\": \"c2\"}]}";
+        String rels = "MATCH (a:Dev)-[r]->(b) RETURN a.id AS a, type(r) AS t, coalesce(b.id, b.cid) AS b, r.since AS since, r.role AS role ORDER BY a, t, b";
+        List<Map<String, Object>> before = rows(p, rels, null);
+        cycle(p, fixture, TableSpec.parseList("Dev(id),Firm(cid)"), () -> {
+            assertThat(rows(p, "MATCH (n:Dev) RETURN count(n) AS c", null)).containsExactly(Map.of("c", 3));
+        }, () -> {
+            p.fixtureWrite("MATCH (n:Dev {id: 11}) DETACH DELETE n", Map.of());   // and its KNOWS with it
+            p.fixtureWrite("MATCH (a:Dev {id: 12}), (b:Dev {id: 10}) CREATE (a)-[:KNOWS]->(b)", Map.of());
+            p.fixtureWrite("MATCH (:Dev {id: 10})-[r:WORKS_AT]->() SET r.role = $v", Map.of("v", "lead"));
+        }, "deleted Dev 1, deleted Dev:rels 1, inserted Dev:rels 1, updated Dev:rels 1", () -> {
+            assertThat(rows(p, rels, null)).isEqualTo(before);
+            assertThat(rows(p, "MATCH (n) WHERE n:Dev OR n:Firm RETURN count(n) AS c", null)).containsExactly(Map.of("c", 3));
+        });
+        p.fixtureWrite("MATCH (n) WHERE n:Dev OR n:Firm DETACH DELETE n", Map.of());
+        p.close();
+    }
+
 
     @Test
     void cassandra() {

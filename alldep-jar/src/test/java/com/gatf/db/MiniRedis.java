@@ -77,8 +77,12 @@ public final class MiniRedis implements AutoCloseable {
             case "SET": data.put(a.get(0), a.get(1)); ttl.remove(a.get(0)); return "OK";
             case "DEL": { long n = 0; for (String k : a) { if (data.remove(k) != null) n++; ttl.remove(k); } return n; }
             case "EXISTS": { long n = 0; for (String k : a) if (data.containsKey(k)) n++; return n; }
-            case "EXPIRE": if (!data.containsKey(a.get(0))) return 0L; ttl.put(a.get(0), Long.parseLong(a.get(1))); return 1L;
-            case "TTL": return !data.containsKey(a.get(0)) ? -2L : ttl.getOrDefault(a.get(0), -1L);
+            case "EXPIRE": if (!data.containsKey(a.get(0))) return 0L; ttl.put(a.get(0), Long.parseLong(a.get(1)) * 1000); return 1L;
+            case "TTL": { long ms = !data.containsKey(a.get(0)) ? -2L : ttl.getOrDefault(a.get(0), -1L); return ms < 0 ? ms : ms / 1000; }
+            // Δ219: TTLs are kept in ms and never count down (tests move GATF's clock instead)
+            case "PEXPIRE": if (!data.containsKey(a.get(0))) return 0L; ttl.put(a.get(0), Long.parseLong(a.get(1))); return 1L;
+            case "PTTL": return !data.containsKey(a.get(0)) ? -2L : ttl.getOrDefault(a.get(0), -1L);
+            case "PERSIST": return data.containsKey(a.get(0)) && ttl.remove(a.get(0)) != null ? 1L : 0L;
             case "HSET": { Map<String, String> h = hash(a.get(0), true); long n = 0; for (int i = 1; i + 1 < a.size(); i += 2) if (h.put(a.get(i), a.get(i + 1)) == null) n++; return n; }
             case "HGET": { Map<String, String> h = hash(a.get(0), false); return bulk(h == null ? null : h.get(a.get(1))); }
             case "HGETALL": {
@@ -164,6 +168,7 @@ public final class MiniRedis implements AutoCloseable {
         Object v = data.get(k);
         if (v == null) {
             if (!create) return null;
+            ttl.remove(k);   // Δ219: a key emptied by HDEL/SREM/ZREM lost its TTL with it
             data.put(k, fresh);
             return fresh;
         }
