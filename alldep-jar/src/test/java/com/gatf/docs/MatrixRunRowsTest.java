@@ -118,4 +118,21 @@ class MatrixRunRowsTest {
         o.dataRows = "expand";
         assertThat(TestDocsGenerator.model(new ArrayList<TestDoc>(List.of(doc("UI", "ui/pay.sel", "card"))), o).docs).hasSize(1);
     }
+
+    @Test
+    void namedMatrixAxesKeepRowsApartAsVariants() throws Exception {
+        // Δ218: rows that differ only by a named axis are two variants, spelled like the row's label
+        List<MatrixRow> rows = MatrixSpec.parse("{\"profiles\":[\"dev\"],\"axes\":{\"client\":[\"web\",\"partner\"]},\"data\":{\"rows\":[{\"p\":\"1\"}]}}",
+                dir.toFile(), dir.toFile(), null).expand();
+        com.fasterxml.jackson.databind.ObjectMapper om = new com.fasterxml.jackson.databind.ObjectMapper();
+        List<String> variants = new ArrayList<String>();
+        for (MatrixRow r : rows) {
+            String json = "{\"suite\":\"s\",\"name\":\"n\",\"profile\":\"dev\",\"axes\":{\"client\":\"" + r.axes.get("client") + "\"},\"row\":\"" + r.dataKey + "\"}";
+            String v = TestDocsGenerator.variant(om.readTree(json));
+            assertThat(v).isEqualTo(r.label);
+            variants.add(v);
+        }
+        assertThat(variants).containsExactly("dev/client=web/row 1", "dev/client=partner/row 1");
+        assertThat(TestDocsGenerator.variant(om.readTree("{\"name\":\"n\",\"axes\":{\"os\":\"mac\"}}"))).isEqualTo("os=mac");
+    }
 }

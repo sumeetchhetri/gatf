@@ -124,9 +124,10 @@ public final class MatrixRunner {
         Outcome o = new Outcome();
         o.rows.addAll(rows);
         out.println();
-        out.println("Matrix run: " + all.size() + " row(s), " + spec.mode
+        out.println("Matrix run: " + all.size() + " row(s), " + spec.mode + sizeNote(spec)
                 + (spec.profiles.isEmpty() ? "" : ", profiles " + String.join(",", spec.profiles))
                 + (spec.browsers.isEmpty() ? "" : ", browsers " + String.join(",", spec.browsers))
+                + axesNote(spec)
                 + (spec.data.isEmpty() ? "" : ", " + spec.data.size() + " data row(s) from " + spec.dataSource)
                 + (sh == null ? "" : "; " + sh.describe() + " runs " + rows.size()));
         deleteTree(matrixDir.toPath());   // only this run's matrix rows: the rest of out/ is left alone
@@ -202,14 +203,40 @@ public final class MatrixRunner {
         return o;
     }
 
+    /**
+     * Δ218: the console note after the mode: the cartesian size for pairwise or with rules, and what exclude / require
+     * dropped ({@code " (cartesian 18, 2 excluded)"}); empty without pairwise and rules, so that line is unchanged.
+     */
+    static String sizeNote(MatrixSpec spec) {
+        List<String> bits = new ArrayList<String>();
+        boolean rules = !spec.exclude.isEmpty() || !spec.require.isEmpty();
+        if (MatrixSpec.PAIRWISE.equals(spec.mode) || rules) bits.add("cartesian " + spec.cartesianCount());
+        if (rules && spec.excludedRows >= 0) bits.add(spec.excludedRows + " excluded");
+        if (MatrixSpec.PAIRWISE.equals(spec.mode)) bits.add("seed " + spec.seed);
+        return bits.isEmpty() ? "" : " (" + String.join(", ", bits) + ")";
+    }
+
+    /** Δ218: {@code ", os linux,windows"} per named axis; empty without them. */
+    static String axesNote(MatrixSpec spec) {
+        StringBuilder b = new StringBuilder();
+        for (Map.Entry<String, List<String>> e : spec.axes.entrySet()) b.append(", ").append(e.getKey()).append(' ').append(String.join(",", e.getValue()));
+        return b.toString();
+    }
+
     /** {@code summary.matrix}: mode, sizes, and one entry per row run (id, label, axes, exit code); no data values. */
     static Map<String, Object> describe(MatrixSpec spec, int total, List<MatrixRow> rows, Map<String, Integer> exits) {
         Map<String, Object> m = new LinkedHashMap<String, Object>();
         m.put("mode", spec.mode);
         m.put("total", total);
+        // Δ218: the size of every combination, and what the rules dropped, when the run is not plain cartesian
+        boolean rules = !spec.exclude.isEmpty() || !spec.require.isEmpty();
+        if (MatrixSpec.PAIRWISE.equals(spec.mode) || rules) m.put("cartesian", spec.cartesianCount());
+        if (spec.excludedRows >= 0 && rules) m.put("excluded", spec.excludedRows);
+        if (MatrixSpec.PAIRWISE.equals(spec.mode)) m.put("seed", spec.seed);
         List<String> axes = new ArrayList<String>();
         if (!spec.profiles.isEmpty()) axes.add("profile");
         if (!spec.browsers.isEmpty()) axes.add("browser");
+        axes.addAll(spec.axes.keySet());
         if (!spec.data.isEmpty()) axes.add("row");
         m.put("axes", axes);
         if (spec.idColumn != null) m.put("idColumn", spec.idColumn);
@@ -220,6 +247,7 @@ public final class MatrixRunner {
             e.put("label", Redactor.mask(r.label));
             if (r.profile != null) e.put("profile", r.profile);
             if (r.browser != null) e.put("browser", r.browser);
+            if (!r.axes.isEmpty()) e.put("axes", new LinkedHashMap<String, Object>(r.axes));
             if (r.dataKey != null) e.put("row", Redactor.mask(r.dataKey));
             e.put("dir", "matrix/" + r.dirName());
             e.put("exitCode", exits.get(r.id));

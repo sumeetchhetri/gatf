@@ -22,10 +22,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Δ175: one row of a data-matrix run: a profile, a browser and a data row (each optional, at least one set).
+ * Δ175: one row of a data-matrix run: a profile, a browser, named axis values (Δ218) and a data row (each optional,
+ * at least one set).
  *
  * <p>{@link #id} is the row's <b>stable id</b>, the {@code matrixRow} field of every test record in {@code gatf-results.json}:
- * its pieces ({@link SafeNames#piece}) joined with {@code .}, in axis order profile, browser, data
+ * its pieces ({@link SafeNames#piece}) joined with {@code .}, in axis order profile, browser, named axes, data
  * ({@code staging.chrome.r2}, {@code prod.firefox.alice}). It depends on the row's values, never on its position in the
  * expansion, so it is the same on every machine and in every shard, and it is a valid file name on Windows and macOS.
  * {@link #label} is the human form that {@code gatf docs} shows as the run variant ({@code staging/chrome/row 2}).
@@ -39,6 +40,8 @@ public final class MatrixRow {
     public final String dataKey;
     /** The data row's values (column → value), in column order; empty without a data axis. */
     public final Map<String, String> data;
+    /** Δ218: the named axes' values (axis name → value), in spec order; empty without named axes. */
+    public final Map<String, String> axes;
     public final String id, label;
 
     public MatrixRow(int index, String profile, String browser, String dataKey, Map<String, String> data) {
@@ -47,15 +50,28 @@ public final class MatrixRow {
 
     /** {@code numbered}: the data key is the row's number (id piece {@code r<N>}), not an {@code idColumn} value. */
     public MatrixRow(int index, String profile, String browser, String dataKey, Map<String, String> data, boolean numbered) {
+        this(index, profile, browser, null, dataKey, data, numbered);
+    }
+
+    /**
+     * Δ218: with named axes ({@code axes}: axis name → this row's value, in spec order). Each adds the id piece
+     * {@code <name>-<value>} and the label piece {@code name=value}, between the browser and the data row.
+     */
+    public MatrixRow(int index, String profile, String browser, Map<String, String> axes, String dataKey, Map<String, String> data, boolean numbered) {
         this.index = index;
         this.profile = blank(profile) ? null : profile.trim();
         this.browser = blank(browser) ? null : browser.trim();
         this.dataKey = blank(dataKey) ? null : dataKey.trim();
         this.data = Collections.unmodifiableMap(new LinkedHashMap<String, String>(data == null ? Collections.<String, String>emptyMap() : data));
-        if (this.profile == null && this.browser == null && this.dataKey == null) throw new IllegalArgumentException("a matrix row needs a profile, a browser or a data row");
+        this.axes = Collections.unmodifiableMap(new LinkedHashMap<String, String>(axes == null ? Collections.<String, String>emptyMap() : axes));
+        if (this.profile == null && this.browser == null && this.dataKey == null && this.axes.isEmpty()) throw new IllegalArgumentException("a matrix row needs a profile, a browser or a data row");
         List<String> ids = new ArrayList<String>(), labels = new ArrayList<String>();
         if (this.profile != null) { ids.add(SafeNames.piece(this.profile)); labels.add(this.profile); }
         if (this.browser != null) { ids.add(SafeNames.piece(this.browser)); labels.add(this.browser); }
+        for (Map.Entry<String, String> e : this.axes.entrySet()) {
+            ids.add(SafeNames.piece(e.getKey() + "-" + e.getValue()));
+            labels.add(e.getKey() + "=" + e.getValue());
+        }
         if (this.dataKey != null) {
             ids.add(numbered ? "r" + this.dataKey : SafeNames.piece(this.dataKey));
             labels.add("row " + this.dataKey);

@@ -15,7 +15,7 @@
 */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import MergedReportView from './MergedReportView';
+import MergedReportView, { matrixSize } from './MergedReportView';
 import type { MergedIndexData, MatrixRunSummary } from '../api';
 
 // Δ175: the merged index of a `gatf test --matrix` run groups the report by matrix row
@@ -60,5 +60,23 @@ describe('MergedReportView (matrix run)', () => {
   it('a sharded matrix run says how many of the rows it holds', () => {
     render(<MergedReportView data={{ ...data, shards: data.shards.slice(0, 3) }} baseDir="/reports/out/" onOpenReport={() => {}} />);
     expect(screen.getByText('3 of 6 matrix row(s)', { exact: false })).toBeInTheDocument();
+  });
+
+  it('a pairwise run names its cartesian size, its seed and its named axes (Δ218)', () => {
+    const pw: MatrixRunSummary = {
+      mode: 'pairwise',
+      total: 9,
+      axes: ['profile', 'client'],
+      cartesian: 18,
+      seed: 1,
+      rows: rows.map((r) => ({ ...r, axes: { client: 'web' } })),
+    };
+    render(<MergedReportView data={{ ...data, summary: { ...data.summary, matrix: pw } }} baseDir="/reports/out/" onOpenReport={() => {}} />);
+    expect(screen.getByText('6 of 9 matrix row(s), pairwise: profile × client (cartesian 18, seed 1)', { exact: false })).toBeInTheDocument();
+  });
+
+  it('matrixSize is empty for a plain run and lists what the rules dropped', () => {
+    expect(matrixSize(matrix)).toBe('');
+    expect(matrixSize({ ...matrix, cartesian: 18, excluded: 3 })).toBe(' (cartesian 18, 3 excluded)');
   });
 });

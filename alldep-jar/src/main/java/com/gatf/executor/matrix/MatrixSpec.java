@@ -49,10 +49,27 @@ import com.gatf.executor.core.ShardSplitter;
  *
  * <p>{@code cartesian} runs every combination (profiles outermost, data innermost); {@code zip} pairs the axes by
  * position (all axes the same length; a one-value axis applies to every row). Pure apart from reading the data file.
+ *
+ * <p>Δ218 adds:
+ * <ul>
+ * <li>{@code "axes": {"os": ["linux", "windows"], "locale": ["en", "de"]}}: named axes, between browsers and data;
+ *     each value is a row variable ({@code ${os}}) and a piece of the row id ({@code os-linux});</li>
+ * <li>{@code "mode": "pairwise"} ({@link PairwiseGenerator}): rows that cover every pair of values across every two
+ *     axes at least once, deterministic for a {@code seed} (default {@link PairwiseGenerator#DEFAULT_SEED});</li>
+ * <li>{@code "exclude": [{"browser": "safari", "os": "linux"}, ...]}: a row that matches every key of any entry is
+ *     dropped, in every mode; {@code "require": [...]}, same shape: when given, a row is kept only if it matches every
+ *     key of at least one entry. A key is {@code profile}, {@code browser}, a named axis or a data column; a value is a
+ *     name or a list of names (any of them), compared ignoring case. Exclude wins over require.</li>
+ * </ul>
+ * Without these keys, {@code cartesian} and {@code zip} expand exactly as before (same rows, same order, same ids).
  */
 public final class MatrixSpec {
 
-    public static final String CARTESIAN = "cartesian", ZIP = "zip";
+    public static final String CARTESIAN = "cartesian", ZIP = "zip", PAIRWISE = "pairwise";
+    /** Δ218: at most this many named axes, values per named axis, and exclude + require entries. */
+    public static final int MAX_AXES = 8, MAX_AXIS_VALUES = 64, MAX_RULES = 256;
+    /** Δ218: cartesian / zip combinations a spec with exclude / require rules may enumerate before filtering. */
+    public static final long MAX_FILTERED = 1_000_000L;
     /** Default and hard ceiling for the number of rows a matrix may expand to. */
     public static final int DEFAULT_MAX_ROWS = 256, MAX_ROWS = 4096;
 
@@ -67,6 +84,15 @@ public final class MatrixSpec {
     public int rowTimeoutMinutes;
     /** Where the data came from (for messages): "inline rows", "data file x.csv", "data provider users". */
     public String dataSource;
+    /** Δ218: named axes (name → values), in spec order; empty = none. */
+    public final Map<String, List<String>> axes = new LinkedHashMap<String, List<String>>();
+    /** Δ218: exclude / require rules as written (key → accepted values); empty = none. */
+    public final List<Map<String, List<String>>> exclude = new ArrayList<Map<String, List<String>>>(),
+            require = new ArrayList<Map<String, List<String>>>();
+    /** Δ218: the pairwise generator's seed. */
+    public long seed = PairwiseGenerator.DEFAULT_SEED;
+    /** Δ218: after {@link #expand}, how many combinations the exclude / require rules dropped (cartesian, zip); -1 = not counted (pairwise). */
+    public long excludedRows = -1;
 
     /** A data provider lookup: name → rows (column → value), or null when its rows are only known at run time. */
     public interface Providers {
@@ -109,7 +135,8 @@ public final class MatrixSpec {
                 case "browser": case "browsers": m.browsers.addAll(list(v)); break;
                 case "mode": m.mode = mode(v); break;
                 case "maxrows": m.maxRows = maxRows(v); break;
-                default: throw new IllegalArgumentException("--matrix: unknown key '" + k + "' (inline form: profiles, browsers, mode, maxRows; data needs a spec file)");
+                case "seed": m.seed = seed(v); break;   // Δ218
+                default: throw new IllegalArgumentException("--matrix: unknown key '" + k + "' (inline form: profiles, browsers, mode, maxRows, seed; data, axes and exclusions need a spec file)");
             }
         }
         m.validate();
@@ -121,8 +148,8 @@ public final class MatrixSpec {
         MatrixSpec m = new MatrixSpec();
         for (Iterator<String> it = n.fieldNames(); it.hasNext();) {
             String k = it.next();
-            if (!k.matches("mode|profiles?|browsers?|data|maxRows|idColumn|rowTimeoutMinutes|description|\\$schema")) {
-                throw new IllegalArgumentException("--matrix: unknown key '" + k + "' (use mode, profiles, browsers, data, idColumn, maxRows, rowTimeoutMinutes)");
+            if (!k.matches("mode|profiles?|browsers?|data|maxRows|idColumn|rowTimeoutMinutes|axes|exclude|require|seed|description|\\$schema")) {
+                throw new IllegalArgumentException("--matrix: unknown key '" + k + "' (use mode, profiles, browsers, axes, data, idColumn, exclude, require, seed, maxRows, rowTimeoutMinutes)");
             }
         }
         if (n.hasNonNull("mode")) m.mode = mode(n.get("mode").asText());
@@ -134,6 +161,28 @@ public final class MatrixSpec {
         }
         m.profiles.addAll(strings(n.has("profiles") ? n.get("profiles") : n.get("profile"), "profiles"));
         m.browsers.addAll(strings(n.has("browsers") ? n.get("browsers") : n.get("browser"), "browsers"));
+        if (n.hasNonNull("seed")) {
+            if (!n.get("seed").canConvertToLong() || !n.get("seed").isIntegralNumber()) throw new IllegalArgumentException("--matrix: seed must be a whole number");
+            m.seed = n.get("seed").asLong();
+        }
+        JsonNode ax = n.get("axes");
+        if (ax != null && !ax.isNull()) {
+            if (!ax.isObject()) throw new IllegalArgumentException("--matrix: axes must be an object of name: [values]");
+            for (Iterator<Map.Entry<String, JsonNode>> it = ax.fields(); it.hasNext();) {
+                Map.Entry<String, JsonNode> e = it.next();
+                String name = e.getKey();
+                if (!name.matches("[A-Za-z_][A-Za-z0-9_]{0,63}")) throw new IllegalArgumentException("--matrix: axis name '" + name + "' must be letters, digits and _ (a variable name)");
+                if (name.matches("(?i)profiles?|browsers?|row|matrixRow|matrixLabel")) throw new IllegalArgumentException("--matrix: '" + name + "' is a reserved name, not an axis name");
+                List<String> vals = strings(e.getValue(), "axes." + name);
+                if (vals.isEmpty()) throw new IllegalArgumentException("--matrix: axis '" + name + "' has no values");
+                if (vals.size() > MAX_AXIS_VALUES) throw new IllegalArgumentException("--matrix: axis '" + name + "' has more than " + MAX_AXIS_VALUES + " values");
+                m.axes.put(name, vals);
+            }
+            if (m.axes.size() > MAX_AXES) throw new IllegalArgumentException("--matrix: more than " + MAX_AXES + " named axes");
+        }
+        m.exclude.addAll(rules(n.get("exclude"), "exclude"));
+        m.require.addAll(rules(n.get("require"), "require"));
+        if (m.exclude.size() + m.require.size() > MAX_RULES) throw new IllegalArgumentException("--matrix: more than " + MAX_RULES + " exclude and require entries");
         JsonNode d = n.get("data");
         String idCol = n.hasNonNull("idColumn") ? n.get("idColumn").asText() : null;
         if (d != null && !d.isNull()) {
@@ -186,9 +235,16 @@ public final class MatrixSpec {
     }
 
     private void validate() {
-        if (profiles.isEmpty() && browsers.isEmpty() && data.isEmpty()) throw new IllegalArgumentException("--matrix: the matrix has no axis (profiles, browsers or data)");
+        if (profiles.isEmpty() && browsers.isEmpty() && data.isEmpty() && axes.isEmpty()) throw new IllegalArgumentException("--matrix: the matrix has no axis (profiles, browsers, axes or data)");
         dupes(profiles, "profiles");
         dupes(browsers, "browsers");
+        for (Map.Entry<String, List<String>> e : axes.entrySet()) {
+            dupes(e.getValue(), "axis '" + e.getKey() + "'");
+            for (Map<String, String> row : data) {
+                if (row.containsKey(e.getKey())) throw new IllegalArgumentException("--matrix: axis '" + e.getKey() + "' has the name of a data column; rename one of them");
+            }
+        }
+        compile();   // Δ218: every exclude / require key and value must name something in the matrix
         for (String p : profiles) com.gatf.executor.env.EnvProfiles.checkName(p, "--matrix profiles");
         for (String b : browsers) if (b.trim().isEmpty()) throw new IllegalArgumentException("--matrix: a browser name is blank");
         if (idColumn != null) {
@@ -207,26 +263,207 @@ public final class MatrixSpec {
     public List<MatrixRow> expand() {
         List<String> ps = profiles.isEmpty() ? single() : profiles, bs = browsers.isEmpty() ? single() : browsers;
         int dn = data.isEmpty() ? 1 : data.size();
-        List<MatrixRow> out = new ArrayList<MatrixRow>();
+        List<String> names = new ArrayList<String>(axes.keySet());
+        int na = names.size();
+        // axis order: profile, browser, the named axes, data (the last varies fastest in cartesian)
+        int[] sizes = new int[3 + na];
+        sizes[0] = ps.size();
+        sizes[1] = bs.size();
+        for (int i = 0; i < na; i++) sizes[2 + i] = axes.get(names.get(i)).size();
+        sizes[2 + na] = dn;
+        PairwiseGenerator.Constraints cons = compile();
+        List<int[]> combos = new ArrayList<int[]>();
+        excludedRows = -1;
         if (ZIP.equals(mode)) {
             int n = 1;
-            for (int len : new int[] { profiles.size(), browsers.size(), data.size() }) {
+            List<Integer> lens = new ArrayList<Integer>();
+            lens.add(profiles.size());
+            lens.add(browsers.size());
+            for (String a : names) lens.add(axes.get(a).size());
+            lens.add(data.size());
+            for (int len : lens) {
                 if (len <= 1) continue;
-                if (n > 1 && len != n) throw new IllegalArgumentException("--matrix: mode zip needs axes of the same length (or one value); got profiles "
-                        + profiles.size() + ", browsers " + browsers.size() + ", data " + data.size());
+                if (n > 1 && len != n) {
+                    StringBuilder named = new StringBuilder();
+                    for (String a : names) named.append(", ").append(a).append(' ').append(axes.get(a).size());
+                    throw new IllegalArgumentException("--matrix: mode zip needs axes of the same length (or one value); got profiles "
+                        + profiles.size() + ", browsers " + browsers.size() + named + ", data " + data.size());
+                }
                 n = len;
             }
-            check(n);
+            if (cons.isEmpty()) check(n);
             for (int i = 0; i < n; i++) {
-                out.add(row(out.size(), ps.get(ps.size() == 1 ? 0 : i), bs.get(bs.size() == 1 ? 0 : i), data.isEmpty() ? -1 : (data.size() == 1 ? 0 : i)));
+                int[] c = new int[sizes.length];
+                for (int a = 0; a < sizes.length; a++) c[a] = sizes[a] == 1 ? 0 : i;
+                combos.add(c);
             }
+        } else if (PAIRWISE.equals(mode)) {
+            combos.addAll(PairwiseGenerator.generate(sizes, cons, seed, Math.min(maxRows, MAX_ROWS)));
+            if (combos.isEmpty()) throw new IllegalArgumentException("--matrix: exclude / require leave no row");
         } else {
-            check((long) ps.size() * bs.size() * dn);
-            for (String p : ps) for (String b : bs) for (int d = 0; d < dn; d++) out.add(row(out.size(), p, b, data.isEmpty() ? -1 : d));
+            long total = cartesianCount();
+            if (cons.isEmpty()) check(total);
+            else if (total > MAX_FILTERED) {
+                throw new IllegalArgumentException("--matrix: " + total + " combinations are too many to filter (at most " + MAX_FILTERED + "); use mode pairwise or fewer values");
+            }
+            int[] c = new int[sizes.length];
+            long dropped = 0;
+            int limit = Math.min(maxRows, MAX_ROWS);
+            for (long i = 0; i < total; i++) {
+                if (cons.isEmpty() || cons.keeps(c)) {
+                    combos.add(c.clone());
+                    if (!cons.isEmpty() && combos.size() > limit) {   // stop early: too many rows kept
+                        throw new IllegalArgumentException("--matrix: more than " + limit + " rows are left after exclude / require, over maxRows " + limit);
+                    }
+                } else {
+                    dropped++;
+                }
+                for (int a = sizes.length - 1; a >= 0; a--) {   // odometer: the last axis turns fastest
+                    if (++c[a] < sizes[a]) break;
+                    c[a] = 0;
+                }
+            }
+            if (!cons.isEmpty()) {
+                excludedRows = dropped;
+                if (combos.isEmpty()) throw new IllegalArgumentException("--matrix: exclude / require leave no row");
+            }
+        }
+        if (!cons.isEmpty() && ZIP.equals(mode)) {
+            int before = combos.size();
+            combos.removeIf(c -> !cons.keeps(c));
+            excludedRows = before - combos.size();
+            if (combos.isEmpty()) throw new IllegalArgumentException("--matrix: exclude / require leave no row");
+            check(combos.size());
+        }
+        List<MatrixRow> out = new ArrayList<MatrixRow>();
+        for (int[] c : combos) {
+            Map<String, String> av = new LinkedHashMap<String, String>();
+            for (int i = 0; i < na; i++) av.put(names.get(i), axes.get(names.get(i)).get(c[2 + i]));
+            out.add(row(out.size(), ps.get(c[0]), bs.get(c[1]), av, data.isEmpty() ? -1 : c[2 + na]));
         }
         Set<String> ids = new LinkedHashSet<String>();
         // ignoring case: the row folders must not clash on Windows / macOS file systems
         for (MatrixRow r : out) if (!ids.add(r.id.toLowerCase(Locale.ROOT))) throw new IllegalArgumentException("--matrix: two rows have the same id '" + r.id + "' (ignoring case)");
+        return out;
+    }
+
+    /** Δ218: the number of combinations of every axis value (what {@code cartesian} runs before exclusions); saturates at Long.MAX_VALUE. */
+    public long cartesianCount() {
+        long n = 1;
+        List<Integer> lens = new ArrayList<Integer>();
+        lens.add(profiles.size());
+        lens.add(browsers.size());
+        for (List<String> v : axes.values()) lens.add(v.size());
+        lens.add(data.size());
+        for (int len : lens) {
+            if (len <= 1) continue;
+            if (n > Long.MAX_VALUE / len) return Long.MAX_VALUE;
+            n *= len;
+        }
+        return n;
+    }
+
+    /**
+     * Δ218: the exclude / require rules over the expansion axes (profile, browser, named axes, data). A key is
+     * {@code profile(s)}, {@code browser(s)}, a named axis or a data column; data-column keys of one entry select the data
+     * rows that match all of them. Throws IllegalArgumentException for a key or value that names nothing in the matrix
+     * (the message names the key, never a data value).
+     */
+    PairwiseGenerator.Constraints compile() {
+        if (exclude.isEmpty() && require.isEmpty()) return PairwiseGenerator.Constraints.NONE;
+        return new PairwiseGenerator.Constraints(compile(exclude, "exclude"), compile(require, "require"));
+    }
+
+    private List<PairwiseGenerator.Rule> compile(List<Map<String, List<String>>> entries, String what) {
+        List<String> names = new ArrayList<String>(axes.keySet());
+        int k = 3 + names.size();
+        List<PairwiseGenerator.Rule> out = new ArrayList<PairwiseGenerator.Rule>();
+        for (int e = 0; e < entries.size(); e++) {
+            String where = what + "[" + (e + 1) + "]";
+            java.util.BitSet[] allowed = new java.util.BitSet[k];
+            for (Map.Entry<String, List<String>> kv : entries.get(e).entrySet()) {
+                String key = kv.getKey();
+                Set<String> want = new LinkedHashSet<String>();
+                for (String v : kv.getValue()) want.add(norm(v));
+                int axis;
+                List<String> values;
+                if (key.matches("(?i)profiles?") && !profiles.isEmpty()) {
+                    axis = 0;
+                    values = profiles;
+                } else if (key.matches("(?i)browsers?") && !browsers.isEmpty()) {
+                    axis = 1;
+                    values = browsers;
+                } else if (axes.containsKey(key)) {
+                    axis = 2 + names.indexOf(key);
+                    values = axes.get(key);
+                } else {
+                    boolean column = false;
+                    for (Map<String, String> row : data) if (row.containsKey(key)) { column = true; break; }
+                    if (!column) {
+                        throw new IllegalArgumentException("--matrix: " + where + " names '" + key + "', which is not an axis of the matrix (profile, browser, a named axis) or a data column");
+                    }
+                    java.util.BitSet rows = new java.util.BitSet();
+                    Set<String> seen = new LinkedHashSet<String>();
+                    for (int d = 0; d < data.size(); d++) {
+                        String v = data.get(d).get(key);
+                        if (v != null && want.contains(norm(v))) {
+                            rows.set(d);
+                            seen.add(norm(v));
+                        }
+                    }
+                    // every value must occur (a typo is an error); the message names the column, never a value
+                    if (seen.size() < want.size()) throw new IllegalArgumentException("--matrix: " + where + ": no data row has " + (want.size() == 1 ? "that value" : "one of those values") + " in column '" + key + "'");
+                    int a = k - 1;
+                    if (allowed[a] == null) allowed[a] = rows;
+                    else allowed[a].and(rows);   // several data columns in one entry: rows that match them all
+                    continue;
+                }
+                java.util.BitSet bits = new java.util.BitSet();
+                for (int i = 0; i < values.size(); i++) if (want.contains(norm(values.get(i)))) bits.set(i);
+                for (String v : kv.getValue()) {
+                    boolean known = false;
+                    for (String have : values) if (norm(have).equals(norm(v))) known = true;
+                    if (!known) throw new IllegalArgumentException("--matrix: " + where + ": " + key + " '" + v + "' is not one of the matrix's " + key + " values");
+                }
+                if (allowed[axis] != null) throw new IllegalArgumentException("--matrix: " + where + " names " + key + " twice");
+                allowed[axis] = bits;
+            }
+            out.add(new PairwiseGenerator.Rule(allowed));
+        }
+        return out;
+    }
+
+    private static String norm(String v) {
+        return v == null ? "" : v.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /** {@code exclude} / {@code require}: an array of objects, each key → a name or an array of names. */
+    private static List<Map<String, List<String>>> rules(JsonNode n, String what) {
+        List<Map<String, List<String>>> out = new ArrayList<Map<String, List<String>>>();
+        if (n == null || n.isNull()) return out;
+        if (!n.isArray()) throw new IllegalArgumentException("--matrix: " + what + " must be an array of objects");
+        for (JsonNode e : n) {
+            if (!e.isObject() || e.size() == 0) throw new IllegalArgumentException("--matrix: " + what + " must be an array of non-empty objects");
+            Map<String, List<String>> m = new LinkedHashMap<String, List<String>>();
+            for (Iterator<Map.Entry<String, JsonNode>> it = e.fields(); it.hasNext();) {
+                Map.Entry<String, JsonNode> kv = it.next();
+                JsonNode v = kv.getValue();
+                List<String> vals = new ArrayList<String>();
+                if (v.isArray()) {
+                    for (JsonNode x : v) {
+                        if (!x.isValueNode() || x.isNull()) throw new IllegalArgumentException("--matrix: " + what + " values must be names or arrays of names");
+                        vals.add(x.asText());
+                    }
+                } else if (v.isValueNode() && !v.isNull()) {
+                    vals.add(v.asText());
+                } else {
+                    throw new IllegalArgumentException("--matrix: " + what + " values must be names or arrays of names");
+                }
+                if (vals.isEmpty()) throw new IllegalArgumentException("--matrix: " + what + " key '" + kv.getKey() + "' has an empty list");
+                m.put(kv.getKey(), vals);
+            }
+            out.add(m);
+        }
         return out;
     }
 
@@ -241,10 +478,10 @@ public final class MatrixSpec {
         return out;
     }
 
-    private MatrixRow row(int index, String p, String b, int d) {
+    private MatrixRow row(int index, String p, String b, Map<String, String> axisValues, int d) {
         Map<String, String> values = d < 0 ? null : data.get(d);
         String key = d < 0 ? null : idColumn != null ? values.get(idColumn).trim() : String.valueOf(d + 1);
-        return new MatrixRow(index, p, b, key, values, idColumn == null);
+        return new MatrixRow(index, p, b, axisValues, key, values, idColumn == null);
     }
 
     private void check(long n) {
@@ -259,8 +496,16 @@ public final class MatrixSpec {
 
     private static String mode(String v) {
         String m = v == null ? "" : v.trim().toLowerCase(Locale.ROOT);
-        if (!m.equals(CARTESIAN) && !m.equals(ZIP)) throw new IllegalArgumentException("--matrix: mode must be cartesian or zip, got '" + v + "'");
+        if (!m.equals(CARTESIAN) && !m.equals(ZIP) && !m.equals(PAIRWISE)) throw new IllegalArgumentException("--matrix: mode must be cartesian, zip or pairwise, got '" + v + "'");
         return m;
+    }
+
+    private static long seed(String v) {
+        try {
+            return Long.parseLong(v.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("--matrix: seed must be a whole number");
+        }
     }
 
     private static int maxRows(String v) {

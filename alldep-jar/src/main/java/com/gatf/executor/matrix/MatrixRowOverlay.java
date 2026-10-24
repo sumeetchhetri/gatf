@@ -36,7 +36,7 @@ import com.gatf.selenium.SeleniumDriverConfig;
  * <ul>
  * <li>keeps only the row's browser in {@code seleniumDriverConfigs} (matched by {@code name}, case-insensitive),</li>
  * <li>sends the run's output to the row's own folder ({@code <out>/matrix/row-<id>}),</li>
- * <li>adds the row's data values, plus {@code matrixRow} / {@code matrixLabel}, to the global variables (also when the
+ * <li>adds the row's data values and named axis values (Δ218), plus {@code matrixRow} / {@code matrixLabel}, to the global variables (also when the
  *     config reads its test data from {@code testDataConfigFile}).</li>
  * </ul>
  * The profile comes from {@code --env}, which the parent passes. Without the property every method is a no-op, so normal
@@ -69,6 +69,8 @@ public final class MatrixRowOverlay {
             n.put("outBase", outBase.getAbsolutePath());
             n.put("outDir", r.dirName());
             ObjectNode d = n.putObject("data");
+            // Δ218: named axis values are row variables too (a spec can't name an axis after a data column)
+            for (Map.Entry<String, String> e : r.axes.entrySet()) d.put(e.getKey(), e.getValue());
             for (Map.Entry<String, String> e : r.data.entrySet()) d.put(e.getKey(), e.getValue());
             return n;
         }
