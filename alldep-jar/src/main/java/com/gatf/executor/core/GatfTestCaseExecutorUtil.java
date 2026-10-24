@@ -634,6 +634,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
 
     public void doSeleniumTest(GatfExecutorConfig configuration, List<String> files) throws Exception {
         if (seleniumRunDepth == 0) com.gatf.executor.env.EnvProfiles.apply(configuration);   // Δ173: once per config (no-op when resolved)
+        if (seleniumRunDepth == 0) com.gatf.selenium.trace.ParityMatrix.resetDegraded();   // Δ216: "degraded" is per run (retry rounds keep it)
         // E5: retry rounds narrow the scripts and advance retryCounter on the config; the console reuses one config, so
         // the outermost call restores them and the next run starts again at round 1 (globalSetup / loginOnce included)
         Object[] runStart = seleniumRunDepth++ > 0 ? null : new Object[] {configuration.getRetryCounter(), configuration.getSeleniumScriptRetryCount(),

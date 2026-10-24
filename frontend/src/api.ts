@@ -58,6 +58,7 @@ export interface SeleniumSummaryData {
   attempt: number;
   testsMap: Record<string, SeleniumRun[]>;
   sinfoMap?: Record<string, unknown>;
+  degraded?: Record<string, string>; // Δ216: CDP features off in this run (feature -> "method: why")
 }
 export interface SeleniumTestData {
   type: 'selenium-test';

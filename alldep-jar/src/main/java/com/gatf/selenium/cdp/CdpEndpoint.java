@@ -57,6 +57,11 @@ public final class CdpEndpoint {
         this.headers = headers;
     }
 
+    /** Δ216: this endpoint with other handshake headers (ClientConfig auth, {@link CdpAuth#apply}). */
+    CdpEndpoint withHeaders(Map<String, String> h) {
+        return h == headers ? this : new CdpEndpoint(uri, local, h);
+    }
+
     /** True for Chrome, Chromium and Edge sessions (by browserName or their vendor options). */
     public static boolean chromium(Map<String, ?> caps) {
         if (caps == null) return false;

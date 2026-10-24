@@ -15,6 +15,7 @@
 */
 import type { Trace } from '../trace/types';
 import { fmtBytes, fmtOffset } from '../util';
+import { degradedLine } from '../trace/degraded';
 
 export function Header({
   trace,
@@ -32,6 +33,7 @@ export function Header({
 }) {
   const m = trace.meta;
   const dur = trace.t1 - trace.t0;
+  const degraded = degradedLine(m.degraded);   // Δ216
   const recs: Array<[string, boolean]> = [
     ['network', m.recNetwork],
     ['console', m.recConsole],
@@ -69,6 +71,11 @@ export function Header({
             </>
           )}
         </div>
+        {degraded && (
+          <div className="hdr-degraded small warn-badge" data-testid="trace-degraded" title="docs/how-to/cdp-bidi-hybrid.md, Browser versions">
+            {degraded}
+          </div>
+        )}
       </div>
       <div className="hdr-right">
         <div className="rec-badges">

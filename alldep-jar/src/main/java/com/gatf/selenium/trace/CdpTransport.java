@@ -154,7 +154,7 @@ public final class CdpTransport implements BrowserControl {
             case DOM_SNAPSHOT_RICH: return driver instanceof JavascriptExecutor;   // H2: DOMSnapshot via HasCdp, else script
             case SCREENSHOT:    return driver instanceof TakesScreenshot;
             case CPU_PROFILE:
-            case COVERAGE:      return driver instanceof HasCdp;
+            case COVERAGE:      return cdp != null || driver instanceof HasCdp;   // Δ216: by method name over the CdpClient
             case SCREENCAST:    return cdp != null && driver instanceof HasCdp;
             case PRINT_PDF:     return driver instanceof HasCdp || driver instanceof org.openqa.selenium.PrintsPage;
             case ROUTE:         return cdp != null;
@@ -475,23 +475,59 @@ public final class CdpTransport implements BrowserControl {
         return null;
     }
 
-    // --- CPU profile + coverage via raw CDP (HasCdp.executeCdpCommand -> Map), serialized generically ---
+    // --- CPU profile + coverage, serialized generically. Δ216: over the session's CdpClient by method name (an Edge
+    // Grid answers HasCdp's goog/cdp/execute with "unknown command"); HasCdp only when there is no client. ---
+
+    /** Δ216: one CPU / coverage command: the CdpClient (method-not-found degrades {@code feature}), else HasCdp. */
+    private Map<String, Object> profiler(String feature, String method, Map<String, Object> params) {
+        if (cdp != null) return call(feature, method, params);
+        return ((HasCdp) driver).executeCdpCommand(method, params);
+    }
+
+    /**
+     * Δ216: the commands that hand back a whole profile or coverage report can take long on a large page: they get
+     * {@link #PROFILE_TIMEOUT} (Selenium's HTTP read timeout, which bounded them over HasCdp), not the per-command one.
+     */
+    private Map<String, Object> profilerResult(String feature, String method) {
+        if (cdp == null) return ((HasCdp) driver).executeCdpCommand(method, new HashMap<>());
+        try {
+            return cdp.send(method, new HashMap<String, Object>(), PROFILE_TIMEOUT);
+        } catch (CdpException e) {
+            if (e.methodNotFound()) ParityMatrix.degrade(feature, method, "method not found", System.out::println);
+            throw e;
+        }
+    }
+
+    static final java.time.Duration PROFILE_TIMEOUT = java.time.Duration.ofMinutes(3);
+
+    /** Δ216: CSS rule usage degrades on its own, so a Chrome that drops a CSS method keeps JS coverage. */
+    static final String COVERAGE_CSS = "COVERAGE_CSS";
+
+    private volatile boolean cpuStarted, jsCoverageStarted, cssCoverageStarted;
+
+    /** Δ216: CPU / coverage can be served: a CdpClient (any Chromium, Grid or local), or a raw HasCdp channel. */
+    private boolean profilerUsable(String feature) {
+        return !off(feature) && (cdp != null || driver instanceof HasCdp);
+    }
 
     @Override
     public void startCpu() {
-        if (!(driver instanceof HasCdp)) return;
+        final String f = Capability.CPU_PROFILE.name();
+        if (!profilerUsable(f)) return;
         try {
-            HasCdp c = (HasCdp) driver;
-            c.executeCdpCommand("Profiler.enable", new HashMap<>());
-            c.executeCdpCommand("Profiler.start", new HashMap<>());
+            profiler(f, "Profiler.enable", new HashMap<>());
+            profiler(f, "Profiler.start", new HashMap<>());
+            cpuStarted = true;
         } catch (Exception ignored) {}
     }
 
     @Override
     public String stopCpu() {
-        if (!(driver instanceof HasCdp)) return null;
+        final String f = Capability.CPU_PROFILE.name();
+        if (!cpuStarted && !profilerUsable(f)) return null;   // a started profiler is always stopped
+        cpuStarted = false;
         try {
-            Map<String, Object> r = ((HasCdp) driver).executeCdpCommand("Profiler.stop", new HashMap<>());
+            Map<String, Object> r = profilerResult(f, "Profiler.stop");
             Object profile = r == null ? null : r.get("profile");
             return profile == null ? null : Json.write(profile);
         } catch (Exception ignored) { return null; }
@@ -499,35 +535,41 @@ public final class CdpTransport implements BrowserControl {
 
     @Override
     public void startCoverage() {
-        if (!(driver instanceof HasCdp)) return;
-        HasCdp c = (HasCdp) driver;
+        final String f = Capability.COVERAGE.name();
+        if (!profilerUsable(f)) return;
         try {
-            c.executeCdpCommand("Profiler.enable", new HashMap<>());
+            profiler(f, "Profiler.enable", new HashMap<>());
             Map<String, Object> pc = new HashMap<>();
             pc.put("callCount", true);
             pc.put("detailed", true);
-            c.executeCdpCommand("Profiler.startPreciseCoverage", pc);
+            profiler(f, "Profiler.startPreciseCoverage", pc);
+            jsCoverageStarted = true;
         } catch (Exception e) { System.err.println("[gatf-trace] JS coverage start failed: " + e); }
+        if (off(COVERAGE_CSS)) return;
         try {
-            c.executeCdpCommand("DOM.enable", new HashMap<>());
-            c.executeCdpCommand("CSS.enable", new HashMap<>());
-            c.executeCdpCommand("CSS.startRuleUsageTracking", new HashMap<>());
+            profiler(COVERAGE_CSS, "DOM.enable", new HashMap<>());
+            profiler(COVERAGE_CSS, "CSS.enable", new HashMap<>());
+            profiler(COVERAGE_CSS, "CSS.startRuleUsageTracking", new HashMap<>());
+            cssCoverageStarted = true;
         } catch (Exception e) { System.err.println("[gatf-trace] CSS coverage start failed: " + e); }
     }
 
     @Override
     public String stopCoverage() {
-        if (!(driver instanceof HasCdp)) return null;
-        HasCdp c = (HasCdp) driver;
+        final String f = Capability.COVERAGE.name();
+        if (cdp == null && !(driver instanceof HasCdp)) return null;   // a feature degraded mid-run still hands back what it has
         Map<String, Object> out = new LinkedHashMap<>();
         boolean any = false;
-        try {
-            Map<String, Object> js = c.executeCdpCommand("Profiler.takePreciseCoverage", new HashMap<>());
+        boolean js0 = jsCoverageStarted || !off(f), css0 = cssCoverageStarted || !off(COVERAGE_CSS);
+        jsCoverageStarted = false;
+        cssCoverageStarted = false;
+        if (js0) try {
+            Map<String, Object> js = profilerResult(f, "Profiler.takePreciseCoverage");
             out.put("js", js == null ? null : js.get("result"));
             any = true;
         } catch (Exception e) { System.err.println("[gatf-trace] JS coverage take failed: " + e); }
-        try {
-            Map<String, Object> css = c.executeCdpCommand("CSS.stopRuleUsageTracking", new HashMap<>());
+        if (css0) try {
+            Map<String, Object> css = profilerResult(COVERAGE_CSS, "CSS.stopRuleUsageTracking");
             out.put("css", css == null ? null : css.get("ruleUsage"));
             any = true;
         } catch (Exception e) { System.err.println("[gatf-trace] CSS coverage stop failed: " + e); }

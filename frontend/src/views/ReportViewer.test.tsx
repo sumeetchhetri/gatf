@@ -90,6 +90,7 @@ describe('selenium views', () => {
     expect(screen.getByTestId('sel-count-scripts')).toHaveTextContent('1 failed');
     expect(screen.getByTestId('sel-count-checks')).toBeInTheDocument();
     expect(screen.getByText('retry attempt 2')).toBeInTheDocument();
+    expect(screen.queryByTestId('sel-degraded')).toBeNull(); // Δ216: nothing degraded, no line
     expect(screen.getByText('Node: local · Run 1')).toBeInTheDocument();
     expect(screen.getByText('Node: remote · Run 1')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'ok1 (1)' }));
@@ -104,6 +105,13 @@ describe('selenium views', () => {
     expect(screen.getAllByText('Not reached').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: /^Passed/ }));
     expect(screen.getByRole('button', { name: 'ok1 (1)' })).toBeInTheDocument();
+  });
+
+  it('summary: Δ216 degraded CDP features show as one line', async () => {
+    show({ ...summary, degraded: { COVERAGE: 'Profiler.startPreciseCoverage: method not found' } });
+    expect(await screen.findByTestId('sel-degraded')).toHaveTextContent(
+      'CDP features off in this run: Trace: JS + CSS coverage (Profiler.startPreciseCoverage: method not found)',
+    );
   });
 
   it('summary with no results, and a filter that matches nothing', async () => {

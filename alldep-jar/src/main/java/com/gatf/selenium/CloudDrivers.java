@@ -157,6 +157,7 @@ final class CloudDrivers {
 		}
 		String sid = String.valueOf(d.getSessionId());
 		SESSIONS.put(sid, new Session(p.provider, p.secrets()));
+		com.gatf.selenium.cdp.CdpAuth.register(sid, p.username(), p.accessKey());   // Δ216: the same auth on the CDP handshake
 		System.out.println("[gatf] device cloud " + p.describe() + " (session " + sid + ")");
 		return d;
 	}

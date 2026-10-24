@@ -327,6 +327,8 @@ public final class TraceRecorder implements AutoCloseable {
                 .put("bytesCaptured", net != null ? net.bytesCaptured() : 0);
         String env = com.gatf.executor.env.EnvProfiles.active();   // Δ173: the run's environment profile, when one is active
         if (env != null) m.put("env", env);
+        java.util.Map<String, String> degraded = ParityMatrix.degraded();   // Δ216: CDP features off for this run (feature → method: why)
+        if (!degraded.isEmpty()) m.putRaw("degraded", Json.write(degraded));
         String meta = m.end();
         Files.write(workDir.resolve("metadata.json"), meta.getBytes(StandardCharsets.UTF_8));
     }
