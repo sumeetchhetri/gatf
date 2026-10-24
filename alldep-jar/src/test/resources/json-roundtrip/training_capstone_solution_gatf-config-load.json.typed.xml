@@ -1,0 +1,45 @@
+<gatf-execute-config>
+  <baseUrl>http://127.0.0.1:8090/</baseUrl>
+  <testCaseDir>load</testCaseDir>
+  <outFilesDir>out</outFilesDir>
+  <authEnabled>false</authEnabled>
+  <soapAuthEnabled>false</soapAuthEnabled>
+  <httpCompressionEnabled>false</httpCompressionEnabled>
+  <compareEnabled>false</compareEnabled>
+  <enableTrace>false</enableTrace>
+  <traceNetwork>true</traceNetwork>
+  <traceConsole>true</traceConsole>
+  <traceSnapshots>true</traceSnapshots>
+  <traceMaxBodyKb>512</traceMaxBodyKb>
+  <traceMaxTotalMb>64</traceMaxTotalMb>
+  <traceMetrics>true</traceMetrics>
+  <traceMetricsIntervalMs>1000</traceMetricsIntervalMs>
+  <traceWebVitals>true</traceWebVitals>
+  <traceCpu>false</traceCpu>
+  <traceCoverage>false</traceCoverage>
+  <traceVideo>false</traceVideo>
+  <traceVideoQuality>60</traceVideoQuality>
+  <traceVideoEveryNthFrame>2</traceVideoEveryNthFrame>
+  <loadTestingEnabled>false</loadTestingEnabled>
+  <loadTestingTime>0</loadTestingTime>
+  <distributedLoadTests>false</distributedLoadTests>
+  <debugEnabled>false</debugEnabled>
+  <acceptAllCerts>true</acceptAllCerts>
+  <isOrderByFileName>false</isOrderByFileName>
+  <isServerLogsApiAuthEnabled>false</isServerLogsApiAuthEnabled>
+  <isFetchFailureLogs>false</isFetchFailureLogs>
+  <repeatSuiteExecutionNum>0</repeatSuiteExecutionNum>
+  <isGenerateExecutionLogs>false</isGenerateExecutionLogs>
+  <isSeleniumExecutor>false</isSeleniumExecutor>
+  <isSeleniumModuleTests>false</isSeleniumModuleTests>
+  <seleniumScriptRetryCount>0</seleniumScriptRetryCount>
+  <seleniumDriverConfigs/>
+  <selConcWebdriver>false</selConcWebdriver>
+  <extraProperties/>
+  <autoPauseOnElNotFound>false</autoPauseOnElNotFound>
+  <waitOnWarnException>0</waitOnWarnException>
+  <waitOnFailException>0</waitOnFailException>
+  <slo>
+    <thresholds>p99 &lt; 50ms; error_rate &lt;= 1%; rps >= 500</thresholds>
+  </slo>
+</gatf-execute-config>

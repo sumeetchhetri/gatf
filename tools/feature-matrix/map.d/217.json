@@ -1,0 +1,16 @@
+{
+  "features": [
+    {
+      "id": "runtime.json.jackson2-only",
+      "kind": "runtime",
+      "declared": true,
+      "tests": ["JsonRoundTripGoldenTest#jackson1IsNotOnTheClasspath", "JsonRoundTripGoldenTest#sampleConfigsRoundTripByteIdentically"]
+    },
+    {
+      "id": "ui.server.upgrade-connection-close",
+      "kind": "server",
+      "declared": true,
+      "tests": ["CacheLessStaticHttpHandlerTest#anUnhandledUpgradeRequestIsAnsweredWithConnectionClose"]
+    }
+  ]
+}

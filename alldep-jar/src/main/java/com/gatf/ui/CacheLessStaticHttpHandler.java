@@ -114,6 +114,13 @@ public class CacheLessStaticHttpHandler extends StaticHttpHandler {
 
         assert resource != null;
         
+        // Δ217: Grizzly closes a connection whose request carried an Upgrade header it has no handler for (the JDK
+        // HttpClient's default h2c upgrade), but sends no Connection: close, so a keep-alive client pooled the dead socket and
+        // its next request failed with "header parser received no bytes". Say so, so the client never reuses it
+        if (request.getHeader(Header.Upgrade) != null) {
+        	response.setHeader(Header.Connection, "close");
+        }
+        
         // If it's not HTTP GET - return method is not supported status
         if (!Method.GET.equals(request.getMethod())) {
             LOGGER.trace("File found {0}, but HTTP method {1} is not allowed",

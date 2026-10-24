@@ -1,0 +1,14 @@
+{
+  "title" : "Extending with plugins: your own load engine",
+  "page" : "docs/training/extending-with-plugins.md",
+  "status" : "ready",
+  "runs" : [ {
+    "config" : "gatf-config.json",
+    "exit" : 0,
+    "passed" : 1,
+    "failed" : 0,
+    "contains" : {
+      "out/gatf-slo.json" : [ "\"passed\" : true", "error_rate <= 0%" ]
+    }
+  } ]
+}

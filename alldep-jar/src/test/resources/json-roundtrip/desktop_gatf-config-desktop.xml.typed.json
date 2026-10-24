@@ -1,0 +1,55 @@
+{
+  "testCaseDir" : ".",
+  "outFilesDir" : "out",
+  "authEnabled" : false,
+  "soapAuthEnabled" : false,
+  "httpCompressionEnabled" : false,
+  "compareEnabled" : false,
+  "enableTrace" : false,
+  "traceNetwork" : true,
+  "traceConsole" : true,
+  "traceSnapshots" : true,
+  "traceMaxBodyKb" : 512,
+  "traceMaxTotalMb" : 64,
+  "traceMetrics" : true,
+  "traceMetricsIntervalMs" : 1000,
+  "traceWebVitals" : true,
+  "traceCpu" : false,
+  "traceCoverage" : false,
+  "traceVideo" : false,
+  "traceVideoQuality" : 60,
+  "traceVideoEveryNthFrame" : 2,
+  "enabled" : true,
+  "loadTestingEnabled" : false,
+  "loadTestingTime" : 0,
+  "distributedLoadTests" : false,
+  "debugEnabled" : false,
+  "acceptAllCerts" : true,
+  "isOrderByFileName" : false,
+  "isServerLogsApiAuthEnabled" : false,
+  "isFetchFailureLogs" : false,
+  "repeatSuiteExecutionNum" : 0,
+  "isGenerateExecutionLogs" : false,
+  "isSeleniumExecutor" : true,
+  "isSeleniumModuleTests" : false,
+  "seleniumScripts" : [ "notepad.sel" ],
+  "seleniumScriptRetryCount" : 0,
+  "seleniumDriverConfigs" : [ {
+    "name" : "appium-windows",
+    "capabilities" : {
+      "app" : "C:\\Windows\\System32\\notepad.exe"
+    },
+    "properties" : { }
+  }, {
+    "name" : "appium-mac2",
+    "capabilities" : {
+      "bundleId" : "com.apple.TextEdit"
+    },
+    "properties" : { }
+  } ],
+  "selConcWebdriver" : false,
+  "extraProperties" : { },
+  "autoPauseOnElNotFound" : false,
+  "waitOnWarnException" : 0,
+  "waitOnFailException" : 0
+}

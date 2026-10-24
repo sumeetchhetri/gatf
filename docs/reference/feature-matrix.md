@@ -972,6 +972,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `transport.cdp-endpoint-discovery` | `CdpClientTest#gridEndpointIsSeCdpRewrittenToTheGridAddress`, `CdpClientTest#gridSessionThroughRemoteWebDriverAttaches`, `CdpClientTest#gridSessionThroughRemoteWebDriverGetsRewriteAndAuth`, `CdpClientTest#handshakeCarriesGridBasicAuthButNeverPrintsIt`, `CdpClientTest#localEndpointIsDebuggerAddressThenJsonVersion`, `CdpClientTest#onlyChromiumSessionsHaveAnEndpoint`, `CdpClientTest#rewriteOnlyInternalHosts` |
 | `transport.cdp-per-feature-degrade` | `CdpClientTest#anUnknownMethodSaysMethodNotFound`, `CdpTransportPortTest#aChangedEventShapeTurnsThatFeatureOffAndHybridFallsBackToBidi`, `CdpTransportPortTest#aMethodChromeDroppedTurnsThatFeatureOffWithOneWarning`, `CdpTransportPortTest#netapixDegradeNeverLeavesPausedResponsesHanging`, `CdpTransportPortTest#uploadFallsBackToSendKeysWhenTheDomMethodsAreGone` |
 | `build.no-cdp-binding` | `ReleaseHygieneTest#dependabotWatchesTheSeleniumVersionProperty`, `CdpClientTest#noCdpBindingOnTheClasspath`, `CdpClientTest#seleniumCoreIsOneVersion` |
+| `runtime.json.jackson2-only` | `JsonRoundTripGoldenTest#jackson1IsNotOnTheClasspath`, `JsonRoundTripGoldenTest#sampleConfigsRoundTripByteIdentically` |
+| `ui.server.upgrade-connection-close` | `CacheLessStaticHttpHandlerTest#anUnhandledUpgradeRequestIsAnsweredWithConnectionClose` |
 
 ## Gap list
 

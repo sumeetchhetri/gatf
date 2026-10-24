@@ -530,15 +530,8 @@ public class GatfTestGeneratorUtil implements GatfPlugin {
 	                            else if(("JSON".equalsIgnoreCase(getRequestDataType()) || TestCaseResponseHandler.isMatchesContentType(MediaType.APPLICATION_JSON_TYPE, consumes))
 	                            		&& contentvf!=null && contentvf.getValue()!=null)
 	                            {
-	                            	if(contentvf.getValue().getClass().isAnnotationPresent(org.codehaus.jackson.map.annotate.JsonSerialize.class)
-                            				|| contentvf.getValue().getClass().isAnnotationPresent(org.codehaus.jackson.annotate.JsonAutoDetect.class))
-                            		{
-	                            		content = WorkflowContextHandler.OM.writerWithDefaultPrettyPrinter().writeValueAsString(contentvf.getValue());
-                            		}
-                                	else
-                                	{
-                                		content = WorkflowContextHandler.OM.writerWithDefaultPrettyPrinter().writeValueAsString(contentvf.getValue());
-                                	}
+	                            	// Δ217: both branches of the old Jackson 1.x annotation check wrote the same thing with the Jackson 2 mapper
+	                            	content = WorkflowContextHandler.OM.writerWithDefaultPrettyPrinter().writeValueAsString(contentvf.getValue());
 	                            	consumes = MediaType.APPLICATION_JSON;
 	                            }
 	                            else if (("XML".equalsIgnoreCase(getRequestDataType()) || TestCaseResponseHandler.isMatchesContentType(MediaType.APPLICATION_XML_TYPE, consumes))
