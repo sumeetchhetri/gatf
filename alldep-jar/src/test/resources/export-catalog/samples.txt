@@ -1,0 +1,161 @@
+# Δ203: one seleasy sample per ExportCatalog keyword (ExportCatalogAuditTest).
+# Format: keyword<TAB>sample, with ⏎ between lines. "open chrome" and a goto are prepended.
+# The checked statement is the first one SelParser tags with the keyword.
+chord	chord 'abc' id@q
+click	click id@go
+randomize	randomize id@'ele1' alphanumeric 12
+sendkeys	sendkeys 'abc' id@q
+type	type 'abc' id@q
+#	# css@a⏎{⏎click id@x⏎}
+##	## class@"ddd"⏎{⏎click id@x⏎}
+#c	#c 3⏎{⏎click id@x⏎}
+#counter	#counter 0 5⏎{⏎click id@x⏎}
+#file	#file "data/users.csv@header=true" user,role⏎{⏎click id@x⏎}
+#j	#jif(1==1) {} else {}
+#mongo	#mongo mongodb orders '{"customer": ":customer"}' "id,status" "orderId,orderStatus"⏎{⏎click id@x⏎}
+#o	#o runSmoke⏎{⏎click id@x⏎}
+#optional	#optional runSmoke⏎{⏎click id@x⏎}
+#p	#p "logins"⏎{⏎click id@x⏎}
+#p-sf	#p-sf "logins"⏎{⏎click id@x⏎}
+#provider	#provider "logins"⏎{⏎click id@x⏎}
+#provider-sf	#provider-sf "logins"⏎{⏎click id@x⏎}
+#sql	#sql "db" "select name from users" name⏎{⏎click id@x⏎}
+#tp	#tp prov1 var1,var2 id@'abc' text,attr@abc
+#transient-provider	#transient-provider prov1 var1,var2 id@'abc' text,attr@abc
+#transient-variable	#transient-variable var1 id@'abc' text
+#tv	#tv var1 id@'abc' text
+/*	/* a block⏎comment */
+//	// a comment
+:	? id@a⏎{⏎click id@x⏎}⏎:⏎{⏎click id@y⏎}
+:?	? id@a⏎{⏎click id@x⏎}⏎:? id@b⏎{⏎click id@y⏎}
+:?!	? id@a⏎{⏎click id@x⏎}⏎:?! id@b⏎{⏎click id@y⏎}
+<<<	<<<⏎System.out.println("x");⏎>>>
+<<<(	<<<(java) var0⏎return 1;⏎>>>
+>>>	<<<⏎System.out.println("x");⏎>>>
+?	? id@a⏎{⏎click id@x⏎}
+?!	?! id@a⏎{⏎click id@x⏎}
+??	?? id@a
+??+	??+ id@a
+??-	??- id@a
+??~	??~ css@'h1' text ='Welcome'
+@call	func "fill"⏎{⏎click id@x⏎}⏎@call "fill"
+[	[⏎a⏎b⏎]
+]	[⏎a⏎b⏎]
+^	^mobileOnly click id@burger
+a11y	a11y check
+actions	actions draganddrop id@'a' id@'b'
+afterAll	afterAll⏎{⏎click id@x⏎}
+afterEach	afterEach⏎{⏎click id@x⏎}
+alert	alert
+back	back
+barcode	barcode id@'eleid' somevar
+beforeAll	beforeAll⏎{⏎click id@x⏎}
+beforeEach	beforeEach⏎{⏎click id@x⏎}
+begin code in	begin code in java⏎System.out.println("x");⏎end code
+break	#counter 0 5⏎{⏎break⏎}
+canvas	canvas xpath@"asds"
+clear	clear id@q
+clock	clock install 2026-01-01T09:00:00Z
+close	close
+config	config app.props
+confirm	confirm ok
+continue	#counter 0 5⏎{⏎continue⏎}
+curl:	curl: get https://api.test/x
+db	db query shopdb "select id from orders" into orders
+dblclick	dblclick id@a
+doubleclick	doubleclick id@a
+ds query	ds query shopdb "select 1"
+db seed	db seed shopdb "fixtures/shop.json"
+db restore	db restore shopdb tables orders
+db teardown	db teardown shopdb
+db snapshot	db snapshot shopdb tables orders as before
+db diff	db diff before expect inserted orders 1
+dsq	dsq shopdb "select 1"
+dynprops	dynprops dynamic.props
+ele-screenshot	ele-screenshot id@'eleid'
+else	if id@a⏎{⏎click id@x⏎}⏎else⏎{⏎click id@y⏎}
+else if	if id@a⏎{⏎click id@x⏎}⏎else if id@b⏎{⏎click id@y⏎}
+else ifnot	if id@a⏎{⏎click id@x⏎}⏎else ifnot id@b⏎{⏎click id@y⏎}
+email	email send to "ap@example.test" from "bot@example.test" subject "s" body "b" server "smtp://smtp.example.test:25"
+emulate	emulate viewport 390 844
+end code	begin code in java⏎System.out.println("x");⏎end code
+excel	excel write "out/summary.xlsx" sheet "S" table A1 from lines
+exec	exec @print("if")
+execjs	execjs 'console.log("Hello");'
+execjsfile	execjsfile 'file.js'
+fail	fail 'boom'
+filevar	filevar v1 "([a-z]+)" "$1"
+fixme	fixme subtest "checkout"⏎{⏎click id@x⏎}
+forward	forward
+frame	frame main
+func	func "cmd1"⏎{⏎click id@x⏎}
+goto	goto http://abc.test/next.html
+graphql	graphql 'https://api.shop.test/graphql' '{ viewer { login } }'
+hidekeypad	hidekeypad
+hover	hover id@a
+hoverclick	hoverclick id@'hoverele' id@'clickele'
+http	http 'sms' 'from' 'to' 'How are you'
+if	if id@a⏎{⏎click id@x⏎}
+ifnot	ifnot id@a⏎{⏎click id@x⏎}
+imgsave	imgsave id@'eleid' '/tmp/file.png'
+import	import lib/nav.sel
+include	include common.sel
+jsvar	jsvar var6 'return "123"'
+layer	layer id@"loader-icon"
+loop over	loop over css@a⏎{⏎click id@x⏎}
+mail	mail 'm' 'abc@a.test' 'abc@b.test' 'Hello There'
+maximize	maximize
+mode	mode normal
+netapix	netapix on GET http://abc.test/api/person
+nowait	nowait click id@a
+ocr	ocr id@'eleid' somevar
+only	only subtest "cart"⏎{⏎click id@x⏎}
+open	open chrome
+pass	pass "ok"
+pdf	pdf tables "fixtures/invoice-42.pdf" header each skip 0 index 0 into lines
+pinch	pinch id@'map'
+printpdf	printpdf '/tmp/page.pdf'
+qrcode	qrcode id@'eleid' somevar
+readfile	readfile "data/lines.txt" line⏎{⏎click id@x⏎}
+#readfile	#readfile "data/lines.txt" line⏎{⏎click id@x⏎}
+readimgtext	readimgtext id@'eleid' captchatext
+readqrbar	readqrbar id@'eleid' somevar
+refresh	refresh
+require	require java.util.Date
+robot	robot keydown 1
+rotate	rotate
+route	route **/api/users fulfill 200 users.json
+screenshot	screenshot
+screenshot compare	screenshot compare home
+scroll	scroll up
+scrolldown	scrolldown
+scrollpagedown	scrollpagedown
+scrollpageup	scrollpageup
+scrollup	scrollup
+select	select text@'first' id@'abc'
+setting	setting width 100
+shake	shake
+skip	skip subtest "export"⏎{⏎click id@x⏎}
+sleep	sleep 100
+sse	sse subscribe feed "http://feed.test/events" max 10
+state	state save .auth/admin.json
+submit	submit id@f
+subtest	subtest "sb1"⏎{⏎click id@x⏎}
+swipe	swipe 500 1600 500 400
+tab	tab main
+tap	tap 123 234
+timeout	timeout 60
+touch	touch press 10 20 moveto 30 40 release
+unroute	unroute **/api/users
+upload	upload '/tmp/file.txt' id@f
+var	var bvar "a"
+wait for	wait for id@x
+wait till visible	wait till visible id@y
+waitready	waitready
+warn	warn "careful"
+window	window
+wopensave	wopensave on
+ws	ws connect chat "ws://chat.test/socket" timeout 3000 max 50
+zoom	zoom 540 1200
+{	? id@a⏎{⏎click id@x⏎}
+}	? id@a⏎{⏎click id@x⏎}

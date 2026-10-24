@@ -241,7 +241,7 @@ public class SubTestCommand extends Command {
             	b.append(genDebugInfo(this));
             	String pstn = state.varnamerandom();
                 b.append("String "+pstn+" = get__"+(!isAFunc?"subtest":"func")+"name__();\n");
-            	b.append("set__"+(!isAFunc?"subtest":"func")+"name__(\""+name+"\", __sfname__);\n");
+            	b.append("set__"+(!isAFunc?"subtest":"func")+"name__(\""+esc(name)+"\", __sfname__);\n");
             	// M6: beforeEach / afterEach wrap every subtest (not funcs or hooks); only emitted when the file has them
             	SubTestCommand beh = isAFunc ? null : state.hook("beforeEach"), aeh = isAFunc ? null : state.hook("afterEach");
             	String sc = state.currvarnamesc(), aef = null;
@@ -278,7 +278,7 @@ public class SubTestCommand extends Command {
                 	// still runs; afterEach's own failure is logged and the first one reported
                 	res = state.varnamerandom();
                 	String img = "getOutDir() + java.io.File.separator + \""+UUID.randomUUID().toString()+".png\"";
-                	b.append("SeleniumTestResult "+res+" = new SeleniumTestResult(get___d___(), this, "+ex+", "+img+", ___lp___, \""+name+"\");\n");
+                	b.append("SeleniumTestResult "+res+" = new SeleniumTestResult(get___d___(), this, "+ex+", "+img+", ___lp___, \""+esc(name)+"\");\n");
                 	b.append("if(!"+aef+") {\n"+aef+" = true;\ntry {\n"+aeh.hookCall(sc)+"} catch(Throwable ___hk___) {\n__hook_failed__(\"afterEach\", ___hk___);\n}\n__hook_soft__(\"afterEach\");\n}\n");
                 }
                 if(res!=null) {
@@ -294,7 +294,7 @@ public class SubTestCommand extends Command {
 	                b.append(tm.javacode());
 	                b.append("}catch(java.io.IOException _ioe){}");*/
 	                //b.append("Throwable "+oex+" = "+ex+";if(!("+ex+" instanceof ValidSubTestException)) "+ex+" = new SubTestException(\""+name+"\", "+ex+");\n");
-                	b.append("pushResult(new SeleniumTestResult(get___d___(), this, "+ex+", "+img+", ___lp___, \""+name+"\"));");
+                	b.append("pushResult(new SeleniumTestResult(get___d___(), this, "+ex+", "+img+", ___lp___, \""+esc(name)+"\"));");
                 	b.append("if(!("+ex+" instanceof WarnSubTestException) && !("+ex+" instanceof PassSubTestException)) throw "+ex+";\n");
                 	//b.append("else if(!("+oex+" instanceof ValidSubTestException)) throw (SubTestException)"+ex+";\n");
                 } else {

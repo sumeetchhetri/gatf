@@ -44,6 +44,10 @@ jobs:
         # Δ202: catalog/grammar parity, plugins, activation + F5 config, the language server over LSP, the debug adapter
         npm test
 
+    # Δ203: e2e's pinned TypeScript, for ExportFuzzTest's tsc --noEmit over every exported .sel (required under CI=true)
+    - name: e2e dependencies (TypeScript for the exported-corpus typecheck)
+      run: npm --prefix e2e ci
+
     # unit (surefire) + integration (failsafe) + codegen goldens over every sample-project/dogfood .sel
     # (CI=true: a .sel without a committed golden fails) + JaCoCo report/floor
     - name: Build gatf jar + backend tests + coverage
@@ -140,6 +144,14 @@ jobs:
         npm ci
         npx playwright install --with-deps chromium
         npx playwright test
+
+    # Δ203: the export goldens typecheck, and the three exported e2e-*.spec.ts run green against the static fixture
+    # (reuses the npm ci + browser install of the step above)
+    - name: Exported Playwright specs (typecheck + run against the e2e/export fixture)
+      run: |
+        cd e2e
+        npm run typecheck:export
+        npm run test:export
 
     - name: Trace e2e (full recorder suite, validated by validate-trace.mjs)
       env:

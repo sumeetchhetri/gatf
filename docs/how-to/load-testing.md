@@ -49,6 +49,8 @@ A UI trace knows every request the page made. In the Trace Viewer, **⚡ Load te
 gatf import flow network.har --users 10 --duration 30 --engine wperfk
 ```
 
+The import report shows the flags every step runs with (`engineArgs`, for example `wperfk -c 10 -d 30s -t 10 [-s <step>.lua] <step url>`): users are connections, `--rate` adds `-R` (wperfk and wrk2 only; plain wrk has none and the report says so), and the request's method, headers and body go in a Lua script. A multipart upload is listed too: no load engine sends its body, so only `<script>-load.users.xml` replays it.
+
 ## Distributed load
 
 Start `gatf -listener` on each load machine, list them in `distributedNodes` (`host` or `host@port`, default port `9567`) and set `distributedLoadTests`. The coordinator splits the simulated users across the nodes and the console aggregates the results per node.

@@ -69,6 +69,7 @@ public class VarCommand extends FindCommandImpl {
         PluginCommand pcomd;
         ReadFileCommand rcmd;
         String val = "";
+        private static final java.util.regex.Pattern SINGLE_QUOTED = java.util.regex.Pattern.compile("'(?:[^'\\\\]|\\\\.)*'", java.util.regex.Pattern.DOTALL);
         String type = "";
         VarCommand(String val, Object[] cmdDetails, CommandState state) {
             super(cmdDetails, state);
@@ -88,6 +89,10 @@ public class VarCommand extends FindCommandImpl {
                     pcomd = new PluginCommand(val.substring(7), cmdDetails, state);
                 } else {
                     this.val = state.unsanitize(val);
+                    // Δ203: an unbalanced single quote was emitted as broken Java; say so on the var's line
+                    if(this.val.startsWith("'") && this.val.indexOf('\'', 1)<0) {
+                        throwParseError(null, new RuntimeException("var value has no closing quote, e.g. var name 'text'"));
+                    }
                 }
                 if(pcomd==null) {
                 	if(this.val.startsWith("readfile ")) {
@@ -142,7 +147,14 @@ public class VarCommand extends FindCommandImpl {
             	if(rcmd!=null) {
             		return "\nObject " + name + " = "+rcmd.javacodev() + (isCntxtVar?"\n___cxt___add_param__(\""+name+"\", "+name+");":"\n___add_var__(\""+name+"\", "+name+");");
             	}
-                return "\n"+(val.startsWith("@")?"Object ":"String ") + name + " = "+(val.startsWith("@")?val.substring(1):val)+";\n" + (isCntxtVar?"\n___cxt___add_param__(\""+name+"\", "+name+");":"\n___add_var__(\""+name+"\", "+name+");");
+                // Δ203: a single-quoted value is a string, not a Java char literal ('Ada' did not compile), and a number,
+                // boolean or other Java expression is kept as its text (String x = 123455; did not compile)
+                // only a whole 'text' is a quoted literal ('a' + "b" stays an expression); a trailing ; is dropped before wrapping
+                String ex = val.replaceAll("[;\\s]+$", "");
+                String jv = val.startsWith("@") ? val.substring(1)
+                        : SINGLE_QUOTED.matcher(val).matches() ? "\"" + esc(val.substring(1, val.length() - 1)) + "\""
+                        : val.startsWith("\"") ? val : "java.util.Objects.toString(" + ex + ", null)";
+                return "\n"+(val.startsWith("@")?"Object ":"String ") + name + " = "+jv+";\n" + (isCntxtVar?"\n___cxt___add_param__(\""+name+"\", "+name+");":"\n___add_var__(\""+name+"\", "+name+");");
             }
         }
         public static String[] toSampleSelCmd() {
