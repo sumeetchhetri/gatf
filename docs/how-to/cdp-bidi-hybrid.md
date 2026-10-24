@@ -78,8 +78,11 @@ Video under BiDi only: `-Dgatf.trace.videoPollFps=1..10` records polled screensh
 
 There is no supported CDP version range. GATF does not ship Selenium's per-Chrome CDP bindings (`selenium-devtools-vNN`): it sends CDP commands and reads CDP events by name over the session's DevTools websocket, so a GATF release keeps working on Chrome and Edge versions that come out after it. Selenium is not upgraded just for CDP.
 
-- The websocket is the session's `se:cdp` on a Grid (its host and port are replaced by those of the Grid URL you connect to, so a Grid in a container works; `-Dgatf.cdp.rewrite=false` keeps it as advertised), or the local browser's `debuggerAddress`. Grid basic auth in the Grid URL is sent with it.
+- The websocket is the session's `se:cdp` on a Grid (its host and port are replaced by those of the Grid URL you connect to, so a Grid in a container works; `-Dgatf.cdp.rewrite=false` keeps it as advertised), or the local browser's `debuggerAddress`. Grid basic auth in the Grid URL is sent with it. A device cloud (`GATF_CLOUD`) authenticates through Selenium's client config instead; GATF sends those same credentials with the websocket handshake, but only to the cloud's own hosts: the Grid URL's host, or another host under the same cloud domain (`cdp.browserstack.com` next to `hub-cloud.browserstack.com`; BrowserStack, Sauce Labs and LambdaTest are known, `-Dgatf.cdp.authDomains=cloud.example.com` adds yours). They never go to another host that `se:cdp` names, never over plain `ws://` from an `https` Grid, and are never logged.
+- CPU profiles and JS + CSS coverage also go over that websocket, so they work on an Edge Grid too (Edge answers Selenium's `goog/cdp/execute` with "unknown command").
 - If Chrome removes or renames a method GATF calls (it answers "method not found"), or changes an event GATF reads, only that feature is turned off for the rest of the run, with one warning that names the method. The test is not failed for it, and under `auto` or `hybrid` WebDriver BiDi serves the feature where the table above says it can. `upload` falls back to typing the file paths into the input.
+- The features turned off in a run are also listed, with the method and the reason, in the trace's `metadata.json` (`"degraded": {"CPU_PROFILE": "Profiler.start: method not found"}`), in the Trace Viewer header, and on the Selenium run summary report, so a run that looks green still says what it did not record. Nothing is listed when nothing was turned off. Each run starts again with every feature on.
+- Selenium's own warning `Unable to find CDP implementation matching NNN` (a local ChromeDriver looking for a `selenium-devtools-vNN` binding GATF does not ship) is not shown, since it never applies to GATF. `-Dgatf.cdp.versionWarning=warn` shows it again. This holds for runs started with the `gatf` command or `java -jar`; under the Maven plugin, Maven's own logging decides.
 - A session whose CDP connection cannot be opened prints one warning and runs without CDP (under `auto`, on BiDi).
 - `-Dgatf.cdp.timeoutMs` (default 10000) is how long GATF waits for each CDP answer.
 
@@ -91,4 +94,13 @@ For example, a run on a Chrome that has dropped `Network.setCacheDisabled` print
 
 ## Check a run
 
-`tools/smoke/trace-e2e.sh --protocol cdp|hybrid|auto|bidi|noop-cdp` runs a fully traced script against a Grid and validates the trace. Under `bidi` and `noop-cdp` (`auto` with `-Dgatf.cdp.disable=true`) the CDP-only checks are reported as skipped.
+`tools/smoke/trace-e2e.sh --protocol cdp|hybrid|auto|bidi|noop-cdp` runs a fully traced script against a Grid and validates the trace. Under `bidi` and `noop-cdp` (`auto` with `-Dgatf.cdp.disable=true`) the CDP-only checks are reported as skipped. `--browser edge` runs the same script on Edge.
+
+```bash
+docker run -d --name grid -p 4444:4444 --shm-size 2g selenium/standalone-edge:latest
+SELENIUM_REMOTE_URL=http://localhost:4444 JAVA_HOME=$JAVA_HOME tools/smoke/trace-e2e.sh --browser edge --protocol cdp
+```
+
+### Early warning
+
+The `CDP / BiDi early warning (Chrome dev)` workflow (`.github/workflows/cdp-dev-channel.yml`) runs that check every Monday with `--protocol cdp` and `--protocol bidi` against `selenium/standalone-chrome:dev`, the Chrome that reaches stable in a few weeks. When either fails, the run is red and an issue labelled `cdp-dev-channel` is opened (or commented on, if one is open), with the failed checks and any degraded features in the run summary. Start it by hand from the Actions tab to check a dev Chrome on demand.

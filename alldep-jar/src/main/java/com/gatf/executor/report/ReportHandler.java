@@ -1294,6 +1294,9 @@ public class ReportHandler {
             sdata.put("attempt", attempt);
             sdata.put("testsMap", summLstMap);
             sdata.put("sinfoMap", sinfoMap);
+            // Δ216: CDP features turned off in this run (ParityMatrix.degraded: feature -> "method: why"); absent when none
+            java.util.Map<String, String> degraded = com.gatf.selenium.trace.ParityMatrix.degraded();
+            if (!degraded.isEmpty()) sdata.put("degraded", degraded);
             writeReportDataSidecar(filenm, sdata);
             writeReportHtmlRedirect(filenm);
         } catch (Exception e) {

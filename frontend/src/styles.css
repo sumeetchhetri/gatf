@@ -132,6 +132,7 @@ button { font-family: inherit; cursor: pointer; }
 .hdr-facts { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); margin-top: 3px; flex-wrap: wrap; }
 .hdr-facts .dot { color: var(--muted); } /* Δ163p bug 8: was opacity .5 (faded text under 4.5:1) */
 .warn-badge { color: var(--warn); }
+.hdr-degraded { margin-top: 3px; } /* Δ216: CDP features off in this run */
 .hdr-right { display: flex; align-items: center; gap: 12px; }
 .rec-badges { display: flex; gap: 4px; flex-wrap: wrap; }
 .rec {

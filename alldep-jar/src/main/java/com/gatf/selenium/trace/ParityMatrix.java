@@ -66,6 +66,7 @@ public final class ParityMatrix {
         m.put("METRICS", "Trace: performance / memory metrics");
         m.put("CPU_PROFILE", "Trace: CPU profile");
         m.put("COVERAGE", "Trace: JS + CSS coverage");
+        m.put("COVERAGE_CSS", "Trace: CSS coverage");   // Δ216: degrades apart from JS coverage (no row of its own)
         m.put("PRINT_PDF", "Print to PDF");
         m.put("ROUTE", "`route` network mocking");
         m.put("DOM_SNAPSHOT_RICH", "Trace: styled DOM snapshot");

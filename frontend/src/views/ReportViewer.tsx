@@ -38,6 +38,7 @@ import MergedReportView from './MergedReportView';
 import RunInsights from '../components/RunInsights';
 import { isRunResults } from '../report/results';
 import { duration, passRate, summarise, visible, type Counts, type Filter } from '../report/selSummary';
+import { degradedLine } from '../trace/degraded';
 
 function statusClass(s: string): string {
   const u = (s || '').toUpperCase();
@@ -123,6 +124,11 @@ function SummaryView({
           {data.attempt > 0 && <div className="rv-stat-parts small muted">retry attempt {data.attempt}</div>}
         </div>
       </div>
+      {degradedLine(data.degraded) && (
+        <div className="view-note small warn-badge" data-testid="sel-degraded">
+          {degradedLine(data.degraded)}
+        </div>
+      )}
       <div className="rv-filters" role="group" aria-label="Show subtests">
         {chips.map(([f, label, n]) => (
           <button

@@ -1,0 +1,9 @@
+{
+  "features": [
+    { "id": "transport.cdp-profiler-over-cdp-client", "kind": "transport", "declared": true, "tests": ["CdpProfilerPortTest#cpuProfileGoesOverTheCdpClientNotGoogCdpExecute", "CdpProfilerPortTest#coverageGoesOverTheCdpClientWithTheSameShapeAsBefore", "CdpProfilerPortTest#withoutAClientOrHasCdpThereIsNoProfilerAndNothingIsCalled", "CdpProfilerPortTest#noClientFallsBackToHasCdpAsBefore", "CdpProfilerPortTest#aProfilerMethodChromeDroppedDegradesThatFeatureOnce", "tools/smoke/trace-e2e.sh"] },
+    { "id": "report.cdp-degraded-features", "kind": "report", "declared": true, "tests": ["CdpProfilerPortTest#theTraceHeaderListsDegradedFeaturesOnlyWhenThereAreSome", "CdpProfilerPortTest#theSeleniumSummaryReportListsDegradedFeatures", "frontend/src/trace/degraded.test.ts", "frontend/src/components/Header.test.tsx", "frontend/src/views/ReportViewer.test.tsx"] },
+    { "id": "transport.cdp-clientconfig-auth", "kind": "transport", "declared": true, "tests": ["CdpAuthTest#registeredCredentialsReachTheHandshakeAndAreNeverPrinted", "CdpAuthTest#urlUserInfoWinsAndUnknownSessionsGetNothing", "CdpAuthTest#onlyTheGridsOwnHostOrCloudDomainGetsTheCredentials", "CdpAuthTest#theRegistryIsBounded", "CloudCdpAuthTest#clientConfigAuthReachesTheCdpHandshakeAndNeverTheOutput"] },
+    { "id": "logging.cdp-version-warning-quiet", "kind": "logging", "declared": true, "tests": ["CdpVersionWarningTest"] },
+    { "id": "ci.cdp-dev-channel-early-warning", "kind": "ci", "declared": true, "tests": ["CdpVersionWarningTest#theWeeklyDevChannelJobRunsBothProtocolsAndFailsVisibly"] }
+  ]
+}

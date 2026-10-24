@@ -38,6 +38,8 @@ export interface Metadata {
   /** why per-action capture degraded or stopped: slow | budget | count */
   domSnapshotsLimit?: string | null;
   domSnapshotBytes?: number;
+  /** Δ216: CDP features turned off for this run (feature -> "method: why"); absent when none. */
+  degraded?: Record<string, string>;
 }
 
 // events.ndjson — one object per line

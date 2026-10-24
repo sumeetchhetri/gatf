@@ -1,0 +1,121 @@
+name: CDP / BiDi early warning (Chrome dev)
+
+# Δ216 — once a week, the full trace recorder suite (tools/smoke/trace-e2e.sh, 15 checks) over --protocol cdp and
+# --protocol bidi against selenium/standalone-chrome:dev, so a Chrome change to CDP or WebDriver BiDi shows up weeks
+# before it reaches stable. GATF speaks CDP by method name (Δ214): a changed method or event turns that one feature off
+# (listed as "degraded" in the trace's metadata.json and below), so its recorder output is missing and validate-trace.mjs
+# fails that check here. A broken build of the jar fails the run the same way.
+# A separate workflow on purpose: it never gates "Build gatf" (ci-build.yml). A failed run opens (or comments on) one
+# issue labelled cdp-dev-channel, so it is seen without anyone watching the Actions tab.
+# Parity note: docs/how-to/cdp-bidi-hybrid.md → "Early warning".
+
+on:
+  schedule:
+    - cron: '23 4 * * 1'   # Mondays 04:23 UTC (09:53 IST)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write   # the failure issue only
+
+concurrency:
+  group: cdp-dev-channel
+  cancel-in-progress: false
+
+jobs:
+  trace-dev:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      selenium:
+        image: selenium/standalone-chrome:dev
+        ports:
+          - 4444:4444
+        options: --shm-size=2g
+        env:
+          # advertise se:cdp / BiDi websocket URLs on the address the runner can reach
+          SE_NODE_GRID_URL: http://localhost:4444
+    steps:
+    - uses: actions/checkout@v5
+
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: '21'
+        cache: maven
+
+    - uses: actions/setup-node@v5
+      with:
+        node-version: '22'
+
+    - name: Shaded jar (with the /app SPA), no tests
+      run: mvn -B -q -pl alldep-jar -am package -DskipTests
+
+    - name: Wait for the Grid
+      run: |
+        for i in $(seq 1 60); do
+          curl -sf http://localhost:4444/status | grep -q '"ready": *true' && exit 0
+          sleep 2
+        done
+        echo "Selenium Grid not ready"; exit 1
+
+    - name: Trace e2e over CDP (Chrome dev)
+      id: cdp
+      continue-on-error: true
+      env:
+        SELENIUM_REMOTE_URL: http://localhost:4444
+      run: bash tools/smoke/trace-e2e.sh --protocol cdp 2>&1 | tee "${{ runner.temp }}/trace-cdp.log"; exit "${PIPESTATUS[0]}"
+
+    - name: Trace e2e over WebDriver BiDi (Chrome dev)
+      id: bidi
+      continue-on-error: true
+      env:
+        SELENIUM_REMOTE_URL: http://localhost:4444
+      run: bash tools/smoke/trace-e2e.sh --protocol bidi 2>&1 | tee "${{ runner.temp }}/trace-bidi.log"; exit "${PIPESTATUS[0]}"
+
+    - name: Summary
+      if: always()
+      run: |
+        ver="$(curl -s http://localhost:4444/status | grep -o '"browserVersion": *"[^"]*"' | head -1 | sed 's/.*: *"//; s/"//')"
+        {
+          echo "### Chrome dev ${ver:-?}: trace e2e"
+          echo "| Protocol | Result |"
+          echo "|---|---|"
+          echo "| cdp | ${{ steps.cdp.outcome }} |"
+          echo "| bidi | ${{ steps.bidi.outcome }} |"
+          for p in cdp bidi; do
+            echo; echo "<details><summary>$p: failed checks and degraded features</summary>"; echo; echo '```'
+            grep -E 'FAIL|WARNING: this browser' "${{ runner.temp }}/trace-$p.log" 2>/dev/null | head -40 || true
+            echo '```'; echo "</details>"
+          done
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    - uses: actions/upload-artifact@v5
+      if: always()
+      with:
+        name: cdp-dev-channel-logs
+        path: ${{ runner.temp }}/trace-*.log
+        if-no-files-found: ignore
+
+    - name: Open or update the early-warning issue
+      if: failure() || steps.cdp.outcome == 'failure' || steps.bidi.outcome == 'failure'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        CDP: ${{ steps.cdp.outcome }}
+        BIDI: ${{ steps.bidi.outcome }}
+      run: |
+        body="Chrome dev early warning: trace e2e cdp: ${CDP:-not run}, bidi: ${BIDI:-not run} (not run: an earlier step failed). Run: $RUN_URL"
+        gh label create cdp-dev-channel --repo "$GITHUB_REPOSITORY" --color B60205 --description "Chrome dev early warning" 2>/dev/null || true
+        n="$(gh issue list --repo "$GITHUB_REPOSITORY" --label cdp-dev-channel --state open --json number --jq '.[0].number // empty')"
+        if [ -n "$n" ]; then
+          gh issue comment "$n" --repo "$GITHUB_REPOSITORY" --body "$body"
+        else
+          gh issue create --repo "$GITHUB_REPOSITORY" --label cdp-dev-channel --title "Chrome dev: trace e2e fails (CDP/BiDi early warning)" --body "$body"
+        fi
+
+    - name: Fail the run when either protocol failed
+      if: steps.cdp.outcome == 'failure' || steps.bidi.outcome == 'failure'
+      run: |
+        echo "::error title=Chrome dev early warning::trace e2e failed (cdp: ${{ steps.cdp.outcome }}, bidi: ${{ steps.bidi.outcome }})"
+        exit 1

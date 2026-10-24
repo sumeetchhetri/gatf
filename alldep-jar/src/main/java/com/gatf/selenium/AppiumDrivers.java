@@ -85,6 +85,7 @@ final class AppiumDrivers {
 			WebDriver d = start(p, cc, new MutableCapabilities(pr.capabilities), pr.describe(), pr.secrets());
 			String sid = sessionId(d);
 			if (sid != null) CloudDrivers.SESSIONS.put(sid, new CloudDrivers.Session(pr.provider, pr.secrets()));
+			com.gatf.selenium.cdp.CdpAuth.register(sid, pr.username(), pr.accessKey());   // Δ216: the same auth on the CDP handshake
 			System.out.println("[gatf] device cloud " + pr.describe() + " (session " + sid + ")");
 			return d;
 		}

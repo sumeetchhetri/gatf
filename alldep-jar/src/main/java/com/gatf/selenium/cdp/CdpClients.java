@@ -53,7 +53,10 @@ public final class CdpClients {
     public static CdpEndpoint endpoint(WebDriver d) {
         if (disabled() || !(d instanceof HasCapabilities)) return null;
         try {
-            return CdpEndpoint.of(((HasCapabilities) d).getCapabilities().asMap(), remoteUrl(d));
+            URI remote = remoteUrl(d);
+            CdpEndpoint ep = CdpEndpoint.of(((HasCapabilities) d).getCapabilities().asMap(), remote);
+            // Δ216: ClientConfig credentials (device clouds) on the Grid handshake; URL user info still wins
+            return ep == null || ep.local ? ep : ep.withHeaders(CdpAuth.apply(sessionId(d), ep.headers, ep.uri, remote));
         } catch (RuntimeException e) {
             return null;
         }
@@ -115,7 +118,7 @@ public final class CdpClients {
 
     /** Close this session's client (its listeners go with it) and open a new one: Selenium's createSession + clearListeners. */
     public static CdpClient fresh(WebDriver d) {
-        close(d);
+        drop(sessionId(d));   // Δ216: not close(): the session goes on, so its ClientConfig auth stays
         String sid = sessionId(d);
         if (sid != null) FAILED.remove(sid);
         return get(d);
@@ -124,6 +127,12 @@ public final class CdpClients {
     /** Close and forget this session's client. */
     public static void close(WebDriver d) {
         String sid = sessionId(d);
+        if (sid == null) return;
+        drop(sid);
+        CdpAuth.forget(sid);   // Δ216: the script ended this session
+    }
+
+    private static void drop(String sid) {
         if (sid == null) return;
         CdpClient c = CLIENTS.remove(sid);
         FAILED.remove(sid);
