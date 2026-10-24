@@ -1,0 +1,12 @@
+{
+  "title" : "RPA: a data-entry bot for a web back office",
+  "page" : "docs/training/rpa-and-desktop.md",
+  "status" : "ready",
+  "needs" : [ "browser" ],
+  "runs" : [ {
+    "config" : "gatf-config.json",
+    "exit" : 0,
+    "passed" : 1,
+    "failed" : 0
+  } ]
+}

@@ -1,0 +1,23 @@
+{
+  "title" : "Load and SLOs: watching a load run live in the console",
+  "page" : "docs/training/live-load-view.md",
+  "status" : "ready",
+  "engine" : "fixture",
+  "runs" : [ {
+    "console" : "execute",
+    "config" : "gatf-config.json",
+    "files" : [ "products-load.xml" ],
+    "watch" : true,
+    "contains" : {
+      "loadlive.txt" : [ "event: hello", "\"text\":\"p99 < 50ms\"", "\"scope\":\"Products*\"", "\"scenario\":\"Products under load\"", "\"phase\":\"final\"" ]
+    }
+  }, {
+    "config" : "gatf-config.json",
+    "exit" : 0,
+    "passed" : 1,
+    "failed" : 0,
+    "contains" : {
+      "out/gatf-slo.json" : [ "\"passed\" : true", "Products*: max < 1s" ]
+    }
+  } ]
+}

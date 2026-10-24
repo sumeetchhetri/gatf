@@ -1,0 +1,14 @@
+{
+  "mode" : "zip",
+  "profiles" : [ "dev", "staging" ],
+  "data" : {
+    "rows" : [ {
+      "productId" : "p1",
+      "name" : "Notebook"
+    }, {
+      "productId" : "p2",
+      "name" : "Pen"
+    } ],
+    "idColumn" : "productId"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "title" : "Foundations: API test cases",
+  "page" : "docs/training/foundations-api.md",
+  "status" : "ready",
+  "runs" : [ {
+    "config" : "gatf-config.json",
+    "exit" : 0,
+    "passed" : 5,
+    "failed" : 0,
+    "contains" : {
+      "out/gatf-junit.xml" : [ "shop.xml" ]
+    }
+  }, {
+    "config" : "gatf-config.json",
+    "args" : [ "--tag", "smoke" ],
+    "exit" : 0,
+    "passed" : 2,
+    "failed" : 0
+  } ]
+}

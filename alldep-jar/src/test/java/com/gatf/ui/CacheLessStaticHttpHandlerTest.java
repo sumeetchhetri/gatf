@@ -16,13 +16,20 @@
 package com.gatf.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -73,6 +80,64 @@ class CacheLessStaticHttpHandlerTest {
             server.shutdownNow();
         }
         assertEquals(copies, tempCopies(), "requests wrote indx__ temp files");
+    }
+
+    /**
+     * Δ217: the cause of the full-suite flake ("HTTP/1.1 header parser received no bytes"). The JDK HttpClient asks for an
+     * h2c upgrade on plain http; Grizzly has no upgrade handler, answers 200 and then closes the socket without saying so,
+     * so the client pooled a dead connection and the next request on it read nothing. The response must say close.
+     */
+    @Test
+    void anUnhandledUpgradeRequestIsAnsweredWithConnectionClose() throws Exception {
+        Files.writeString(dir.resolve("run-1-index.html"), "<p>one</p><div id=\"main\" class=\"\"></div>");
+        Files.writeString(dir.resolve("app.js"), "x");
+        int port;
+        try (ServerSocket s = new ServerSocket(0)) {
+            port = s.getLocalPort();
+        }
+        HttpServer server = new HttpServer();
+        server.addListener(new NetworkListener("t", "127.0.0.1", port));
+        server.getServerConfiguration().addHttpHandler(new CacheLessStaticHttpHandler(true, dir.toString()), "/r");
+        server.start();
+        try {
+            for (String page : new String[] {"run-1-index.html", "app.js"}) {
+                String upgrade = raw(port, "GET /r/" + page + " HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: Upgrade, HTTP2-Settings\r\n"
+                        + "Upgrade: h2c\r\nHTTP2-Settings: AAEAAEAAAAIAAAABAAMAAABkAAQBAAAAAAUAAEAA\r\n\r\n");
+                assertTrue(upgrade.startsWith("HTTP/1.1 200"), upgrade);
+                assertTrue(upgrade.toLowerCase().contains("\r\nconnection: close\r\n"), upgrade);
+                // a plain request keeps the connection alive, as before
+                String plain = raw(port, "GET /r/" + page + " HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
+                assertTrue(plain.startsWith("HTTP/1.1 200"), plain);
+                assertFalse(plain.toLowerCase().contains("connection: close"), plain);
+            }
+            // the 405 early return says it too
+            String post = raw(port, "POST /r/app.js HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\nConnection: Upgrade\r\nUpgrade: h2c\r\n\r\n");
+            assertTrue(post.startsWith("HTTP/1.1 405"), post);
+            assertTrue(post.toLowerCase().contains("\r\nconnection: close\r\n"), post);
+        } finally {
+            server.shutdownNow();
+        }
+    }
+
+    /** Sends one request and reads until the server closes or goes quiet for a second. */
+    private static String raw(int port, String req) throws Exception {
+        try (Socket s = new Socket("127.0.0.1", port)) {
+            s.setSoTimeout(1000);
+            OutputStream o = s.getOutputStream();
+            o.write(req.getBytes(StandardCharsets.US_ASCII));
+            o.flush();
+            InputStream in = s.getInputStream();
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            try {
+                for (int n; (n = in.read(buf)) > 0;) {
+                    b.write(buf, 0, n);
+                }
+            } catch (java.net.SocketTimeoutException quiet) {
+                // keep-alive connection: the response is complete
+            }
+            return b.toString(StandardCharsets.UTF_8);
+        }
     }
 
     @Test

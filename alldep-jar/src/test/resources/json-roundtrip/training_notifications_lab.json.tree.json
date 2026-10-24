@@ -1,0 +1,25 @@
+{
+  "title" : "CI integration: run notifications",
+  "page" : "docs/training/notifications.md",
+  "status" : "ready",
+  "runs" : [ {
+    "console" : "schedule",
+    "schedule" : "nightly-api",
+    "env" : {
+      "TRAINING_PARTNER_KEY" : "rotated-key-0000"
+    },
+    "status" : "FAILED",
+    "contains" : {
+      "hooks.json" : [ "\"nightly\"", "\"event\":\"failed\"", "nightly-api failed: 1 failed", "Partner stock" ]
+    },
+    "absent" : [ "$TRAINING_HOOK_TOKEN", "rotated-key-0000" ]
+  }, {
+    "console" : "schedule",
+    "schedule" : "nightly-api",
+    "status" : "PASSED",
+    "contains" : {
+      "hooks.json" : [ "\"event\":\"recovered\"", "nightly-api recovered: 0 failed" ]
+    },
+    "absent" : [ "$TRAINING_HOOK_TOKEN", "$TRAINING_PARTNER_KEY" ]
+  } ]
+}
