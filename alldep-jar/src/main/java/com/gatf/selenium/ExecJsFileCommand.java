@@ -37,4 +37,8 @@ public class ExecJsFileCommand extends Command {
 	    		"\texecjsfile 'file.js'"
             };
         }
+    /** Δ207: parse factory for `execjsfile` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new ExecJsFileCommand(cmd.substring(11).trim(), cmdDetails, state);
+    }
 }

@@ -63,4 +63,10 @@ public class ClockCommand extends Command {
             "\tclock uninstall",
         };
     }
+    /** Δ207: parse factory for `clock` (M11 clock control) (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        Command comd = new ClockCommand(state.unsanitize(cmd.substring(6).trim()), cmdDetails, state);
+        state.hasEmulateCommand = true;   // the per-document clock needs CDP or the BiDi socket
+        return comd;
+    }
 }

@@ -61,8 +61,8 @@ class DbProviderCommandParseTest {
 
     @Test
     void mongoLoopArityAndJsonAreChecked(@TempDir Path proj) {
-        assertThatThrownBy(() -> javaFor(proj, "#mongo mongodb orders '{}' \"id\"\n{\n\texec @print(@id)\n}")).isInstanceOf(Command.GatfSelCodeParseError.class);
-        assertThatThrownBy(() -> javaFor(proj, "#mongo mongodb orders '{bad' \"id\" \"id\"\n{\n\texec @print(@id)\n}")).isInstanceOf(Command.GatfSelCodeParseError.class);
+        assertThatThrownBy(() -> javaFor(proj, "#mongo mongodb orders '{}' \"id\"\n{\n\texec @print(@id)\n}")).isInstanceOf(GatfSelCodeParseError.class);
+        assertThatThrownBy(() -> javaFor(proj, "#mongo mongodb orders '{bad' \"id\" \"id\"\n{\n\texec @print(@id)\n}")).isInstanceOf(GatfSelCodeParseError.class);
     }
 
     @Test

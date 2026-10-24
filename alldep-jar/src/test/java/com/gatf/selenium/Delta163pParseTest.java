@@ -32,7 +32,7 @@ import org.junit.jupiter.api.io.TempDir;
 /** Δ163p bug 6: a broken quote is one seleasy error with a column; residual javac errors read as seleasy, one per line. */
 class Delta163pParseTest {
 
-    private static Command parseLine(String line, Command.CommandState st) {
+    private static Command parseLine(String line, CommandState st) {
         return Command.parse(new Object[] { line, 3, new File("t.sel"), "", st, "t.sel" }, st, null);
     }
 
@@ -74,10 +74,10 @@ class Delta163pParseTest {
 
     @Test
     void commandRaisesTheLexicalErrorAsAParseErrorWithColumn() {
-        Command.CommandState st = new Command.CommandState();
-        assertThatThrownBy(() -> parseLine("?? id@passwordId type \"secret", st)).isInstanceOf(Command.GatfSelCodeParseError.class)
+        CommandState st = new CommandState();
+        assertThatThrownBy(() -> parseLine("?? id@passwordId type \"secret", st)).isInstanceOf(GatfSelCodeParseError.class)
                 .satisfies(e -> {
-                    Object[] d = ((Command.GatfSelCodeParseError) e).getDetails();
+                    Object[] d = ((GatfSelCodeParseError) e).getDetails();
                     assertThat(d[1]).isEqualTo(3);
                     assertThat(d[2]).isEqualTo("t.sel");
                     assertThat(d[3]).isEqualTo("Unclosed quote; started at column 23");
@@ -89,10 +89,10 @@ class Delta163pParseTest {
     @Test
     void lexerSkipsJavaCommentsAndValueLists() {
         // exec / execjs carry Java / JS (javac checks them); comments are text
-        assertThat(parseLine("exec char c = '\"';", new Command.CommandState())).isNotNull();
-        assertThat(parseLine("// a \"comment", new Command.CommandState())).isNotNull();
-        assertThat(parseLine("/* a \"comment */", new Command.CommandState())).isNotNull();
-        Command.CommandState st = new Command.CommandState();
+        assertThat(parseLine("exec char c = '\"';", new CommandState())).isNotNull();
+        assertThat(parseLine("// a \"comment", new CommandState())).isNotNull();
+        assertThat(parseLine("/* a \"comment */", new CommandState())).isNotNull();
+        CommandState st = new CommandState();
         st.commentStart = true;
         assertThat(parseLine("inside \"a block comment", st)).isNotNull();
     }
@@ -102,11 +102,11 @@ class Delta163pParseTest {
         File f = dir.resolve("b6.sel").toFile();
         Files.write(f.toPath(), Arrays.asList("open chrome", "goto https://example.com", "?? id@passwordId type \"secret", "click id@login"),
                 StandardCharsets.UTF_8);
-        Command.CommandState st = new Command.CommandState();
-        assertThatThrownBy(() -> Command.getAll(Files.readAllLines(f.toPath()), f, st)).isInstanceOf(Command.GatfSelCodeParseError.class)
+        CommandState st = new CommandState();
+        assertThatThrownBy(() -> Command.getAll(Files.readAllLines(f.toPath()), f, st)).isInstanceOf(GatfSelCodeParseError.class)
                 .satisfies(e -> {
-                    Command.GatfSelCodeParseError pe = (Command.GatfSelCodeParseError) e;
-                    List<Command.GatfSelCodeParseError> all = pe.getAllErrors() != null && !pe.getAllErrors().isEmpty() ? pe.getAllErrors()
+                    GatfSelCodeParseError pe = (GatfSelCodeParseError) e;
+                    List<GatfSelCodeParseError> all = pe.getAllErrors() != null && !pe.getAllErrors().isEmpty() ? pe.getAllErrors()
                             : Collections.singletonList(pe);
                     assertThat(all).hasSize(1);
                     assertThat(all.get(0).getDetails()[1]).isEqualTo(3);
@@ -139,7 +139,7 @@ class Delta163pParseTest {
 
     @Test
     void detailsCarryColumnAndCompilerText() {
-        Command.GatfSelCodeParseError e = new Command.GatfSelCodeParseError("m", new Object[] { "x", 4, "/a.sel", null, null, "a.sel" },
+        GatfSelCodeParseError e = new GatfSelCodeParseError("m", new Object[] { "x", 4, "/a.sel", null, null, "a.sel" },
                 new RuntimeException("Type mismatch")).at(null, "Java compile error: incompatible types (generated line 9)");
         assertThat(e.getDetails()).containsExactly("x", 4, "a.sel", "Type mismatch", null, "Java compile error: incompatible types (generated line 9)");
     }

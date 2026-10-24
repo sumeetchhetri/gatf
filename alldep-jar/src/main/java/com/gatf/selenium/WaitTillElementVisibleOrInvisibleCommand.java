@@ -53,13 +53,13 @@ import org.reflections.Reflections;
 import com.gatf.executor.core.AcceptanceTestContext;
 import com.gatf.executor.core.GatfExecutorConfig;
 import com.gatf.executor.core.WorkflowContextHandler;
-import com.gatf.selenium.Command.ProviderLoopCommand.ProviderType;
+import com.gatf.selenium.ProviderLoopCommand.ProviderType;
 import com.gatf.selenium.SeleniumTest.GatfRunTimeError;
 import com.gatf.selenium.plugins.ApiPlugin;
 import com.gatf.selenium.plugins.CurlPlugin;
 import com.gatf.selenium.plugins.JsonPlugin;
 import com.gatf.selenium.plugins.XmlPlugin;
-import com.gatf.selenium.Command.FindCommandImpl;   // nested supertype: resolved in file scope, not via inheritance
+import com.gatf.selenium.FindCommandImpl;   // nested supertype: resolved in file scope, not via inheritance
 
 /** G8 — promoted verbatim from the nested Command.WaitTillElementVisibleOrInvisibleCommand (inherits the same members/nested types). */
 @SuppressWarnings("unused")
@@ -239,4 +239,66 @@ public class WaitTillElementVisibleOrInvisibleCommand extends FindCommandImpl {
 	    		"\t??~ css@'h1' text ='Welcome'",
             };
         }
+    /** Δ207: parse factory for `??+` (moved from the Command.parse dispatch). */
+    static Command parseVisibleIf(String cmd, Object[] cmdDetails, CommandState state) {
+        String time = state.timeoutNum+"";
+        Matcher m = WAIT_IF.matcher(cmd);
+        int start = 3;
+        if(m.find()) {
+            time = m.group(2);
+            start = m.end(2) + 1;
+        }
+        cmd = cmd.substring(start).trim();
+        return new WaitTillElementVisibleOrInvisibleCommand(time, cmd, cmdDetails, state, true, false);
     }
+    /** Δ207: parse factory for `wait till visible` (moved from the Command.parse dispatch). */
+    static Command parseWaitTillVisible(String cmd, Object[] cmdDetails, CommandState state) {
+        String time = state.timeoutNum+"";
+        cmd = cmd.substring(18).trim();
+        return new WaitTillElementVisibleOrInvisibleCommand(time, cmd, cmdDetails, state, true, false);
+    }
+    /** Δ207: parse factory for `??-` (moved from the Command.parse dispatch). */
+    static Command parseInvisibleIf(String cmd, Object[] cmdDetails, CommandState state) {
+        String time = state.timeoutNum+"";
+        Matcher m = WAIT_IF.matcher(cmd);
+        int start = 3;
+        if(m.find()) {
+            time = m.group(2);
+            start = m.end(2) + 1;
+        }
+        cmd = cmd.substring(start).trim();
+        return new WaitTillElementVisibleOrInvisibleCommand(time, cmd, cmdDetails, state, false, false);
+    }
+    /** Δ207: parse factory for `wait for` (moved from the Command.parse dispatch). */
+    static Command parseWaitFor(String cmd, Object[] cmdDetails, CommandState state) {
+        String time = state.timeoutNum+"";
+        cmd = cmd.substring(9).trim();
+        return new WaitTillElementVisibleOrInvisibleCommand(time, cmd, cmdDetails, state, false, false);
+    }
+    /** Δ207: parse factory for `??~` (M2 soft assertion: record the failure and continue) (moved from the Command.parse dispatch). */
+    static Command parseSoft(String cmd, Object[] cmdDetails, CommandState state) {
+        String time = state.timeoutNum+"";
+        Matcher m = WAIT_SOFT.matcher(cmd);
+        int start = 3;
+        if(m.find() && !m.group(1).isEmpty()) {
+            time = m.group(1);
+            start = m.end(1);
+        }
+        cmd = cmd.substring(start).trim();
+        WaitTillElementVisibleOrInvisibleCommand comd = new WaitTillElementVisibleOrInvisibleCommand(time, cmd, cmdDetails, state, false, false);
+        comd.soft = true;
+        return comd;
+    }
+    /** Δ207: parse factory for `??` (moved from the Command.parse dispatch). */
+    static Command parseWait(String cmd, Object[] cmdDetails, CommandState state) {
+        String time = state.timeoutNum+"";
+        Matcher m = WAIT.matcher(cmd);
+        int start = 2;
+        if(m.find()) {
+            time = m.group(1);
+            start = m.end(1) + 1;
+        }
+        cmd = cmd.substring(start).trim();
+        return new WaitTillElementVisibleOrInvisibleCommand(time, cmd, cmdDetails, state, false, false);
+    }
+}

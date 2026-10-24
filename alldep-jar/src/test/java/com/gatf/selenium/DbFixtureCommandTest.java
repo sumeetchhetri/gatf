@@ -75,9 +75,9 @@ class DbFixtureCommandTest {
 
     @Test
     void mistakesAreParseErrors(@TempDir Path proj) {
-        assertThatThrownBy(() -> javaFor(proj, "db diff before expect added orders 1")).isInstanceOf(Command.GatfSelCodeParseError.class);
-        assertThatThrownBy(() -> javaFor(proj, "db snapshot shopdb tables orders")).isInstanceOf(Command.GatfSelCodeParseError.class);
-        assertThatThrownBy(() -> javaFor(proj, "db seed shopdb")).isInstanceOf(Command.GatfSelCodeParseError.class);
+        assertThatThrownBy(() -> javaFor(proj, "db diff before expect added orders 1")).isInstanceOf(GatfSelCodeParseError.class);
+        assertThatThrownBy(() -> javaFor(proj, "db snapshot shopdb tables orders")).isInstanceOf(GatfSelCodeParseError.class);
+        assertThatThrownBy(() -> javaFor(proj, "db seed shopdb")).isInstanceOf(GatfSelCodeParseError.class);
     }
 
     @Test

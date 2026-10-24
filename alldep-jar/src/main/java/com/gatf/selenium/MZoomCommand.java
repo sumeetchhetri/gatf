@@ -15,7 +15,7 @@
 */
 package com.gatf.selenium;
 
-import com.gatf.selenium.Command.FindCommandImpl;   // nested supertype: resolved in file scope, not via inheritance
+import com.gatf.selenium.FindCommandImpl;   // nested supertype: resolved in file scope, not via inheritance
 
 /** Δ182 — promoted verbatim from the nested Command.MZoomCommand (mobile gestures family; inherits the same members/nested types). */
 public class MZoomCommand extends FindCommandImpl {
@@ -72,4 +72,8 @@ public class MZoomCommand extends FindCommandImpl {
         		"\tzoom id@'ele'",
             };
         }
+    /** Δ207: parse factory for `zoom` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new MZoomCommand(cmd.substring(5).trim(), cmdDetails, state);
+    }
 }

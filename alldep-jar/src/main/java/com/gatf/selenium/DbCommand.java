@@ -228,4 +228,8 @@ public class DbCommand extends Command {
             "\tdb assert events audit '{\"orderId\": \":orderId\"}' rows == 1 column $.actor.name ~ \"adm.*\"",
         };
     }
+    /** Δ207: parse factory for `db` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new DbCommand(cmd.substring(3).trim(), cmdDetails, state);
+    }
 }

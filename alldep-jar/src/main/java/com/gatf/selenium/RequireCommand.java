@@ -51,4 +51,8 @@ public class RequireCommand extends Command {
 	    		"\trequire [java.util.List, java.math.BigDecimal]"
             };
         }
+    /** Δ207: parse factory for `require` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new RequireCommand(cmd.substring(8).trim(), cmdDetails, state);
+    }
 }

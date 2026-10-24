@@ -37,4 +37,8 @@ public class ImportCommand extends Command {
 	    		"\timport t2.sel"
             };
         }
+    /** Δ207: parse factory for `import` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new ImportCommand(cmd.substring(7).trim(), cmdDetails, state);
+    }
 }

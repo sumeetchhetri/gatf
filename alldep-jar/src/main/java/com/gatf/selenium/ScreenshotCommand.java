@@ -46,4 +46,8 @@ public class ScreenshotCommand extends Command {
 	    		"\tscreenshot \"/path/to/image/file/file.png\""
             };
         }
+    /** Δ207: parse factory for `screenshot` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new ScreenshotCommand(cmd.substring(10).trim(), cmdDetails, state, false);
+    }
 }

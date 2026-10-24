@@ -54,7 +54,7 @@ import com.gatf.executor.core.WorkflowContextHandler;
 import com.gatf.executor.report.ReportHandler;
 import com.gatf.generator.core.GatfConfiguration;
 import com.gatf.generator.core.GatfTestGeneratorUtil;
-import com.gatf.selenium.Command.GatfSelCodeParseError;
+import com.gatf.selenium.GatfSelCodeParseError;
 import com.gatf.selenium.SeleniumDriverConfig;
 import com.gatf.selenium.SeleniumTest.GatfRunTimeError;
 import com.gatf.selenium.SeleniumTest.GatfRunTimeErrors;

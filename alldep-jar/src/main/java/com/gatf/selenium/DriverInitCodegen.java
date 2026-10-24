@@ -53,7 +53,7 @@ import org.reflections.Reflections;
 import com.gatf.executor.core.AcceptanceTestContext;
 import com.gatf.executor.core.GatfExecutorConfig;
 import com.gatf.executor.core.WorkflowContextHandler;
-import com.gatf.selenium.Command.ProviderLoopCommand.ProviderType;
+import com.gatf.selenium.ProviderLoopCommand.ProviderType;
 import com.gatf.selenium.SeleniumTest.GatfRunTimeError;
 import com.gatf.selenium.plugins.ApiPlugin;
 import com.gatf.selenium.plugins.CurlPlugin;
@@ -67,7 +67,7 @@ import static com.gatf.selenium.Command.withManagedArgs;
 /**
  * G8 — seleasy `open <browser>` codegen: emits the per-browser driver-options + driver construction Java
  * (chrome*, firefox*, ie, safari, opera, edge, remote-*, appium-*) into the generated test. Moved verbatim
- * from Command.DriverCommand.javacode(); the helpers it uses (esc/throwError/withManagedArgs) are Command's
+ * from DriverCommand.javacode(); the helpers it uses (esc/throwError/withManagedArgs) are Command's
  * package-private statics, statically imported so the moved text is unchanged.
  */
 @SuppressWarnings("unused")

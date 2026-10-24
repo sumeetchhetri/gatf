@@ -32,4 +32,8 @@ public class MRotateCommand extends Command {
         		"\trotate",
             };
         }
+    /** Δ207: parse factory for `rotate` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new MRotateCommand(cmdDetails, state);
+    }
 }

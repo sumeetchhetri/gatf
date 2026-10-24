@@ -30,4 +30,9 @@ public class EndCodeCommand extends Command {
 		public static String[] toSampleSelCmd() {
 			return null;
 		}
+    /** Δ207: parse factory for `>>>` and `end code` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        state.codeStart = false;
+        return new EndCodeCommand(cmdDetails, state);
+    }
 }

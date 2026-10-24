@@ -53,7 +53,7 @@ import org.reflections.Reflections;
 import com.gatf.executor.core.AcceptanceTestContext;
 import com.gatf.executor.core.GatfExecutorConfig;
 import com.gatf.executor.core.WorkflowContextHandler;
-import com.gatf.selenium.Command.ProviderLoopCommand.ProviderType;
+import com.gatf.selenium.ProviderLoopCommand.ProviderType;
 import com.gatf.selenium.SeleniumTest.GatfRunTimeError;
 import com.gatf.selenium.plugins.ApiPlugin;
 import com.gatf.selenium.plugins.CurlPlugin;
@@ -122,4 +122,8 @@ public class WindowCommand extends Command {
 				"\twindow main",
             };
         }
+    /** Δ207: parse factory for `window` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new WindowCommand(cmd.length()>6?cmd.substring(7).trim():"", cmdDetails, state);
     }
+}

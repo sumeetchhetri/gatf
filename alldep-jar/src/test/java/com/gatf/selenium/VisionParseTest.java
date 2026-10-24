@@ -77,10 +77,10 @@ class VisionParseTest {
     }
 
     private void assertParseError(String sel, String part, int line) {
-        Command.GatfSelCodeParseError e = assertThrows(Command.GatfSelCodeParseError.class, () -> read(sel));
-        List<Command.GatfSelCodeParseError> all = e.multiple.isEmpty() ? java.util.Collections.singletonList(e) : e.multiple;
+        GatfSelCodeParseError e = assertThrows(GatfSelCodeParseError.class, () -> read(sel));
+        List<GatfSelCodeParseError> all = e.multiple.isEmpty() ? java.util.Collections.singletonList(e) : e.multiple;
         StringBuilder seen = new StringBuilder();
-        for (Command.GatfSelCodeParseError x : all) {
+        for (GatfSelCodeParseError x : all) {
             Object[] d = x.getDetails();
             seen.append(java.util.Arrays.toString(d)).append('\n');
             if (String.valueOf(d[3]).contains(part) && String.valueOf(d[1]).equals(String.valueOf(line))) return;

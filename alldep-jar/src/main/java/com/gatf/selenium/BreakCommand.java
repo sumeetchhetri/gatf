@@ -35,4 +35,8 @@ public class BreakCommand extends Command {
         		"\tbreak",
             };
         }
+    /** Δ207: parse factory for `break` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new BreakCommand(cmdDetails, state);
+    }
 }

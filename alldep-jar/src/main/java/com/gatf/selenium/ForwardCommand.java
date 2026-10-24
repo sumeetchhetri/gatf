@@ -32,4 +32,8 @@ public class ForwardCommand extends Command {
         ForwardCommand(Object[] cmdDetails, CommandState state) {
             super(cmdDetails, state);
         }
+    /** Δ207: parse factory for `forward` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new ForwardCommand(cmdDetails, state);
+    }
 }

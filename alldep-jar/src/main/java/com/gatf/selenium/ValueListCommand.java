@@ -55,4 +55,8 @@ public class ValueListCommand extends Command {
 	    		"\t[true, false]"
             };
         }
+    /** Δ207: parse factory for `[` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new ValueListCommand(cmdDetails, state);
+    }
 }

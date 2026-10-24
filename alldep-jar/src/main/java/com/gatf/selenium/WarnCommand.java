@@ -18,7 +18,7 @@ package com.gatf.selenium;
 import java.io.File;
 import java.util.UUID;
 import org.apache.commons.lang3.StringUtils;
-import com.gatf.selenium.Command.ValueCommand;   // nested supertype: resolved in file scope, not via inheritance
+import com.gatf.selenium.ValueCommand;   // nested supertype: resolved in file scope, not via inheritance
 
 /** Δ182 — promoted verbatim from the nested Command.WarnCommand (results family; inherits the same members/nested types). */
 public class WarnCommand extends ValueCommand {
@@ -45,4 +45,8 @@ public class WarnCommand extends ValueCommand {
         		"\twarn \"Sub-Test failed\"",
             };
         }
+    /** Δ207: parse factory for `warn` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new WarnCommand(cmd.equalsIgnoreCase("warn")?"":cmd.substring(5).trim(), cmdDetails, state);
+    }
 }

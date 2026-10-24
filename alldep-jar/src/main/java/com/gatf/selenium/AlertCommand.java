@@ -46,4 +46,12 @@ public class AlertCommand extends Command {
         		"\talert 'Hello'",
             };
         }
+    /** Δ207: parse factory for `alert` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new AlertCommand(cmd.substring(6).trim(), cmdDetails, state);
+    }
+    /** Δ207: parse factory for `alert` with no argument (moved from the Command.parse dispatch). */
+    static Command parseBare(String cmd, Object[] cmdDetails, CommandState state) {
+        return new AlertCommand("", cmdDetails, state);
+    }
 }

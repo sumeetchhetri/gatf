@@ -39,4 +39,8 @@ public class LayerCommand extends Command {
         public String javacode() {
             return "";
         }
+    /** Δ207: parse factory for `layer` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new LayerCommand(cmd.substring(6).trim(), cmdDetails, state);
+    }
 }

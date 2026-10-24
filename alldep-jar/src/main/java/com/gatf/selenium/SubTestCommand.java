@@ -53,7 +53,7 @@ import org.reflections.Reflections;
 import com.gatf.executor.core.AcceptanceTestContext;
 import com.gatf.executor.core.GatfExecutorConfig;
 import com.gatf.executor.core.WorkflowContextHandler;
-import com.gatf.selenium.Command.ProviderLoopCommand.ProviderType;
+import com.gatf.selenium.ProviderLoopCommand.ProviderType;
 import com.gatf.selenium.SeleniumTest.GatfRunTimeError;
 import com.gatf.selenium.plugins.ApiPlugin;
 import com.gatf.selenium.plugins.CurlPlugin;
@@ -345,4 +345,23 @@ public class SubTestCommand extends Command {
 				"\tfixme subtest \"checkout\"\n\t{\n\t\tclick testid@pay\n\t}\n\n",
         	};
         }
+    /** Δ207: parse factory for `beforeAll`, `beforeEach`, `afterEach` and `afterAll` (M6: generated like a func and called around subtests) (moved from the Command.parse dispatch). */
+    static Command parseHook(String cmd, Object[] cmdDetails, CommandState state) {
+        String hk = hookName(cmd.trim());
+        return new SubTestCommand("\"" + hk + "\"", cmdDetails, state, true, hk, null);
     }
+    /** Δ207: parse factory for `only|skip|fixme subtest` (M6) (moved from the Command.parse dispatch). */
+    static Command parseMarker(String cmd, Object[] cmdDetails, CommandState state) {
+        Matcher sm = SUBTEST_MARKER.matcher(cmd);
+        sm.find();
+        return new SubTestCommand(cmd.substring(sm.end()).trim(), cmdDetails, state, false, null, sm.group(1).toLowerCase());
+    }
+    /** Δ207: parse factory for `subtest` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new SubTestCommand(cmd.substring(8).trim(), cmdDetails, state, false);
+    }
+    /** Δ207: parse factory for `func` (moved from the Command.parse dispatch). */
+    static Command parseFunc(String cmd, Object[] cmdDetails, CommandState state) {
+        return new SubTestCommand(cmd.substring(5).trim(), cmdDetails, state, true);
+    }
+}

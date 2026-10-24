@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 class WsSseCommandTest {
 
     private static Command parse(String line) {
-        Command.CommandState st = new Command.CommandState();
+        CommandState st = new CommandState();
         return Command.parse(new Object[] { line, 1, new File("t.sel"), "", st, "t.sel" }, st, null);
     }
 

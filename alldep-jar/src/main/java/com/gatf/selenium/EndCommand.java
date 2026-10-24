@@ -30,4 +30,13 @@ public class EndCommand extends Command {
 		public static String[] toSampleSelCmd() {
 			return null;
 		}
+    /** Δ207: parse factory for `}` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        if(!cmd.trim().equals("}")) {
+        	throwError(cmdDetails, new RuntimeException("End command should not have any following statements"));
+        }
+        EndCommand comd = new EndCommand(cmdDetails, state);
+        comd.type = "}";
+        return comd;
+    }
 }

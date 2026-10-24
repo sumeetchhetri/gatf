@@ -53,7 +53,7 @@ import org.reflections.Reflections;
 import com.gatf.executor.core.AcceptanceTestContext;
 import com.gatf.executor.core.GatfExecutorConfig;
 import com.gatf.executor.core.WorkflowContextHandler;
-import com.gatf.selenium.Command.ProviderLoopCommand.ProviderType;
+import com.gatf.selenium.ProviderLoopCommand.ProviderType;
 import com.gatf.selenium.SeleniumTest.GatfRunTimeError;
 import com.gatf.selenium.plugins.ApiPlugin;
 import com.gatf.selenium.plugins.CurlPlugin;
@@ -179,4 +179,16 @@ public class IfCommand extends Command {
 				"\t? s-scope \"one\"\n\t{\n\t\texec @print(\"if\")\n\t}"
             };
         }
+    /** Δ207: parse factory for `?` and `?!` (moved from the Command.parse dispatch). */
+    static Command parseQ(String cmd, Object[] cmdDetails, CommandState state) {
+        boolean isIfNot = cmd.startsWith("?!");
+        cmd = cmd.substring((isIfNot?2:1)).trim();
+        return new IfCommand(cmd, isIfNot, cmdDetails, state);
     }
+    /** Δ207: parse factory for `if` and `ifnot` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        boolean isIfNot = cmd.startsWith("ifnot ");
+        cmd = cmd.substring((isIfNot?6:3)).trim();
+        return new IfCommand(cmd, isIfNot, cmdDetails, state);
+    }
+}

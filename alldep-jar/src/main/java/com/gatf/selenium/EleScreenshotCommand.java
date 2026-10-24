@@ -16,7 +16,7 @@
 package com.gatf.selenium;
 
 import java.io.File;
-import com.gatf.selenium.Command.FindCommandImpl;   // nested supertype: resolved in file scope, not via inheritance
+import com.gatf.selenium.FindCommandImpl;   // nested supertype: resolved in file scope, not via inheritance
 
 /** Δ182 — promoted verbatim from the nested Command.EleScreenshotCommand (capture family; inherits the same members/nested types). */
 public class EleScreenshotCommand extends FindCommandImpl {
@@ -56,4 +56,8 @@ public class EleScreenshotCommand extends FindCommandImpl {
 	    		"\tele-screenshot id@'eleid' '/path/to/image/file/file.png'"
             };
         }
+    /** Δ207: parse factory for `ele-screenshot` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new EleScreenshotCommand(cmd.substring(15).trim(), cmdDetails, state, false);
+    }
 }

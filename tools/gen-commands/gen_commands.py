@@ -15,14 +15,20 @@
 """
 gen_commands.py  --  Generate a machine-readable catalog of the seleasy DSL.
 
-Source of truth: the statement-dispatch chain in
+Source of truth: the statement dispatch in
     alldep-jar/src/main/java/com/gatf/selenium/Command.java
 
-seleasy is NOT parsed by a generated parser. Every statement keyword/prefix is
-recognised by the big if / else-if chain in Command.parse(...) (and the verb
-sub-dispatch in Command.handleActions(...)). This script reads those two methods
-and extracts, for every branch, the literal keyword(s) it matches and the
-Command subclass it constructs (the `comd = new XxxCommand(...)` assignment).
+seleasy is NOT parsed by a generated parser. Since Δ207 every statement keyword/prefix
+is a row of Command.KEYWORDS, `kw(MATCH, "literal", XxxCommand::factory)`: Command.parse
+tries the rows in order and the row's parse factory (a static method on the command's
+class) builds the command. This script reads three places:
+  - the KEYWORDS rows: the literal, how it matches, and the class that owns the factory;
+  - what is left of Command.parse (the block states before the table, the fallback after
+    it): its literals are paired with the nearest following `comd = new XxxCommand(...)`;
+  - the verb sub-dispatch in Command.handleActions(...), paired the same way, which owns
+    the verbs it dispatches.
+Rows built with `when(...)` (regular expressions) are invisible here; their keywords are
+the hand-kept REGEX_KEYWORDS / PATTERN_KEYWORDS lists below.
 
 Output: docs/seleasy/commands.json  --  the authoritative keyword surface, used
 by tools/smoke/sel-lint.py and (later) by the editor / VSCode extension for
@@ -71,6 +77,10 @@ PATTERN_KEYWORDS = [
     {"keyword": k, "match": "prefix", "requiresArg": True, "canBeBare": False, "class": "SubTestCommand"}
     for k in ("only", "skip", "fixme")
 ]
+
+# Δ207: the when(...) rows of Command.KEYWORDS whose keywords come from the two lists above (or are not keywords:
+# the stray '*/' error); checked by table_keywords
+WHEN_FACTORIES = {"Command::parseAction", "Command::parseStrayCommentEnd", "SubTestCommand::parseHook", "SubTestCommand::parseMarker"}
 
 # M1: `nowait <verb> ...` / `nowait ?? ...` opt-out prefix, stripped by Command.stripNoWait before dispatch.
 NOWAIT_KEYWORD = {"keyword": "nowait", "match": "prefix", "requiresArg": True, "canBeBare": False, "class": "Command"}
@@ -255,31 +265,115 @@ def pair_keywords(body: str):
         if dist < a["best"]:
             a["best"] = dist
             a["cls"] = follow[1]
+    return {key: entry(a) for key, a in agg.items()}
+
+
+# Δ207: a literal row of Command.KEYWORDS: kw(MATCH, "literal", Class::factory)
+KW_ROW_RE = re.compile(r'\bkw\(\s*(STARTS|STARTS_LC|EQUALS|EQUALS_LC|EQUALS_IC)\s*,\s*"((?:[^"\\]|\\.)*)"\s*,\s*([A-Za-z_]\w*)::\w+\s*\)')
+# how each match kind reads, in the terms of the literal scanner above
+KW_CALL = {"STARTS": "startsWith", "STARTS_LC": "startsWith", "EQUALS": "equals", "EQUALS_LC": "equals", "EQUALS_IC": "equalsIgnoreCase"}
+
+
+def keyword_table(src: str) -> str:
+    """The comment-blanked initializer of Command.KEYWORDS (from `List.of(` to its closing parenthesis)."""
+    m = re.search(r'static\s+final\s+List<CommandKeyword>\s+KEYWORDS\s*=\s*List\.of\(', src)
+    if not m:
+        raise SystemExit("could not locate Command.KEYWORDS")
+    body = blank_comments(src[m.end():])
+    depth, in_str, esc = 1, False, False
+    for j, c in enumerate(body):
+        if in_str:
+            if esc:
+                esc = False
+            elif c == "\\":
+                esc = True
+            elif c == '"':
+                in_str = False
+        elif c == '"':
+            in_str = True
+        elif c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                return body[:j]
+    raise SystemExit("unbalanced parentheses in Command.KEYWORDS")
+
+
+def table_keywords(table: str):
+    """Keyword entries from the literal rows, aggregated per keyword like pair_keywords (the class is the one whose
+    parse factory the keyword's first row names)."""
+    agg = {}
+    rows = KW_ROW_RE.findall(table)
+    if not rows:
+        raise SystemExit("no kw(...) rows in Command.KEYWORDS")
+    # a kw(...) row this scanner can't read (a lambda instead of Class::factory, a constant instead of a literal) would
+    # silently drop its keyword from the catalog
+    if len(re.findall(r'\bkw\(', table)) != len(rows):
+        raise SystemExit("Command.KEYWORDS has kw(...) rows not of the form kw(MATCH, \"literal\", Class::factory)")
+    # a when(...) row is invisible to this scanner: its keywords must come from a literal row with the same factory or
+    # from the hand-kept lists above, or the keyword would silently drop out of the catalog
+    literal_factories = set(re.findall(r'\bkw\([^;]*?,\s*([A-Za-z_]\w*::\w+)\s*\)', table))
+    for f in re.findall(r'\bwhen\((?:[^()]|\([^()]*\))*?,\s*([A-Za-z_]\w*::\w+)\s*\)', table):
+        if f not in literal_factories and f not in WHEN_FACTORIES:
+            raise SystemExit(f"Command.KEYWORDS: when(...) row for {f} has no kw(...) row and is not in WHEN_FACTORIES; "
+                             "add its keywords to REGEX_KEYWORDS / PATTERN_KEYWORDS and the factory to WHEN_FACTORIES")
+    for match, literal, cls in rows:
+        literal = unescape_java(literal)
+        if not literal:
+            continue
+        call = KW_CALL[match]
+        a = agg.setdefault(literal.strip().lower(), {"keyword": literal.strip(), "cls": cls,
+                                                     "req_space": False, "pfx_nospace": False, "bare": False})
+        a["req_space"] |= call == "startsWith" and literal.endswith(" ")
+        a["pfx_nospace"] |= call == "startsWith" and not literal.endswith(" ")
+        a["bare"] |= call in ("equals", "equalsIgnoreCase")
+    return {key: entry(a) for key, a in agg.items()}
+
+
+def merge_maps(table_map, residual_map):
+    """Union of the two: match flags are OR-ed, the residual parse()'s class wins where both name a keyword."""
     out = {}
-    for key, a in agg.items():
-        is_prefix = a["req_space"] or a["pfx_nospace"]
-        out[key] = {
-            "keyword": a["keyword"],
-            "match": "prefix" if is_prefix else "exact",
-            # requiresArg: the prefix must be followed by a space + argument and
-            # cannot stand alone (e.g. `open `); false when a bare form exists
-            # (e.g. `clear` / `clear <locator>`) or the prefix takes no space.
-            "requiresArg": bool(a["req_space"] and not a["bare"] and not a["pfx_nospace"]),
-            "canBeBare": bool(a["bare"] or a["pfx_nospace"] or not is_prefix),
-            "class": a["cls"],
-        }
+    for key in list(table_map) + [k for k in residual_map if k not in table_map]:
+        parts = [m[key] for m in (table_map, residual_map) if key in m]
+        if len(parts) == 1:
+            out[key] = dict(parts[0])
+            continue
+        t, r = parts
+        a = {"keyword": t["keyword"], "cls": r["class"],
+             "req_space": t["_req_space"] or r["_req_space"], "pfx_nospace": t["_pfx_nospace"] or r["_pfx_nospace"],
+             "bare": t["_bare"] or r["_bare"]}
+        out[key] = entry(a)
     return out
+
+
+def entry(a):
+    is_prefix = a["req_space"] or a["pfx_nospace"]
+    return {
+        "keyword": a["keyword"],
+        "match": "prefix" if is_prefix else "exact",
+        # requiresArg: the prefix must be followed by a space + argument and
+        # cannot stand alone (e.g. `open `); false when a bare form exists
+        # (e.g. `clear` / `clear <locator>`) or the prefix takes no space.
+        "requiresArg": bool(a["req_space"] and not a["bare"] and not a["pfx_nospace"]),
+        "canBeBare": bool(a["bare"] or a["pfx_nospace"] or not is_prefix),
+        "class": a["cls"],
+        # the raw flags, for merge_maps (dropped before writing)
+        "_req_space": a["req_space"], "_pfx_nospace": a["pfx_nospace"], "_bare": a["bare"],
+    }
 
 
 def main():
     src = COMMAND_JAVA.read_text(encoding="utf-8", errors="replace")
 
     parse_body = blank_comments(extract_method_body(
-        src, r'static\s+Command\s+parse\s*\('))
+        src, r'static\s+Command\s+parse\s*\(\s*Object\[\]'))
     actions_body = blank_comments(extract_method_body(
         src, r'static\s+Command\s+handleActions\s*\('))
 
-    main_map = pair_keywords(parse_body)
+    # Δ207: the keyword table, then what is left of parse(); a keyword the residual parse() also names keeps the
+    # class paired there (">>>", "end code" and "]" are named by the block-state branches), as before the table
+    main_map = merge_maps(table_keywords(keyword_table(src)), pair_keywords(parse_body))
     action_map = pair_keywords(actions_body)
 
     # handleActions is authoritative for the verbs it owns
@@ -322,6 +416,9 @@ def main():
         if e["keyword"] in templates:
             e["doc"] = templates[e["keyword"]]
 
+    for e in merged.values():
+        for k in ("_req_space", "_pfx_nospace", "_bare"):
+            e.pop(k, None)
     entries = sorted(merged.values(),
                      key=lambda e: (e["match"] != "regex", e["keyword"]))
 

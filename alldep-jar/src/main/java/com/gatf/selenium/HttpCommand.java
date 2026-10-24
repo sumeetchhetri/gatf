@@ -65,4 +65,8 @@ public class HttpCommand extends Command {
     			"\thttp 'http request message for sms' 'from' 'to' 'How are you doing today (.*)' 50000",
         	};
         }
+    /** Δ207: parse factory for `http` (a prefix: the argument starts at the 6th character) (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new HttpCommand(cmd.substring(5).trim(), cmdDetails, state);
+    }
 }

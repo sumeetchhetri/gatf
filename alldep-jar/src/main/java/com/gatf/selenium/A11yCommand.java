@@ -91,4 +91,8 @@ public class A11yCommand extends Command {
             "\ta11y check report",
         };
     }
+    /** Δ207: parse factory for `a11y` (M10 accessibility) (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new A11yCommand(state.unsanitize(cmd.substring(5).trim()), cmdDetails, state);
+    }
 }

@@ -15,7 +15,7 @@
 */
 package com.gatf.selenium;
 
-import com.gatf.selenium.Command.FindCommandImpl;   // nested supertype: resolved in file scope, not via inheritance
+import com.gatf.selenium.FindCommandImpl;   // nested supertype: resolved in file scope, not via inheritance
 
 /** Δ182 — promoted verbatim from the nested Command.CanvasCommand (element actions family; inherits the same members/nested types). */
 public class CanvasCommand extends FindCommandImpl {
@@ -45,4 +45,8 @@ public class CanvasCommand extends FindCommandImpl {
 	    		"\tcanvas xpath@\"asds\"",
             };
         }
+    /** Δ207: parse factory for `canvas` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new CanvasCommand(cmd.substring(7).trim(), cmdDetails, state);
+    }
 }

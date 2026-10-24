@@ -71,4 +71,8 @@ public class FileVarCommand extends Command {
 	    		"\tfilevar v1 \"([a-z]+)\" \"$1\""
             };
         }
+    /** Δ207: parse factory for `filevar` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new FileVarCommand(cmd.substring(8).trim(), cmdDetails, state);
+    }
 }

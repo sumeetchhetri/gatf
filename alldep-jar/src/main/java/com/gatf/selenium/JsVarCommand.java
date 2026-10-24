@@ -45,4 +45,8 @@ public class JsVarCommand extends Command {
 	    		"\tjsvar var1 'return $(\"#elid\").val()'"
             };
         }
+    /** Δ207: parse factory for `jsvar` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new JsVarCommand(cmd.substring(6).trim(), cmdDetails, state);
+    }
 }

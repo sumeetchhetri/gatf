@@ -40,7 +40,7 @@ import com.gatf.executor.core.TestCase;
 import com.gatf.executor.core.WorkflowContextHandler;
 import com.gatf.executor.finder.XMLTestCaseFinder;
 import com.gatf.selenium.Command;
-import com.gatf.selenium.Command.GatfSelCodeParseError;
+import com.gatf.selenium.GatfSelCodeParseError;
 import com.gatf.selenium.SeleniumCodeGeneratorAndUtil;
 import com.gatf.selenium.SeleniumTest.GatfRunTimeError;
 import com.gatf.selenium.SeleniumTest.GatfRunTimeErrors;

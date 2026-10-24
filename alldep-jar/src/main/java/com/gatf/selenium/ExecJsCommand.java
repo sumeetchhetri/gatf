@@ -39,4 +39,8 @@ public class ExecJsCommand extends Command {
 	    		"\texecjs '$(\"#elid\").click();'"
             };
         }
+    /** Δ207: parse factory for `execjs` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new ExecJsCommand(cmd.substring(7).trim(), cmdDetails, state);
+    }
 }

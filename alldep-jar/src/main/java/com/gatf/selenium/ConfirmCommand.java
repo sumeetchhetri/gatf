@@ -63,4 +63,12 @@ public class ConfirmCommand extends Command {
         		"\tconfirm yes 'Confirm'",
             };
         }
+    /** Δ207: parse factory for `confirm` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new ConfirmCommand(cmd.substring(8).trim(), cmdDetails, state);
+    }
+    /** Δ207: parse factory for `confirm` with no argument (moved from the Command.parse dispatch). */
+    static Command parseBare(String cmd, Object[] cmdDetails, CommandState state) {
+        return new ConfirmCommand("", cmdDetails, state);
+    }
 }

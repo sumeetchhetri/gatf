@@ -147,4 +147,8 @@ public class GraphQLCommand extends Command {
             "\tgraphql 'https://api.example.com/graphql' '{ secret }' expect-errors errors-contain='Not authorised'",
         };
     }
+    /** Δ207: parse factory for `graphql` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new GraphQLCommand(cmd.substring(8).trim(), cmdDetails, state);
+    }
 }

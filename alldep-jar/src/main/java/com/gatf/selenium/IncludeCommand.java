@@ -37,4 +37,8 @@ public class IncludeCommand extends Command {
 	    		"\tinclude t2.sel"
             };
         }
+    /** Δ207: parse factory for `include` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new IncludeCommand(cmd.substring(8).trim(), cmdDetails, state);
+    }
 }

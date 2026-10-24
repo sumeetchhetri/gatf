@@ -17,7 +17,7 @@ package com.gatf.selenium;
 
 import java.io.File;
 import java.util.UUID;
-import com.gatf.selenium.Command.ValueCommand;   // nested supertype: resolved in file scope, not via inheritance
+import com.gatf.selenium.ValueCommand;   // nested supertype: resolved in file scope, not via inheritance
 
 /** Δ182 — promoted verbatim from the nested Command.PassCommand (results family; inherits the same members/nested types). */
 public class PassCommand extends ValueCommand {
@@ -42,4 +42,8 @@ public class PassCommand extends ValueCommand {
         		"\tpass \"Sub-Test passed\"",
             };
         }
+    /** Δ207: parse factory for `pass` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new PassCommand(cmd.equalsIgnoreCase("pass")?"":cmd.substring(5).trim(), cmdDetails, state);
+    }
 }

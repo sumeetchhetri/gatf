@@ -16,7 +16,7 @@
 package com.gatf.selenium;
 
 import java.io.File;
-import com.gatf.selenium.Command.FindCommandImpl;   // nested supertype: resolved in file scope, not via inheritance
+import com.gatf.selenium.FindCommandImpl;   // nested supertype: resolved in file scope, not via inheritance
 
 /** Δ182 — promoted verbatim from the nested Command.SaveImageCommand (capture family; inherits the same members/nested types). */
 public class SaveImageCommand extends FindCommandImpl {
@@ -57,4 +57,8 @@ public class SaveImageCommand extends FindCommandImpl {
 	    		"\timgsave image@'logo.png' '/path/to/image/file/logo-on-screen.png'"
             };
         }
+    /** Δ207: parse factory for `imgsave` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new SaveImageCommand(cmd.substring(8).trim(), cmdDetails, state, false);
+    }
 }

@@ -67,8 +67,8 @@ class DbCommandTest {
         StringBuilder b = new StringBuilder();
         for (Throwable t = e; t != null; t = t.getCause()) {
             b.append(t.getMessage()).append(" | ");
-            if (t instanceof Command.GatfSelCodeParseError && ((Command.GatfSelCodeParseError) t).getAllErrors() != null) {
-                for (Throwable x : ((Command.GatfSelCodeParseError) t).getAllErrors()) b.append(parseError(x));
+            if (t instanceof GatfSelCodeParseError && ((GatfSelCodeParseError) t).getAllErrors() != null) {
+                for (Throwable x : ((GatfSelCodeParseError) t).getAllErrors()) b.append(parseError(x));
             }
         }
         return b.toString();

@@ -67,4 +67,8 @@ public class CloseCommand extends Command {
 	            }
             }
         }
+    /** Δ207: parse factory for `close` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new CloseCommand(cmd.substring(5), cmdDetails, state);
+    }
 }

@@ -73,4 +73,8 @@ public class MailCommand extends Command {
         		"\tmail 'mail for appointment' 'abc@a.com' 'abc@b.com' 'Hello There' 'How are you doing today (.*)' 50000",
             };
         }
+    /** Δ207: parse factory for `mail` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new MailCommand(cmd.substring(5).trim(), cmdDetails, state);
+    }
 }

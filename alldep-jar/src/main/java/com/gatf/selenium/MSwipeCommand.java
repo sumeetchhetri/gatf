@@ -15,7 +15,7 @@
 */
 package com.gatf.selenium;
 
-import com.gatf.selenium.Command.FindCommandImpl;   // nested supertype: resolved in file scope, not via inheritance
+import com.gatf.selenium.FindCommandImpl;   // nested supertype: resolved in file scope, not via inheritance
 
 /** Δ182 — promoted verbatim from the nested Command.MSwipeCommand (mobile gestures family; inherits the same members/nested types). */
 public class MSwipeCommand extends FindCommandImpl {
@@ -59,4 +59,8 @@ public class MSwipeCommand extends FindCommandImpl {
         		"\tswipe 123 234 200 300",
             };
         }
+    /** Δ207: parse factory for `swipe` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new MSwipeCommand(cmd.substring(6), cmdDetails, state);
+    }
 }

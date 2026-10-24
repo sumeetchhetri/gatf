@@ -162,7 +162,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `setting` | `Delta182WindowBrowserPinTest#everyLineParsesAndEmitsAsBefore`, `09-settings.sel` |
 | `shake` | `Delta182MobilePinTest#everyLineParsesAndEmitsAsBefore`, `25-mobile-touch.sel` |
 | `skip` | `17-hooks.sel`, `hooks.sel`, `12-structure.sel` |
-| `sleep` | `Delta182NavWaitExtractionTest#waitKeywordsParseAndEmitAsBefore`, `02-elements.sel`, `14-waits.sel`, `14-waits.sel` |
+| `sleep` | `Delta182NavWaitExtractionTest#waitKeywordsParseAndEmitAsBefore`, `Delta207DispatchTest#aBadSleepLiteralIsAParseErrorWithLineAndColumn`, `Delta207DispatchTest#aSleepVariableIsEvaluatedAtRunTime`, `02-elements.sel`, `14-waits.sel`, `14-waits.sel` |
 | `sse` | `28-ws-sse.sel` |
 | `state` | `16-state.sel`, `17-hooks.sel`, `hooks.sel` |
 | `submit` | `Delta182ElementActionsPinTest#everyLineParsesAndEmitsAsBefore`, `02-elements.sel`, `17-selenium.sel` |

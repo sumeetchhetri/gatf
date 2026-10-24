@@ -51,4 +51,8 @@ public class StateCommand extends Command {
             "\tstate load .auth/admin.json",
         };
     }
+    /** Δ207: parse factory for `state` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new StateCommand(cmd.substring(6).trim(), cmdDetails, state);
+    }
 }

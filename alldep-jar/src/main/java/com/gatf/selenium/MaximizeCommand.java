@@ -32,4 +32,8 @@ public class MaximizeCommand extends Command {
         MaximizeCommand(Object[] cmdDetails, CommandState state) {
             super(cmdDetails, state);
         }
+    /** Δ207: parse factory for `maximize` (moved from the Command.parse dispatch). */
+    static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
+        return new MaximizeCommand(cmdDetails, state);
+    }
 }
