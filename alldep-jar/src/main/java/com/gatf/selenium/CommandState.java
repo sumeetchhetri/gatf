@@ -183,6 +183,10 @@ class CommandState {
          * registers it, so the re-parse failed with "Duplicate subtest defined" (or listed the call twice). Undo that.
          */
         void unpeek(Command peeked) {
+            // Wave-4 merge (found by Δ203): a peeked '/*' or code-block start opened the comment / code state, so the
+            // re-parse read that line as comment or code text and wrote it into the Java raw (an untrusted-text path)
+            if(peeked instanceof MultiCommentCommand) commentStart = false;
+            if(peeked instanceof CodeCommand) codeStart = false;
             if(peeked instanceof SubTestCommand) {
                 SubTestCommand st = (SubTestCommand) peeked;
                 allSubTests.remove(st);

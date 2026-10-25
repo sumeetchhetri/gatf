@@ -26,11 +26,26 @@ public class GatfSelCodeParseError extends GatfRunTimeError {
     	List<GatfSelCodeParseError> multiple = new ArrayList<GatfSelCodeParseError>();
         public GatfSelCodeParseError(String message, Object[] o) {
             super(message);
-            details = new Object[] {o[0], o[1], o[5], ""};
+            details = new Object[] {o[0], o[1], o[5], "", column(o), null};
         }
         public GatfSelCodeParseError(String message, Object[] o, Throwable e) {
             super(message, e);
-            details = new Object[] {o[0], o[1], o[5], e.getMessage()};
+            details = new Object[] {o[0], o[1], o[5], e.getMessage(), column(o), null};
+        }
+        /** Wave-4 merge: a parse error with its reason and no JDK cause. */
+        public GatfSelCodeParseError(String message, Object[] o, String reason) {
+            super(message);
+            details = new Object[] {o[0], o[1], o[5], reason, column(o), null};
+        }
+        /**
+         * Wave-4 merge (Δ203's ask): every parse error has a column. Unless a caller knows better ({@link #at}), it is the
+         * 1-based column where the statement starts, i.e. its first non-blank character.
+         */
+        static Integer column(Object[] o) {
+            if(o == null || o.length == 0 || !(o[0] instanceof String)) return null;
+            String l = (String) o[0];
+            for(int i = 0; i < l.length(); i++) if(!Character.isWhitespace(l.charAt(i))) return i + 1;
+            return 1;
         }
         public GatfSelCodeParseError(List<GatfSelCodeParseError> errs) {
             super("");

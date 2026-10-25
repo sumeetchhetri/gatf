@@ -20,5 +20,14 @@
     "contains" : {
       "out/gatf-results.json" : [ "dev.p1", "staging.p2" ]
     }
+  }, {
+    "config" : "gatf-config.json",
+    "args" : [ "--matrix", "matrix-pairwise.json" ],
+    "exit" : 0,
+    "passed" : 18,
+    "failed" : 0,
+    "contains" : {
+      "out/gatf-results.json" : [ "pairwise", "dev.client-partner.p1", "staging.client-web.p2" ]
+    }
   } ]
 }

@@ -306,7 +306,7 @@ public class SubTestCommand extends Command {
                 b.append("\n}\n");
                 isSubtestScope = false;
             }
-            b.append("/*GATF_ST_LINE_END@"+esc(fileLineDetails[2].toString().trim())+"*/return ___ce___;\n}\n");
+            b.append("/*GATF_ST_LINE_END@"+Command.markerPath(fileLineDetails[2])+"*/return ___ce___;\n}\n");
             return b.toString();
         }
         public static String[] toSampleSelCmd() {

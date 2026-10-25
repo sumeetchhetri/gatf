@@ -194,7 +194,7 @@ public class SeleniumCodeGeneratorAndUtil {
 				if(line.trim().startsWith(cLine)) {
 					int indx = line.indexOf("*/");
 					String fld = line.substring(line.indexOf(cLine)+cLine.length(), indx);
-					String sflnm = fld.substring(0, fld.lastIndexOf(":"));
+					String sflnm = Command.markerPathDecode(fld.substring(0, fld.lastIndexOf(":")));
 					int sln = Integer.parseInt(fld.substring(fld.lastIndexOf(":")+1));
 					sflnm = sflnm.replace(tcdir.getAbsolutePath(), "");
 					if(sflnm.startsWith(File.separator)) {
@@ -208,7 +208,7 @@ public class SeleniumCodeGeneratorAndUtil {
 				} else if(line.trim().startsWith(opLine)) {
 					int indx = line.indexOf("*/");
 					String fld = line.substring(line.indexOf(opLine)+opLine.length(), indx);
-					String sflnm = fld.substring(0, fld.lastIndexOf(":"));
+					String sflnm = Command.markerPathDecode(fld.substring(0, fld.lastIndexOf(":")));
 					int sln = Integer.parseInt(fld.substring(fld.lastIndexOf(":")+1));
 					sflnm = sflnm.replace(tcdir.getAbsolutePath(), "");
 					if(sflnm.startsWith(File.separator)) {
@@ -234,7 +234,7 @@ public class SeleniumCodeGeneratorAndUtil {
 				if(line.trim().startsWith(stLine)) {
 					int indx = line.indexOf("*/");
 					String fld = line.substring(line.indexOf(stLine)+stLine.length(), indx);
-					String sflnm = fld.substring(0, fld.lastIndexOf(":"));
+					String sflnm = Command.markerPathDecode(fld.substring(0, fld.lastIndexOf(":")));
 					int sln = Integer.parseInt(fld.substring(fld.lastIndexOf(":")+1));
 					stlines.add(new Integer[] {sln, cl1.get(), 3});
 					sflnm = sflnm.replace(tcdir.getAbsolutePath(), "");
