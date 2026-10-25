@@ -265,9 +265,13 @@ public final class RunConsole {
                 o.append("       ").append(dim((a.endsWith(".zip") ? "trace:      " : "screenshot: ") + a)).append(NL);
             }
         }
-        PrintStream ps = out();
-        ps.print(o);
-        ps.flush();
+        // Wave-4 merge: through Redactor.guard the block reached the stream line by line once any secret was registered
+        // in the JVM, so another writer's println could land between a result and its error lines. Mask it first, then
+        // hand the stream ONE write (a PrintStream write is atomic against other print/println calls).
+        PrintStream base = sink != null ? sink : GatfLogging.out();
+        byte[] block = com.gatf.secret.Redactor.mask(o.toString()).getBytes(base.charset());
+        base.write(block, 0, block.length);
+        base.flush();
         if (!r.attachments.isEmpty()) LOG.info("  attachments: {}", r.attachments);
     }
 
