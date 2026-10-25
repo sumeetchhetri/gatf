@@ -25,9 +25,9 @@ class) builds the command. This script reads three places:
   - the KEYWORDS rows: the literal, how it matches, and the class that owns the factory;
   - what is left of Command.parse (the block states before the table, the fallback after
     it): its literals are paired with the nearest following `comd = new XxxCommand(...)`;
-  - the verb sub-dispatch in Command.handleActions(...), paired the same way, which owns
-    the verbs it dispatches.
-Rows built with `when(...)` (regular expressions) are invisible here; their keywords are
+  - the element-verb rows of Command.ACTIONS (Δ221), `act(MATCH, "literal", XxxCommand::parseVerb)`,
+    the sub-dispatch Command.handleActions(...) runs, which owns the verbs it dispatches.
+Rows built with `when(...)` / `actWhen(...)` (regular expressions) are invisible here; their keywords are
 the hand-kept REGEX_KEYWORDS / PATTERN_KEYWORDS lists below.
 
 Output: docs/seleasy/commands.json  --  the authoritative keyword surface, used
@@ -81,6 +81,8 @@ PATTERN_KEYWORDS = [
 # Δ207: the when(...) rows of Command.KEYWORDS whose keywords come from the two lists above (or are not keywords:
 # the stray '*/' error); checked by table_keywords
 WHEN_FACTORIES = {"Command::parseAction", "Command::parseStrayCommentEnd", "SubTestCommand::parseHook", "SubTestCommand::parseMarker"}
+# Δ221: the actWhen(...) rows of Command.ACTIONS: the type / click family (REGEX_KEYWORDS)
+ACT_WHEN_FACTORIES = {"TypeCommand::parseVerb", "ClickCommand::parseVerb", "ClickCommand::parseBareVerb"}
 
 # M1: `nowait <verb> ...` / `nowait ?? ...` opt-out prefix, stripped by Command.stripNoWait before dispatch.
 NOWAIT_KEYWORD = {"keyword": "nowait", "match": "prefix", "requiresArg": True, "canBeBare": False, "class": "Command"}
@@ -157,6 +159,12 @@ LITERAL_RE = re.compile(r'\.(startsWith|equals|equalsIgnoreCase)\(\s*"((?:[^"\\]
 # the statement's own command object is always assigned to `comd` (any class name: WaitForReady has no
 # "Command" suffix, and requiring one attributed `waitready` to the next branch's MaximizeCommand)
 NEGATED_RE = re.compile(r'!\s*cmd(?:\.trim\(\))?(?:\.toLowerCase\(\))?$')
+# Δ221: a keyword test reads the statement line itself (`cmd...startsWith("x")`); a literal tested on anything else
+# (`e.getCause().getMessage().startsWith("curl: ")`, an error message) is not a keyword
+CMD_RECEIVER_RE = re.compile(r'\bcmd(?:\.trim\(\))?(?:\.toLowerCase\(\))?(?:\.trim\(\))?$')
+# Δ221: literals the line is tested for that are not statements: `^key <statement>` is the dynprop skip prefix in front
+# of a statement (docs/seleasy/REFERENCE.md), not a keyword of its own
+NOT_KEYWORDS = {"^"}
 COMD_NEW_RE = re.compile(r'comd\s*=\s*new\s+([A-Za-z_]\w*)\b')
 
 
@@ -224,6 +232,10 @@ def scan(body: str):
         # a negated test (`!cmd.toLowerCase().startsWith("exec")`, the Δ163p lexer guard) never dispatches a keyword
         if m.group(1) == "startsWith" and NEGATED_RE.search(body[max(0, m.start() - 40):m.start()]):
             continue
+        if not CMD_RECEIVER_RE.search(body[max(0, m.start() - 40):m.start()]):
+            continue
+        if unescape_java(m.group(2)).strip() in NOT_KEYWORDS:
+            continue
         toks.append((m.start(), "lit", (m.group(1), unescape_java(m.group(2)))))
     for m in COMD_NEW_RE.finditer(body):
         toks.append((m.start(), "new", m.group(1)))
@@ -274,11 +286,12 @@ KW_ROW_RE = re.compile(r'\bkw\(\s*(STARTS|STARTS_LC|EQUALS|EQUALS_LC|EQUALS_IC)\
 KW_CALL = {"STARTS": "startsWith", "STARTS_LC": "startsWith", "EQUALS": "equals", "EQUALS_LC": "equals", "EQUALS_IC": "equalsIgnoreCase"}
 
 
-def keyword_table(src: str) -> str:
-    """The comment-blanked initializer of Command.KEYWORDS (from `List.of(` to its closing parenthesis)."""
-    m = re.search(r'static\s+final\s+List<CommandKeyword>\s+KEYWORDS\s*=\s*List\.of\(', src)
+def keyword_table(src: str, name: str = "KEYWORDS", row_class: str = "CommandKeyword") -> str:
+    """The comment-blanked initializer of Command.KEYWORDS (or Δ221's Command.ACTIONS: name/row_class), from `List.of(`
+    to its closing parenthesis."""
+    m = re.search(r'static\s+final\s+List<' + row_class + r'>\s+' + name + r'\s*=\s*List\.of\(', src)
     if not m:
-        raise SystemExit("could not locate Command.KEYWORDS")
+        raise SystemExit(f"could not locate Command.{name}")
     body = blank_comments(src[m.end():])
     depth, in_str, esc = 1, False, False
     for j, c in enumerate(body):
@@ -297,27 +310,31 @@ def keyword_table(src: str) -> str:
             depth -= 1
             if depth == 0:
                 return body[:j]
-    raise SystemExit("unbalanced parentheses in Command.KEYWORDS")
+    raise SystemExit(f"unbalanced parentheses in Command.{name}")
 
 
-def table_keywords(table: str):
+def table_keywords(table: str, name: str = "KEYWORDS", kw_fn: str = "kw", when_fn: str = "when", when_factories=None):
     """Keyword entries from the literal rows, aggregated per keyword like pair_keywords (the class is the one whose
-    parse factory the keyword's first row names)."""
+    parse factory the keyword's first row names). Δ221: also reads Command.ACTIONS (act / actWhen rows)."""
+    if when_factories is None:
+        when_factories = WHEN_FACTORIES
     agg = {}
-    rows = KW_ROW_RE.findall(table)
+    row_re = re.compile(r'\b' + kw_fn + KW_ROW_RE.pattern[len(r'\bkw'):])
+    rows = row_re.findall(table)
     if not rows:
-        raise SystemExit("no kw(...) rows in Command.KEYWORDS")
+        raise SystemExit(f"no {kw_fn}(...) rows in Command.{name}")
     # a kw(...) row this scanner can't read (a lambda instead of Class::factory, a constant instead of a literal) would
     # silently drop its keyword from the catalog
-    if len(re.findall(r'\bkw\(', table)) != len(rows):
-        raise SystemExit("Command.KEYWORDS has kw(...) rows not of the form kw(MATCH, \"literal\", Class::factory)")
+    if len(re.findall(r'\b' + kw_fn + r'\(', table)) != len(rows):
+        raise SystemExit(f"Command.{name} has {kw_fn}(...) rows not of the form {kw_fn}(MATCH, \"literal\", Class::factory)")
     # a when(...) row is invisible to this scanner: its keywords must come from a literal row with the same factory or
     # from the hand-kept lists above, or the keyword would silently drop out of the catalog
-    literal_factories = set(re.findall(r'\bkw\([^;]*?,\s*([A-Za-z_]\w*::\w+)\s*\)', table))
-    for f in re.findall(r'\bwhen\((?:[^()]|\([^()]*\))*?,\s*([A-Za-z_]\w*::\w+)\s*\)', table):
-        if f not in literal_factories and f not in WHEN_FACTORIES:
-            raise SystemExit(f"Command.KEYWORDS: when(...) row for {f} has no kw(...) row and is not in WHEN_FACTORIES; "
-                             "add its keywords to REGEX_KEYWORDS / PATTERN_KEYWORDS and the factory to WHEN_FACTORIES")
+    literal_factories = set(re.findall(r'\b' + kw_fn + r'\([^;]*?,\s*([A-Za-z_]\w*::\w+)\s*\)', table))
+    for f in re.findall(r'\b' + when_fn + r'\((?:[^()]|\([^()]*\))*?,\s*([A-Za-z_]\w*::\w+)\s*\)', table):
+        if f not in literal_factories and f not in when_factories:
+            raise SystemExit(f"Command.{name}: {when_fn}(...) row for {f} has no {kw_fn}(...) row and is not in the "
+                             "hand-kept factory set; add its keywords to REGEX_KEYWORDS / PATTERN_KEYWORDS and the factory "
+                             "to WHEN_FACTORIES / ACT_WHEN_FACTORIES")
     for match, literal, cls in rows:
         literal = unescape_java(literal)
         if not literal:
@@ -332,7 +349,9 @@ def table_keywords(table: str):
 
 
 def merge_maps(table_map, residual_map):
-    """Union of the two: match flags are OR-ed, the residual parse()'s class wins where both name a keyword."""
+    """Union of the two: match flags are OR-ed; where both name a keyword the table row's class wins (Δ221: the
+    residual parse() only names `]`, `>>>` and `end code` in its block-state tests, whose own commands are
+    EndValueListCommand / EndCodeCommand, not the ValueCommand those branches build for other lines)."""
     out = {}
     for key in list(table_map) + [k for k in residual_map if k not in table_map]:
         parts = [m[key] for m in (table_map, residual_map) if key in m]
@@ -340,7 +359,7 @@ def merge_maps(table_map, residual_map):
             out[key] = dict(parts[0])
             continue
         t, r = parts
-        a = {"keyword": t["keyword"], "cls": r["class"],
+        a = {"keyword": t["keyword"], "cls": t["class"],
              "req_space": t["_req_space"] or r["_req_space"], "pfx_nospace": t["_pfx_nospace"] or r["_pfx_nospace"],
              "bare": t["_bare"] or r["_bare"]}
         out[key] = entry(a)
@@ -371,10 +390,12 @@ def main():
     actions_body = blank_comments(extract_method_body(
         src, r'static\s+Command\s+handleActions\s*\('))
 
-    # Δ207: the keyword table, then what is left of parse(); a keyword the residual parse() also names keeps the
-    # class paired there (">>>", "end code" and "]" are named by the block-state branches), as before the table
+    # Δ207: the keyword table, then what is left of parse(); Δ221: a keyword the residual parse() also names (">>>",
+    # "end code" and "]", in the block-state branches) keeps the class of its table row
     main_map = merge_maps(table_keywords(keyword_table(src)), pair_keywords(parse_body))
-    action_map = pair_keywords(actions_body)
+    # Δ221: the element verbs are the ACTIONS table now; what is left of handleActions() is paired as before (nothing)
+    action_map = merge_maps(table_keywords(keyword_table(src, "ACTIONS", "ActionKeyword"), "ACTIONS", "act", "actWhen",
+                                           ACT_WHEN_FACTORIES), pair_keywords(actions_body))
 
     # handleActions is authoritative for the verbs it owns
     merged = dict(main_map)

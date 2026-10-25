@@ -56,4 +56,13 @@ public class ClearCommand extends FindCommandImpl {
         		"\tclear id@'ele1'",
             };
         }
+
+    /** Δ221: element-verb factory for `clear`, bare or with a locator (moved from the Command.handleActions chain). */
+    static Command parseVerb(String cmd, FindCommand fcmd, Object[] cmdDetails, CommandState state) {
+        ClearCommand comd = new ClearCommand(cmdDetails, state);
+        if(!cmd.toLowerCase().equals("clear")) {
+            comd.cond = new FindCommand(cmd.substring(6), cmdDetails, state);
+        }
+        return comd;
+    }
 }

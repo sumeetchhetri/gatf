@@ -1264,6 +1264,7 @@ public class ReportHandler {
             context.put("sessionId", sessionId);
             context.put("attempt", attempt);
             context.put("sinfoMap", sinfoMap);
+            putDegradedLine(context, com.gatf.selenium.trace.ParityMatrix.degraded());   // Δ221: the SPA's one line, in the legacy page
             
             File resource = acontext.getOutDir();
             //InputStream resourcesIS = GatfTestCaseExecutorUtil.class.getResourceAsStream("/gatf-templates/index.vm");
@@ -1304,7 +1305,24 @@ public class ReportHandler {
         }
     }
 	
+	/** Δ221: {@code $degradedLine} for the Velocity selenium pages: DegradedSummary.line, HTML-escaped; unset when nothing degraded. */
+	static void putDegradedLine(VelocityContext context, Map<String, String> degraded) {
+		String line = com.gatf.selenium.trace.DegradedSummary.line(degraded);
+		if (line != null) context.put("degradedLine", org.apache.commons.text.StringEscapeUtils.escapeHtml4(line));
+	}
+
 	public static void doSeleniumFinalTestReport(Long sessionId, Integer attempt, String path, Map<String, Map<Integer, String>> indexes, AcceptanceTestContext acontext, GatfExecutorConfig config, int failed)
+    {
+        doSeleniumFinalTestReport(sessionId, attempt, path, indexes, acontext, config, failed, com.gatf.selenium.trace.ParityMatrix.degraded());
+    }
+
+	/**
+	 * Δ221: the run's final selenium index, with {@code degraded}: the coordinator's CDP features off plus each
+	 * distributed node's under FEATURE@node ({@link com.gatf.selenium.trace.DegradedSummary#merge}); in the sidecar
+	 * (the SPA) and as one line in the Velocity page.
+	 */
+	public static void doSeleniumFinalTestReport(Long sessionId, Integer attempt, String path, Map<String, Map<Integer, String>> indexes, AcceptanceTestContext acontext, GatfExecutorConfig config, int failed,
+			Map<String, String> degraded)
     {
         VelocityContext context = new VelocityContext();
         try
@@ -1331,6 +1349,7 @@ public class ReportHandler {
             //context.put("retries", out);
             //context.put("at1", config.getSessionId());
             context.put("dt", new DateTime().toString("dd/MM/yyyy hh:mm:ss"));
+            putDegradedLine(context, degraded);   // Δ221
             File resource = acontext.getOutDir();
             
             VelocityEngine engine = new VelocityEngine();
@@ -1354,6 +1373,7 @@ public class ReportHandler {
             sdata.put("attempt", attempt);
             sdata.put("indexes", indexes);
             sdata.put("dt", new DateTime().toString("dd/MM/yyyy hh:mm:ss"));
+            if (degraded != null && !degraded.isEmpty()) sdata.put("degraded", degraded);   // Δ221: absent when none, as in the summary
             writeReportDataSidecar(filenm, sdata);
             writeReportHtmlRedirect(filenm);
         } catch (Exception e) {

@@ -312,6 +312,11 @@ function FinalView({
   return (
     <div className="rv-final">
       <div className="muted small">{data.dt}</div>
+      {degradedLine(data.degraded) && (
+        <div className="view-note small warn-badge" data-testid="final-degraded">
+          {degradedLine(data.degraded)}
+        </div>
+      )}
       {nodes.map(([node, runs]) => (
         <div className="rv-node" key={node}>
           <div className="rv-node-head">Node: {node}</div>

@@ -100,7 +100,9 @@ class DbDiffTest {
         assertThat(e.toSpec()).isEqualTo("inserted orders == 1, updated payments >= 2, deleted audit == 0");
         assertThat(DiffExpect.parse("none").items()).isEmpty();
         assertThatThrownBy(() -> DiffExpect.parse("added orders 1")).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("can't read");
-        assertThatThrownBy(() -> DiffExpect.parse("inserted orders 1, inserted ORDERS 2")).hasMessageContaining("given twice");
+        assertThatThrownBy(() -> DiffExpect.parse("inserted orders 1, inserted orders 2")).hasMessageContaining("given twice");
+        // Δ221: a case variant is checked where the dialect is known (DiffExpect.checkDistinct), with the same message
+        assertThatThrownBy(() -> DiffExpect.parse("inserted orders 1, inserted ORDERS 2").checkDistinct(true)).hasMessage("db diff: inserted ORDERS is given twice");
         assertThatThrownBy(() -> DiffExpect.parse(" ")).hasMessageContaining("needs an expectation");
     }
 
@@ -140,6 +142,8 @@ class DbDiffTest {
         assertThat(TableSpec.toSpec(t)).isEqualTo("orders,lines(order_id+line_no),shop.audit");
         assertThat(TableSpec.parseList(null)).isEmpty();
         assertThatThrownBy(() -> TableSpec.parseList("orders; drop table x")).hasMessageContaining("can't read table");
-        assertThatThrownBy(() -> TableSpec.parseList("a,A")).hasMessageContaining("listed twice");
+        assertThatThrownBy(() -> TableSpec.parseList("a,a")).hasMessageContaining("listed twice");
+        // Δ221: a case variant is checked where the dialect is known (TableSpec.checkDistinct), with the same message
+        assertThatThrownBy(() -> TableSpec.checkDistinct(TableSpec.parseList("a,A"), true)).hasMessage("table A is listed twice");
     }
 }

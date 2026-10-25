@@ -20,7 +20,7 @@ login → login.spec.ts  {statements=18, exported=18, todo=0, notes=5}
 
 - **Playwright**: semantic locators map to `getByRole`, `getByLabel` and friends, waits and assertions to web-first `expect`, subtests to `test.step`.
 - **Selenium Java**: one `<Name>Test.java` per script that needs only `selenium-java` and `junit-jupiter`; `By` locators are the ones seleasy uses, waits poll up to the element timeout, subtests become methods, and `SELENIUM_REMOTE_URL` runs it on a Grid.
-- `${name}` values become environment variables (`GATF_NAME`), never their configured values, so no secret is copied into the code.
+- `${name}` values become environment variables (`GATF_NAME`), never their configured values, so no secret is copied into the code. That includes `sleep ${delay}`, whose value must be a whole number of milliseconds when the exported test runs. A literal sleep of any length that fits a long exports; Playwright waits at most 2147483647 ms (about 24.8 days).
 - Anything without an equivalent is kept as a `// TODO(gatf-export):` line and listed in the report; the notes (`~`) explain behaviour that differs.
 - Every seleasy command has an export decision per target (mapped, partial, structural or unsupported). An unsupported one always becomes a TODO line, and what a partial one leaves out is a TODO or a note. CI typechecks the export of every script in the repo with `tsc --noEmit` and runs the exported e2e specs against a fixture page (`npm run typecheck:export` and `npm run test:export` in `e2e/`).
 

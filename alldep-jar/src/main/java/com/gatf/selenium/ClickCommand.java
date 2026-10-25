@@ -15,6 +15,8 @@
 */
 package com.gatf.selenium;
 
+import java.util.regex.Matcher;
+
 import com.gatf.selenium.FindCommandImpl;   // nested supertype: resolved in file scope, not via inheritance
 
 /** Δ182 — promoted verbatim from the nested Command.ClickCommand (element actions family; inherits the same members/nested types). */
@@ -58,4 +60,23 @@ public class ClickCommand extends FindCommandImpl {
         		"\tclicknf id@'ele1'",
             };
         }
+
+    /** Δ221: element-verb factory for `click[fo|nf] <locator>` (moved from the Command.handleActions chain). */
+    static Command parseVerb(String cmd, FindCommand fcmd, Object[] cmdDetails, CommandState state) {
+        Matcher m = Command.clickSw.matcher(cmd.toLowerCase());
+        m.matches();
+        ClickCommand comd = new ClickCommand(cmdDetails, state, m.group(1));
+        String locator = m.group(2);
+        if(!locator.trim().isEmpty()) {
+            comd.cond = new FindCommand(locator, cmdDetails, state);
+        }
+        return comd;
+    }
+
+    /** Δ221: element-verb factory for a bare `click[fo|nf]` (moved from the Command.handleActions chain). */
+    static Command parseBareVerb(String cmd, FindCommand fcmd, Object[] cmdDetails, CommandState state) {
+        Matcher m = Command.clickEx.matcher(cmd.toLowerCase());
+        m.matches();
+        return new ClickCommand(cmdDetails, state, m.group(1));
+    }
 }

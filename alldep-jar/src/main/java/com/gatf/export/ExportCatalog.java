@@ -91,7 +91,7 @@ public final class ExportCatalog {
         d(":?!", "ElseIfCommand", MAPPED, "plain locator conditions only; others are TODO");
         d("<<<", "CodeCommand", UNSUPPORTED, "");
         d("<<<(", "CodeCommand", UNSUPPORTED, "");
-        d(">>>", "ValueCommand", UNSUPPORTED, "");
+        d(">>>", "EndCodeCommand", UNSUPPORTED, "");   // Δ221: its own class (was ValueCommand)
         d("?", "IfCommand", MAPPED, "plain locator conditions only; others are TODO");
         d("?!", "IfCommand", MAPPED, "plain locator conditions only; others are TODO");
         d("??", "WaitTillElementVisibleOrInvisibleCommand", MAPPED, "");
@@ -100,8 +100,7 @@ public final class ExportCatalog {
         d("??~", "WaitTillElementVisibleOrInvisibleCommand", MAPPED, "");
         d("@call", "ExecSubTestCommand", MAPPED, "");
         d("[", "ValueListCommand", UNSUPPORTED, "");
-        d("]", "ValueCommand", UNSUPPORTED, "");
-        d("^", "ValueCommand", UNSUPPORTED, "");
+        d("]", "EndValueListCommand", UNSUPPORTED, "");   // Δ221: its own class (was ValueCommand)
         d("a11y", "A11yCommand", UNSUPPORTED, "");
         d("actions", "ActionsCommand", PARTIAL, "draganddrop / dragdrop (+1 variants) only");
         d("afterAll", "SubTestCommand", MAPPED, "");
@@ -120,7 +119,6 @@ public final class ExportCatalog {
         d("config", "ConfigPropsCommand", UNSUPPORTED, "");
         d("confirm", "ConfirmCommand", UNSUPPORTED, "");
         d("continue", "ContinueCommand", UNSUPPORTED, "");
-        d("curl:", "NlpExecSubTestCommand", UNSUPPORTED, "");
         d("db", "DbCommand", UNSUPPORTED, "Δ185: a database query/assert from the script; exported scripts have no GATF data sources (keep it as a GATF case or a dbAssertions block)");
         d("dblclick", "DoubleClickCommand", MAPPED, "");
         d("doubleclick", "DoubleClickCommand", MAPPED, "");
@@ -138,7 +136,7 @@ public final class ExportCatalog {
         d("else ifnot", "ElseIfCommand", MAPPED, "plain locator conditions only; others are TODO");
         d("email", "DocStepCommand", UNSUPPORTED, "Δ194: file and mail I/O from the script; exported scripts have no GATF document-step runtime");
         d("emulate", "EmulateCommand", PARTIAL, "viewport, geolocation, permissions, colorscheme, offline, online");
-        d("end code", "ValueCommand", UNSUPPORTED, "");
+        d("end code", "EndCodeCommand", UNSUPPORTED, "");   // Δ221: its own class (was ValueCommand)
         d("excel", "DocStepCommand", UNSUPPORTED, "Δ194: file and mail I/O from the script; exported scripts have no GATF document-step runtime");
         d("exec", "ExecCommand", UNSUPPORTED, "");
         d("execjs", "ExecJsCommand", MAPPED, "");

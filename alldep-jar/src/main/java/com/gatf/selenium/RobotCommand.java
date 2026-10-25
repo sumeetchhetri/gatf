@@ -176,4 +176,9 @@ public class RobotCommand extends FindCommandImpl {
     static Command parse(String cmd, Object[] cmdDetails, CommandState state) {
         return new RobotCommand(cmd.substring(cmd.toLowerCase().startsWith("robot ")?6:0), cmdDetails, state);
     }
+
+    /** Δ221: element-verb factory for `robot` and the scroll keys (the Command.handleActions row; same as {@link #parse}). */
+    static Command parseVerb(String cmd, FindCommand fcmd, Object[] cmdDetails, CommandState state) {
+        return parse(cmd, cmdDetails, state);
+    }
 }

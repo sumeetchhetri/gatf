@@ -374,7 +374,7 @@ Examples :-
 	sleep ${delay}
 ```
 
-The argument is a whole number of milliseconds (`0` up to `9223372036854775807`), or a `${variable}` that is evaluated when the step runs and must then hold such a number. Anything else (`sleep 1e3`, `sleep -5`, `sleep soon`, a value too large for a long) is a parse error naming the line and column; up to 5.0.0 it silently became `sleep 0`. A variable whose value is not a whole number fails the step at run time.
+The argument is a whole number of milliseconds (`0` up to `9223372036854775807`), or a `${variable}` that is evaluated when the step runs and must then hold such a number. Anything else (`sleep 1e3`, `sleep -5`, `sleep soon`, a value too large for a long) is a parse error naming the line and column; up to 5.0.0 it silently became `sleep 0`. A variable whose value is not a whole number fails the step at run time. `gatf export` keeps a `${variable}` sleep too: Playwright and Selenium Java read `GATF_DELAY` when the test runs and fail it, as GATF does, when the value is not a whole number (Playwright waits at most 2147483647 ms); a `$p{…}` sleep is a TODO line.
 
 ## Element actions
 
@@ -866,6 +866,8 @@ Examples :-
 ```
 
 In GATF 5.0.0 the statement is written `readfile`, without the `#`: `readfile "/path/to/file.txt"` compiles, while the `#readfile` spelling above fails with `No func/subtest with that name found - #readfile`.
+
+When a line names no func or subtest but is within two typing mistakes of a seleasy keyword, the error ends with a suggestion: `clik id@x` fails with ``No func/subtest with that name found - clik; did you mean `click`?``. Nothing is suggested when the word names a declared subtest or func, or a built-in plugin.
 
 ## Structure & reuse
 

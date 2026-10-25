@@ -71,4 +71,9 @@ public class UploadCommand extends FindCommandImpl {
         		"\tupload '/path/to/file.txt' id@'ele1'",
             };
         }
+
+    /** Δ221: element-verb factory for `upload` (moved from the Command.handleActions chain). */
+    static Command parseVerb(String cmd, FindCommand fcmd, Object[] cmdDetails, CommandState state) {
+        return new UploadCommand(cmd.substring(7), cmdDetails, state);
+    }
 }

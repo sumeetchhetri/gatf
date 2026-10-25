@@ -98,8 +98,14 @@ public final class DbSteps {
             }
             if (snap == null) throw new DbException("db diff: no snapshot named " + name + " (take one with db snapshot ... as " + name + ")");
             DiffExpect expect = DiffExpect.parse(a.get("expect"));
-            List<DbDiff.TableDiff> diffs = fixtures(ctx, snap.dsn).diff(snap.tables);
-            List<String> bad = expect.check(diffs);
+            DbFixtures f = fixtures(ctx, snap.dsn);
+            try {
+                expect.checkDistinct(f.namesIgnoreCase());   // Δ221: a case variant is a second table only on a case-sensitive store
+            } catch (IllegalArgumentException e) {
+                throw new DbException(e.getMessage());
+            }
+            List<DbDiff.TableDiff> diffs = f.diff(snap.tables);
+            List<String> bad = expect.check(diffs, f.namesIgnoreCase());
             if (!bad.isEmpty()) {
                 throw new DbException("db diff " + name + " on " + snap.dsn + ": " + String.join("; ", bad));
             }

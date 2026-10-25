@@ -514,6 +514,10 @@ public final class SeleniumJavaExporter implements Exporter {
                     return;
                 case SLEEP:
                     use("pause");
+                    if (s.args.containsKey("expr")) {   // Δ221: `sleep ${t}`, evaluated when the step runs
+                        line(b, ind, "pause(Long.parseLong((" + tpl(s.text, s.line) + ").trim()));");
+                        return;
+                    }
                     line(b, ind, "pause(" + Long.parseLong(s.text) + "L);");
                     return;
                 case TIMEOUT:

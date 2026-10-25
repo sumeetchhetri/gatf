@@ -41,6 +41,9 @@ public class DistributedTestStatus implements Serializable {
 	
 	/** H8 (delta 162): the functional traces the worker wrote (protocol v2; null from older nodes). Untrusted on the coordinator. */
 	private List<TraceRef> traces;
+
+	/** Δ221: see {@link #getDegraded()} (a new field: an older coordinator ignores it, an older node leaves it null). */
+	private Map<String, String> degraded;
 	
 	public String getNode() {
 		return node;
@@ -96,6 +99,15 @@ public class DistributedTestStatus implements Serializable {
 
     public void setIndexes(Map<String, Map<Integer, String>> indexes) {
         this.indexes = indexes;
+    }
+
+    /** Δ221: the CDP features this node turned off in its selenium run (feature → "method: why"); null from older nodes. Untrusted on the coordinator. */
+    public Map<String, String> getDegraded() {
+        return degraded;
+    }
+
+    public void setDegraded(Map<String, String> degraded) {
+        this.degraded = degraded;
     }
 
     public List<TraceRef> getTraces() {

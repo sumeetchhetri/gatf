@@ -235,4 +235,11 @@ public class TypeCommand extends FindCommandImpl {
         		"\tsendkeyscl 'abc' id@'ele1'",
             };
         }
+    
+    /** Δ221: element-verb factory for `type|sendkeys|chord|randomize[bl|ch|bk|cl|fo] <value> [<locator>]` (moved from the Command.handleActions chain). */
+    static Command parseVerb(String cmd, FindCommand fcmd, Object[] cmdDetails, CommandState state) {
+        Matcher m = Command.typeSw.matcher(cmd.toLowerCase());
+        m.matches();
+        return new TypeCommand(m.group(3), cmdDetails, state, fcmd, m.group(1), m.group(2));
     }
+}

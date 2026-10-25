@@ -1128,6 +1128,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
         }
         }
 
+        java.util.Map<String, java.util.Map<String, String>> nodeDegraded = new java.util.LinkedHashMap<>();   // Δ221
         if (distTasks != null && distTasks.size() > 0) {
             for (int j = 0; j < distTasks.size(); j++) {
                 FutureTask<Object> futureTask = distTasks.get(j);
@@ -1135,6 +1136,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                     DistributedTestStatus test = (DistributedTestStatus)futureTask.get();
                     if(test!=null) {
                         indexes.putAll(test.getIndexes());
+                        if (test.getDegraded() != null && !test.getDegraded().isEmpty()) { String nd = j < taskNodes.size() ? taskNodes.get(j) : String.valueOf(test.getNode()); if (nodeDegraded.containsKey(nd)) nd = nd + "#" + (j + 1); nodeDegraded.put(nd, test.getDegraded()); }   // the coordinator's own name for the node, not the one it reports
                     } else {
                         logger.info("A distributed node returned no result; its tests are omitted from the report");
                     }
@@ -1150,7 +1152,8 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
             teardownFailure = runGlobalTeardown(configuration);
         }
 
-        ReportHandler.doSeleniumFinalTestReport(sessionId, configuration.getRetryCounter(), path, indexes, context, configuration, failedFiles.size());
+        ReportHandler.doSeleniumFinalTestReport(sessionId, configuration.getRetryCounter(), path, indexes, context, configuration, failedFiles.size(),
+                com.gatf.selenium.trace.DegradedSummary.merge(com.gatf.selenium.trace.ParityMatrix.degraded(), nodeDegraded));   // Δ221: each node's, node-tagged
 
         shutdown();
         

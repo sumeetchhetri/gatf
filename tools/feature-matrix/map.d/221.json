@@ -1,0 +1,11 @@
+{
+  "features": [
+    { "id": "seleasy.element-verb-table", "kind": "backend", "declared": true, "tests": ["Delta221ActionsAndSuggestTest#everyVerbHasItsRowAndFactory", "Delta221ActionsAndSuggestTest#theElementFoundByAWaitReachesTheFactory", "Delta221ActionsAndSuggestTest#theTableKeepsTheOldOrderAndForm"] },
+    { "id": "seleasy.did-you-mean", "kind": "backend", "declared": true, "tests": ["Delta221ActionsAndSuggestTest#anUnknownWordNamesTheNearestKeyword", "Delta221ActionsAndSuggestTest#neverForADeclaredSubtestOrFunc", "Delta221ActionsAndSuggestTest#distanceAndTies"] },
+    { "id": "export.sleep-variable", "kind": "backend", "declared": true, "tests": ["Delta221ExportSleepTest"] },
+    { "id": "db.fixtures.case-distinct-names", "kind": "backend", "declared": true, "tests": ["Delta221CaseDistinctTest"] },
+    { "id": "trace.degraded-distributed-merge", "kind": "backend", "declared": true, "tests": ["DegradedSummaryTest", "Delta221ReportDegradedTest"] },
+    { "id": "trace.degraded-distributed-merge.ui", "kind": "ui", "declared": true, "tests": ["frontend/src/trace/degraded.test.ts", "frontend/src/views/ReportViewer.test.tsx"] },
+    { "id": "trace.cpu-coverage-follow-window", "kind": "backend", "declared": true, "tests": ["Delta221ProfilerFollowsWindowTest"] }
+  ]
+}

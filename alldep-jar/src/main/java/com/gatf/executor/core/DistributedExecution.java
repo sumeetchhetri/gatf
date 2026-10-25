@@ -315,6 +315,7 @@ class DistributedExecution {
     }
 
     public DistributedTestStatus handleDistributedSeleniumTests(DistributedAcceptanceContext dContext, List<Class<SeleniumTest>> classes, DistributedTestContext tContext) throws Exception {
+        com.gatf.selenium.trace.ParityMatrix.resetDegraded();   // Δ221: a node's "degraded" is per distributed run, as on the coordinator
         gtcu.context = new AcceptanceTestContext(dContext, gtcu.fcl.apply(null));
         com.gatf.secret.SecretPreflight.run(dContext.getConfig(), com.gatf.secret.SecretPreflight.dir(dContext.getConfig().getTestCasesBasePath()), null, true);   // Δ174: node-side refs + masking
         gtcu.context.handleTestDataSourcesAndHooks(dContext.getConfig().getGatfTestDataConfig());
@@ -625,6 +626,7 @@ class DistributedExecution {
         finalStats.setNode(dContext.getNode());
         finalStats.setIdentifier(runPrefix);
         finalStats.setIndexes(indexes);
+        finalStats.setDegraded(new java.util.LinkedHashMap<>(com.gatf.selenium.trace.ParityMatrix.degraded()));   // Δ221: merged by the coordinator
         return finalStats;
     }
 

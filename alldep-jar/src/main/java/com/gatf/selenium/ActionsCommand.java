@@ -417,4 +417,9 @@ public class ActionsCommand extends FindCommandImpl {
             b.append("\n"+acnm+".perform();");
             return b.toString();
         }
+    
+    /** Δ221: element-verb factory for `actions` (moved from the Command.handleActions chain). */
+    static Command parseVerb(String cmd, FindCommand fcmd, Object[] cmdDetails, CommandState state) {
+        return new ActionsCommand(cmd.substring(7), fcmd, cmdDetails, state);
     }
+}

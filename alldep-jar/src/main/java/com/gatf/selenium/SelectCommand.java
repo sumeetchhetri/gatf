@@ -165,4 +165,9 @@ public class SelectCommand extends FindCommandImpl {
         		"\tselect last id@'abc'",
             };
         }
+    
+    /** Δ221: element-verb factory for `select` (moved from the Command.handleActions chain). */
+    static Command parseVerb(String cmd, FindCommand fcmd, Object[] cmdDetails, CommandState state) {
+        return new SelectCommand(cmd.substring(7), cmdDetails, state);
     }
+}

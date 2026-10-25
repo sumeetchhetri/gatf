@@ -118,6 +118,7 @@
 					</div>
 				</div>
 				<br/><br/>
+				#if($degradedLine)<div class="alert alert-warning" id="degraded">$degradedLine</div>#end
 				#foreach ($nodeData in $testsMap.entrySet())
 				<div class="col-lg-12">
 					<div class="panel panel-default">
