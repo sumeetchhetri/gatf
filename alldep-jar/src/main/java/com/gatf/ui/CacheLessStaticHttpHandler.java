@@ -16,17 +16,22 @@
 package com.gatf.ui;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.apache.commons.io.FileUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.glassfish.grizzly.http.Method;
-import org.glassfish.grizzly.http.server.Request;
-import org.glassfish.grizzly.http.server.Response;
-import org.glassfish.grizzly.http.server.StaticHttpHandler;
-import org.glassfish.grizzly.http.util.Header;
-import org.glassfish.grizzly.http.util.HttpStatus;
-import org.glassfish.grizzly.utils.ArraySet;
+
+import com.gatf.ui.http.ErrorPage;
+import com.gatf.ui.http.GatfHttpHandler;
+import com.gatf.ui.http.GatfRequest;
+import com.gatf.ui.http.GatfResponse;
+import com.gatf.ui.http.HttpStatus;
+import com.gatf.ui.http.Method;
+import com.gatf.ui.http.MimeTypes;
 
 /**
  * Static HTTP Handler which does not cache files.
@@ -34,11 +39,11 @@ import org.glassfish.grizzly.utils.ArraySet;
  * @author Sumeet Chhetri
  *
  */
-public class CacheLessStaticHttpHandler extends StaticHttpHandler {
+public class CacheLessStaticHttpHandler implements GatfHttpHandler {
 	
 	private static final Logger LOGGER = LogManager.getLogger(CacheLessStaticHttpHandler.class);
 
-	protected final ArraySet<File> docRoots = new ArraySet<File>(File.class);
+	protected final List<File> docRoots = new ArrayList<File>();
 	
 	private boolean isAuthMode = false;
 	
@@ -67,19 +72,40 @@ public class CacheLessStaticHttpHandler extends StaticHttpHandler {
 	}
 
 	/**
-     * {@inheritDoc}
+     * Δ220: what Grizzly's StaticHttpHandler did around {@link #handle}: the path under the handler's prefix, decoded;
+     * a path with {@code ..} or a file that is not there answers 404.
      */
     @Override
+    public void service(GatfRequest request, GatfResponse response) throws Exception {
+        String uri = relativeUri(request);
+        if (uri == null || !handle(uri, request, response)) {
+            ErrorPage.send(response, 404);
+        }
+    }
+
+    static String relativeUri(GatfRequest request) {
+        String uri = request.getDecodedRequestURI();
+        if (uri == null || uri.contains("..")) {
+            return null;
+        }
+        String cp = request.getContextPath();
+        if (cp != null && !cp.isEmpty()) {
+            // the prefix itself, without its slash ("/app"), was never served (Grizzly mapped it to an empty path): 404 as before
+            if (uri.equals(cp) || !uri.startsWith(cp)) {
+                return null;
+            }
+            uri = uri.substring(cp.length());
+        }
+        return uri;
+    }
+
     protected boolean handle(final String uri,
-            final Request request,
-            final Response response) throws Exception {
+            final GatfRequest request,
+            final GatfResponse response) throws Exception {
 
         boolean found = false;
 
-        final File[] fileFolders = docRoots.getArray();
-        if (fileFolders == null) {
-            return false;
-        }
+        final File[] fileFolders = docRoots.toArray(new File[0]);
 
         File resource = null;
 
@@ -114,19 +140,15 @@ public class CacheLessStaticHttpHandler extends StaticHttpHandler {
 
         assert resource != null;
         
-        // Δ217: Grizzly closes a connection whose request carried an Upgrade header it has no handler for (the JDK
-        // HttpClient's default h2c upgrade), but sends no Connection: close, so a keep-alive client pooled the dead socket and
-        // its next request failed with "header parser received no bytes". Say so, so the client never reuses it
-        if (request.getHeader(Header.Upgrade) != null) {
-        	response.setHeader(Header.Connection, "close");
-        }
+        // Δ217's Upgrade + Connection: close rule now holds for every route, in the server adapter (Δ220): h2c is
+        // performed there, and any other Upgrade it did not perform is answered with Connection: close
         
         // If it's not HTTP GET - return method is not supported status
         if (!Method.GET.equals(request.getMethod())) {
             LOGGER.trace("File found {0}, but HTTP method {1} is not allowed",
                     new Object[] {resource, request.getMethod()});
             response.setStatus(HttpStatus.METHOD_NOT_ALLOWED_405);
-            response.setHeader(Header.Allow, "GET");
+            response.setHeader("Allow", "GET");
             return true;
         }
         
@@ -144,6 +166,23 @@ public class CacheLessStaticHttpHandler extends StaticHttpHandler {
         sendFile(response, resource);
 
         return true;
+    }
+
+    /** As Grizzly's {@code StaticHttpHandlerBase.pickupContentType}: by extension, unless the handler set one. */
+    static void pickupContentType(GatfResponse response, String path) {
+        if (response.getHeader("Content-Type") == null) {
+            response.setContentType(MimeTypes.forPath(path));
+        }
+    }
+
+    /** 200, the Content-Type and length, then the file streamed (large reports and trace.zip are not held in memory). */
+    static void sendFile(GatfResponse response, File file) throws java.io.IOException {
+        response.setStatus(HttpStatus.OK_200);
+        pickupContentType(response, file.getPath());
+        response.setContentLengthLong(file.length());
+        try (InputStream in = new FileInputStream(file)) {
+            in.transferTo(response.getOutputStream());
+        }
     }
 
     static String authIndexHtml(String filecontents) {

@@ -1,0 +1,581 @@
+### GET /
+status: 302
+Location: /app/
+body: (empty)
+
+### GET /anything/else
+status: 302
+Location: /app/
+body: (empty)
+
+### POST /
+status: 302
+Location: /app/
+body: (empty)
+
+### GET /app
+status: 404
+Content-Type: text/html;charset=ISO-8859-1
+body: <html><head><title>Grizzly 2.4.4</title><style><!--div.header {font-family:Tahoma,Arial,sans-serif;color:white;background-color:#003300;font-size:22px;-moz-border-radius-topleft: 10px;border-top-left-radius: 10px;-moz-border-radius-topright: 10px;border-top-right-radius: 10px;padding-left: 5px}div.body {font-family:Tahoma,Arial,sans-serif;color:black;background-color:#FFFFCC;font-size:16px;padding-top:10px;padding-bottom:10px;padding-left:10px}div.footer {font-family:Tahoma,Arial,sans-serif;color:white;background-color:#666633;font-size:14px;-moz-border-radius-bottomleft: 10px;border-bottom-left-radius: 10px;-moz-border-radius-bottomright: 10px;border-bottom-right-radius: 10px;padding-left: 5px}BODY {font-family:Tahoma,Arial,sans-serif;color:black;background-color:white;}B {font-family:Tahoma,Arial,sans-serif;color:black;}A {color : black;}HR {color : #999966;}--></style> </head><body><div class="header">Not Found</div><div class="body">Resource identified by path '/app', does not exist.</div><div class="footer">Grizzly 2.4.4</div></body></html>
+
+### GET /app/
+status: 200
+Content-Type: text/html
+body: <html>spa</html>
+
+### GET /app/index.html
+status: 200
+Content-Type: text/html
+body: <html>spa</html>
+
+### GET /app/assets/app.js
+status: 200
+Content-Type: text/javascript
+body: console.log('gatf');
+
+### GET /app/assets/app.css
+status: 200
+Content-Type: text/css
+body: body{}
+
+### GET /app/assets/logo.svg
+status: 200
+Content-Type: image/svg+xml
+body: <svg/>
+
+### GET /app/assets/x.woff2
+status: 200
+Content-Type: text/plain
+body: font
+
+### GET /app/missing.js
+status: 404
+Content-Type: text/html;charset=ISO-8859-1
+body: <html><head><title>Grizzly 2.4.4</title><style><!--div.header {font-family:Tahoma,Arial,sans-serif;color:white;background-color:#003300;font-size:22px;-moz-border-radius-topleft: 10px;border-top-left-radius: 10px;-moz-border-radius-topright: 10px;border-top-right-radius: 10px;padding-left: 5px}div.body {font-family:Tahoma,Arial,sans-serif;color:black;background-color:#FFFFCC;font-size:16px;padding-top:10px;padding-bottom:10px;padding-left:10px}div.footer {font-family:Tahoma,Arial,sans-serif;color:white;background-color:#666633;font-size:14px;-moz-border-radius-bottomleft: 10px;border-bottom-left-radius: 10px;-moz-border-radius-bottomright: 10px;border-bottom-right-radius: 10px;padding-left: 5px}BODY {font-family:Tahoma,Arial,sans-serif;color:black;background-color:white;}B {font-family:Tahoma,Arial,sans-serif;color:black;}A {color : black;}HR {color : #999966;}--></style> </head><body><div class="header">Not Found</div><div class="body">Resource identified by path '/app/missing.js', does not exist.</div><div class="footer">Grizzly 2.4.4</div></body></html>
+
+### GET /app/assets/../index.html
+status: 200
+Content-Type: text/html
+body: <html>spa</html>
+
+### POST /app/index.html
+status: 405
+Allow: GET
+body: (empty)
+
+### DELETE /app/index.html
+status: 405
+Allow: GET
+body: (empty)
+
+### OPTIONS /app/index.html
+status: 405
+Allow: GET
+body: (empty)
+
+### GET /app/index.html?x=1
+status: 200
+Content-Type: text/html
+body: <html>spa</html>
+
+### POST /login?username=a&password=b
+status: 200
+body: (empty)
+
+### GET /login
+status: 200
+body: (empty)
+
+### GET /reports/hello.txt
+status: 200
+Content-Type: text/plain
+Cache-Control: no-cache, no-store
+body: report-bytes
+
+### GET /reports/page.html
+status: 200
+Content-Type: text/html
+Cache-Control: no-cache, no-store
+body: <html>report</html>
+
+### GET /reports/data.json
+status: 200
+Content-Type: text/plain
+Cache-Control: no-cache, no-store
+body: {"a":1}
+
+### GET /reports/noext
+status: 200
+Content-Type: text/html
+Cache-Control: no-cache, no-store
+body: plain
+
+### GET /reports/trace.zip
+status: 200
+Content-Type: application/zip
+Cache-Control: no-cache, no-store
+body: 3145745 bytes sha256 61c050553febd371b3996461ecaf968198ff21f476b653a008323b3acd0eb64d
+
+### GET /reports/missing.txt
+status: 404
+Content-Type: text/html;charset=ISO-8859-1
+Cache-Control: no-cache, no-store
+body: <html><head><title>Grizzly 2.4.4</title><style><!--div.header {font-family:Tahoma,Arial,sans-serif;color:white;background-color:#003300;font-size:22px;-moz-border-radius-topleft: 10px;border-top-left-radius: 10px;-moz-border-radius-topright: 10px;border-top-right-radius: 10px;padding-left: 5px}div.body {font-family:Tahoma,Arial,sans-serif;color:black;background-color:#FFFFCC;font-size:16px;padding-top:10px;padding-bottom:10px;padding-left:10px}div.footer {font-family:Tahoma,Arial,sans-serif;color:white;background-color:#666633;font-size:14px;-moz-border-radius-bottomleft: 10px;border-bottom-left-radius: 10px;-moz-border-radius-bottomright: 10px;border-bottom-right-radius: 10px;padding-left: 5px}BODY {font-family:Tahoma,Arial,sans-serif;color:black;background-color:white;}B {font-family:Tahoma,Arial,sans-serif;color:black;}A {color : black;}HR {color : #999966;}--></style> </head><body><div class="header">Not Found</div><div class="body">Resource identified by path '/reports/missing.txt', does not exist.</div><div class="footer">Grizzly 2.4.4</div></body></html>
+
+### GET /reports/gatf-results.json
+status: 204
+Cache-Control: no-cache, no-store
+body: (empty)
+
+### GET /reports?action=paths&type=api
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"paths":[]}
+
+### PUT /reports?action=validateTest&testcaseFileName=../x.sel
+status: 400
+Cache-Control: no-cache, no-store
+body: '..' is not allowed in a file path: ../x.sel
+
+### PUT /reports?action=bogus&testcaseFileName=cases.xml
+status: 500
+Cache-Control: no-cache, no-store
+body: Invalid action specified..
+
+### DELETE /reports
+status: 200
+Cache-Control: no-cache, no-store
+body: (empty)
+
+### GET /api/health
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"ok":true,"service":"gatf","api":"v1"}
+
+### GET /api/configs
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"configs":[{"name":"gatf-config.json","file":"gatf-config.json","source":"root","size":$N,"modified":$TIME}]}
+
+### GET /api/config
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"testDir":"$ROOT/tests","outDir":"$ROOT/out","config":{"baseUrl":"http://127.0.0.1:9","testCasesBasePath":"$ROOT","testCaseDir":"tests","outFilesBasePath":"$ROOT","outFilesDir":"out","authEnabled":false,"soapAuthEnabled":false,"numConcurrentExecutions":1,"httpCompressionEnabled":false,"httpConnectionTimeout":10000,"httpRequestTimeout":10000,"concurrentUserSimulationNum":0,"compareEnabled":false,"enableTrace":false,"traceNetwork":true,"traceConsole":true,"traceSnapshots":true,"traceMaxBodyKb":512,"traceMaxTotalMb":64,"traceMetrics":true,"traceMetricsIntervalMs":1000,"traceWebVitals":true,"traceCpu":false,"traceCoverage":false,"traceVideo":false,"traceVideoQuality":60,"traceVideoEveryNthFrame":2,"enabled":true,"loadTestingEnabled":false,"loadTestingTime":0,"distributedLoadTests":false,"concurrentUserRampUpTime":0,"loadTestingReportSamples":3,"debugEnabled":false,"acceptAllCerts":true,"isOrderByFileName":false,"isServerLogsApiAuthEnabled":false,"isFetchFailureLogs":false,"repeatSuiteExecutionNum":0,"isGenerateExecutionLogs":false,"isSeleniumExecutor":false,"isSeleniumModuleTests":false,"seleniumScriptRetryCount":0,"seleniumDriverConfigs":[],"javaVersion":"21.0.13.1","selConcWebdriver":false,"extraProperties":{},"autoPauseOnElNotFound":false,"waitOnWarnException":0,"waitOnFailException":0}}
+
+### GET /api/plugins
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: [{"name":"jsonread","summary":"JSON Plugin","usage":["jsonread {json-text}"],"args":[],"examples":["jsonread '{\"a\": \"abc\", \"b\": 1}'"],"source":"com.gatf.selenium.plugins.JsonPlugin","kind":"builtin"},{"name":"jsonwrite","summary":"JSON Plugin","usage":["jsonwrite {optional-path-to-file} {jackson-annotated-json-object-or-map-list-set}"],"args":[],"examples":["jsonwrite '/path/to/file.json' $jsonObjectVar"],"source":"com.gatf.selenium.plugins.JsonPlugin","kind":"builtin"},{"name":"jsonpath","summary":"JSON Plugin","usage":["jsonpath {json-text} {json-path-string}"],"args":[],"examples":["jsonpath '{\"a\": \"abc\", \"b\": 1}' '$.a'"],"source":"com.gatf.selenium.plugins.JsonPlugin","kind":"builtin"},{"name":"xmlread","summary":"XML Plugin","usage":["xmlread {xml-text}"],"args":[],"examples":["xmlread '<o><a>abc</a><b>1</b></o>'"],"source":"com.gatf.selenium.plugins.XmlPlugin","kind":"builtin"},{"name":"xmlwrite","summary":"XML Plugin","usage":["xmlwrite {optional-path-to-file} {xml-object-or-map-list-set}"],"args":[],"examples":["xmlwrite '/path/to/file.xml' $xmlObjectVar"],"source":"com.gatf.selenium.plugins.XmlPlugin","kind":"builtin"},{"name":"xmlpath","summary":"XML Plugin","usage":["xmlpath {xml-text} {xpath-string}"],"args":[],"examples":["xmlpath '<o><a>abc</a><b>1</b></o>' '/o/a'"],"source":"com.gatf.selenium.plugins.XmlPlugin","kind":"builtin"},{"name":"api","summary":"API Plugin","usage":["api {optional test-case-file-name}@{test-name}"],"args":[],"examples":["api api-name","api test-case-file-path@api-name"],"source":"com.gatf.selenium.plugins.ApiPlugin","kind":"builtin"},{"name":"curl","summary":"Curl Plugin","usage":["curl get|put|post|delete {url}\n\t{\n\t\t[\n\t\t\theader=value\n\t\t]\n\t\tcontent-body\n\t}"],"args":[],"examples":["curl get http://abc.com","curl post http://abc.com\n\t{\n\t\t[\n\t\t\tContent-Type=application/xml\n\t\t]\n\t\t<abc>abc</abc>\n\t}","curl 'http://abc.com/api' -H 'Content-Type: application/json' --data-raw '{\"a\":1}' (raw cURL command line, single line)"],"source":"com.gatf.selenium.plugins.CurlPlugin","kind":"builtin"}]
+
+### GET /api/history
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"dir":"$ROOT/out","runs":[]}
+
+### GET /api/reports
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"dir":"$ROOT/out","reports":[{"name":"page.html","url":"/reports/page.html","size":$N,"modified":$TIME,"type":"API","label":"page","traces":[{"name":"trace.zip","url":"/reports/trace.zip","size":$N,"modified":$TIME}]}]}
+
+### GET /api/testfiles
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"dir":"$ROOT/tests","files":[{"name":"a.sel","path":"a.sel","size":$N,"modified":$TIME,"kind":"sel"},{"name":"cases.xml","path":"cases.xml","size":$N,"modified":$TIME,"kind":"xml"}]}
+
+### GET /api/testfile?path=cases.xml
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"path":"cases.xml","kind":"xml","size":$N,"truncated":false,"content":"<TestCases>\n <TestCase>\n <url>/things</url>\n <name>getThing</name>\n <method>GET</method>\n <expectedResCode>200</expectedResCode>\n </TestCase>\n</TestCases>\n"}
+
+### GET /api/testfile?path=sub/b.sel
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"path":"sub/b.sel","kind":"sel","size":$N,"truncated":false,"content":"open chrome\n"}
+
+### GET /api/testfile?path=../x
+status: 400
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"error":"path escapes the test directory"}
+
+### GET /api/coverage?report=x
+status: 400
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"error":"report must name a file or folder under the reports dir"}
+
+### GET /api/live?file=x.sel
+status: 204
+Cache-Control: no-cache, no-store
+body: (empty)
+
+### GET /api/nope
+status: 404
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"error":"unknown resource: nope"}
+
+### GET /api
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"ok":true,"service":"gatf","api":"v1"}
+
+### POST /api/health
+status: 405
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"error":"only GET is supported"}
+
+### GET /configure
+status: 500
+Cache-Control: no-cache, no-store
+body: Cannot invoke "String.equalsIgnoreCase(String)" because "configType" is null
+
+### GET /configure?configType=executor
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"baseUrl":"http://127.0.0.1:9","testCasesBasePath":"$ROOT","testCaseDir":"tests","outFilesBasePath":"$ROOT","outFilesDir":"out","authEnabled":false,"soapAuthEnabled":false,"numConcurrentExecutions":1,"httpCompressionEnabled":false,"httpConnectionTimeout":10000,"httpRequestTimeout":10000,"concurrentUserSimulationNum":0,"compareEnabled":false,"enableTrace":false,"traceNetwork":true,"traceConsole":true,"traceSnapshots":true,"traceMaxBodyKb":512,"traceMaxTotalMb":64,"traceMetrics":true,"traceMetricsIntervalMs":1000,"traceWebVitals":true,"traceCpu":false,"traceCoverage":false,"traceVideo":false,"traceVideoQuality":60,"traceVideoEveryNthFrame":2,"enabled":true,"loadTestingEnabled":false,"loadTestingTime":0,"distributedLoadTests":false,"concurrentUserRampUpTime":0,"loadTestingReportSamples":3,"debugEnabled":false,"acceptAllCerts":true,"isOrderByFileName":false,"isServerLogsApiAuthEnabled":false,"isFetchFailureLogs":false,"repeatSuiteExecutionNum":0,"isGenerateExecutionLogs":false,"isSeleniumExecutor":false,"isSeleniumModuleTests":false,"seleniumScriptRetryCount":0,"seleniumDriverConfigs":[],"javaVersion":"21.0.13.1","selConcWebdriver":false,"extraProperties":{},"autoPauseOnElNotFound":false,"waitOnWarnException":0,"waitOnFailException":0}
+
+### GET /configure?configType=generator
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"resourcepath":"$ROOT/generated","enabled":false,"overrideSecure":false,"useSoapClient":false,"postmanCollectionVersion":0,"debugEnabled":false}
+
+### POST /configure?configType=nope
+status: 200
+Cache-Control: no-cache, no-store
+body: (empty)
+
+### DELETE /configure
+status: 200
+Cache-Control: no-cache, no-store
+body: (empty)
+
+### GET /misc
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"datasourcecls":["","com.gatf.executor.dataprovider.MongoDBTestDataSource","com.gatf.executor.dataprovider.SQLDatabaseTestDataSource"],"providercls":["","com.gatf.executor.dataprovider.FileTestDataProvider","com.gatf.executor.dataprovider.StateFulFileTestDataProvider","com.gatf.executor.dataprovider.InlineValueTestDataProvider","com.gatf.executor.dataprovider.RandomValueTestDataProvider"],"dirs":["","sub"]}
+
+### GET /misc?action=nope
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"datasourcecls":["","com.gatf.executor.dataprovider.MongoDBTestDataSource","com.gatf.executor.dataprovider.SQLDatabaseTestDataSource"],"providercls":["","com.gatf.executor.dataprovider.FileTestDataProvider","com.gatf.executor.dataprovider.StateFulFileTestDataProvider","com.gatf.executor.dataprovider.InlineValueTestDataProvider","com.gatf.executor.dataprovider.RandomValueTestDataProvider"],"dirs":["","sub"]}
+
+### DELETE /misc
+status: 200
+Cache-Control: no-cache, no-store
+body: (empty)
+
+### GET /testcasefiles
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: [["cases.xml",""],["a.sel",""],["sub/b.sel",""]]
+
+### GET /testcasefiles?testcaseFileName=a.sel
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: [["cases.xml",""],["a.sel",""],["sub/b.sel",""]]
+
+### GET /testcasefiles?testcaseFileName=sub/b.sel
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: [["cases.xml",""],["a.sel",""],["sub/b.sel",""]]
+
+### GET /testcasefiles?testcaseFileName=nope.sel
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: [["cases.xml",""],["a.sel",""],["sub/b.sel",""]]
+
+### POST /testcasefiles?testcaseFileName=made.xml
+status: 200
+Cache-Control: no-cache, no-store
+body: (empty)
+
+### PUT /testcasefiles?testcaseFileName=made.xml&testcaseFileNameTo=renamed.xml
+status: 200
+Cache-Control: no-cache, no-store
+body: (empty)
+
+### DELETE /testcasefiles?testcaseFileName=renamed.xml
+status: 200
+Cache-Control: no-cache, no-store
+body: (empty)
+
+### POST /testcasefiles?upload=true&testcaseFileName=up.sel
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"written":["up.sel"],"skipped":[]}
+
+### POST /testcasefiles?upload=true&testcaseFileName=pack.zip
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"written":["z/one.sel"],"skipped":[]}
+
+### GET /testcasefiles?testcaseFileName=up.sel
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: [["cases.xml",""],["a.sel",""],["up.sel",""],["sub/b.sel",""],["z/one.sel",""]]
+
+### GET /testcasefiles?testcaseFileName=%C3%A9t%C3%A9.sel
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: [["cases.xml",""],["a.sel",""],["up.sel",""],["sub/b.sel",""],["z/one.sel",""]]
+
+### GET /testcases
+status: 500
+Cache-Control: no-cache, no-store
+body: (empty)
+
+### GET /testcases?testcaseFileName=cases.xml
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: [{"url":"/things","name":"getThing","method":"GET","headers":{},"expectedResCode":200,"skipTest":false,"detailedLog":false,"secure":false,"expectedNodes":[],"soapBase":false,"soapParameterValues":{},"workflowContextParameterMap":{},"sequence":0,"multipartContent":[],"repeatScenarios":[],"numberOfExecutions":1,"repeatScenariosConcurrentExecution":false,"stopOnFirstFailureForPerfTest":false,"reportResponseContent":true,"abortOnInvalidStatusCode":false,"abortOnInvalidContentType":false,"disablePreHooks":false,"disablePostHooks":false}]
+
+### GET /testcases?testcaseFileName=nope.xml
+status: 500
+Cache-Control: no-cache, no-store
+body: Test case file does not exist
+
+### GET /testcases?testcaseFileName=
+status: 500
+Cache-Control: no-cache, no-store
+body: (empty)
+
+### POST /testcases?testcaseFileName=cases.xml
+status: 200
+Cache-Control: no-cache, no-store
+body: (empty)
+
+### GET /testcases?testcaseFileName=cases.xml
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: [{"url":"/things","name":"getThing","method":"GET","headers":{},"expectedResCode":200,"skipTest":false,"detailedLog":false,"secure":false,"expectedNodes":[],"soapBase":false,"soapParameterValues":{},"workflowContextParameterMap":{},"sequence":0,"multipartContent":[],"repeatScenarios":[],"numberOfExecutions":1,"repeatScenariosConcurrentExecution":false,"stopOnFirstFailureForPerfTest":false,"reportResponseContent":true,"abortOnInvalidStatusCode":false,"abortOnInvalidContentType":false,"disablePreHooks":false,"disablePostHooks":false},{"url":"/m","name":"made","method":"GET","description":"","headers":{},"exQueryPart":"","expectedResCode":0,"skipTest":false,"detailedLog":false,"secure":false,"expectedNodes":[],"soapBase":false,"soapParameterValues":{},"workflowContextParameterMap":{},"sequence":0,"multipartContent":[],"repeatScenarios":[],"numberOfExecutions":1,"repeatScenariosConcurrentExecution":false,"stopOnFirstFailureForPerfTest":false,"reportResponseContent":true,"abortOnInvalidStatusCode":false,"abortOnInvalidContentType":false,"disablePreHooks":false,"disablePostHooks":false}]
+
+### DELETE /testcases?testcaseFileName=cases.xml&tcName=made
+status: 400
+Cache-Control: no-cache, no-store
+body: Testcase does not exist
+
+### GET /execute?pluginType=executor-api
+status: 400
+Content-Type: application/xml;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"error":"Please Start the Execution.."}
+
+### DELETE /execute?pluginType=executor-api
+status: 400
+Content-Type: application/xml;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"error":"Testcase execution is not in progress..."}
+
+### GET /execute
+status: 400
+Content-Type: application/xml;charset=utf-8
+Cache-Control: no-cache, no-store
+body: Cannot invoke "String.startsWith(String)" because "type" is null
+
+### GET /profile
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {}
+
+### GET /profile?dsnames=all
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {}
+
+### PUT /import?type=curl
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"type":"curl","fileName":"imported-curl.xml","kind":"xml","content":"<ArrayList>\n <TestCase method=\"POST\" expectedResCode=\"0\" skipTest=\"false\" detailedLog=\"false\" secure=\"false\" soapBase=\"false\" sequence=\"1\" numberOfExecutions=\"1\" repeatScenariosConcurrentExecution=\"false\" stopOnFirstFailureForPerfTest=\"false\" reportResponseContent=\"true\" abortOnInvalidStatusCode=\"false\" abortOnInvalidContentType=\"false\" disablePreHooks=\"false\" disablePostHooks=\"false\">\n <baseUrl>http://127.0.0.1:9</baseUrl>\n <url>/x</url>\n <name>POST /x</name>\n <content><![CDATA[{}]]></content>\n <headers>\n <Content-Type><![CDATA[application/x-www-form-urlencoded]]></Content-Type>\n </headers>\n <expectedNodes/>\n <soapParameterValues/>\n <workflowContextParameterMap/>\n <multipartContent/>\n <repeatScenarios/>\n </TestCase>\n</ArrayList>\n","unsupported":[],"stats":{"format":"curl","requests":1,"testCases":1,"fidelity":"1 request: 1 converted, 0 partial, 0 skipped (0 warnings)"},"saved":false}
+
+### GET /import?type=curl
+status: 405
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"error":"only POST/PUT is supported"}
+
+### POST /record?action=list
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"sessions":[]}
+
+### GET /record?action=tid
+status: 200
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"testIdAttribute":"data-testid"}
+
+### POST /record?action=steps&sessionId=missing
+status: 404
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"error":"no such recording session"}
+
+### GET /crawl?action=status&sessionId=missing
+status: 404
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"error":"no such crawl session"}
+
+### GET /crawl?action=nope
+status: 404
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"error":"no such crawl session"}
+
+### GET /schedules
+status: 200
+Content-Type: application/json; charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"enabled":false,"file":"gatf-schedules.json","schedules":[]}
+
+### GET /schedules/history
+status: 200
+Content-Type: application/json; charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"runs":[]}
+
+### GET /schedules/history?limit=x
+status: 400
+Content-Type: application/json; charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"error":"limit must be a number"}
+
+### POST /schedules
+status: 405
+Content-Type: application/json; charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"error":"only GET is supported here"}
+
+### GET /schedules/nope
+status: 404
+Content-Type: application/json; charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"error":"unknown resource"}
+
+### POST /trigger/deploy
+status: 503
+Content-Type: application/json; charset=utf-8
+Cache-Control: no-store
+body: {"error":"schedules are not enabled"}
+
+### GET /trigger
+status: 405
+Content-Type: application/json; charset=utf-8
+Cache-Control: no-store
+Allow: POST
+body: {"error":"use POST"}
+
+### GET /datasources
+status: 200
+Content-Type: application/json; charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"profile":null,"protected":false,"dataSources":[]}
+
+### POST /datasources/test
+status: 404
+Content-Type: application/json; charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"error":"no data source named nope"}
+
+### POST /datasources/query
+status: 404
+Content-Type: application/json; charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"error":"no data source named nope"}
+
+### GET /datasources/nope
+status: 404
+Content-Type: application/json; charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"error":"unknown resource"}
+
+### GET /loadlive/snapshot
+status: 200
+Content-Type: application/json; charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"thresholds":[],"seq":0,"frames":[]}
+
+### GET /loadlive/snapshot?after=x
+status: 200
+Content-Type: application/json; charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"thresholds":[],"seq":0,"frames":[]}
+
+### GET /loadlive/nope
+status: 404
+Content-Type: application/json; charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"error":"unknown resource"}
+
+### POST /loadlive
+status: 405
+Content-Type: application/json; charset=utf-8
+Cache-Control: no-cache, no-store
+body: {"error":"only GET is supported here"}
+
+### GET /projectZip
+status: 200
+body: ["binary","maven"]
+
+### GET /api/health {Origin=http://evil.example}
+status: 403
+Content-Type: text/plain; charset=utf-8
+body: Cross-origin request from 'http://evil.example' refused; add the origin to GATF_UI_CORS_ORIGINS to allow it
+
+### OPTIONS /api/health {Origin=http://127.0.0.1:1}
+status: 403
+Content-Type: text/plain; charset=utf-8
+body: Cross-origin request from 'http://127.0.0.1:1' refused; add the origin to GATF_UI_CORS_ORIGINS to allow it
+
+### GET /api/health {Host=evil.example}
+status: 403
+Content-Type: text/plain; charset=utf-8
+body: Host 'evil.example' is not allowed (DNS-rebinding guard); add it to GATF_UI_ALLOWED_HOSTS
+
+### GET / {Host=evil.example}
+status: 403
+Content-Type: text/plain; charset=utf-8
+body: Host 'evil.example' is not allowed (DNS-rebinding guard); add it to GATF_UI_ALLOWED_HOSTS
+
+### HEAD /app/index.html
+status: 405
+Allow: GET
+body: (empty)
+
+### HEAD /api/health
+status: 405
+Content-Type: application/json;charset=utf-8
+Cache-Control: no-cache, no-store
+body: (empty)
+

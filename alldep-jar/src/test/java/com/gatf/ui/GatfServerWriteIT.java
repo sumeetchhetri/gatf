@@ -35,11 +35,10 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Properties;
 import java.util.function.Function;
-import org.glassfish.grizzly.http.server.HttpHandler;
-import org.glassfish.grizzly.http.server.HttpServer;
-import org.glassfish.grizzly.http.server.NetworkListener;
-import org.glassfish.grizzly.http.server.Request;
-import org.glassfish.grizzly.http.server.Response;
+import com.gatf.ui.http.GatfHttpHandler;
+import com.gatf.ui.http.GatfHttpServer;
+import com.gatf.ui.http.GatfRequest;
+import com.gatf.ui.http.GatfResponse;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,7 +60,7 @@ import org.junit.jupiter.api.io.TempDir;
 class GatfServerWriteIT {
 
     @TempDir static Path ROOT;
-    static HttpServer server;
+    static GatfHttpServer server;
     static String base;
     static final HttpClient CLIENT = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
@@ -89,19 +88,17 @@ class GatfServerWriteIT {
         Function<String, GatfPlugin> f = type ->
                 type.startsWith("executor") ? new GatfTestCaseExecutorUtil() : new GatfTestGeneratorUtil();
 
-        server = new HttpServer();
-        NetworkListener nl = new NetworkListener("test", "127.0.0.1", 0);
-        server.addListener(nl);
-        server.getServerConfiguration().addHttpHandler(new GatfConfigurationHandler(mojo, f), "/configure");
-        server.getServerConfiguration().addHttpHandler(new GatfMiscHandler(mojo), "/misc");
+        server = GatfHttpServer.create("127.0.0.1", 0);
+        server.addHttpHandler(new GatfConfigurationHandler(mojo, f), "/configure");
+        server.addHttpHandler(new GatfMiscHandler(mojo), "/misc");
         // /login mirrors handleRootContext: delegates to the static authenticate()
-        server.getServerConfiguration().addHttpHandler(new HttpHandler() {
-            public void service(Request req, Response resp) throws Exception {
+        server.addHttpHandler(new GatfHttpHandler() {
+            public void service(GatfRequest req, GatfResponse resp) throws Exception {
                 GatfConfigToolUtil.authenticate(req, resp);
             }
         }, "/login");
         server.start();
-        base = "http://127.0.0.1:" + nl.getPort();
+        base = "http://127.0.0.1:" + server.getPort();
     }
 
     @AfterAll

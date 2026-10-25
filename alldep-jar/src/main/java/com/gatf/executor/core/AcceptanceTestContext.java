@@ -43,8 +43,8 @@ import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.commons.validator.routines.UrlValidator;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.glassfish.grizzly.http.server.Request;
-import org.glassfish.grizzly.http.server.Response;
+import com.gatf.ui.http.GatfRequest;
+import com.gatf.ui.http.GatfResponse;
 import com.gatf.GatfAssert;
 import org.reficio.ws.builder.SoapBuilder;
 import org.reficio.ws.builder.SoapOperation;
@@ -226,7 +226,7 @@ public class AcceptanceTestContext {
 	
 	// Δ188: auth only. The wildcard CORS headers are gone: com.gatf.ui.UiGuard applies the Host/Origin rules to every
 	// handler and sends CORS headers only to an allow-listed origin (GATF_UI_CORS_ORIGINS). See docs/security.md.
-	public static void checkAuthAndSetCors(GatfConfigToolMojoInt mojo, Request request, Response response) {
+	public static void checkAuthAndSetCors(GatfConfigToolMojoInt mojo, GatfRequest request, GatfResponse response) {
 		if(!mojo.isAuthenticated(request)) {
 			response.setStatus(401);
 			return;

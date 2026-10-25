@@ -28,11 +28,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-import org.glassfish.grizzly.http.Method;
-import org.glassfish.grizzly.http.server.HttpHandler;
-import org.glassfish.grizzly.http.server.Request;
-import org.glassfish.grizzly.http.server.Response;
-import org.glassfish.grizzly.http.util.HttpStatus;
+import com.gatf.ui.http.Method;
+import com.gatf.ui.http.GatfHttpHandler;
+import com.gatf.ui.http.GatfRequest;
+import com.gatf.ui.http.GatfResponse;
+import com.gatf.ui.http.HttpStatus;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gatf.executor.perf.live.LiveLoadFrames;
@@ -52,7 +52,7 @@ import com.gatf.secret.Redactor;
  * Thresholds are the {@code slo.thresholds} of the selected config ({@code ?config=}, as the other routes), read
  * without saving the config back. Every JSON body passes the secret redactor.
  */
-public class GatfLoadLiveHandler extends HttpHandler {
+public class GatfLoadLiveHandler implements GatfHttpHandler {
 
     /** Streams served at once (suspended responses; they hold no worker thread). */
     static final int MAX_STREAMS = 16;
@@ -61,8 +61,8 @@ public class GatfLoadLiveHandler extends HttpHandler {
     static final AtomicInteger STREAMS = new AtomicInteger();
     private static final ObjectMapper OM = new ObjectMapper();
 
-    private final Predicate<Request> auth;
-    private final Function<Request, String> sloSpec;
+    private final Predicate<GatfRequest> auth;
+    private final Function<GatfRequest, String> sloSpec;
     private final LiveLoadHub hub;
     private final long pingMs;
 
@@ -76,7 +76,7 @@ public class GatfLoadLiveHandler extends HttpHandler {
         }, LiveLoadHub.shared(), 15000L);
     }
 
-    GatfLoadLiveHandler(Predicate<Request> auth, Function<Request, String> sloSpec, LiveLoadHub hub, long pingMs) {
+    GatfLoadLiveHandler(Predicate<GatfRequest> auth, Function<GatfRequest, String> sloSpec, LiveLoadHub hub, long pingMs) {
         this.auth = auth;
         this.sloSpec = sloSpec;
         this.hub = hub;
@@ -84,7 +84,7 @@ public class GatfLoadLiveHandler extends HttpHandler {
     }
 
     @Override
-    public void service(Request request, Response response) throws Exception {
+    public void service(GatfRequest request, GatfResponse response) throws Exception {
         if (!auth.test(request)) {
             response.setStatus(401);
             return;
@@ -107,7 +107,7 @@ public class GatfLoadLiveHandler extends HttpHandler {
         }
     }
 
-    private void stream(Request request, Response response) throws Exception {
+    private void stream(GatfRequest request, GatfResponse response) throws Exception {
         if (STREAMS.incrementAndGet() > MAX_STREAMS) {
             STREAMS.decrementAndGet();
             writeJson(response, HttpStatus.SERVICE_UNAVAILABLE_503, err("too many live views are open"));
@@ -138,14 +138,14 @@ public class GatfLoadLiveHandler extends HttpHandler {
 
     /** One open SSE response. */
     static final class Stream {
-        final Response response;
+        final GatfResponse response;
         final Writer w;
         final LiveLoadHub.Client client;
         final long end;
         long last, lastWrite;
         private final java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean();
 
-        Stream(Response response, Writer w, LiveLoadHub.Client client, long end) {
+        Stream(GatfResponse response, Writer w, LiveLoadHub.Client client, long end) {
             this.response = response;
             this.w = w;
             this.client = client;
@@ -249,7 +249,7 @@ public class GatfLoadLiveHandler extends HttpHandler {
         }
     }
 
-    private Map<String, Object> hello(Request request) {
+    private Map<String, Object> hello(GatfRequest request) {
         Map<String, Object> out;
         try {
             out = LiveLoadFrames.thresholds(sloSpec.apply(request));
@@ -310,7 +310,7 @@ public class GatfLoadLiveHandler extends HttpHandler {
         return Redactor.maskJson(OM.writeValueAsString(o));
     }
 
-    static void writeJson(Response response, HttpStatus status, Object o) throws IOException {
+    static void writeJson(GatfResponse response, HttpStatus status, Object o) throws IOException {
         byte[] b = json(o).getBytes(StandardCharsets.UTF_8);
         response.setStatus(status);
         response.setContentType("application/json; charset=utf-8");

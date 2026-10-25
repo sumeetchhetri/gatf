@@ -23,11 +23,11 @@ import java.util.Map;
 
 import javax.ws.rs.core.MediaType;
 
-import org.glassfish.grizzly.http.Method;
-import org.glassfish.grizzly.http.server.HttpHandler;
-import org.glassfish.grizzly.http.server.Request;
-import org.glassfish.grizzly.http.server.Response;
-import org.glassfish.grizzly.http.util.HttpStatus;
+import com.gatf.ui.http.Method;
+import com.gatf.ui.http.GatfHttpHandler;
+import com.gatf.ui.http.GatfRequest;
+import com.gatf.ui.http.GatfResponse;
+import com.gatf.ui.http.HttpStatus;
 
 import com.gatf.db.console.DataSourceConsole;
 import com.gatf.executor.core.AcceptanceTestContext;
@@ -44,7 +44,7 @@ import com.gatf.executor.env.EnvProfiles;
  *   POST /datasources/query  {name, query, collection?, maxRows?, timeoutSec?}
  *                                         -> { columns, rows, truncated, durationMs } | 400 { error, refused } for a non-SELECT
  */
-public class GatfDataSourceHandler extends HttpHandler {
+public class GatfDataSourceHandler implements GatfHttpHandler {
 
     static final int MAX_BODY = 64 * 1024;
 
@@ -55,7 +55,7 @@ public class GatfDataSourceHandler extends HttpHandler {
     }
 
     @Override
-    public void service(Request request, Response response) throws Exception {
+    public void service(GatfRequest request, GatfResponse response) throws Exception {
         AcceptanceTestContext.checkAuthAndSetCors(mojo, request, response);
         if (response.getStatus() == 401) return;
         response.setHeader("Cache-Control", "no-cache, no-store");
@@ -156,7 +156,7 @@ public class GatfDataSourceHandler extends HttpHandler {
         return e;
     }
 
-    static void writeJson(Response response, HttpStatus status, Object o) throws Exception {
+    static void writeJson(GatfResponse response, HttpStatus status, Object o) throws Exception {
         byte[] b = WorkflowContextHandler.OM.writeValueAsBytes(o);
         response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_JSON + "; charset=utf-8");

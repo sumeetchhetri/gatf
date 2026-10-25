@@ -33,11 +33,11 @@ import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.filefilter.DirectoryFileFilter;
 import org.apache.commons.io.filefilter.NotFileFilter;
 import org.apache.commons.io.filefilter.TrueFileFilter;
-import org.glassfish.grizzly.http.Method;
-import org.glassfish.grizzly.http.server.HttpHandler;
-import org.glassfish.grizzly.http.server.Request;
-import org.glassfish.grizzly.http.server.Response;
-import org.glassfish.grizzly.http.util.HttpStatus;
+import com.gatf.ui.http.Method;
+import com.gatf.ui.http.GatfHttpHandler;
+import com.gatf.ui.http.GatfRequest;
+import com.gatf.ui.http.GatfResponse;
+import com.gatf.ui.http.HttpStatus;
 
 import com.gatf.docs.TestDoc;
 import com.gatf.docs.TestDocsGenerator;
@@ -55,7 +55,7 @@ import com.gatf.executor.dataprovider.SQLDatabaseTestDataSource;
 import com.gatf.executor.dataprovider.StateFulFileTestDataProvider;
 import com.gatf.generator.core.DocsCli;
 
-public class GatfMiscHandler extends HttpHandler {
+public class GatfMiscHandler implements GatfHttpHandler {
 
 	private GatfConfigToolMojoInt mojo;
 	
@@ -65,7 +65,7 @@ public class GatfMiscHandler extends HttpHandler {
 	}
 
 	@Override
-	public void service(Request request, Response response) throws Exception {
+	public void service(GatfRequest request, GatfResponse response) throws Exception {
 		AcceptanceTestContext.checkAuthAndSetCors(mojo, request, response);
 		if(response.getStatus()==401) return;
 	    response.setHeader("Cache-Control", "no-cache, no-store");
@@ -151,7 +151,7 @@ public class GatfMiscHandler extends HttpHandler {
 
 	// `gatf docs` for the selected config as a download: format=xlsx (default) -> gatf-testcases.xlsx,
 	// format=csv -> gatf-testdocs-csv.zip (test cases, traceability, coverage). Status from the default gatf-results.json.
-	private void serveTestDocs(GatfExecutorConfig gatfConfig, Request request, Response response) throws Exception {
+	private void serveTestDocs(GatfExecutorConfig gatfConfig, GatfRequest request, GatfResponse response) throws Exception {
 		boolean csv = "csv".equalsIgnoreCase(request.getParameter("format"));
 		File root = new File(mojo.getRootDir());
 		Path tmp = Files.createTempDirectory("gatf-testdocs-");

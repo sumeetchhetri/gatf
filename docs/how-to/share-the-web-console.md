@@ -50,6 +50,25 @@ location / {
 }
 ```
 
+## HTTPS and HTTP/2 without a proxy
+
+The console server speaks HTTP/1.1 and cleartext HTTP/2 (h2c) on the same port. Give it a keystore and it serves HTTPS instead, with HTTP/2 negotiated by ALPN:
+
+```bash
+keytool -genkeypair -alias gatf -keyalg EC -groupname secp256r1 -validity 365 \
+  -dname CN=gatf.example.internal -ext san=dns:gatf.example.internal \
+  -storetype PKCS12 -keystore gatf-ui.p12 -storepass "$GATF_UI_TLS_KEYSTORE_PASSWORD"
+GATF_UI_TLS_KEYSTORE=gatf-ui.p12 GATF_UI_HOST=0.0.0.0 \
+  GATF_UI_ALLOWED_HOSTS=gatf.example.internal gatf ui
+curl --http2 -k -s -o /dev/null -w '%{http_version}\n' https://gatf.example.internal:9080/api/health   # prints 2
+```
+
+- `GATF_UI_TLS_KEYSTORE` (or `-Dgatf.ui.tls.keystore`) is the keystore path. A missing file stops the start with an error.
+- `GATF_UI_TLS_KEYSTORE_PASSWORD` is read from the environment only, and is never printed or logged.
+- `GATF_UI_TLS_KEYSTORE_TYPE` (or `-Dgatf.ui.tls.keystoreType`) defaults to `PKCS12`.
+
+Without a keystore nothing changes: the server stays on plain `http`. The thread pool and timeouts are tuned with the `gatf.ui.*` properties in [Benchmark and tune](benchmark-and-tune.md).
+
 ## A front end on another port
 
 For a dev server such as Vite on `localhost:5173`, list its origin:

@@ -45,6 +45,10 @@ These are JVM system properties: pass them to `java`, or set them in `JAVA_TOOL_
 | `gatf.http.maxTimeoutMs` | `600000` | Request timeout for API cases, the `curl` and mail plugins and seleasy downloads when none is configured. Set `httpRequestTimeout` in the config for a tighter limit per suite. |
 | `gatf.http.dispatch` | *(unset)* | API requests run as blocking calls on virtual threads. `async` restores the JDK's `sendAsync`, which starts one platform thread per request on hosts with one or two CPUs. |
 | `gatf.ui.shutdownGraceSeconds` | `10` | How long the server lets in-flight requests finish when it stops. |
+| `gatf.ui.maxThreads` | `200` | Request threads of the web console server (at least 6). |
+| `gatf.ui.virtualThreads` | `false` | `true` runs console requests on virtual threads. |
+| `gatf.ui.idleTimeoutMs` | `300000` | How long an idle console connection stays open. |
+| `gatf.ui.drainMaxBytes` | `16777216` | How much of an unread request body the server reads and discards so the connection can be reused; a larger body closes the connection. |
 
 On a host with one or two CPUs, `-Djava.util.concurrent.ForkJoinPool.common.parallelism=2` also helps other libraries that use `CompletableFuture` without an executor.
 

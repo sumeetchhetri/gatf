@@ -29,11 +29,11 @@ import java.util.function.Supplier;
 import javax.ws.rs.core.MediaType;
 
 import org.apache.commons.io.FileUtils;
-import org.glassfish.grizzly.http.Method;
-import org.glassfish.grizzly.http.server.HttpHandler;
-import org.glassfish.grizzly.http.server.Request;
-import org.glassfish.grizzly.http.server.Response;
-import org.glassfish.grizzly.http.util.HttpStatus;
+import com.gatf.ui.http.Method;
+import com.gatf.ui.http.GatfHttpHandler;
+import com.gatf.ui.http.GatfRequest;
+import com.gatf.ui.http.GatfResponse;
+import com.gatf.ui.http.HttpStatus;
 
 import com.gatf.ai.AiClient;
 import com.gatf.ai.AiConfig;
@@ -71,7 +71,7 @@ import com.gatf.selenium.plugins.sdk.PluginRegistry;
  * Record mode is a local, dev-time authoring activity (the browser opens on the same machine as GATF).
  * Additive: touches no existing handler; registered by GatfConfigToolUtil at /record.
  */
-public class GatfRecordHandler extends HttpHandler {
+public class GatfRecordHandler implements GatfHttpHandler {
 
     private GatfConfigToolMojoInt mojo;
     private static final Map<String, RecordSession> SESSIONS = new ConcurrentHashMap<String, RecordSession>();
@@ -82,7 +82,7 @@ public class GatfRecordHandler extends HttpHandler {
     }
 
     @Override
-    public void service(Request request, Response response) throws Exception {
+    public void service(GatfRequest request, GatfResponse response) throws Exception {
         AcceptanceTestContext.checkAuthAndSetCors(mojo, request, response);
         if (response.getStatus() == 401) return;
         response.setHeader("Cache-Control", "no-cache, no-store");
@@ -210,7 +210,7 @@ public class GatfRecordHandler extends HttpHandler {
     private static final HealApply.Tickets HEAL_TICKETS = new HealApply.Tickets();
 
     // Δ150: the heal endpoint for this request's config: reports dir, test dir, AI client, validateSel
-    private HealEndpoint healEndpoint(Request request) throws Exception {
+    private HealEndpoint healEndpoint(GatfRequest request) throws Exception {
         String configName = request.getParameter("config");
         GatfExecutorConfig cfg = GatfConfigToolUtil.getGatfExecutorConfig(mojo, null, configName);
         String obase = cfg.getOutFilesBasePath() == null ? mojo.getRootDir() : cfg.getOutFilesBasePath();
@@ -243,7 +243,7 @@ public class GatfRecordHandler extends HttpHandler {
     }
 
     // M3: the project's testIdAttribute for testid@ candidates (null = data-testid); an unreadable config keeps the default
-    private String testIdAttribute(Request request) {
+    private String testIdAttribute(GatfRequest request) {
         try {
             GatfExecutorConfig cfg = GatfConfigToolUtil.getGatfExecutorConfig(mojo, null, request.getParameter("config"));
             return cfg == null ? null : cfg.getTestIdAttribute();
@@ -252,7 +252,7 @@ public class GatfRecordHandler extends HttpHandler {
         }
     }
 
-    private boolean isWrite(Request request) {
+    private boolean isWrite(GatfRequest request) {
         return request.getMethod().equals(Method.POST) || request.getMethod().equals(Method.PUT);
     }
 
@@ -290,7 +290,7 @@ public class GatfRecordHandler extends HttpHandler {
     }
 
     // Δ148: a numeric status (PickLocator.Reply), set the same way as the HttpStatus form below
-    private void writeJson(Response response, int status, Object body) throws Exception {
+    private void writeJson(GatfResponse response, int status, Object body) throws Exception {
         String json = WorkflowContextHandler.OM.writeValueAsString(body);
         byte[] b = json.getBytes("UTF-8");
         response.setContentType(MediaType.APPLICATION_JSON + "; charset=utf-8");
@@ -299,7 +299,7 @@ public class GatfRecordHandler extends HttpHandler {
         response.setStatus(status);
     }
 
-    private void writeJson(Response response, HttpStatus status, Object body) throws Exception {
+    private void writeJson(GatfResponse response, HttpStatus status, Object body) throws Exception {
         String json = WorkflowContextHandler.OM.writeValueAsString(body);
         byte[] b = json.getBytes("UTF-8");
         response.setContentType(MediaType.APPLICATION_JSON + "; charset=utf-8");

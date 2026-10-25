@@ -32,8 +32,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.UUID;
 import java.util.function.Function;
-import org.glassfish.grizzly.http.server.HttpServer;
-import org.glassfish.grizzly.http.server.NetworkListener;
+import com.gatf.ui.http.GatfHttpServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -48,7 +47,7 @@ import org.junit.jupiter.api.io.TempDir;
 class OutDirPreservedIT {
 
     @TempDir static Path ROOT;
-    static HttpServer server;
+    static GatfHttpServer server;
     static String base;
     static final HttpClient CLIENT = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
@@ -75,15 +74,13 @@ class OutDirPreservedIT {
         mojo.setRootDir(abs);
         Function<String, GatfPlugin> f = type ->
                 type.startsWith("executor") ? new GatfTestCaseExecutorUtil() : new GatfTestGeneratorUtil();
-        server = new HttpServer();
-        NetworkListener nl = new NetworkListener("test", "127.0.0.1", 0);
-        server.addListener(nl);
-        server.getServerConfiguration().addHttpHandler(new GatfConfigurationHandler(mojo, f), "/configure");
-        server.getServerConfiguration().addHttpHandler(new GatfTestCaseFilesHandler(mojo), "/testcasefiles");
-        server.getServerConfiguration().addHttpHandler(new GatfProfileHandler(mojo, f), "/profile");
-        server.getServerConfiguration().addHttpHandler(new GatfReportsHandler(mojo, f), "/reports");
+        server = GatfHttpServer.create("127.0.0.1", 0);
+        server.addHttpHandler(new GatfConfigurationHandler(mojo, f), "/configure");
+        server.addHttpHandler(new GatfTestCaseFilesHandler(mojo), "/testcasefiles");
+        server.addHttpHandler(new GatfProfileHandler(mojo, f), "/profile");
+        server.addHttpHandler(new GatfReportsHandler(mojo, f), "/reports");
         server.start();
-        base = "http://127.0.0.1:" + nl.getPort();
+        base = "http://127.0.0.1:" + server.getPort();
     }
 
     @AfterAll

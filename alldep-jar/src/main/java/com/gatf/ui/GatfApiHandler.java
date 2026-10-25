@@ -26,11 +26,11 @@ import javax.ws.rs.core.MediaType;
 
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.glassfish.grizzly.http.Method;
-import org.glassfish.grizzly.http.server.HttpHandler;
-import org.glassfish.grizzly.http.server.Request;
-import org.glassfish.grizzly.http.server.Response;
-import org.glassfish.grizzly.http.util.HttpStatus;
+import com.gatf.ui.http.Method;
+import com.gatf.ui.http.GatfHttpHandler;
+import com.gatf.ui.http.GatfRequest;
+import com.gatf.ui.http.GatfResponse;
+import com.gatf.ui.http.HttpStatus;
 
 import com.gatf.executor.core.AcceptanceTestContext;
 import com.gatf.executor.core.GatfExecutorConfig;
@@ -54,7 +54,7 @@ import com.gatf.executor.core.WorkflowContextHandler;
  *   GET /api/drift?report=<reports row name>[&spec=<relative spec>][&base=<path>]
  *                                       -> OpenAPI drift of the run folder against the spec (Δ167, com.gatf.contract.LiveDrift)
  */
-public class GatfApiHandler extends HttpHandler {
+public class GatfApiHandler implements GatfHttpHandler {
 
     private GatfConfigToolMojoInt mojo;
 
@@ -67,7 +67,7 @@ public class GatfApiHandler extends HttpHandler {
     }
 
     @Override
-    public void service(Request request, Response response) throws Exception {
+    public void service(GatfRequest request, GatfResponse response) throws Exception {
         AcceptanceTestContext.checkAuthAndSetCors(mojo, request, response);
         if (response.getStatus() == 401) return;
         response.setHeader("Cache-Control", "no-cache, no-store");
@@ -116,12 +116,12 @@ public class GatfApiHandler extends HttpHandler {
     // ---- resources -------------------------------------------------------
 
     // Resolve the config for this request: the ?config=<relpath> selection if present & valid, else default.
-    private GatfExecutorConfig cfgFor(Request request) throws Exception {
+    private GatfExecutorConfig cfgFor(GatfRequest request) throws Exception {
         return GatfConfigToolUtil.getGatfExecutorConfig(mojo, null, request.getParameter("config"));
     }
 
     // List selectable configs: root-dir gatf-config*.{json,xml} + every *.{json,xml} under configs/.
-    private void configs(Response response) throws Exception {
+    private void configs(GatfResponse response) throws Exception {
         List<Map<String, Object>> out = new ArrayList<>();
         File root = new File(mojo.getRootDir());
         File[] rf = root.listFiles();
@@ -161,7 +161,7 @@ public class GatfApiHandler extends HttpHandler {
         return m;
     }
 
-    private void reports(Request request, Response response) throws Exception {
+    private void reports(GatfRequest request, GatfResponse response) throws Exception {
         GatfExecutorConfig cfg = cfgFor(request);
         String base = cfg.getOutFilesBasePath() == null ? mojo.getRootDir() : cfg.getOutFilesBasePath();
         String dir = cfg.getOutFilesDir() != null ? base + File.separator + cfg.getOutFilesDir() : base;
@@ -180,7 +180,7 @@ public class GatfApiHandler extends HttpHandler {
     }
 
     // M13: GET /api/plugins -> every plugin a script can call (built-ins, plugins.txt, plugins/*.jar) with docs, for completion
-    private void plugins(Request request, Response response) throws Exception {
+    private void plugins(GatfRequest request, GatfResponse response) throws Exception {
         GatfExecutorConfig cfg = cfgFor(request);
         String tbase = cfg.getTestCasesBasePath() == null ? mojo.getRootDir() : cfg.getTestCasesBasePath();
         List<File> bases = new ArrayList<>();
@@ -193,7 +193,7 @@ public class GatfApiHandler extends HttpHandler {
     // M15: GET /api/live?file=<script>&after=<seq> — the newest screencast frame of a running script (image/jpeg with
     // X-Frame-Seq / X-Frame-Ts / X-Frame-Ended), or 204 when there is none newer. Frames come from the trace video
     // recorder, so they exist only when the config has traceVideo on.
-    private void live(Request request, Response response) throws Exception {
+    private void live(GatfRequest request, GatfResponse response) throws Exception {
         String file = request.getParameter("file");
         if (file == null || file.trim().isEmpty()) {
             writeJson(response, HttpStatus.BAD_REQUEST_400, err("file is required"));
@@ -222,7 +222,7 @@ public class GatfApiHandler extends HttpHandler {
     }
 
     // M12: GET /api/history?limit=N -> the newest N archived gatf-results.json (summary + compact tests), newest first
-    private void history(Request request, Response response) throws Exception {
+    private void history(GatfRequest request, GatfResponse response) throws Exception {
         GatfExecutorConfig cfg = cfgFor(request);
         String base = cfg.getOutFilesBasePath() == null ? mojo.getRootDir() : cfg.getOutFilesBasePath();
         String dir = cfg.getOutFilesDir() != null ? base + File.separator + cfg.getOutFilesDir() : base;
@@ -239,7 +239,7 @@ public class GatfApiHandler extends HttpHandler {
         writeJson(response, HttpStatus.OK_200, out);
     }
 
-    private void config(Request request, Response response) throws Exception {
+    private void config(GatfRequest request, GatfResponse response) throws Exception {
         GatfExecutorConfig cfg = cfgFor(request);
         String tbase = cfg.getTestCasesBasePath() == null ? mojo.getRootDir() : cfg.getTestCasesBasePath();
         String tdir = cfg.getTestCaseDir() != null ? tbase + File.separator + cfg.getTestCaseDir() : tbase;
@@ -253,7 +253,7 @@ public class GatfApiHandler extends HttpHandler {
         writeJson(response, HttpStatus.OK_200, out);
     }
 
-    private void testfiles(Request request, Response response) throws Exception {
+    private void testfiles(GatfRequest request, GatfResponse response) throws Exception {
         GatfExecutorConfig cfg = cfgFor(request);
         String tbase = cfg.getTestCasesBasePath() == null ? mojo.getRootDir() : cfg.getTestCasesBasePath();
         String tdir = cfg.getTestCaseDir() != null ? tbase + File.separator + cfg.getTestCaseDir() : tbase;
@@ -283,7 +283,7 @@ public class GatfApiHandler extends HttpHandler {
         writeJson(response, HttpStatus.OK_200, resp);
     }
 
-    private void testfile(Request request, Response response) throws Exception {
+    private void testfile(GatfRequest request, GatfResponse response) throws Exception {
         String path = request.getParameter("path");
         if (StringUtils.isBlank(path)) {
             writeJson(response, HttpStatus.BAD_REQUEST_400, err("path is required"));
@@ -330,7 +330,7 @@ public class GatfApiHandler extends HttpHandler {
     // H6 (Δ155): GET /api/coverage?report=<a /api/reports row name> — the coverage index of that row's run folder (its
     // trace zips) merged with a crawl map from the test dir (?crawl=, else the newest *-coverage.json). Summary unless
     // full=1. The optional cache (coverage-index.json in the run folder) is the only write; reading never fails on bad data.
-    private void coverage(Request request, Response response) throws Exception {
+    private void coverage(GatfRequest request, GatfResponse response) throws Exception {
         GatfExecutorConfig cfg = cfgFor(request);
         String base = cfg.getOutFilesBasePath() == null ? mojo.getRootDir() : cfg.getOutFilesBasePath();
         File outDir = new File(cfg.getOutFilesDir() != null ? base + File.separator + cfg.getOutFilesDir() : base).getCanonicalFile();
@@ -378,7 +378,7 @@ public class GatfApiHandler extends HttpHandler {
     // Δ167: GET /api/drift?report=<a /api/reports row name>&spec=<spec relative to the test dir>[&base=<path>] — the
     // OpenAPI drift of that row's run folder (API report sidecars + trace HARs) against the spec. Without spec, the one
     // spec the test files name in their contract values is used; none or several answer 400 with the candidates in "specs".
-    private void drift(Request request, Response response) throws Exception {
+    private void drift(GatfRequest request, GatfResponse response) throws Exception {
         GatfExecutorConfig cfg = cfgFor(request);
         String base = cfg.getOutFilesBasePath() == null ? mojo.getRootDir() : cfg.getOutFilesBasePath();
         File outDir = new File(cfg.getOutFilesDir() != null ? base + File.separator + cfg.getOutFilesDir() : base).getCanonicalFile();
@@ -525,7 +525,7 @@ public class GatfApiHandler extends HttpHandler {
         return sub;
     }
 
-    private static void writeJson(Response response, HttpStatus status, Object obj) throws Exception {
+    private static void writeJson(GatfResponse response, HttpStatus status, Object obj) throws Exception {
         String text = WorkflowContextHandler.OM.writeValueAsString(obj);
         response.setContentType(MediaType.APPLICATION_JSON + "; charset=utf-8");
         response.setContentLength(text.getBytes("UTF-8").length);

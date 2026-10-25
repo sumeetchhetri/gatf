@@ -38,8 +38,7 @@ import java.time.Duration;
 import java.util.Properties;
 import java.util.function.Function;
 import java.util.stream.Stream;
-import org.glassfish.grizzly.http.server.HttpServer;
-import org.glassfish.grizzly.http.server.NetworkListener;
+import com.gatf.ui.http.GatfHttpServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -60,7 +59,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class GatfUiEndpointsIT {
 
     @TempDir static Path ROOT;
-    static HttpServer server;
+    static GatfHttpServer server;
     static String base;
     static com.sun.net.httpserver.HttpServer target;
     static String targetBase;
@@ -111,11 +110,9 @@ class GatfUiEndpointsIT {
         Function<String, GatfPlugin> f = type ->
                 type.startsWith("executor") ? new GatfTestCaseExecutorUtil() : new GatfTestGeneratorUtil();
 
-        server = new HttpServer();
-        NetworkListener nl = new NetworkListener("ui-it", "127.0.0.1", 0);
-        server.addListener(nl);
+        server = GatfHttpServer.create("127.0.0.1", 0);
         GatfConfigToolUtil.handleRootContext(server, mojo);   // "/", "/projectZip", "/login"
-        var sc = server.getServerConfiguration();
+        var sc = server;
         sc.addHttpHandler(new CacheLessStaticHttpHandler(false, app.toString()), "/app");
         sc.addHttpHandler(new GatfConfigurationHandler(mojo, f), "/configure");
         sc.addHttpHandler(new GatfReportsHandler(mojo, f), "/reports");
@@ -129,7 +126,7 @@ class GatfUiEndpointsIT {
         sc.addHttpHandler(new GatfRecordHandler(mojo), "/record");
         sc.addHttpHandler(new GatfCrawlHandler(mojo), "/crawl");
         server.start();
-        base = "http://127.0.0.1:" + nl.getPort();
+        base = "http://127.0.0.1:" + server.getPort();
     }
 
     @AfterAll

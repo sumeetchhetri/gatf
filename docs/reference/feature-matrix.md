@@ -20,8 +20,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | Importers | 7 | 7 | 0 | 100.0 % |
 | Exporters | 2 | 2 | 0 | 100.0 % |
 | Plugins | 9 | 6 | 3 | 66.7 % |
-| Declared by cards | 343 | 343 | 0 | 100.0 % |
-| **Total** | 918 | 678 | 240 | 73.9 % |
+| Declared by cards | 348 | 348 | 0 | 100.0 % |
+| **Total** | 923 | 683 | 240 | 74.0 % |
 
 ## Seleasy commands
 
@@ -979,7 +979,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `logging.cdp-version-warning-quiet` | `CdpVersionWarningTest` |
 | `ci.cdp-dev-channel-early-warning` | `CdpVersionWarningTest#theWeeklyDevChannelJobRunsBothProtocolsAndFailsVisibly` |
 | `runtime.json.jackson2-only` | `JsonRoundTripGoldenTest#jackson1IsNotOnTheClasspath`, `JsonRoundTripGoldenTest#sampleConfigsRoundTripByteIdentically` |
-| `ui.server.upgrade-connection-close` | `CacheLessStaticHttpHandlerTest#anUnhandledUpgradeRequestIsAnsweredWithConnectionClose` |
+| `ui.server.upgrade-connection-close` | `CacheLessStaticHttpHandlerTest#h2cUpgradeSucceeds`, `HttpParityTest#everyRouteUpgradesToH2cOrSaysClose` |
 | `matrix.expansion.pairwise` | `MatrixPairwiseTest#pairwiseCoversEveryPairOfProfileBrowserAxisAndDataWithFewerRows`, `MatrixPairwiseTest#theSeedPicksTheRowsAndTheDefaultSeedIsFixed`, `MatrixRunnerTest#pairwiseRunWithNamedAxesAndExclusionsReportsTheCartesianCountAndRunsEveryRow`, `PairwiseGeneratorTest` |
 | `matrix.exclude-require` | `MatrixPairwiseTest#badRulesAndAxesFailBeforeAnyRowWithoutLeakingDataValues`, `MatrixPairwiseTest#excludeDropsMatchingRowsInEveryModeAndPairwiseStillCoversTheRest`, `MatrixPairwiseTest#requireKeepsOnlyMatchingRowsAndDataColumnsCanBeKeys`, `PairwiseGeneratorTest#randomExcludeAndRequireRulesAreHonouredAndEveryAllowedPairIsCovered` |
 | `matrix.named-axes` | `MatrixPairwiseTest#namedAxisValuesBecomeRowVariablesAndAreInTheSummary` |
@@ -990,6 +990,11 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `db.fixtures.neo4j-relationships` | `FixtureLimitsAdversarialTest`, `FixtureLimitsTest#neo4jRestoreRecreatesADeletedRelationshipAfterItsNodes`, `FixtureLimitsTest#neo4jTracksRelationshipsBetweenKeyedLabels` |
 | `db.fixtures.search-created-index-drop` | `FixtureLimitsTest#anIndexSomeoneElseDroppedFirstIsNotAnError`, `FixtureLimitsTest#teardownDropsOnlyTheIndicesTheSeedCreated` |
 | `db.fixtures.mongo-case-sensitive` | `FixtureLimitsTest#mongoCollectionNamesAreCaseSensitive` |
+| `server.jetty12.http-seam` | `HttpSeamTest`, `JettyHttpServerTest#writeFilesForTheSeamAreServerFree` |
+| `server.jetty12.grizzly-parity` | `HttpParityTest#everyRecordedRequestAnswersAsOnGrizzly` |
+| `server.jetty12.h2c` | `CacheLessStaticHttpHandlerTest#h2cUpgradeSucceeds`, `HttpParityTest#everyRouteUpgradesToH2cOrSaysClose`, `HttpParityTest#manyConcurrentConsoleRequestsOverTheDefaultJdkClient`, `JettyHttpServerTest` |
+| `server.jetty12.tls-h2` | `UiTlsSecretTest`, `JettyHttpServerTest#aWrongKeystorePasswordFailsTheStartAndFreesThePort`, `JettyHttpServerTest#tlsServesH2ByAlpnAndHttp11ToOlderClients` |
+| `server.jetty12.websocket` | `UiGuardIT`, `JettyHttpServerTest` |
 
 ## Gap list
 

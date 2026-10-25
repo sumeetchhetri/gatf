@@ -26,6 +26,8 @@
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<manifold.version>2021.1.33</manifold.version>
 		<selenium.version>4.54.0</selenium.version>
+		<!-- Δ220: the UI server -->
+		<jetty.version>12.1.15</jetty.version>
 		<!-- T0-5: JaCoCo line-coverage floor (bundle). Δ163a: set from the Tier 3 green run (54.07 % lines, so 0.52);
 		     only ever raise it (ratchet). A targeted run (-Dtest=...) measures less: add -Djacoco.skip=true to it. -->
 		<gatf.coverage.line.min>0.65</gatf.coverage.line.min>
@@ -211,24 +213,28 @@
 			<version>1.6</version>
 		</dependency>
 
+		<!-- Δ220: the GATF UI server is Jetty 12 (core API, no servlet layer) behind com.gatf.ui.http; Grizzly 2.4.4 (no
+		     HTTP/2, unmaintained) and the servlet API it needed for WebSocket close frames are gone. One connector serves
+		     HTTP/1.1 + h2c; with GATF_UI_TLS_KEYSTORE it serves HTTP/1.1 + h2 by ALPN (JDK ALPN, no boot-classpath jar). -->
 		<dependency>
-			<groupId>org.glassfish.grizzly</groupId>
-			<artifactId>grizzly-http-server</artifactId>
-			<version>2.4.4</version>
+			<groupId>org.eclipse.jetty</groupId>
+			<artifactId>jetty-server</artifactId>
+			<version>${jetty.version}</version>
 		</dependency>
-
 		<dependency>
-			<groupId>org.glassfish.grizzly</groupId>
-			<artifactId>grizzly-websockets</artifactId>
-			<version>2.4.4</version>
+			<groupId>org.eclipse.jetty.http2</groupId>
+			<artifactId>jetty-http2-server</artifactId>
+			<version>${jetty.version}</version>
 		</dependency>
-		<!-- grizzly-websockets declares the servlet API as 'provided', yet its Utils class (close frames, and
-		     frame lengths >= 126 bytes) statically references javax.servlet.* : without this API jar every
-		     /gatfjdb close threw NoClassDefFoundError ServletInputStream. API interfaces only, no container. -->
 		<dependency>
-			<groupId>javax.servlet</groupId>
-			<artifactId>javax.servlet-api</artifactId>
-			<version>4.0.1</version>
+			<groupId>org.eclipse.jetty</groupId>
+			<artifactId>jetty-alpn-java-server</artifactId>
+			<version>${jetty.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.eclipse.jetty.websocket</groupId>
+			<artifactId>jetty-websocket-jetty-server</artifactId>
+			<version>${jetty.version}</version>
 		</dependency>
 
 		<dependency>

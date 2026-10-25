@@ -35,8 +35,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import org.glassfish.grizzly.http.server.HttpServer;
-import org.glassfish.grizzly.http.server.NetworkListener;
+import com.gatf.ui.http.GatfHttpServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -58,9 +57,8 @@ class CacheLessStaticHttpHandlerTest {
         try (ServerSocket s = new ServerSocket(0)) {
             port = s.getLocalPort();
         }
-        HttpServer server = new HttpServer();
-        server.addListener(new NetworkListener("t", "127.0.0.1", port));
-        server.getServerConfiguration().addHttpHandler(new CacheLessStaticHttpHandler(true, dir.toString()), "/r");
+        GatfHttpServer server = GatfHttpServer.create("127.0.0.1", port);
+        server.addHttpHandler(new CacheLessStaticHttpHandler(true, dir.toString()), "/r");
         server.start();
         int copies = tempCopies();
         try {
@@ -83,35 +81,45 @@ class CacheLessStaticHttpHandlerTest {
     }
 
     /**
-     * Δ217: the cause of the full-suite flake ("HTTP/1.1 header parser received no bytes"). The JDK HttpClient asks for an
-     * h2c upgrade on plain http; Grizzly has no upgrade handler, answers 200 and then closes the socket without saying so,
-     * so the client pooled a dead connection and the next request on it read nothing. The response must say close.
+     * Δ217 found the cause of the full-suite flake ("HTTP/1.1 header parser received no bytes"): the JDK HttpClient asks for
+     * an h2c upgrade on plain http, and Grizzly answered 200 and then closed the socket without saying so. Δ220: on Jetty the
+     * h2c upgrade succeeds (101, then HTTP/2 on the same connection); an Upgrade the server does not perform (here: an h2c
+     * request with a body, which HTTP/2 upgrade does not allow) is answered with Connection: close.
      */
     @Test
-    void anUnhandledUpgradeRequestIsAnsweredWithConnectionClose() throws Exception {
+    void h2cUpgradeSucceeds() throws Exception {
         Files.writeString(dir.resolve("run-1-index.html"), "<p>one</p><div id=\"main\" class=\"\"></div>");
         Files.writeString(dir.resolve("app.js"), "x");
         int port;
         try (ServerSocket s = new ServerSocket(0)) {
             port = s.getLocalPort();
         }
-        HttpServer server = new HttpServer();
-        server.addListener(new NetworkListener("t", "127.0.0.1", port));
-        server.getServerConfiguration().addHttpHandler(new CacheLessStaticHttpHandler(true, dir.toString()), "/r");
+        GatfHttpServer server = GatfHttpServer.create("127.0.0.1", port);
+        server.addHttpHandler(new CacheLessStaticHttpHandler(true, dir.toString()), "/r");
         server.start();
         try {
             for (String page : new String[] {"run-1-index.html", "app.js"}) {
                 String upgrade = raw(port, "GET /r/" + page + " HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: Upgrade, HTTP2-Settings\r\n"
                         + "Upgrade: h2c\r\nHTTP2-Settings: AAEAAEAAAAIAAAABAAMAAABkAAQBAAAAAAUAAEAA\r\n\r\n");
-                assertTrue(upgrade.startsWith("HTTP/1.1 200"), upgrade);
-                assertTrue(upgrade.toLowerCase().contains("\r\nconnection: close\r\n"), upgrade);
+                assertTrue(upgrade.startsWith("HTTP/1.1 101"), upgrade);
+                assertTrue(upgrade.toLowerCase().contains("\r\nupgrade: h2c\r\n"), upgrade);
                 // a plain request keeps the connection alive, as before
                 String plain = raw(port, "GET /r/" + page + " HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
                 assertTrue(plain.startsWith("HTTP/1.1 200"), plain);
                 assertFalse(plain.toLowerCase().contains("connection: close"), plain);
             }
-            // the 405 early return says it too
-            String post = raw(port, "POST /r/app.js HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\nConnection: Upgrade\r\nUpgrade: h2c\r\n\r\n");
+            // the JDK client (HTTP_2 preferred) now really gets HTTP/2 over h2c, and pooled connections stay good
+            HttpClient c = HttpClient.newBuilder().version(HttpClient.Version.HTTP_2).build();
+            for (int i = 0; i < 5; i++) {
+                HttpResponse<String> r = c.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/r/app.js")).build(),
+                        HttpResponse.BodyHandlers.ofString());
+                assertEquals(200, r.statusCode());
+                assertEquals("x", r.body());
+                assertEquals(HttpClient.Version.HTTP_2, r.version());
+            }
+            // an Upgrade the server does not perform (h2c with a request body) says close, here on the 405 early return
+            String post = raw(port, "POST /r/app.js HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 1\r\nConnection: Upgrade, HTTP2-Settings\r\n"
+                    + "Upgrade: h2c\r\nHTTP2-Settings: AAEAAEAAAAIAAAABAAMAAABkAAQBAAAAAAUAAEAA\r\n\r\nx");
             assertTrue(post.startsWith("HTTP/1.1 405"), post);
             assertTrue(post.toLowerCase().contains("\r\nconnection: close\r\n"), post);
         } finally {

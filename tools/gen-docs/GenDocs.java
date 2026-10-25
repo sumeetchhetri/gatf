@@ -717,8 +717,8 @@ public final class GenDocs {
                         if (m instanceof LiteralTree) routes.add(new String[] { String.valueOf(((LiteralTree) m).getValue()), handlerOf(a.get(0)), "http" });
                         else problems.add("GatfConfigToolUtil: route mapping `" + m + "` is not a string literal, so it cannot be documented; use a literal");
                     }
-                } else if (name.equals("register") && a.size() == 3 && a.get(1) instanceof LiteralTree) {
-                    routes.add(new String[] { String.valueOf(((LiteralTree) a.get(1)).getValue()), handlerOf(a.get(2)), "websocket" });
+                } else if (name.equals("addWebSocket") && a.size() == 2 && a.get(0) instanceof LiteralTree) {   // Δ220: GatfHttpServer.addWebSocket(path, handler)
+                    routes.add(new String[] { String.valueOf(((LiteralTree) a.get(0)).getValue()), handlerOf(a.get(1)), "websocket" });
                 }
                 return super.visitMethodInvocation(mi, p);
             }

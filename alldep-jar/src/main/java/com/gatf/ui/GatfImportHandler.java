@@ -29,11 +29,11 @@ import javax.ws.rs.core.MediaType;
 
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.glassfish.grizzly.http.Method;
-import org.glassfish.grizzly.http.server.HttpHandler;
-import org.glassfish.grizzly.http.server.Request;
-import org.glassfish.grizzly.http.server.Response;
-import org.glassfish.grizzly.http.util.HttpStatus;
+import com.gatf.ui.http.Method;
+import com.gatf.ui.http.GatfHttpHandler;
+import com.gatf.ui.http.GatfRequest;
+import com.gatf.ui.http.GatfResponse;
+import com.gatf.ui.http.HttpStatus;
 
 import com.gatf.executor.core.AcceptanceTestContext;
 import com.gatf.executor.core.GatfExecutorConfig;
@@ -65,7 +65,7 @@ import com.gatf.selenium.Command;
  *
  * Additive: touches no existing handler; registered by GatfConfigToolUtil at /import.
  */
-public class GatfImportHandler extends HttpHandler {
+public class GatfImportHandler implements GatfHttpHandler {
 
     private GatfConfigToolMojoInt mojo;
 
@@ -75,7 +75,7 @@ public class GatfImportHandler extends HttpHandler {
     }
 
     @Override
-    public void service(Request request, Response response) throws Exception {
+    public void service(GatfRequest request, GatfResponse response) throws Exception {
         AcceptanceTestContext.checkAuthAndSetCors(mojo, request, response);
         if (response.getStatus() == 401) return;
         response.setHeader("Cache-Control", "no-cache, no-store");
@@ -284,7 +284,7 @@ public class GatfImportHandler extends HttpHandler {
         return base + want;
     }
 
-    private String readBody(Request request) throws Exception {
+    private String readBody(GatfRequest request) throws Exception {
         InputStream in = request.getInputStream();
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         byte[] buf = new byte[65536];
@@ -293,7 +293,7 @@ public class GatfImportHandler extends HttpHandler {
         return new String(bos.toByteArray(), StandardCharsets.UTF_8);
     }
 
-    private void writeJson(Response response, HttpStatus status, Object body) throws Exception {
+    private void writeJson(GatfResponse response, HttpStatus status, Object body) throws Exception {
         String json = WorkflowContextHandler.OM.writeValueAsString(body);
         byte[] b = json.getBytes(StandardCharsets.UTF_8);
         response.setContentType(MediaType.APPLICATION_JSON + "; charset=utf-8");

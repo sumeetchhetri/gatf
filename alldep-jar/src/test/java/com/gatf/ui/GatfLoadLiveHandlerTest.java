@@ -35,9 +35,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.glassfish.grizzly.http.server.HttpServer;
-import org.glassfish.grizzly.http.server.NetworkListener;
-import org.glassfish.grizzly.http.server.Request;
+import com.gatf.ui.http.GatfHttpServer;
+import com.gatf.ui.http.GatfRequest;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -64,7 +63,7 @@ class GatfLoadLiveHandlerTest {
         throw new AssertionError("no push");
     };
 
-    static HttpServer server;
+    static GatfHttpServer server;
     static int port;
     static LiveLoadHub hub;
 
@@ -72,18 +71,20 @@ class GatfLoadLiveHandlerTest {
     static void start() throws Exception {
         hub = new LiveLoadHub(500, 0);
         UiGuard.setPolicy(UiSecurity.Policy.forBind("127.0.0.1", null, null, null));
-        server = new HttpServer();
-        NetworkListener nl = new NetworkListener("loadlive-test", "127.0.0.1", 0);
-        server.addListener(nl);
-        // two workers only: open streams must not hold them (they are suspended), or the console would starve
-        nl.getTransport().setWorkerThreadPoolConfig(org.glassfish.grizzly.threadpool.ThreadPoolConfig.defaultConfig()
-                .setCorePoolSize(2).setMaxPoolSize(2));
-        GatfLoadLiveHandler h = new GatfLoadLiveHandler((Request r) -> TOKEN.equals(r.getParameter("token")),
-                r -> "p95 < 300ms; rps >= 50; error_rate <= 1%", hub, 100L);
-        server.getServerConfiguration().addHttpHandler(h, "/loadlive");
-        UiGuard.guardAll(server.getServerConfiguration());   // as GatfConfigToolUtil.execute() does
-        server.start();
-        port = nl.getPort();
+        // Δ220: a small handler pool (Jetty needs a few threads for its acceptor and selectors): open streams are
+        // suspended and must not hold pool threads, or the console would starve
+        System.setProperty("gatf.ui.maxThreads", "8");
+        try {
+            server = GatfHttpServer.create("127.0.0.1", 0);
+            GatfLoadLiveHandler h = new GatfLoadLiveHandler((GatfRequest r) -> TOKEN.equals(r.getParameter("token")),
+                    r -> "p95 < 300ms; rps >= 50; error_rate <= 1%", hub, 100L);
+            server.addHttpHandler(h, "/loadlive");
+            UiGuard.guardAll(server.routes());   // as GatfConfigToolUtil.execute() does
+            server.start();
+        } finally {
+            System.clearProperty("gatf.ui.maxThreads");
+        }
+        port = server.getPort();
     }
 
     @AfterAll
@@ -286,14 +287,14 @@ class GatfLoadLiveHandlerTest {
     void openStreamsHoldNoWorkerAndAGoneClientIsDetached() throws Exception {
         List<HttpURLConnection> open = new ArrayList<HttpURLConnection>();
         try {
-            for (int i = 0; i < 6; i++) {   // three times the worker pool
+            for (int i = 0; i < 12; i++) {   // more than the whole pool (8)
                 HttpURLConnection c = open("/loadlive?token=" + TOKEN);
                 assertEquals(200, c.getResponseCode());
                 BufferedReader rd = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
                 assertEquals("hello", readEvents(rd, evs -> true).get(0)[0]);
                 open.add(c);
             }
-            assertTrue(hub.clients() >= 6);
+            assertTrue(hub.clients() >= 12);
             HttpURLConnection other = open("/loadlive/snapshot?token=" + TOKEN);
             other.setReadTimeout(3000);
             assertEquals(200, other.getResponseCode(), "the console still answers while live views are open");
@@ -385,7 +386,7 @@ class GatfLoadLiveHandlerTest {
             public void setAuthTestCase(TestCase tc) {}
 
             @Override
-            public boolean isAuthenticated(Request request) {
+            public boolean isAuthenticated(GatfRequest request) {
                 return false;
             }
         };

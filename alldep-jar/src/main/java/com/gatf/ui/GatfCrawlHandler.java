@@ -26,11 +26,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import javax.ws.rs.core.MediaType;
 
 import org.apache.commons.io.FileUtils;
-import org.glassfish.grizzly.http.Method;
-import org.glassfish.grizzly.http.server.HttpHandler;
-import org.glassfish.grizzly.http.server.Request;
-import org.glassfish.grizzly.http.server.Response;
-import org.glassfish.grizzly.http.util.HttpStatus;
+import com.gatf.ui.http.Method;
+import com.gatf.ui.http.GatfHttpHandler;
+import com.gatf.ui.http.GatfRequest;
+import com.gatf.ui.http.GatfResponse;
+import com.gatf.ui.http.HttpStatus;
 
 import com.gatf.crawler.CrawlSession;
 import com.gatf.crawler.CrawlSpec;
@@ -55,7 +55,7 @@ import com.gatf.selenium.Command;
  * The password lives only in the in-memory spec for the crawl; it is never echoed or written (the suite
  * uses ${username}/${password}). Additive: registered by GatfConfigToolUtil at /crawl.
  */
-public class GatfCrawlHandler extends HttpHandler {
+public class GatfCrawlHandler implements GatfHttpHandler {
 
     private static final Map<String, CrawlSession> SESSIONS = new ConcurrentHashMap<String, CrawlSession>();
     private static final int MAX_RUNNING = 2;
@@ -68,7 +68,7 @@ public class GatfCrawlHandler extends HttpHandler {
     }
 
     @Override
-    public void service(Request request, Response response) throws Exception {
+    public void service(GatfRequest request, GatfResponse response) throws Exception {
         AcceptanceTestContext.checkAuthAndSetCors(mojo, request, response);
         if (response.getStatus() == 401) return;
         response.setHeader("Cache-Control", "no-cache, no-store");
@@ -136,7 +136,7 @@ public class GatfCrawlHandler extends HttpHandler {
     }
 
     @SuppressWarnings("unchecked")
-    private Map<String, Object> readBody(Request request) throws Exception {
+    private Map<String, Object> readBody(GatfRequest request) throws Exception {
         try (InputStream in = request.getInputStream()) {
             byte[] b = in.readAllBytes();
             if (b.length == 0) return new LinkedHashMap<String, Object>();
@@ -145,7 +145,7 @@ public class GatfCrawlHandler extends HttpHandler {
     }
 
     // M3: the project's testIdAttribute for testid@ candidates (null = data-testid); an unreadable config keeps the default
-    private String testIdAttribute(Request request) {
+    private String testIdAttribute(GatfRequest request) {
         try {
             GatfExecutorConfig cfg = GatfConfigToolUtil.getGatfExecutorConfig(mojo, null, request.getParameter("config"));
             return cfg == null ? null : cfg.getTestIdAttribute();
@@ -206,7 +206,7 @@ public class GatfCrawlHandler extends HttpHandler {
         return b.replaceAll("\\.sel$", "").replaceAll("[^A-Za-z0-9_\\-]", "_");
     }
 
-    private static boolean isWrite(Request r) {
+    private static boolean isWrite(GatfRequest r) {
         return r.getMethod().equals(Method.POST) || r.getMethod().equals(Method.PUT);
     }
 
@@ -234,7 +234,7 @@ public class GatfCrawlHandler extends HttpHandler {
         return e;
     }
 
-    private static void json(Response response, HttpStatus st, Object body) throws Exception {
+    private static void json(GatfResponse response, HttpStatus st, Object body) throws Exception {
         String s = WorkflowContextHandler.OM.writeValueAsString(body);
         byte[] b = s.getBytes("UTF-8");
         response.setContentType(MediaType.APPLICATION_JSON + "; charset=utf-8");
