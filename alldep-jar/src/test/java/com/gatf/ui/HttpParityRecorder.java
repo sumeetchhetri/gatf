@@ -358,6 +358,8 @@ final class HttpParityRecorder {
         r = r.replaceAll("\\b1[6-9]\\d{11}\\b", "\\$TIME");
         r = r.replaceAll("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "\\$UUID");
         r = r.replaceAll("\"(uptime|uptimeMs|freeMemory|totalMemory|maxMemory|usedMemory|heap\\w*|threads|cpus|pid|startedAt|time|lastModified|modified|mtime|size)\"\\s*:\\s*-?[0-9.]+", "\"$1\":\\$N");
+        // wave-5 merge: the config echoes the JVM that runs it (21.0.13.1 where the goldens were recorded, 25 on a Mac)
+        r = r.replaceAll("\"javaVersion\"\\s*:\\s*\"[^\"]*\"", "\"javaVersion\":\"\\$JAVA\"");
         r = r.replaceAll("\\s+", " ");
         return r;
     }

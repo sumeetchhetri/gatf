@@ -358,6 +358,13 @@
 			<artifactId>groovy-all</artifactId>
 			<version>4.0.18</version>
 			<type>pom</type>
+			<!-- Wave-5 merge: groovy-servlet needs javax.servlet, which left with Grizzly (Δ220); GATF never loads it -->
+			<exclusions>
+				<exclusion>
+					<groupId>org.apache.groovy</groupId>
+					<artifactId>groovy-servlet</artifactId>
+				</exclusion>
+			</exclusions>
 		</dependency>
 
 		<dependency>

@@ -14,7 +14,7 @@
     limitations under the License.
 */
 // Client for the read-only JSON API (Phase 3.x) exposed by GatfApiHandler at /api.
-// These endpoints are additive over the legacy Grizzly handlers; writes still go through
+// These endpoints are additive over the legacy console handlers; writes still go through
 // the classic config-tool at "/". Absolute paths so they resolve regardless of the /app base.
 import { adoptUrlTokenFromLocation, withTokenParam } from './urlToken';
 import type { PickRaw, RankReply } from './trace/picker';
@@ -487,7 +487,7 @@ async function sendReq(
   return text;
 }
 
-// Grizzly's HTTP codec rejects an encoded slash (%2F) anywhere in the request URI with a 404, before
+// The console server refuses an encoded slash (%2F) anywhere in the request URI (Grizzly: 404, Jetty: 400), before
 // any handler runs — so a query-param value that is a hierarchical path (e.g. api/restful-api-dev.xml)
 // must carry a real '/', not %2F. A literal slash is legal in a query string; encode everything else.
 const encPath = (p: string) => encodeURIComponent(p).replace(/%2F/gi, '/');

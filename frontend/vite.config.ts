@@ -16,7 +16,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// Served by the embedded Grizzly static handler under /app (see GatfConfigToolUtil).
+// Served by the embedded console server's static handler under /app (see GatfConfigToolUtil).
 // Maven overrides --outDir to target/classes/gatf-viewer; local `npm run build` -> dist/.
 export default defineConfig({
   base: '/app/',

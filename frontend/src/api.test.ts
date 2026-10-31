@@ -120,7 +120,7 @@ describe('api.ts: test files (Slice C)', () => {
     ]);
   });
 
-  it('keeps a real "/" in path-valued query params (Grizzly 404s on %2F) and encodes the rest', async () => {
+  it('keeps a real "/" in path-valued query params (the console server refuses %2F) and encodes the rest', async () => {
     queue(text('code'));
     expect(await api.readSel('tests/ui/a b.sel')).toBe('code');
     expect(last().url).toBe('/testcases?testcaseFileName=tests/ui/a%20b.sel');

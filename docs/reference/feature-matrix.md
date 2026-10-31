@@ -11,7 +11,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 
 | Area | Features | With tests | Gaps | Covered |
 |---|---|---|---|---|
-| Seleasy commands | 158 | 128 | 30 | 81.0 % |
+| Seleasy commands | 156 | 128 | 28 | 82.1 % |
 | CLI commands | 19 | 6 | 13 | 31.6 % |
 | CLI flags | 89 | 51 | 38 | 57.3 % |
 | Config fields | 209 | 88 | 121 | 42.1 % |
@@ -20,8 +20,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | Importers | 7 | 7 | 0 | 100.0 % |
 | Exporters | 2 | 2 | 0 | 100.0 % |
 | Plugins | 9 | 6 | 3 | 66.7 % |
-| Declared by cards | 348 | 348 | 0 | 100.0 % |
-| **Total** | 923 | 683 | 240 | 74.0 % |
+| Declared by cards | 355 | 355 | 0 | 100.0 % |
+| **Total** | 928 | 690 | 238 | 74.4 % |
 
 ## Seleasy commands
 
@@ -68,7 +68,6 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `@call` | `17-hooks.sel`, `checkout.sel`, `hooks.sel` |
 | `[` | `08-plugins.sel` |
 | `]` | `08-plugins.sel` |
-| `^` | *gap* |
 | `a11y` | `19-a11y.sel` |
 | `actions` | `03-actions-dialogs.sel`, `14-waits.sel`, `14-waits.sel` |
 | `afterAll` | `17-hooks.sel`, `hooks.sel` |
@@ -87,7 +86,6 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `config` | `app-console-semantic.sel`, `app-console.sel`, `setup.sel` |
 | `confirm` | `Delta182DialogsPinTest#everyLineParsesAndEmitsAsBefore`, `03-actions-dialogs.sel` |
 | `continue` | *gap* |
-| `curl:` | *gap* |
 | `db` | `DbAssertionsCaseTest#seleasyRuntimeQueriesIntoRowsAndAssertsReadOnly`, `DbCommandTest`, `29-db.sel` |
 | `db diff` | `DbDiffTest`, `DbStepsAcceptTest`, `DbFixtureCommandTest`, `32-db-fixtures.sel` |
 | `db restore` | `DbStepsAcceptTest#suiteSeedsRunsDiffAssertsOneInsertedRowAndTearsDown`, `DbFixtureCommandTest`, `32-db-fixtures.sel` |
@@ -995,6 +993,13 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `server.jetty12.h2c` | `CacheLessStaticHttpHandlerTest#h2cUpgradeSucceeds`, `HttpParityTest#everyRouteUpgradesToH2cOrSaysClose`, `HttpParityTest#manyConcurrentConsoleRequestsOverTheDefaultJdkClient`, `JettyHttpServerTest` |
 | `server.jetty12.tls-h2` | `UiTlsSecretTest`, `JettyHttpServerTest#aWrongKeystorePasswordFailsTheStartAndFreesThePort`, `JettyHttpServerTest#tlsServesH2ByAlpnAndHttp11ToOlderClients` |
 | `server.jetty12.websocket` | `UiGuardIT`, `JettyHttpServerTest` |
+| `seleasy.element-verb-table` | `Delta221ActionsAndSuggestTest#everyVerbHasItsRowAndFactory`, `Delta221ActionsAndSuggestTest#theElementFoundByAWaitReachesTheFactory`, `Delta221ActionsAndSuggestTest#theTableKeepsTheOldOrderAndForm` |
+| `seleasy.did-you-mean` | `Delta221ActionsAndSuggestTest#anUnknownWordNamesTheNearestKeyword`, `Delta221ActionsAndSuggestTest#distanceAndTies`, `Delta221ActionsAndSuggestTest#neverForADeclaredSubtestOrFunc` |
+| `export.sleep-variable` | `Delta221ExportSleepTest` |
+| `db.fixtures.case-distinct-names` | `Delta221CaseDistinctTest` |
+| `trace.degraded-distributed-merge` | `Delta221ReportDegradedTest`, `DegradedSummaryTest` |
+| `trace.degraded-distributed-merge.ui` | `degraded.test.ts`, `ReportViewer.test.tsx` |
+| `trace.cpu-coverage-follow-window` | `Delta221ProfilerFollowsWindowTest` |
 
 ## Gap list
 
@@ -1015,11 +1020,9 @@ command:#transient-provider
 command:#transient-variable
 command::?!
 command:<<<
-command:^
 command:begin code in
 command:break
 command:continue
-command:curl:
 command:dsq
 command:else
 command:else if
