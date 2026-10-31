@@ -41,7 +41,7 @@ public final class SelCompileErrors {
             Object[] last = null;
             while (m.find()) {
                 // Command writes the path through esc(): a Windows path arrives with doubled backslashes
-                last = new Object[] { m.group(1).replace("\\\\", "\\"), Integer.parseInt(m.group(2)) };
+                last = new Object[] { Command.markerPathDecode(m.group(1)).replace("\\\\", "\\"), Integer.parseInt(m.group(2)) };
             }
             if (last != null) return last;
         }

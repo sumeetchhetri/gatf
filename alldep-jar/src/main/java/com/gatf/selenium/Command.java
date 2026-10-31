@@ -546,7 +546,14 @@ public class Command {
             ((ValueCommand)comd).value = cmd;
         } else if ((hit = CommandKeyword.find(KEYWORDS, cmd)) != null) {
             // Δ207: a statement keyword (KEYWORDS): the matching row's parse factory builds the command
-            comd = hit.factory.parse(cmd, cmdDetails, state);
+            try {
+                comd = hit.factory.parse(cmd, cmdDetails, state);
+            } catch (IndexOutOfBoundsException e) {
+                // Wave-4 merge (found by Δ203): a statement cut short (`??`, `:?`, `http`, `else if '`) failed inside its
+                // factory with a JDK index error; say what is wrong instead
+                throw new GatfSelCodeParseError("Error parsing command at line "+cmdDetails[1]+" in file "+cmdDetails[2]+" ("+cmd.trim()+")",
+                        cmdDetails, "Incomplete statement: '"+state.unsanitize(cmd).trim()+"' is missing its argument or condition");
+            }
         } else if (cmd.trim().isEmpty()) {
             comd = new NoopCommand(cmdDetails, state);
         } else {
@@ -1626,15 +1633,28 @@ public class Command {
     	return c.noWait && !dbg.isEmpty() ? dbg + "__nowait__();" : dbg;
     }
 
+    /**
+     * Wave-4 merge (found by Δ203): the .sel path goes into a Java block comment marker; a '*' '/' in it (a directory
+     * name) ended the comment. esc() already doubles backslashes, so "*\/" can only come from here; readers decode it.
+     */
+    static String markerPath(Object path) {
+        return esc(path.toString().trim()).replace("*/", "*\\/");
+    }
+
+    /** The inverse of {@link #markerPath} for the path text read back from a marker. */
+    public static String markerPathDecode(String p) {
+        return p.replace("*\\/", "*/");
+    }
+
     private static String genDebugInfo_(Command c) {
     	if(c.fileLineDetails!=null && c.fileLineDetails.length>0) {
     		if(c instanceof CommentCommand || c instanceof MultiCommentCommand || c instanceof NoopCommand) return "";
     		if(isSubtestScope || c instanceof SubTestCommand) {
-    			return "/*GATF_ST_LINE@" + esc(c.fileLineDetails[2].toString().trim())+":"+c.fileLineDetails[1] + "*/__set__cln__(\""+(esc(c.fileLineDetails[2].toString().trim())+":"+c.fileLineDetails[1])+"\");";
+    			return "/*GATF_ST_LINE@" + markerPath(c.fileLineDetails[2])+":"+c.fileLineDetails[1] + "*/__set__cln__(\""+(esc(c.fileLineDetails[2].toString().trim())+":"+c.fileLineDetails[1])+"\");";
     		} else if(c instanceof BrowserCommand) {
-    			return "/*GATF_OP_LINE@" + esc(c.fileLineDetails[2].toString().trim())+":"+c.fileLineDetails[1] + "*/__set__cln__(\""+(esc(c.fileLineDetails[2].toString().trim())+":"+c.fileLineDetails[1])+"\");";
+    			return "/*GATF_OP_LINE@" + markerPath(c.fileLineDetails[2])+":"+c.fileLineDetails[1] + "*/__set__cln__(\""+(esc(c.fileLineDetails[2].toString().trim())+":"+c.fileLineDetails[1])+"\");";
     		}
-    		return "/*GATF_LINE@" + esc(c.fileLineDetails[2].toString().trim())+":"+c.fileLineDetails[1] + "*/__set__cln__(\""+(esc(c.fileLineDetails[2].toString().trim())+":"+c.fileLineDetails[1])+"\");";
+    		return "/*GATF_LINE@" + markerPath(c.fileLineDetails[2])+":"+c.fileLineDetails[1] + "*/__set__cln__(\""+(esc(c.fileLineDetails[2].toString().trim())+":"+c.fileLineDetails[1])+"\");";
     	}
     	return "";
     }

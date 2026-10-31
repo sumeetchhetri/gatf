@@ -41,6 +41,7 @@
         </args>
         <queryTimeoutSec>0</queryTimeoutSec>
         <allowWrites>false</allowWrites>
+        <compareTtl>false</compareTtl>
       </dataSourceList>
     </dataSourceList>
     <dataSourceHooks>

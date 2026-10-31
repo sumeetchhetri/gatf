@@ -1,0 +1,16 @@
+{
+  "mode" : "pairwise",
+  "profiles" : [ "dev", "staging" ],
+  "axes" : {
+    "client" : [ "web", "mobile", "partner" ]
+  },
+  "data" : {
+    "file" : "tests/data/products.csv",
+    "header" : true,
+    "idColumn" : "productId"
+  },
+  "exclude" : [ {
+    "profile" : "staging",
+    "client" : "partner"
+  } ]
+}

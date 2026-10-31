@@ -138,7 +138,6 @@ class TranspilerFuzzTest {
 
     /** Δ207 merge: genDebugInfo_ (Command.java) writes the .sel path into a Java block comment unescaped. */
     @Test
-    @org.junit.jupiter.api.Disabled("Δ207 merge: a .sel path holding '*/' (a directory whose name ends in '*') ends the GATF_LINE comment; fix in Command.genDebugInfo_")
     void aPathWithAStarSlashStillCompiles(@TempDir Path tmp) throws Exception {
         AcceptanceTestContext ctx = context(tmp);
         assertTrue(compileError(tmp, ctx, "star*/inner.sel", "open chrome\ngoto http://127.0.0.1/\nclick id@x\n") == null);
@@ -146,7 +145,6 @@ class TranspilerFuzzTest {
 
     /** Δ207 merge: after a var, Command.get reads a block comment as the var's raw value and emits it as Java, unescaped. */
     @Test
-    @org.junit.jupiter.api.Disabled("Δ207 merge: a /* */ block right after a var is emitted as raw Java; a backslash-u002A/ in it ends the comment and the rest is compiled as code")
     void aBlockCommentAfterAVarStaysAComment(@TempDir Path tmp) throws Exception {
         AcceptanceTestContext ctx = context(tmp);
         String sel = "open chrome\nvar v 'a'\n/* \\u002A/ x\nc */\n";
@@ -177,11 +175,11 @@ class TranspilerFuzzTest {
             String gen;
             try {
                 gen = Command.read(ctx.getResourceFile(rel), new ArrayList<String>(), ctx).javacode();
-            } catch (Command.GatfSelCodeParseError e) {
+            } catch (GatfSelCodeParseError e) {
                 parseErrors++;
                 if (sc.invalidLines.isEmpty()) problems.add(rel + ": a script with valid values only is a parse error (" + DocsDriftTest.reason(e) + ")\n" + sel);
-                List<Command.GatfSelCodeParseError> all = e.getAllErrors() != null && !e.getAllErrors().isEmpty() ? e.getAllErrors() : List.of(e);
-                for (Command.GatfSelCodeParseError pe : all) {
+                List<GatfSelCodeParseError> all = e.getAllErrors() != null && !e.getAllErrors().isEmpty() ? e.getAllErrors() : List.of(e);
+                for (GatfSelCodeParseError pe : all) {
                     Object[] d = pe.getDetails();
                     int ln = d != null && d[1] instanceof Integer ? (Integer) d[1] : -1;
                     if (ln < 1 || ln > sel.split("\n", -1).length) problems.add(rel + ": parse error without a line of the script (" + DocsDriftTest.reason(pe) + ")\n" + sel);

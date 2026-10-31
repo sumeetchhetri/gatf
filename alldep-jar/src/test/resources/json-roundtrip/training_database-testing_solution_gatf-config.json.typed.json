@@ -32,7 +32,8 @@
       "newResourceCheckoutTimeMs" : 1000,
       "args" : [ "elasticsearch", "http://127.0.0.1:8090/search", "", "", "allowWrites=true", "queryTimeoutSec=10" ],
       "queryTimeoutSec" : 0,
-      "allowWrites" : false
+      "allowWrites" : false,
+      "compareTtl" : false
     } ],
     "dataSourceHooks" : [ {
       "hookName" : "seedLegacyOrder",

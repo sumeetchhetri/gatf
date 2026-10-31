@@ -14,14 +14,14 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | Seleasy commands | 158 | 128 | 30 | 81.0 % |
 | CLI commands | 19 | 6 | 13 | 31.6 % |
 | CLI flags | 89 | 51 | 38 | 57.3 % |
-| Config fields | 208 | 87 | 121 | 41.8 % |
+| Config fields | 209 | 88 | 121 | 42.1 % |
 | REST endpoints | 70 | 35 | 35 | 50.0 % |
 | SPA routes | 12 | 12 | 0 | 100.0 % |
 | Importers | 7 | 7 | 0 | 100.0 % |
 | Exporters | 2 | 2 | 0 | 100.0 % |
 | Plugins | 9 | 6 | 3 | 66.7 % |
-| Declared by cards | 326 | 326 | 0 | 100.0 % |
-| **Total** | 900 | 660 | 240 | 73.3 % |
+| Declared by cards | 343 | 343 | 0 | 100.0 % |
+| **Total** | 918 | 678 | 240 | 73.9 % |
 
 ## Seleasy commands
 
@@ -429,6 +429,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `GatfTestDataSource.args` | *gap* |
 | `GatfTestDataSource.queryTimeoutSec` | `DataSourceLifecycleTest` |
 | `GatfTestDataSource.allowWrites` | `DbFixturesH2Test#writesNeedAllowWritesAndNeverRunUnderAProtectedProfile`, `DbStepsAcceptTest#writesAreRefusedWithoutAllowWritesOrUnderAProtectedProfile` |
+| `GatfTestDataSource.compareTtl` | `DbStepsAcceptTest#compareTtlIsCarriedFromTheConfigToTheDataSource`, `FixtureLimitsTest#redisTtlIsRecordedRestoredAndComparedOnlyWhenAsked` |
 | `GatfTestDataProvider.dataSourceName` | *gap* |
 | `GatfTestDataProvider.providerName` | *gap* |
 | `GatfTestDataProvider.providerClass` | *gap* |
@@ -972,8 +973,23 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `transport.cdp-endpoint-discovery` | `CdpClientTest#gridEndpointIsSeCdpRewrittenToTheGridAddress`, `CdpClientTest#gridSessionThroughRemoteWebDriverAttaches`, `CdpClientTest#gridSessionThroughRemoteWebDriverGetsRewriteAndAuth`, `CdpClientTest#handshakeCarriesGridBasicAuthButNeverPrintsIt`, `CdpClientTest#localEndpointIsDebuggerAddressThenJsonVersion`, `CdpClientTest#onlyChromiumSessionsHaveAnEndpoint`, `CdpClientTest#rewriteOnlyInternalHosts` |
 | `transport.cdp-per-feature-degrade` | `CdpClientTest#anUnknownMethodSaysMethodNotFound`, `CdpTransportPortTest#aChangedEventShapeTurnsThatFeatureOffAndHybridFallsBackToBidi`, `CdpTransportPortTest#aMethodChromeDroppedTurnsThatFeatureOffWithOneWarning`, `CdpTransportPortTest#netapixDegradeNeverLeavesPausedResponsesHanging`, `CdpTransportPortTest#uploadFallsBackToSendKeysWhenTheDomMethodsAreGone` |
 | `build.no-cdp-binding` | `ReleaseHygieneTest#dependabotWatchesTheSeleniumVersionProperty`, `CdpClientTest#noCdpBindingOnTheClasspath`, `CdpClientTest#seleniumCoreIsOneVersion` |
+| `transport.cdp-profiler-over-cdp-client` | `CdpProfilerPortTest#aProfilerMethodChromeDroppedDegradesThatFeatureOnce`, `CdpProfilerPortTest#coverageGoesOverTheCdpClientWithTheSameShapeAsBefore`, `CdpProfilerPortTest#cpuProfileGoesOverTheCdpClientNotGoogCdpExecute`, `CdpProfilerPortTest#noClientFallsBackToHasCdpAsBefore`, `CdpProfilerPortTest#withoutAClientOrHasCdpThereIsNoProfilerAndNothingIsCalled`, `trace-e2e.sh` |
+| `report.cdp-degraded-features` | `CdpProfilerPortTest#theSeleniumSummaryReportListsDegradedFeatures`, `CdpProfilerPortTest#theTraceHeaderListsDegradedFeaturesOnlyWhenThereAreSome`, `Header.test.tsx`, `degraded.test.ts`, `ReportViewer.test.tsx` |
+| `transport.cdp-clientconfig-auth` | `CloudCdpAuthTest#clientConfigAuthReachesTheCdpHandshakeAndNeverTheOutput`, `CdpAuthTest#onlyTheGridsOwnHostOrCloudDomainGetsTheCredentials`, `CdpAuthTest#registeredCredentialsReachTheHandshakeAndAreNeverPrinted`, `CdpAuthTest#theRegistryIsBounded`, `CdpAuthTest#urlUserInfoWinsAndUnknownSessionsGetNothing` |
+| `logging.cdp-version-warning-quiet` | `CdpVersionWarningTest` |
+| `ci.cdp-dev-channel-early-warning` | `CdpVersionWarningTest#theWeeklyDevChannelJobRunsBothProtocolsAndFailsVisibly` |
 | `runtime.json.jackson2-only` | `JsonRoundTripGoldenTest#jackson1IsNotOnTheClasspath`, `JsonRoundTripGoldenTest#sampleConfigsRoundTripByteIdentically` |
 | `ui.server.upgrade-connection-close` | `CacheLessStaticHttpHandlerTest#anUnhandledUpgradeRequestIsAnsweredWithConnectionClose` |
+| `matrix.expansion.pairwise` | `MatrixPairwiseTest#pairwiseCoversEveryPairOfProfileBrowserAxisAndDataWithFewerRows`, `MatrixPairwiseTest#theSeedPicksTheRowsAndTheDefaultSeedIsFixed`, `MatrixRunnerTest#pairwiseRunWithNamedAxesAndExclusionsReportsTheCartesianCountAndRunsEveryRow`, `PairwiseGeneratorTest` |
+| `matrix.exclude-require` | `MatrixPairwiseTest#badRulesAndAxesFailBeforeAnyRowWithoutLeakingDataValues`, `MatrixPairwiseTest#excludeDropsMatchingRowsInEveryModeAndPairwiseStillCoversTheRest`, `MatrixPairwiseTest#requireKeepsOnlyMatchingRowsAndDataColumnsCanBeKeys`, `PairwiseGeneratorTest#randomExcludeAndRequireRulesAreHonouredAndEveryAllowedPairIsCovered` |
+| `matrix.named-axes` | `MatrixPairwiseTest#namedAxisValuesBecomeRowVariablesAndAreInTheSummary` |
+| `matrix.legacy-expansion-unchanged` | `MatrixPairwiseTest#cartesianAndZipWithoutTheNewKeysExpandExactlyAsBefore`, `MatrixPairwiseTest#plainCartesianAndZipSummariesAndConsoleNotesAreUnchanged` |
+| `report.matrix-pairwise-summary` | `MergedReportMatrix.test.tsx` |
+| `training.data-matrices-pairwise` | `TrainingCurriculumTest#everyLabHasItsPageAndEveryModulePageHasALab`, `TrainingLabsIT#everyLabSolutionRunsGreenAndNoStartStateDoes` |
+| `db.fixtures.redis-ttl` | `FixtureLimitsTest#redisTtlIsRecordedRestoredAndComparedOnlyWhenAsked`, `FixtureLimitsTest#ttlChangeIsAnUpdatedRowOnlyBeyondTheTolerance` |
+| `db.fixtures.neo4j-relationships` | `FixtureLimitsAdversarialTest`, `FixtureLimitsTest#neo4jRestoreRecreatesADeletedRelationshipAfterItsNodes`, `FixtureLimitsTest#neo4jTracksRelationshipsBetweenKeyedLabels` |
+| `db.fixtures.search-created-index-drop` | `FixtureLimitsTest#anIndexSomeoneElseDroppedFirstIsNotAnError`, `FixtureLimitsTest#teardownDropsOnlyTheIndicesTheSeedCreated` |
+| `db.fixtures.mongo-case-sensitive` | `FixtureLimitsTest#mongoCollectionNamesAreCaseSensitive` |
 
 ## Gap list
 
