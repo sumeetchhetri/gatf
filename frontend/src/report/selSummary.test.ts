@@ -110,11 +110,60 @@ describe('selenium run summary counts (Δ163p bug 9)', () => {
       ['a (1)', '', 'SUCCESS', '', '1s'],
       ['a (1) [soft warning]', '', 'FAILED', 'soft warning', '1s'],
     ] } }] } });
-    expect(s.subtests).toEqual({ total: 1, passed: 1, failed: 0, notrun: 0 }); // base: 3 subtests, 1 "failed"
+    // 6.0.x (Sumeet): a warn checkpoint is a forced failure, so its subtest counts as failed (flagged as warned)
+    expect(s.subtests).toEqual({ total: 1, passed: 0, failed: 1, notrun: 0 }); // base: 3 subtests, 1 "failed"
+    expect(s.warned).toBe(1);
+    expect(s.blocks[0].subtests[0].warned).toBe(true);
     expect(s.checks).toEqual({ total: 2, passed: 1, warned: 1 });
     expect(s.blocks[0].scriptChecks.map((c) => [c.name, c.time])).toEqual([['top level ok', '']]);
     expect(s.seconds).toBe(4);
-    expect(passRate(s).rate).toBe(100);
+    expect(passRate(s).rate).toBe(0);
+  });
+
+  it("6.0.x: Sumeet's report: a subtest that fires a warn checkpoint counts as failed, and so does its script", () => {
+    const rows: (string | null)[][] = [['-', 'r.html', 'SUCCESS', '', '135s']];
+    const names = ['Masters Config Popup (3)', 'Login (1) (username: u1)', 'Masters Config Popup (8)', 'Get the Admission (1)', 'Cancel Admission (1)', 'Logout (1)', 'Login (2) (username: u2)', 'Open Coversheet (1)'];
+    for (const n of names) rows.push([n, '', 'SUCCESS', '', '3s']);
+    rows.push(['Login (1) (username: u1) [Pass- Login Successfull]', '', 'SUCCESS', '', '1s']);
+    rows.push(['Get the Admission (1) [Pass- Admitted]', '', 'SUCCESS', '', '1s']);
+    rows.push(['Cancel Admission (1) [Pass-Admission cancelled successfully]', '', 'SUCCESS', '', '1s']);
+    rows.push(['Login (2) (username: u2) [Pass- Login Successfull]', '', 'SUCCESS', '', '1s']);
+    rows.push(['Open Coversheet (1) [Fail - Patient is dispalying even after admission is cancelled]', '', 'FAILED', 'Fail - Patient is dispalying even after admission is cancelled', '1s']);
+    const s = summarise({ type: 'selenium-summary', sessionId: 9, attempt: 0, testsMap: { local: [{ 'Bug_clinical_134874.sel': { 'chrome-0': rows as never } }] } });
+    expect(s.subtests).toEqual({ total: 8, passed: 7, failed: 1, notrun: 0 });
+    expect(s.warned).toBe(1);
+    expect(s.checks).toEqual({ total: 5, passed: 4, warned: 1 });
+    expect(s.scripts).toEqual({ total: 1, passed: 0, failed: 1, notrun: 0 });
+    expect(s.blocks[0].outcome).toBe('failed');
+    expect(s.blocks[0].mainFailed).toBe(false);
+    expect(passRate(s).rate).toBe(87.5);
+    expect(visible(s.blocks[0], 'failed').rows.map((r) => r.name)).toEqual(['Open Coversheet (1)']);
+  });
+
+  it('6.0.x: a warn checkpoint outside any subtest fails the script, not a subtest', () => {
+    const s = summarise({ type: 'selenium-summary', sessionId: 7, attempt: 0, testsMap: { local: [{ 't.sel': { c: [
+      ['-', '', 'SUCCESS', '', '4s'],
+      ['null [stock looked low]', '', 'FAILED', 'stock looked low', '1s'],
+      ['a (1)', '', 'SUCCESS', '', '1s'],
+    ] } }] } });
+    expect(s.subtests).toEqual({ total: 1, passed: 1, failed: 0, notrun: 0 });
+    expect(s.blocks[0].mainWarned).toBe(true);
+    expect(s.blocks[0].outcome).toBe('failed');
+    expect(s.mainFailures).toBe(1);
+    expect(passRate(s).rate).toBe(50);
+  });
+
+  it('6.0.x: a hard failure in the main flow is still "outside any subtest" when a subtest only warned', () => {
+    const s = summarise({ type: 'selenium-summary', sessionId: 7, attempt: 0, testsMap: { local: [{ 't.sel': { c: [
+      ['-', '', 'FAILED', 'no such element: #no-such', '4s'],
+      ['ok1 (1)', '', 'SUCCESS', '', '1s'],
+      ['w1 (1)', '', 'SUCCESS', '', '1s'],
+      ['w1 (1) [soft warning]', '', 'FAILED', 'soft warning', '1s'],
+    ] } }] } });
+    expect(s.subtests).toEqual({ total: 2, passed: 1, failed: 1, notrun: 0 });
+    expect(s.blocks[0].mainFailed).toBe(true);
+    expect(s.mainFailures).toBe(1);
+    expect(passRate(s)).toEqual({ rate: 33.3, passed: 1, failed: 2, notrun: 0 });
   });
 
   it('verifier round: 10,000 subtests with 10,000 checkpoints summarise in well under a second', () => {

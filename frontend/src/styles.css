@@ -978,6 +978,14 @@ select.sf-input { max-width: none; }
 .rv-script-time { margin-left: auto; color: var(--muted); }
 .rv-script-error { color: var(--red); padding: 4px 0 8px; white-space: pre-wrap; }
 .rv-check { margin: 2px 0 0 14px; font-family: var(--mono); }
+/* 6.0.x: the subtest name has its own column; checkpoints and errors sit in "Checks and errors" as tag + message rows */
+.rv-details { min-width: 240px; }
+.rv-details .rv-check, .rv-script-checks .rv-check { margin: 0 0 3px; display: flex; align-items: baseline; gap: 8px; font-family: inherit; }
+.rv-check-tag { flex: 0 0 auto; font: 600 10px/16px var(--mono); letter-spacing: .04em; padding: 0 6px; border-radius: 4px; border: 1px solid currentColor; }
+.rv-check-msg { color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.rv-details .rv-err { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.rv-script-checks { margin: 2px 0 8px 14px; }
+.grid-table tr.st-warn td.rv-subtest-name .linkish { color: inherit; }
 /* status text mixed toward --text: >= 4.5:1 on --panel / --bg in both themes (light --green alone is ~3:1) */
 .rv-stat .st-pass, .rv-script-counts .st-pass, .rv-check.st-pass { color: color-mix(in srgb, var(--green) 70%, var(--text)); }
 .rv-stat .st-fail, .rv-script-counts .st-fail, .rv-check.st-fail { color: color-mix(in srgb, var(--red) 70%, var(--text)); }
@@ -1004,3 +1012,19 @@ select.sf-input { max-width: none; }
 @media (min-width: 701px) { .tf-view .tf-list { flex-basis: 264px; max-width: 320px; } }
 /* Δ163p: toolbar buttons share one height whatever the glyph font (macOS's emoji font made ▶ 🐞 👁 🩹 a few px taller) */
 .tf-view .tf-content-head .btn { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; height: 26px; line-height: 1; }
+
+/* 6.0.x: the Test Files list keeps a fixed 240px slot, so the editor never reflows. While the pointer rests on the list
+   (or it has keyboard focus) and a name is cut off, the list widens OVER the editor to fit its longest name, up to
+   60% of the window, and narrows again on leave. Phone width keeps the stacked layout. */
+.tf-list-slot { display: flex; flex: 0 0 auto; min-width: 0; }
+@media (min-width: 701px) {
+  .tf-split:not(.tf-list-hidden) > .tf-list-slot { position: relative; flex: 0 0 240px; }
+  .tf-split:not(.tf-list-hidden) > .tf-list-slot > .tf-list { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; max-width: none; z-index: 4; background: var(--bg); }
+  .tf-split:not(.tf-list-hidden) > .tf-list-slot > .tf-list.wide {
+    width: max-content; min-width: 100%; max-width: min(60vw, 720px); padding-right: 8px;
+    border-right: 1px solid var(--border); box-shadow: 6px 0 18px rgba(0, 0, 0, .18);
+  }
+}
+@media (max-width: 700px) {
+  .tf-list-slot > .tf-list { flex: 1 1 auto; }
+}

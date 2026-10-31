@@ -307,7 +307,10 @@ test.describe('Δ163p bug 9: run summary counts (needs a browser)', () => {
     await expect(page.getByTestId('sel-script-counts')).toContainText('4 subtests: 2 passed · 1 failed · 1 not run · 1 check');
     const rows = page.locator('.rv-block .grid-table tbody tr');
     await expect(rows).toHaveCount(4);
-    await expect(rows.filter({ hasText: 'chk (1)' }).locator('.rv-check')).toHaveText('✓ Heading shown');
+    // 6.0.x: the checkpoint sits in "Checks and errors" as a tag + message, the subtest name alone in its column
+    await expect(rows.filter({ hasText: 'chk (1)' }).locator('.rv-check-tag')).toHaveText('PASS');
+    await expect(rows.filter({ hasText: 'chk (1)' }).locator('.rv-check-msg')).toHaveText('Heading shown');
+    await expect(rows.filter({ hasText: 'chk (1)' }).locator('.rv-subtest-name')).toHaveText('chk (1)');
     await page.getByRole('button', { name: /^Failed/ }).click();
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toContainText('bad1 (1)');
@@ -334,13 +337,17 @@ test.describe('Δ163p bug 9: run summary counts (needs a browser)', () => {
     const sub = page.getByTestId('sel-count-subtests');
     await expect(sub.locator('.rv-stat-num')).toHaveText('2'); // ok1, w1: neither "null [top level ok]" nor the warn row
     await expect(sub).toContainText('+ 1 script failed outside any subtest');
+    // 6.0.x: w1 passed but fired a warn checkpoint: it counts as failed, flagged as warned
+    await expect(sub).toContainText('1 passed');
+    await expect(sub).toContainText('1 failed (1 warned)');
+    await expect(page.locator('.rv-block .grid-table tbody tr', { hasText: 'w1 (1)' })).toContainText('WARNED');
     await expect(page.getByTestId('sel-pass-rate')).not.toContainText('100%'); // the base view said 100% for a failed run
     await expect(page.getByTestId('sel-count-checks')).toContainText('1 passed');
     await expect(page.getByTestId('sel-count-checks')).toContainText('1 warned');
-    await expect(page.locator('.rv-script-check')).toHaveText('✓ top level ok');
+    await expect(page.locator('.rv-script-checks .rv-check-msg')).toHaveText('top level ok');
     await expect(page.getByTestId('sel-script-counts')).toContainText('failed outside any subtest');
     await page.getByRole('button', { name: /^Failed/ }).click();
-    await expect(page.getByRole('button', { name: /^Failed/ })).toContainText('1');
+    await expect(page.getByRole('button', { name: /^Failed/ })).toContainText('2'); // w1 (warned) + the main flow
     await expect(page.locator('.rv-script-error')).toContainText('no-such');
   });
 

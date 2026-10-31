@@ -20,6 +20,14 @@ Java 21 jar with a web console, a trace viewer, a step debugger and a VS Code ex
 
 > The primary goal of GATF is automation with simplicity.
 
+**Documentation: [sumeetchhetri.github.io/gatf](https://sumeetchhetri.github.io/gatf/)** ·
+[Getting started](https://sumeetchhetri.github.io/gatf/docs/guide/getting-started/install) ·
+[seleasy reference](https://sumeetchhetri.github.io/gatf/docs/seleasy/REFERENCE) ·
+[How-to guides](https://sumeetchhetri.github.io/gatf/docs/how-to) ·
+[Configuration](https://sumeetchhetri.github.io/gatf/docs/reference/configuration) ·
+[Release notes](https://sumeetchhetri.github.io/gatf/docs/guide/release-notes) ·
+[Downloads](https://sumeetchhetri.github.io/gatf/downloads)
+
 - [Capabilities](#capabilities)
 - [Install](#install) · [Quick start](#quick-start) · [Commands](#commands)
 - [Console output, logs and exit codes](#console-output-logs-and-exit-codes) · [Running in CI](#running-in-ci)
@@ -431,6 +439,8 @@ Set `GATF_CLOUD=browserstack|saucelabs|lambdatest` (or `-Dgatf.cloud`) and the v
 **Real devices (Appium 2).** `open appium-android|appium-ios` drives Appium 2 (UiAutomator2 / XCUITest), locally at `GATF_APPIUM_URL` / the driver config `url` / `http://127.0.0.1:4723`, or with `GATF_CLOUD` on BrowserStack App Automate, Sauce Labs Real Devices or LambdaTest Real Devices: set `GATF_CLOUD_DEVICE` (the provider's device name), `GATF_CLOUD_APP` (your uploaded app: `bs://…`, `storage:filename=…`, `lt://…`; not needed for mobile web), optionally `GATF_CLOUD_OS_VERSION`, with the same credential variables. Local-only capabilities (app path, udid, ports) are not sent to the cloud. The touch commands become W3C touch actions; on a desktop browser they are a step error.
 
 ## Documentation
+
+The full documentation, with search, versioned per release, is on the **[GATF website](https://sumeetchhetri.github.io/gatf/)**: [getting started](https://sumeetchhetri.github.io/gatf/docs/guide/getting-started/install), [concepts](https://sumeetchhetri.github.io/gatf/docs/guide/concepts), [how-to guides](https://sumeetchhetri.github.io/gatf/docs/how-to), the generated [reference](https://sumeetchhetri.github.io/gatf/docs/reference) (configuration, CLI, REST API, seleasy keywords), [training](https://sumeetchhetri.github.io/gatf/docs/training), [release notes](https://sumeetchhetri.github.io/gatf/docs/guide/release-notes) and [downloads](https://sumeetchhetri.github.io/gatf/downloads). The same pages live in [`docs/`](docs/) in this repository:
 
 | Guide | What it covers |
 |---|---|
