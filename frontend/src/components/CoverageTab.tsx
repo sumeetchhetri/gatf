@@ -36,8 +36,8 @@ function Table({ rows }: { rows: CovRow[] }) {
         <tr>
           <th>File</th>
           <th>Coverage</th>
-          <th>Used</th>
-          <th>Total</th>
+          <th className="num">Used</th>
+          <th className="num">Total</th>
         </tr>
       </thead>
       <tbody>

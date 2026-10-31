@@ -103,8 +103,8 @@ export function NetworkTab({ trace, currentTime }: { trace: Trace; currentTime: 
                 <th>Status</th>
                 <th>Type</th>
                 <th>URL</th>
-                <th>Size</th>
-                <th>Time</th>
+                <th className="num">Size</th>
+                <th className="num">Time</th>
               </tr>
             </thead>
             <tbody>
