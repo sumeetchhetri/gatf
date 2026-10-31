@@ -108,7 +108,32 @@ class HttpParityTest {
                 || section.contains("body: <html><head><title>500 Internal Server Error</title>")) {
             return section.replaceAll("body: <html>.*", "body: (server error page)");
         }
-        return section;
+        return sortedListing(section);
+    }
+
+    /**
+     * Wave-5 merge: /testcasefiles lists files in the file system's own order (ext4 hash order where the goldens were
+     * recorded, APFS order on a Mac), which neither server decides. Compare such a [[path, attrs], ...] body as a set.
+     */
+    static String sortedListing(String section) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?m)^body: (\\[\\[\".*\\]\\])\\s*$").matcher(section);
+        if (!m.find()) return section;
+        try {
+            com.fasterxml.jackson.databind.ObjectMapper om = new com.fasterxml.jackson.databind.ObjectMapper();
+            List<List<Object>> rows = om.readValue(m.group(1), new com.fasterxml.jackson.core.type.TypeReference<List<List<Object>>>() {});
+            rows.sort(java.util.Comparator.comparing(r -> String.valueOf(r.get(0))));
+            return section.substring(0, m.start(1)) + om.writeValueAsString(rows) + section.substring(m.end(1));
+        } catch (Exception e) {
+            return section;
+        }
+    }
+
+    @Test
+    void aFileListingComparesInAnyOrder() {
+        String linux = "status: 200\nbody: [[\"cases.xml\",\"\"],[\"a.sel\",\"\"],[\"up.sel\",\"\"],[\"sub/b.sel\",\"\"]]";
+        String mac = "status: 200\nbody: [[\"up.sel\",\"\"],[\"cases.xml\",\"\"],[\"a.sel\",\"\"],[\"sub/b.sel\",\"\"]]";
+        assertEquals(comparable(linux), comparable(mac));
+        assertTrue(!comparable(linux).equals(comparable(mac.replace("up.sel", "up2.sel"))), "a different file still differs");
     }
 
     @Test
