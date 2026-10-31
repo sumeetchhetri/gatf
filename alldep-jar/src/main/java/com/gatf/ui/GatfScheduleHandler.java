@@ -20,11 +20,11 @@ import java.util.Map;
 
 import javax.ws.rs.core.MediaType;
 
-import org.glassfish.grizzly.http.Method;
-import org.glassfish.grizzly.http.server.HttpHandler;
-import org.glassfish.grizzly.http.server.Request;
-import org.glassfish.grizzly.http.server.Response;
-import org.glassfish.grizzly.http.util.HttpStatus;
+import com.gatf.ui.http.Method;
+import com.gatf.ui.http.GatfHttpHandler;
+import com.gatf.ui.http.GatfRequest;
+import com.gatf.ui.http.GatfResponse;
+import com.gatf.ui.http.HttpStatus;
 
 import com.gatf.executor.core.AcceptanceTestContext;
 import com.gatf.executor.core.WorkflowContextHandler;
@@ -38,7 +38,7 @@ import com.gatf.schedule.ScheduleService;
  *   GET  /schedules/history?limit=N&id=X    -> { runs:[RunRecord...] } newest first
  *   POST /schedules/run?id=X                -> 202 { run } (queued) | 409 { run } (skipped: overlap or disabled) | 404
  */
-public class GatfScheduleHandler extends HttpHandler {
+public class GatfScheduleHandler implements GatfHttpHandler {
 
     private final GatfConfigToolMojoInt mojo;
     private final ScheduleService schedules;
@@ -49,7 +49,7 @@ public class GatfScheduleHandler extends HttpHandler {
     }
 
     @Override
-    public void service(Request request, Response response) throws Exception {
+    public void service(GatfRequest request, GatfResponse response) throws Exception {
         AcceptanceTestContext.checkAuthAndSetCors(mojo, request, response);
         if (response.getStatus() == 401) return;
         response.setHeader("Cache-Control", "no-cache, no-store");
@@ -126,7 +126,7 @@ public class GatfScheduleHandler extends HttpHandler {
         return e;
     }
 
-    static void writeJson(Response response, HttpStatus status, Object o) throws Exception {
+    static void writeJson(GatfResponse response, HttpStatus status, Object o) throws Exception {
         byte[] b = WorkflowContextHandler.OM.writeValueAsBytes(o);
         response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_JSON + "; charset=utf-8");

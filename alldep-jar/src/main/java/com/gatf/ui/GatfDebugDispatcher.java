@@ -22,9 +22,9 @@ import java.util.Map;
 import javax.ws.rs.core.MediaType;
 
 import org.apache.commons.lang3.StringUtils;
-import org.glassfish.grizzly.http.server.Request;
-import org.glassfish.grizzly.http.server.Response;
-import org.glassfish.grizzly.http.util.HttpStatus;
+import com.gatf.ui.http.GatfRequest;
+import com.gatf.ui.http.GatfResponse;
+import com.gatf.ui.http.HttpStatus;
 
 import com.gatf.GatfPlugin;
 import com.gatf.executor.core.GatfExecutorConfig;
@@ -43,7 +43,7 @@ final class GatfDebugDispatcher {
     private GatfDebugDispatcher() {}
 
     /** GET ?action=debugStream — server-push of {s,r,p,n,v,t} frames (SSE). */
-    static void streamDebug(Request request, Response response) throws Exception {
+    static void streamDebug(GatfRequest request, GatfResponse response) throws Exception {
 					// Server-push debug channel (delta-040): stream {s,r,p,n,v,t} over SSE, pushing on change.
 					// Replaces the client's ~900ms heartbeat poll. Commands still arrive on PUT ?action=debug.
 					String dsSessionId = request.getParameter("sessionId");
@@ -80,7 +80,7 @@ final class GatfDebugDispatcher {
     }
 
     /** PUT ?action=debug — returns {status, body, contentType, null} exactly as executeTest did. */
-    static Object[] dispatch(GatfConfigToolMojoInt mojo, GatfPlugin executorMojo, GatfExecutorConfig gatfConfig, Request request,
+    static Object[] dispatch(GatfConfigToolMojoInt mojo, GatfPlugin executorMojo, GatfExecutorConfig gatfConfig, GatfRequest request,
             String testcaseFileName, String sessionId, int selDbgline, boolean selDbgBrkRemove) throws Exception {
         Map<String, Object> out = new HashMap<>();
                     	if(selDbgline<-8) {

@@ -26,9 +26,6 @@ import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.plugins.annotations.ResolutionScope;
 import org.apache.maven.project.MavenProject;
-import org.glassfish.grizzly.http.server.HttpServer;
-import org.glassfish.grizzly.http.server.NetworkListener;
-import org.glassfish.grizzly.http.server.Request;
 
 import com.gatf.GatfPlugin;
 import com.gatf.executor.core.AcceptanceTestContext;
@@ -36,6 +33,8 @@ import com.gatf.executor.core.GatfTestCaseExecutorMojo;
 import com.gatf.executor.core.TestCase;
 import com.gatf.executor.core.WorkflowContextHandler;
 import com.gatf.generator.core.GatfTestGeneratorMojo;
+import com.gatf.ui.http.GatfHttpServer;
+import com.gatf.ui.http.GatfRequest;
 
 /**
  * @author Sumeet Chhetri
@@ -74,7 +73,7 @@ public class GatfConfigToolMojo extends AbstractMojo implements GatfConfigToolMo
 	}
 	
 	public void execute() throws MojoExecutionException, MojoFailureException {
-		HttpServer server = new HttpServer();
+		GatfHttpServer server = GatfHttpServer.create(ipAddress, port);   // Δ220: Jetty 12 behind com.gatf.ui.http
 
         final GatfConfigToolMojo mojo = this;
         
@@ -83,8 +82,6 @@ public class GatfConfigToolMojo extends AbstractMojo implements GatfConfigToolMo
         GatfConfigToolUtil.createConfigFileIfNotExists(mojo, false, null);
         
         GatfConfigToolUtil.createServerApiAndIssueTrackingApiFilesIfNotExists(mojo);
-        
-        server.addListener(new NetworkListener("ConfigServer", ipAddress, port));
         
         GatfConfigToolUtil.handleRootContext(server, mojo);
         Function<String, GatfPlugin> f = new Function<String, GatfPlugin>() {
@@ -104,23 +101,23 @@ public class GatfConfigToolMojo extends AbstractMojo implements GatfConfigToolMo
 			}
 		};
         
-        server.getServerConfiguration().addHttpHandler(new GatfConfigurationHandler(mojo, f), "/configure");
+        server.addHttpHandler(new GatfConfigurationHandler(mojo, f), "/configure");
         
-        server.getServerConfiguration().addHttpHandler(new GatfReportsHandler(mojo, f), "/reports");
+        server.addHttpHandler(new GatfReportsHandler(mojo, f), "/reports");
         
-        server.getServerConfiguration().addHttpHandler(new GatfMiscHandler(mojo), "/misc");
+        server.addHttpHandler(new GatfMiscHandler(mojo), "/misc");
         
-        server.getServerConfiguration().addHttpHandler(new GatfTestCaseFilesHandler(mojo), "/testcasefiles");
+        server.addHttpHandler(new GatfTestCaseFilesHandler(mojo), "/testcasefiles");
         
-        server.getServerConfiguration().addHttpHandler(new GatfTestCaseHandler(mojo), "/testcases");
+        server.addHttpHandler(new GatfTestCaseHandler(mojo), "/testcases");
 		
-        server.getServerConfiguration().addHttpHandler(new GatfPluginExecutionHandler(mojo, f), "/execute");
+        server.addHttpHandler(new GatfPluginExecutionHandler(mojo, f), "/execute");
         
-        server.getServerConfiguration().addHttpHandler(new GatfProfileHandler(mojo, f), "/profile");
+        server.addHttpHandler(new GatfProfileHandler(mojo, f), "/profile");
 		
 		try {
 		    UiGuard.setPolicy(UiSecurity.Policy.forBind(ipAddress, System.getenv("GATF_UI_ALLOWED_HOSTS"), System.getenv("GATF_UI_CORS_ORIGINS"), System.getenv("cors.enabled")));   // Δ188
-		    UiGuard.guardAll(server.getServerConfiguration());   // Δ188: Host/Origin rules on every handler
+		    UiGuard.guardAll(server.routes());   // Δ188: Host/Origin rules on every handler
 		    server.start();
 		    new File("gatf.ctrl").createNewFile();
 		    while(new File("gatf.ctrl").exists()) {
@@ -156,7 +153,7 @@ public class GatfConfigToolMojo extends AbstractMojo implements GatfConfigToolMo
 	}
 
 	@Override
-	public boolean isAuthenticated(Request request) {
+	public boolean isAuthenticated(GatfRequest request) {
 		return false;
 	}
 }

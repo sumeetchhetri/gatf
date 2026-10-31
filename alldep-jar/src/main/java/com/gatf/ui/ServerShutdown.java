@@ -15,10 +15,9 @@
 */
 package com.gatf.ui;
 
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import org.glassfish.grizzly.http.server.HttpServer;
+import com.gatf.ui.http.GatfHttpServer;
 
 /**
  * Δ204: a graceful stop for the GATF server. Removing {@code gatf.ctrl} used to end the control loop and leave the
@@ -35,7 +34,7 @@ public final class ServerShutdown {
     private ServerShutdown() {}
 
     /** An idempotent stop for {@code server} and {@code schedules} (either may be null). */
-    public static Runnable stopper(HttpServer server, com.gatf.schedule.ScheduleService schedules) {
+    public static Runnable stopper(GatfHttpServer server, com.gatf.schedule.ScheduleService schedules) {
         AtomicBoolean done = new AtomicBoolean();
         return () -> {
             if (!done.compareAndSet(false, true)) return;
@@ -45,12 +44,8 @@ public final class ServerShutdown {
             if (server != null && server.isStarted()) {
                 long grace = Math.max(0L, Long.getLong(GRACE_PROP, 10L));
                 try {
-                    server.shutdown(grace, TimeUnit.SECONDS).get(grace + 5, TimeUnit.SECONDS);
-                    server.shutdownNow();   // in-flight requests are done: release the transport and mark it stopped
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    server.shutdownNow();
-                } catch (Exception e) {
+                    server.shutdown(grace * 1000L);   // Δ220: stop accepting, let in-flight requests finish, then close
+                } catch (RuntimeException e) {
                     server.shutdownNow();
                 }
             }
@@ -58,7 +53,7 @@ public final class ServerShutdown {
     }
 
     /** {@link #stopper}, also registered as a JVM shutdown hook. Run it when the control loop ends. */
-    public static Runnable install(HttpServer server, com.gatf.schedule.ScheduleService schedules) {
+    public static Runnable install(GatfHttpServer server, com.gatf.schedule.ScheduleService schedules) {
         Runnable stop = stopper(server, schedules);
         Thread hook = new Thread(stop, "gatf-server-stop");
         try {

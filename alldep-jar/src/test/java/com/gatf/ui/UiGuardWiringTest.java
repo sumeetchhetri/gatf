@@ -42,7 +42,7 @@ class UiGuardWiringTest {
         int end = s.indexOf("protected static void createServerApiAndIssueTrackingApiFilesIfNotExists", exec);
         assertThat(exec).isPositive();
         String body = s.substring(exec, end > exec ? end : s.length());
-        int guard = body.indexOf("UiGuard.guardAll(server.getServerConfiguration())");
+        int guard = body.indexOf("UiGuard.guardAll(server.routes())");
         int start = body.indexOf("server.start()");
         int lastAdd = body.lastIndexOf("addHttpHandler(");
         assertThat(guard).as("guardAll is called in execute()").isPositive();

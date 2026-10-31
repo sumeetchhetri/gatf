@@ -15,7 +15,7 @@
 */
 package com.gatf.ui;
 
-import org.glassfish.grizzly.http.server.Request;
+import com.gatf.ui.http.GatfRequest;
 
 import com.gatf.executor.core.AcceptanceTestContext;
 import com.gatf.executor.core.TestCase;
@@ -32,5 +32,5 @@ public interface GatfConfigToolMojoInt {
 	
 	void setAuthTestCase(TestCase tc);
 	
-	boolean isAuthenticated(Request request);
+	boolean isAuthenticated(GatfRequest request);
 }

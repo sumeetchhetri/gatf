@@ -21,8 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.File;
 import java.net.ServerSocket;
 import java.nio.file.Path;
-import org.glassfish.grizzly.http.server.HttpServer;
-import org.glassfish.grizzly.http.server.NetworkListener;
+import com.gatf.ui.http.GatfHttpServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -40,8 +39,7 @@ class ServerShutdownTest {
     @Test
     void stopsTheListenerAndIsIdempotent() throws Exception {
         int port = freePort();
-        HttpServer server = new HttpServer();
-        server.addListener(new NetworkListener("t", "127.0.0.1", port));
+        GatfHttpServer server = GatfHttpServer.create("127.0.0.1", port);
         server.start();
         assertTrue(server.isStarted());
         System.setProperty(ServerShutdown.GRACE_PROP, "1");
@@ -62,11 +60,10 @@ class ServerShutdownTest {
     @Test
     void anInFlightRequestFinishesBeforeTheListenerCloses() throws Exception {
         int port = freePort();
-        HttpServer server = new HttpServer();
-        server.addListener(new NetworkListener("t", "127.0.0.1", port));
-        server.getServerConfiguration().addHttpHandler(new org.glassfish.grizzly.http.server.HttpHandler() {
+        GatfHttpServer server = GatfHttpServer.create("127.0.0.1", port);
+        server.addHttpHandler(new com.gatf.ui.http.GatfHttpHandler() {
             @Override
-            public void service(org.glassfish.grizzly.http.server.Request rq, org.glassfish.grizzly.http.server.Response rs) throws Exception {
+            public void service(com.gatf.ui.http.GatfRequest rq, com.gatf.ui.http.GatfResponse rs) throws Exception {
                 Thread.sleep(1500);
                 rs.getWriter().write("done");
             }
@@ -102,8 +99,7 @@ class ServerShutdownTest {
     @Test
     void theInstalledStopStopsTheServerAndCanRunTwice() throws Exception {
         int port = freePort();
-        HttpServer server = new HttpServer();
-        server.addListener(new NetworkListener("t", "127.0.0.1", port));
+        GatfHttpServer server = GatfHttpServer.create("127.0.0.1", port);
         server.start();
         System.setProperty(ServerShutdown.GRACE_PROP, "1");
         try {
@@ -119,7 +115,7 @@ class ServerShutdownTest {
 
     @Test
     void aServerThatNeverStartedIsLeftAlone() {
-        ServerShutdown.stopper(new HttpServer(), null).run();
+        ServerShutdown.stopper(GatfHttpServer.create("127.0.0.1", 0), null).run();
         ServerShutdown.stopper(null, null).run();
     }
 }

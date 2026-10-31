@@ -74,7 +74,7 @@ The token is regenerated at every start. Set `GATF_UI_TOKEN` to keep one across 
 
 1. Keep the default `127.0.0.1` bind when only you use the console. To reach it from another machine, prefer an SSH tunnel (`ssh -L 9080:127.0.0.1:9080 host`) to a public bind.
 2. On a shared host, add users in `auth.props` in the folder `gatf ui` starts from: one `user=password` line per user, plus an optional `session.timeout=<ms>`. Keep the file out of version control and readable only by the service account. `alldep-jar/auth.props1` is a sample with a placeholder password, never read by the server. Don't copy it as-is.
-3. Put TLS in front with a reverse proxy. Have it pass the browser's `Host` through (nginx: `proxy_set_header Host $host;`), and add that name to `GATF_UI_ALLOWED_HOSTS`. A proxy that rewrites `Host` to `127.0.0.1:9080` makes every browser request look cross-origin, so they get `403`.
+3. Put TLS in front with a reverse proxy, or give the console its own keystore (`GATF_UI_TLS_KEYSTORE`, see [Share the web console](how-to/share-the-web-console.md#https-and-http2-without-a-proxy)). Have it pass the browser's `Host` through (nginx: `proxy_set_header Host $host;`), and add that name to `GATF_UI_ALLOWED_HOSTS`. A proxy that rewrites `Host` to `127.0.0.1:9080` makes every browser request look cross-origin, so they get `403`.
 4. Don't set `GATF_UI_CORS_ORIGINS=*` or `GATF_UI_ALLOW_ANONYMOUS=true` on a reachable host.
 5. Treat project folders, `plugins/` and `plugins.txt` as code. Review them before running a project you didn't write.
 6. Keep secrets out of test files: use environment variables or secret references, never literal passwords. Reports, traces and logs show what the tests send.

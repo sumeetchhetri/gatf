@@ -17,9 +17,10 @@ package com.gatf.ui;
 
 import java.nio.charset.StandardCharsets;
 
-import org.glassfish.grizzly.http.Method;
-import org.glassfish.grizzly.http.server.Request;
-import org.glassfish.grizzly.http.server.Response;
+import com.gatf.ui.http.GatfHttpHandler;
+import com.gatf.ui.http.GatfRequest;
+import com.gatf.ui.http.GatfResponse;
+import com.gatf.ui.http.Method;
 
 /**
  * Δ188: the one guard every {@code ui/*} endpoint calls first. See {@code docs/security.md} ("Adding an endpoint").
@@ -53,7 +54,7 @@ public final class UiGuard {
      * Host + Origin rules, then authentication, then CORS headers for an allow-listed origin. Answers a CORS
      * preflight ({@code OPTIONS}) itself. Returns true when the handler may go on.
      */
-    public static boolean guard(GatfConfigToolMojoInt mojo, Request request, Response response) {
+    public static boolean guard(GatfConfigToolMojoInt mojo, GatfRequest request, GatfResponse response) {
         if (!browserRules(request, response)) return false;
         UiSecurity.Decision d = decide(request);
         if (Method.OPTIONS.equals(request.getMethod())) {
@@ -69,25 +70,19 @@ public final class UiGuard {
     }
 
     /**
-     * Re-registers every handler of {@code cfg} behind {@link #wrap}, so no endpoint (including ones other cards add
+     * Re-registers every handler of {@code routes} behind {@link #wrap}, so no endpoint (including ones other cards add
      * later in {@code execute()}) skips the Host/Origin rules. Call once, after the last {@code addHttpHandler} and
      * before {@code server.start()}. Handlers already wrapped are left alone.
      */
-    public static void guardAll(org.glassfish.grizzly.http.server.ServerConfiguration cfg) {
-        java.util.Map<org.glassfish.grizzly.http.server.HttpHandler, org.glassfish.grizzly.http.server.HttpHandlerRegistration[]> m =
-                new java.util.LinkedHashMap<>(cfg.getHttpHandlersWithMapping());
-        for (java.util.Map.Entry<org.glassfish.grizzly.http.server.HttpHandler, org.glassfish.grizzly.http.server.HttpHandlerRegistration[]> e : m.entrySet()) {
-            if (e.getKey() instanceof Wrapped) continue;
-            boolean navigable = false;
-            for (org.glassfish.grizzly.http.server.HttpHandlerRegistration r : e.getValue()) {
-                String path = r.getContextPath() == null ? "" : r.getContextPath();
-                if (path.isEmpty() || path.equals("/") || path.equals("/app")) navigable = true;
-                // Δ197a (wave-1 merge): webhooks authenticate by their own HMAC signature (refused unsigned) and come
-                // from CI with no browser Origin and no console token, so they get the Host rule only, like the pages.
-                if (path.equals("/trigger")) navigable = true;
-            }
-            cfg.removeHttpHandler(e.getKey());
-            cfg.addHttpHandler(wrap(e.getKey(), navigable), e.getValue());
+    public static void guardAll(com.gatf.ui.http.GatfRoutes routes) {
+        for (java.util.Map.Entry<String, GatfHttpHandler> e : routes.snapshot().entrySet()) {
+            if (e.getValue() instanceof Wrapped) continue;
+            String path = e.getKey();   // normalized: "" is the root
+            boolean navigable = path.isEmpty() || path.equals("/") || path.equals("/app");
+            // Δ197a (wave-1 merge): webhooks authenticate by their own HMAC signature (refused unsigned) and come
+            // from CI with no browser Origin and no console token, so they get the Host rule only, like the pages.
+            if (path.equals("/trigger")) navigable = true;
+            routes.add(path, wrap(e.getValue(), navigable));
         }
     }
 
@@ -96,22 +91,21 @@ public final class UiGuard {
      * pages and the root redirect) get the Host rule only, so a link to the console from another site still opens it;
      * every other handler gets Host + Origin and answers CORS preflights.
      */
-    public static org.glassfish.grizzly.http.server.HttpHandler wrap(final org.glassfish.grizzly.http.server.HttpHandler inner, final boolean navigable) {
+    public static GatfHttpHandler wrap(final GatfHttpHandler inner, final boolean navigable) {
         return new Wrapped(inner, navigable);
     }
 
-    static final class Wrapped extends org.glassfish.grizzly.http.server.HttpHandler {
-        final org.glassfish.grizzly.http.server.HttpHandler inner;
+    static final class Wrapped implements GatfHttpHandler {
+        final GatfHttpHandler inner;
         final boolean navigable;
 
-        Wrapped(org.glassfish.grizzly.http.server.HttpHandler inner, boolean navigable) {
-            super(inner.getName());
+        Wrapped(GatfHttpHandler inner, boolean navigable) {
             this.inner = inner;
             this.navigable = navigable;
         }
 
         @Override
-        public void service(Request request, Response response) throws Exception {
+        public void service(GatfRequest request, GatfResponse response) throws Exception {
             if (navigable) {
                 UiSecurity.Decision d = UiSecurity.check(policy, String.valueOf(request.getMethod()),
                         request.getHeader("Host"), null, null, null);
@@ -128,20 +122,10 @@ public final class UiGuard {
             }
             inner.service(request, response);
         }
-
-        @Override
-        public void start() {
-            inner.start();
-        }
-
-        @Override
-        public void destroy() {
-            inner.destroy();
-        }
     }
 
     /** Host + Origin rules only (no auth): for {@code /login} and the debugger socket. Sets CORS headers when allowed. */
-    public static boolean browserRules(Request request, Response response) {
+    public static boolean browserRules(GatfRequest request, GatfResponse response) {
         UiSecurity.Decision d = decide(request);
         if (!d.allowed()) {
             refuse(response, d.status, d.reason);
@@ -160,7 +144,7 @@ public final class UiGuard {
      * Machine endpoints (webhooks): the Host rule only (a CI system posts with no Origin), then an HMAC-SHA256
      * signature over the raw {@code body} with {@code secret}. A missing secret refuses every call (fail closed).
      */
-    public static boolean guardWebhook(Request request, Response response, byte[] secret, byte[] body, String signature) {
+    public static boolean guardWebhook(GatfRequest request, GatfResponse response, byte[] secret, byte[] body, String signature) {
         UiSecurity.Decision d = UiSecurity.check(policy, String.valueOf(request.getMethod()), request.getHeader("Host"),
                 null, null, null);
         if (!d.allowed()) {
@@ -178,7 +162,7 @@ public final class UiGuard {
      * Reads at most {@code maxBytes} of the request body (for a webhook signature check). Returns null after answering
      * {@code 413} when the body is larger.
      */
-    public static byte[] readBodyCapped(Request request, Response response, int maxBytes) throws java.io.IOException {
+    public static byte[] readBodyCapped(GatfRequest request, GatfResponse response, int maxBytes) throws java.io.IOException {
         java.io.InputStream in = request.getInputStream();
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
         byte[] buf = new byte[8192];
@@ -193,12 +177,12 @@ public final class UiGuard {
         return out.toByteArray();
     }
 
-    private static UiSecurity.Decision decide(Request request) {
+    private static UiSecurity.Decision decide(GatfRequest request) {
         return UiSecurity.check(policy, String.valueOf(request.getMethod()), request.getHeader("Host"),
                 request.getHeader("Origin"), request.getHeader("Referer"), request.getHeader("Sec-Fetch-Site"));
     }
 
-    private static void refuse(Response response, int status, String reason) {
+    private static void refuse(GatfResponse response, int status, String reason) {
         try {
             response.setStatus(status);
             byte[] b = (reason == null ? "Refused" : reason).getBytes(StandardCharsets.UTF_8);

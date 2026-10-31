@@ -1,0 +1,9 @@
+{
+  "features": [
+    { "id": "server.jetty12.http-seam", "kind": "server", "declared": true, "tests": ["HttpSeamTest", "JettyHttpServerTest#writeFilesForTheSeamAreServerFree"] },
+    { "id": "server.jetty12.grizzly-parity", "kind": "server", "declared": true, "tests": ["HttpParityTest#everyRecordedRequestAnswersAsOnGrizzly"] },
+    { "id": "server.jetty12.h2c", "kind": "server", "declared": true, "tests": ["JettyHttpServerTest", "HttpParityTest#everyRouteUpgradesToH2cOrSaysClose", "HttpParityTest#manyConcurrentConsoleRequestsOverTheDefaultJdkClient", "CacheLessStaticHttpHandlerTest#h2cUpgradeSucceeds"] },
+    { "id": "server.jetty12.tls-h2", "kind": "server", "declared": true, "tests": ["JettyHttpServerTest#tlsServesH2ByAlpnAndHttp11ToOlderClients", "JettyHttpServerTest#aWrongKeystorePasswordFailsTheStartAndFreesThePort", "UiTlsSecretTest"] },
+    { "id": "server.jetty12.websocket", "kind": "server", "declared": true, "tests": ["JettyHttpServerTest", "UiGuardIT"] }
+  ]
+}

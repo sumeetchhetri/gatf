@@ -37,13 +37,13 @@ import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
-import org.glassfish.grizzly.http.Method;
-import org.glassfish.grizzly.http.server.HttpHandler;
-import org.glassfish.grizzly.http.server.HttpServer;
-import org.glassfish.grizzly.http.server.NetworkListener;
-import org.glassfish.grizzly.http.server.Request;
-import org.glassfish.grizzly.http.server.Response;
-import org.glassfish.grizzly.http.util.HttpStatus;
+import com.gatf.ui.http.Method;
+import com.gatf.ui.http.GatfHttpHandler;
+import com.gatf.ui.http.GatfHttpServer;
+import com.gatf.ui.http.GatfServerOptions;
+import com.gatf.ui.http.GatfRequest;
+import com.gatf.ui.http.GatfResponse;
+import com.gatf.ui.http.HttpStatus;
 
 import com.gatf.GatfPlugin;
 import com.gatf.executor.core.AcceptanceTestContext;
@@ -88,7 +88,7 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 	public GatfConfigToolUtil() {
 	}
 	
-	public boolean isAuthenticated(Request request) {
+	public boolean isAuthenticated(GatfRequest request) {
 		// Δ188: the token may also come in the X-Gatf-Token header (keeps it out of URLs and access logs)
 		String token = request.getParameter("token");
 		if(StringUtils.isBlank(token)) token = request.getHeader(UiSecurity.TOKEN_HEADER);
@@ -110,7 +110,7 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 		return true;
 	}
 	
-	public static String authenticate(Request request, Response response) {
+	public static String authenticate(GatfRequest request, GatfResponse response) {
 		if(authSrc!=null) {
 			response.setStatus(HttpStatus.UNAUTHORIZED_401);
 			if(request.getMethod().equals(Method.POST) ) {
@@ -139,7 +139,7 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 	}
 
 	public void execute() throws Exception {
-		HttpServer server = new HttpServer();
+		GatfHttpServer server = GatfHttpServer.create(serverOptions(ipAddress, port));   // Δ220: Jetty 12 behind com.gatf.ui.http
 
 		
 		try {
@@ -175,8 +175,7 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
         
         createServerApiAndIssueTrackingApiFilesIfNotExists(mojo);
         
-        server.addListener(new NetworkListener("ConfigServer", ipAddress, port));
-        ReportHandler.MY_URL = "http://localhost:" + port;
+        ReportHandler.MY_URL = server.getScheme() + "://localhost:" + port;
         
         handleRootContext(server, mojo);
 
@@ -189,7 +188,7 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
         } catch (Exception e) {
         }
         if(new File(viewerDir, "index.html").exists()) {
-            server.getServerConfiguration().addHttpHandler(new CacheLessStaticHttpHandler(false, viewerDir), "/app");
+            server.addHttpHandler(new CacheLessStaticHttpHandler(false, viewerDir), "/app");
         }
         
         Function<String, GatfPlugin> f = new Function<String, GatfPlugin>() {
@@ -208,61 +207,60 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 			}
 		};
 		
-        server.getServerConfiguration().addHttpHandler(new GatfConfigurationHandler(mojo, f), "/configure");
+        server.addHttpHandler(new GatfConfigurationHandler(mojo, f), "/configure");
         
         GatfReportsHandler repHandler = new GatfReportsHandler(mojo, f);
-        server.getServerConfiguration().addHttpHandler(repHandler, "/reports");
+        server.addHttpHandler(repHandler, "/reports");
         
-        server.getServerConfiguration().addHttpHandler(new GatfMiscHandler(mojo), "/misc");
+        server.addHttpHandler(new GatfMiscHandler(mojo), "/misc");
         
-        server.getServerConfiguration().addHttpHandler(new GatfTestCaseFilesHandler(mojo), "/testcasefiles");
+        server.addHttpHandler(new GatfTestCaseFilesHandler(mojo), "/testcasefiles");
         
-        server.getServerConfiguration().addHttpHandler(new GatfTestCaseHandler(mojo), "/testcases");
+        server.addHttpHandler(new GatfTestCaseHandler(mojo), "/testcases");
 		
-        server.getServerConfiguration().addHttpHandler(new GatfPluginExecutionHandler(mojo, f), "/execute");
+        server.addHttpHandler(new GatfPluginExecutionHandler(mojo, f), "/execute");
         
-        server.getServerConfiguration().addHttpHandler(new GatfProfileHandler(mojo, f), "/profile");
+        server.addHttpHandler(new GatfProfileHandler(mojo, f), "/profile");
 
         // Phase 3.x: read-only JSON API backing the React shell at /app (reports/config/test-files).
         // Additive — no existing handler is touched, and it performs no writes.
-        server.getServerConfiguration().addHttpHandler(new GatfApiHandler(mojo), "/api");
+        server.addHttpHandler(new GatfApiHandler(mojo), "/api");
 
         // Phase 11 — Playwright/JMeter test importer (preview + save into the test-case dir)
-        server.getServerConfiguration().addHttpHandler(new GatfImportHandler(mojo), "/import");
+        server.addHttpHandler(new GatfImportHandler(mojo), "/import");
 
         // Phase 11 — record mode: infer a test case from live user actions in a visible local Chrome
-        server.getServerConfiguration().addHttpHandler(new GatfRecordHandler(mojo), "/record");
-        server.getServerConfiguration().addHttpHandler(new GatfCrawlHandler(mojo), "/crawl");
+        server.addHttpHandler(new GatfRecordHandler(mojo), "/record");
+        server.addHttpHandler(new GatfCrawlHandler(mojo), "/crawl");
 
         // Δ197: schedules + triggers. Opt-in: nothing runs unless gatf-schedules.json exists in the server root.
         com.gatf.schedule.ScheduleService schedules = com.gatf.schedule.ScheduleService.start(new File(mojo.getRootDir()),
                 new ScheduleRunLauncher(mojo, f), System.out::println);
-        server.getServerConfiguration().addHttpHandler(new GatfScheduleHandler(mojo, schedules), "/schedules");
-        server.getServerConfiguration().addHttpHandler(new GatfTriggerHandler(schedules), "/trigger");
+        server.addHttpHandler(new GatfScheduleHandler(mojo, schedules), "/schedules");
+        server.addHttpHandler(new GatfTriggerHandler(schedules), "/trigger");
         // Δ198: notifications (email, Slack, Teams, webhook) when a scheduled run ends. Opt-in: gatf-notify.json in the server root.
         com.gatf.notify.NotifyService.attach(schedules.scheduler(), new File(mojo.getRootDir()), new ScheduleRunDetails(mojo), System.out::println);
 
         // Δ201: data-source panel (list, test connection, read-only query console); guarded below like the rest
-        server.getServerConfiguration().addHttpHandler(new GatfDataSourceHandler(mojo), "/datasources");
+        server.addHttpHandler(new GatfDataSourceHandler(mojo), "/datasources");
         // Δ195: live load view feed (SSE from the Δ170 metric stream); guarded by UiGuard.guardAll below.
-        server.getServerConfiguration().addHttpHandler(new GatfLoadLiveHandler(mojo), "/loadlive");
+        server.addHttpHandler(new GatfLoadLiveHandler(mojo), "/loadlive");
 
-        // WebSocket push channel for the debugger (delta-041): mount /gatfjdb + attach the WS add-on to
-        // every listener before start(). The SSE stream (/reports?action=debugStream) stays as the client
-        // fallback, so a WS init failure degrades gracefully.
+        // WebSocket push channel for the debugger (delta-041): mount /gatfjdb before start(). The SSE stream
+        // (/reports?action=debugStream) stays as the client fallback, so a WS init failure degrades gracefully.
         try {
-            for (NetworkListener nl : server.getListeners()) {
-                nl.registerAddOn(new org.glassfish.grizzly.websockets.WebSocketAddOn());
-            }
-            org.glassfish.grizzly.websockets.WebSocketEngine.getEngine().register("", "/gatfjdb", new GatfDebugWebSocket());
+            server.addWebSocket("/gatfjdb", new GatfDebugWebSocket());
         } catch (Throwable wsErr) {
             System.out.println("WebSocket debug channel unavailable (SSE fallback active): " + wsErr);
         }
 		
 		Runnable stopServer = ServerShutdown.install(server, schedules);   // Δ204: graceful stop on SIGTERM or gatf.ctrl removal
 		try {
-		    UiGuard.guardAll(server.getServerConfiguration());   // Δ188: Host/Origin rules on every handler
+		    UiGuard.guardAll(server.routes());   // Δ188: Host/Origin rules on every handler
 		    server.start();
+		    if(!"http".equals(server.getScheme())) {
+		        System.out.println("TLS on (GATF_UI_TLS_KEYSTORE): https://" + ipAddress + ":" + port + "/app/ (HTTP/2 by ALPN, HTTP/1.1 fallback)");
+		    }
 		    new File("gatf.ctrl").createNewFile();
 		    while(new File("gatf.ctrl").exists()) {
 				Thread.sleep(10000);
@@ -317,6 +315,26 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
         }
     }
 
+    /**
+     * Δ220: how the UI server listens. TLS (HTTP/1.1 + h2 by ALPN) is opt-in: {@code GATF_UI_TLS_KEYSTORE} (or
+     * {@code -Dgatf.ui.tls.keystore}) names a PKCS12/JKS keystore, {@code GATF_UI_TLS_KEYSTORE_PASSWORD} (environment only:
+     * a secret never goes on the command line) unlocks it, {@code GATF_UI_TLS_KEYSTORE_TYPE} overrides the type. Without
+     * it the server speaks HTTP/1.1 and h2c on the one port, as before plus HTTP/2.
+     */
+    static GatfServerOptions serverOptions(String host, int port) {
+        return serverOptions(host, port, envOrProp("GATF_UI_TLS_KEYSTORE", "gatf.ui.tls.keystore"),
+                System.getenv("GATF_UI_TLS_KEYSTORE_PASSWORD"), envOrProp("GATF_UI_TLS_KEYSTORE_TYPE", "gatf.ui.tls.keystoreType"));
+    }
+
+    static GatfServerOptions serverOptions(String host, int port, String keystore, String password, String type) {
+        GatfServerOptions o = GatfServerOptions.of(host, port);
+        if(StringUtils.isBlank(keystore)) return o;
+        if(!new File(keystore.trim()).isFile()) {
+            throw new IllegalArgumentException("GATF_UI_TLS_KEYSTORE: no such file: " + keystore.trim());
+        }
+        return o.withTls(keystore.trim(), password == null ? new char[0] : password.toCharArray(), type);
+    }
+
     private static String envOrProp(String env, String prop) {
         String v = System.getProperty(prop);
         return v != null ? v : System.getenv(env);
@@ -340,18 +358,18 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 		}
 	}
 
-    protected static void handleRootContext(HttpServer server, final GatfConfigToolMojoInt mojo) {
-		server.getServerConfiguration().addHttpHandler(
-		    new HttpHandler() {
-		        public void service(Request request, Response response) throws Exception {
+    protected static void handleRootContext(GatfHttpServer server, final GatfConfigToolMojoInt mojo) {
+		server.addHttpHandler(
+		    new GatfHttpHandler() {
+		        public void service(GatfRequest request, GatfResponse response) throws Exception {
 		        	response.setStatus(302); response.setHeader("Location", "/app/");
 		        }
 		    }, "/");
 		
-		server.getServerConfiguration().addHttpHandler(new GatfProjectZipHandler(mojo), "/projectZip");
-		server.getServerConfiguration().addHttpHandler(new HttpHandler() {
+		server.addHttpHandler(new GatfProjectZipHandler(mojo), "/projectZip");
+		server.addHttpHandler(new GatfHttpHandler() {
 			@Override
-			public void service(Request request, Response response) throws Exception {
+			public void service(GatfRequest request, GatfResponse response) throws Exception {
 				authenticate(request, response);
 			}
 		}, "/login");
@@ -579,7 +597,7 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 		}
 	}
 	
-	protected static void handleError(Throwable e, Response response, HttpStatus status) throws IOException
+	protected static void handleError(Throwable e, GatfResponse response, HttpStatus status) throws IOException
 	{
 		String configJson = e.getMessage()==null?ExceptionUtils.getStackTrace(e):e.getMessage();
 		if(e instanceof GatfRunTimeError) {
@@ -640,7 +658,7 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 		if(status==null)e.printStackTrace();
 	}
 	
-	protected static void handleErrorJson(Throwable e, Response response, HttpStatus status) throws IOException
+	protected static void handleErrorJson(Throwable e, GatfResponse response, HttpStatus status) throws IOException
 	{
 		String configJson = e.getMessage()==null?ExceptionUtils.getStackTrace(e):e.getMessage();
 		response.setContentType(MediaType.APPLICATION_XML + "; charset=utf-8");

@@ -19,16 +19,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.glassfish.grizzly.http.HttpRequestPacket;
-import org.glassfish.grizzly.websockets.DataFrame;
-import org.glassfish.grizzly.websockets.ProtocolHandler;
-import org.glassfish.grizzly.websockets.SimpleWebSocket;
-import org.glassfish.grizzly.websockets.WebSocket;
-import org.glassfish.grizzly.websockets.WebSocketApplication;
-import org.glassfish.grizzly.websockets.WebSocketListener;
-
 import com.gatf.executor.core.WorkflowContextHandler;
 import com.gatf.selenium.gatfjdb.GatfSelDebugger;
+import com.gatf.ui.http.GatfRequest;
+import com.gatf.ui.http.GatfWebSocket;
+import com.gatf.ui.http.GatfWebSocketHandler;
 
 /**
  * WebSocket push channel for the online seleasy debugger (delta-041).
@@ -42,32 +37,19 @@ import com.gatf.selenium.gatfjdb.GatfSelDebugger;
  * client fallback. Debug COMMANDS still travel over {@code PUT /reports?action=debug} — this channel is
  * push-only, so the existing command dispatch is untouched.
  */
-public class GatfDebugWebSocket extends WebSocketApplication {
+public class GatfDebugWebSocket implements GatfWebSocketHandler {
+
+    private final Map<GatfWebSocket, Thread> pushers = new ConcurrentHashMap<GatfWebSocket, Thread>();
 
     /**
-     * Servlet-free socket. Grizzly's default createSocket() returns DefaultWebSocket, which needs
-     * grizzly-http-servlet + the servlet API (not on GATF's classpath): every /gatfjdb upgrade failed with
-     * NoClassDefFoundError HttpServletResponseImpl and the SPA silently fell back to SSE. SimpleWebSocket
-     * provides everything this push-only channel uses (send / isConnected / close).
+     * Δ188: the same Host/Origin and token rules as every ui/* endpoint (blocks cross-site WebSocket hijacking), checked
+     * on the handshake. A refused upgrade answers 403, so the client gets no socket and falls back to SSE, which is
+     * guarded too. (Δ220: the server adapter calls this for every /gatfjdb handshake.)
      */
     @Override
-    public WebSocket createSocket(ProtocolHandler handler, HttpRequestPacket requestPacket, WebSocketListener... listeners) {
-        // Δ188: Grizzly finds a path-registered app through its mapper and never calls isApplicationRequest(), so the
-        // Host/Origin/token check has to run here, where every upgrade passes (a refused upgrade answers 403).
-        if (!isApplicationRequest(requestPacket)) {
-            throw new org.glassfish.grizzly.websockets.HandshakeException(403, "Forbidden");
-        }
-        return new SimpleWebSocket(handler, listeners);
-    }
-
-    private final Map<WebSocket, Thread> pushers = new ConcurrentHashMap<WebSocket, Thread>();
-
-    @Override
-    public boolean isApplicationRequest(HttpRequestPacket request) {
+    public boolean accept(GatfRequest request) {
         String uri = request.getRequestURI();
         if (uri == null || !uri.endsWith("/gatfjdb")) return false;
-        // Δ188: the same Host/Origin and token rules as every ui/* endpoint (blocks cross-site WebSocket hijacking).
-        // A refused upgrade is not handled here, so the client gets no socket and falls back to SSE, which is guarded too.
         UiSecurity.Decision d = UiSecurity.check(UiGuard.getPolicy(), "GET", request.getHeader("Host"),
                 request.getHeader("Origin"), null, request.getHeader("Sec-Fetch-Site"));
         if (!d.allowed()) return false;
@@ -89,16 +71,15 @@ public class GatfDebugWebSocket extends WebSocketApplication {
     }
 
     @Override
-    public void onClose(WebSocket socket, DataFrame frame) {
+    public void onClose(GatfWebSocket socket) {
         Thread t = pushers.remove(socket);
         if (t != null) {
             t.interrupt();
         }
-        super.onClose(socket, frame);
     }
 
     @Override
-    public void onMessage(final WebSocket socket, final String text) {
+    public void onMessage(final GatfWebSocket socket, final String text) {
         // First message = the debug sessionId. Ignore later messages (one pusher per socket).
         final String sessionId = (text == null) ? "" : text.trim();
         Thread t = new Thread(new Runnable() {
@@ -114,7 +95,7 @@ public class GatfDebugWebSocket extends WebSocketApplication {
         t.start();
     }
 
-    private void pushLoop(WebSocket socket, String sessionId) {
+    private void pushLoop(GatfWebSocket socket, String sessionId) {
         int lp = Integer.MIN_VALUE, ln = Integer.MIN_VALUE, lv = Integer.MIN_VALUE;
         boolean lr = true, lo = false, first = true;
         String lt = null;

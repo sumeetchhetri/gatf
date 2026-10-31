@@ -20,11 +20,11 @@ import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import org.glassfish.grizzly.http.Method;
-import org.glassfish.grizzly.http.server.HttpHandler;
-import org.glassfish.grizzly.http.server.Request;
-import org.glassfish.grizzly.http.server.Response;
-import org.glassfish.grizzly.http.util.HttpStatus;
+import com.gatf.ui.http.Method;
+import com.gatf.ui.http.GatfHttpHandler;
+import com.gatf.ui.http.GatfRequest;
+import com.gatf.ui.http.GatfResponse;
+import com.gatf.ui.http.HttpStatus;
 
 import com.gatf.schedule.RunRecord;
 import com.gatf.schedule.ScheduleService;
@@ -36,7 +36,7 @@ import com.gatf.schedule.Scheduler;
  * no CORS headers. Bodies over 1 MiB answer 413. An unknown schedule, a schedule without a webhook, and a bad, missing,
  * stale or replayed signature all answer 401. TODO(Δ188): route through Δ188's shared request-auth helper at merge.
  */
-public class GatfTriggerHandler extends HttpHandler {
+public class GatfTriggerHandler implements GatfHttpHandler {
 
     static final int MAX_BODY = 1 << 20;
 
@@ -47,7 +47,7 @@ public class GatfTriggerHandler extends HttpHandler {
     }
 
     @Override
-    public void service(Request request, Response response) throws Exception {
+    public void service(GatfRequest request, GatfResponse response) throws Exception {
         response.setHeader("Cache-Control", "no-store");
         if (!request.getMethod().equals(Method.POST)) {
             response.setHeader("Allow", "POST");
@@ -79,7 +79,7 @@ public class GatfTriggerHandler extends HttpHandler {
     }
 
     /** The raw body, or null when it exceeds {@link #MAX_BODY}. */
-    static byte[] readBody(Request request) throws java.io.IOException {
+    static byte[] readBody(GatfRequest request) throws java.io.IOException {
         if (request.getContentLengthLong() > MAX_BODY) return null;
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         byte[] buf = new byte[8192];

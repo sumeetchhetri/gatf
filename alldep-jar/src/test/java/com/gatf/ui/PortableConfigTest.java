@@ -22,7 +22,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import org.glassfish.grizzly.http.server.Request;
+import com.gatf.ui.http.GatfRequest;
 import org.junit.jupiter.api.Test;
 
 import com.gatf.executor.core.AcceptanceTestContext;
@@ -39,7 +39,7 @@ class PortableConfigTest {
             public String getRootDir() { return root; }
             public void setRootDir(String rootDir) {}
             public void setAuthTestCase(TestCase tc) {}
-            public boolean isAuthenticated(Request request) { return true; }
+            public boolean isAuthenticated(GatfRequest request) { return true; }
         };
     }
 

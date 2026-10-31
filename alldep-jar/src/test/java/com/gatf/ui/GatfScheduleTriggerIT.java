@@ -33,8 +33,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-import org.glassfish.grizzly.http.server.HttpServer;
-import org.glassfish.grizzly.http.server.NetworkListener;
+import com.gatf.ui.http.GatfHttpServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,7 +55,7 @@ class GatfScheduleTriggerIT {
 
     static final String SECRET = "it-webhook-secret-7f3a9c1e5b";
     @TempDir static Path ROOT;
-    static HttpServer server;
+    static GatfHttpServer server;
     static String base;
     static ScheduleService svc;
     static final List<String> ran = new CopyOnWriteArrayList<>();
@@ -78,13 +77,11 @@ class GatfScheduleTriggerIT {
             return RunLauncher.Outcome.passed();
         };
         svc = ScheduleService.start(ROOT.toFile(), fake, System.out::println);
-        server = new HttpServer();
-        NetworkListener nl = new NetworkListener("test", "127.0.0.1", 0);
-        server.addListener(nl);
-        server.getServerConfiguration().addHttpHandler(new GatfScheduleHandler(mojo, svc), "/schedules");
-        server.getServerConfiguration().addHttpHandler(new GatfTriggerHandler(svc), "/trigger");
+        server = GatfHttpServer.create("127.0.0.1", 0);
+        server.addHttpHandler(new GatfScheduleHandler(mojo, svc), "/schedules");
+        server.addHttpHandler(new GatfTriggerHandler(svc), "/trigger");
         server.start();
-        base = "http://127.0.0.1:" + nl.getPort();
+        base = "http://127.0.0.1:" + server.getPort();
     }
 
     @AfterAll

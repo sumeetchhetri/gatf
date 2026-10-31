@@ -30,12 +30,11 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.function.Function;
 
-import org.glassfish.grizzly.http.HttpRequestPacket;
-import org.glassfish.grizzly.http.server.HttpHandler;
-import org.glassfish.grizzly.http.server.HttpServer;
-import org.glassfish.grizzly.http.server.NetworkListener;
-import org.glassfish.grizzly.http.server.Request;
-import org.glassfish.grizzly.http.server.Response;
+import com.gatf.ui.http.FakeRequest;
+import com.gatf.ui.http.GatfHttpHandler;
+import com.gatf.ui.http.GatfHttpServer;
+import com.gatf.ui.http.GatfRequest;
+import com.gatf.ui.http.GatfResponse;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -54,7 +53,7 @@ import com.gatf.generator.core.GatfTestGeneratorUtil;
 class UiGuardIT {
 
     @TempDir static Path ROOT;
-    static HttpServer server;
+    static GatfHttpServer server;
     static int port;
     static String host;
     static GatfDebugWebSocket wsApp;
@@ -74,21 +73,19 @@ class UiGuardIT {
         Function<String, GatfPlugin> f = type ->
                 type.startsWith("executor") ? new GatfTestCaseExecutorUtil() : new GatfTestGeneratorUtil();
 
-        server = new HttpServer();
-        NetworkListener nl = new NetworkListener("test", "127.0.0.1", 0);
-        server.addListener(nl);
+        server = GatfHttpServer.create("127.0.0.1", 0);
         GatfConfigToolUtil.handleRootContext(server, mojo);
-        server.getServerConfiguration().addHttpHandler(new CacheLessStaticHttpHandler(false, ROOT.resolve("app").toString()), "/app");
-        server.getServerConfiguration().addHttpHandler(new GatfMiscHandler(mojo), "/misc");
-        server.getServerConfiguration().addHttpHandler(new GatfConfigurationHandler(mojo, f), "/configure");
-        server.getServerConfiguration().addHttpHandler(new GatfTestCaseFilesHandler(mojo), "/testcasefiles");
-        server.getServerConfiguration().addHttpHandler(new GatfApiHandler(mojo), "/api");
-        server.getServerConfiguration().addHttpHandler(new GatfTestCaseHandler(mojo), "/testcases");
-        server.getServerConfiguration().addHttpHandler(new GatfReportsHandler(mojo, f), "/reports");
+        server.addHttpHandler(new CacheLessStaticHttpHandler(false, ROOT.resolve("app").toString()), "/app");
+        server.addHttpHandler(new GatfMiscHandler(mojo), "/misc");
+        server.addHttpHandler(new GatfConfigurationHandler(mojo, f), "/configure");
+        server.addHttpHandler(new GatfTestCaseFilesHandler(mojo), "/testcasefiles");
+        server.addHttpHandler(new GatfApiHandler(mojo), "/api");
+        server.addHttpHandler(new GatfTestCaseHandler(mojo), "/testcases");
+        server.addHttpHandler(new GatfReportsHandler(mojo, f), "/reports");
         // how a machine endpoint (Δ197 webhook) uses the shared helper
-        server.getServerConfiguration().addHttpHandler(new HttpHandler() {
+        server.addHttpHandler(new GatfHttpHandler() {
             @Override
-            public void service(Request request, Response response) throws Exception {
+            public void service(GatfRequest request, GatfResponse response) throws Exception {
                 byte[] body = UiGuard.readBodyCapped(request, response, 1024);
                 if (body == null) return;
                 if (!UiGuard.guardWebhook(request, response, HOOK_SECRET, body, request.getHeader("X-Gatf-Signature"))) return;
@@ -96,27 +93,25 @@ class UiGuardIT {
             }
         }, "/hook");
         // a handler another card adds later without calling the guard itself: guardAll must still cover it
-        server.getServerConfiguration().addHttpHandler(new HttpHandler() {
+        server.addHttpHandler(new GatfHttpHandler() {
             @Override
-            public void service(Request request, Response response) throws Exception {
+            public void service(GatfRequest request, GatfResponse response) throws Exception {
                 Files.writeString(ROOT.resolve("late-handler-ran"), "x");
                 response.setStatus(200);
             }
         }, "/late");
-        UiGuard.guardAll(server.getServerConfiguration());
-        UiGuard.guardAll(server.getServerConfiguration());   // idempotent
+        UiGuard.guardAll(server.routes());
+        UiGuard.guardAll(server.routes());   // idempotent
         // the debugger socket, registered exactly as GatfConfigToolUtil.execute() does
-        nl.registerAddOn(new org.glassfish.grizzly.websockets.WebSocketAddOn());
         wsApp = new GatfDebugWebSocket();
-        org.glassfish.grizzly.websockets.WebSocketEngine.getEngine().register("", "/gatfjdb", wsApp);
+        server.addWebSocket("/gatfjdb", wsApp);
         server.start();
-        port = nl.getPort();
+        port = server.getPort();
         host = "127.0.0.1:" + port;
     }
 
     @AfterAll
     static void stop() {
-        if (wsApp != null) org.glassfish.grizzly.websockets.WebSocketEngine.getEngine().unregister(wsApp);
         if (server != null) server.shutdownNow();
         GatfConfigToolUtil.accessToken = null;
         GatfConfigToolUtil.authSrc = null;
@@ -250,17 +245,17 @@ class UiGuardIT {
     @Test
     void debugSocketRefusesCrossSiteAndMissingToken() {
         GatfDebugWebSocket ws = new GatfDebugWebSocket();
-        assertThat(ws.isApplicationRequest(upgrade(host, null, null))).isTrue();
-        assertThat(ws.isApplicationRequest(upgrade(host, "http://" + host, null))).isTrue();
-        assertThat(ws.isApplicationRequest(upgrade(host, "https://evil.example", null))).isFalse();
-        assertThat(ws.isApplicationRequest(upgrade("attacker.example:" + port, null, null))).isFalse();
+        assertThat(ws.accept(upgrade(host, null, null))).isTrue();
+        assertThat(ws.accept(upgrade(host, "http://" + host, null))).isTrue();
+        assertThat(ws.accept(upgrade(host, "https://evil.example", null))).isFalse();
+        assertThat(ws.accept(upgrade("attacker.example:" + port, null, null))).isFalse();
         GatfConfigToolUtil.accessToken = "tok-ws";
-        assertThat(ws.isApplicationRequest(upgrade(host, null, null))).isFalse();
-        assertThat(ws.isApplicationRequest(upgrade(host, null, "token=tok-ws"))).isTrue();
-        assertThat(ws.isApplicationRequest(upgrade(host, null, "a=1&token=tok%2Dws"))).isTrue();
+        assertThat(ws.accept(upgrade(host, null, null))).isFalse();
+        assertThat(ws.accept(upgrade(host, null, "token=tok-ws"))).isTrue();
+        assertThat(ws.accept(upgrade(host, null, "a=1&token=tok%2Dws"))).isTrue();
     }
 
-    // ---- the same rules on a real WebSocket upgrade (Grizzly never calls isApplicationRequest for a path-registered app) ----
+    // ---- the same rules on a real WebSocket upgrade (the server adapter calls accept() on every /gatfjdb handshake) ----
 
     static final String WS = "Upgrade|websocket|Connection|Upgrade|Sec-WebSocket-Key|dGhlIHNhbXBsZSBub25jZQ==|Sec-WebSocket-Version|13";
 
@@ -383,12 +378,11 @@ class UiGuardIT {
 
     // ---- raw HTTP helpers ----
 
-    static HttpRequestPacket upgrade(String hostHdr, String origin, String query) {
-        HttpRequestPacket.Builder b = HttpRequestPacket.builder().method("GET").uri("/gatfjdb").protocol("HTTP/1.1")
-                .header("Host", hostHdr).header("Upgrade", "websocket");
+    static FakeRequest upgrade(String hostHdr, String origin, String query) {
+        FakeRequest b = new FakeRequest("GET", "/gatfjdb").header("Host", hostHdr).header("Upgrade", "websocket");
         if (origin != null) b.header("Origin", origin);
         if (query != null) b.query(query);
-        return b.build();
+        return b;
     }
 
     static Map<String, String> hdr(String... kv) {

@@ -10,7 +10,7 @@
       "id": "ui.server.upgrade-connection-close",
       "kind": "server",
       "declared": true,
-      "tests": ["CacheLessStaticHttpHandlerTest#anUnhandledUpgradeRequestIsAnsweredWithConnectionClose"]
+      "tests": ["CacheLessStaticHttpHandlerTest#h2cUpgradeSucceeds", "HttpParityTest#everyRouteUpgradesToH2cOrSaysClose"]
     }
   ]
 }

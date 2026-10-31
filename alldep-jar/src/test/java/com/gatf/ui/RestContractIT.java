@@ -43,8 +43,7 @@ import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
-import org.glassfish.grizzly.http.server.HttpServer;
-import org.glassfish.grizzly.http.server.NetworkListener;
+import com.gatf.ui.http.GatfHttpServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -64,7 +63,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class RestContractIT {
 
     @TempDir static Path ROOT;
-    static HttpServer server;
+    static GatfHttpServer server;
     static String base;
     static com.sun.net.httpserver.HttpServer target;
     static final Path SNAPSHOTS = Path.of("src/test/resources/contract/rest");
@@ -133,13 +132,11 @@ class RestContractIT {
 
         GatfConfigToolUtil mojo = new GatfConfigToolUtil();
         mojo.setRootDir(abs);
-        server = new HttpServer();
-        NetworkListener nl = new NetworkListener("contract", "127.0.0.1", 0);
-        server.addListener(nl);
-        server.getServerConfiguration().addHttpHandler(new GatfApiHandler(mojo), "/api");
-        server.getServerConfiguration().addHttpHandler(new GatfReportsHandler(mojo, t -> new GatfTestCaseExecutorUtil()), "/reports");
+        server = GatfHttpServer.create("127.0.0.1", 0);
+        server.addHttpHandler(new GatfApiHandler(mojo), "/api");
+        server.addHttpHandler(new GatfReportsHandler(mojo, t -> new GatfTestCaseExecutorUtil()), "/reports");
         server.start();
-        base = "http://127.0.0.1:" + nl.getPort();
+        base = "http://127.0.0.1:" + server.getPort();
 
         for (Map.Entry<String, String> e : ROUTES.entrySet()) {
             HttpResponse<String> r = get(e.getKey());

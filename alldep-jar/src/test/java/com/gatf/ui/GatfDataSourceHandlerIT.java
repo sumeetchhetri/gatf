@@ -28,8 +28,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Properties;
 
-import org.glassfish.grizzly.http.server.HttpServer;
-import org.glassfish.grizzly.http.server.NetworkListener;
+import com.gatf.ui.http.GatfHttpServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -51,7 +50,7 @@ class GatfDataSourceHandlerIT {
 
     static final String PW = "Handler-Pw-5150";
     @TempDir static Path ROOT;
-    static HttpServer server;
+    static GatfHttpServer server;
     static String base;
     static JdbcDbProvider keep;
 
@@ -86,13 +85,11 @@ class GatfDataSourceHandlerIT {
 
         GatfConfigToolUtil mojo = new GatfConfigToolUtil();
         mojo.setRootDir(ROOT.toAbsolutePath().toString());
-        server = new HttpServer();
-        NetworkListener nl = new NetworkListener("ds-it", "127.0.0.1", 0);
-        server.addListener(nl);
+        server = GatfHttpServer.create("127.0.0.1", 0);
         GatfConfigToolUtil.handleRootContext(server, mojo);   // "/login"
-        server.getServerConfiguration().addHttpHandler(new GatfDataSourceHandler(mojo), "/datasources");
+        server.addHttpHandler(new GatfDataSourceHandler(mojo), "/datasources");
         server.start();
-        base = "http://127.0.0.1:" + nl.getPort();
+        base = "http://127.0.0.1:" + server.getPort();
     }
 
     @AfterAll

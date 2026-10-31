@@ -22,11 +22,11 @@ import java.util.function.Function;
 import javax.ws.rs.core.MediaType;
 
 import org.apache.commons.lang3.StringUtils;
-import org.glassfish.grizzly.http.Method;
-import org.glassfish.grizzly.http.server.HttpHandler;
-import org.glassfish.grizzly.http.server.Request;
-import org.glassfish.grizzly.http.server.Response;
-import org.glassfish.grizzly.http.util.HttpStatus;
+import com.gatf.ui.http.Method;
+import com.gatf.ui.http.GatfHttpHandler;
+import com.gatf.ui.http.GatfRequest;
+import com.gatf.ui.http.GatfResponse;
+import com.gatf.ui.http.HttpStatus;
 
 import com.gatf.GatfPlugin;
 import com.gatf.executor.core.AcceptanceTestContext;
@@ -38,7 +38,7 @@ import com.gatf.executor.report.DataSourceProfiler;
  * @author Sumeet Chhetri
  *
  */
-public class GatfProfileHandler  extends HttpHandler {
+public class GatfProfileHandler  implements GatfHttpHandler {
 
 	private GatfConfigToolMojoInt mojo;
 	
@@ -51,7 +51,7 @@ public class GatfProfileHandler  extends HttpHandler {
 	}
 
 	@Override
-	public void service(Request request, Response response) throws Exception {
+	public void service(GatfRequest request, GatfResponse response) throws Exception {
 		AcceptanceTestContext.checkAuthAndSetCors(mojo, request, response);
 		if(response.getStatus()==401) return;
 	    response.setHeader("Cache-Control", "no-cache, no-store");
