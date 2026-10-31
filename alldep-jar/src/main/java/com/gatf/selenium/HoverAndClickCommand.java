@@ -84,4 +84,9 @@ public class HoverAndClickCommand extends FindCommandImpl {
         		"\thoverclick id@'hoverele' id@'clickele'",
             };
         }
+
+    /** Δ221: element-verb factory for `hoverclick` (moved from the Command.handleActions chain). */
+    static Command parseVerb(String cmd, FindCommand fcmd, Object[] cmdDetails, CommandState state) {
+        return new HoverAndClickCommand(cmd.substring(11), cmdDetails, state);
+    }
 }

@@ -18,6 +18,8 @@ package com.gatf.selenium;
 import static com.gatf.selenium.CommandKeyword.kw;
 import static com.gatf.selenium.CommandKeyword.when;
 import static com.gatf.selenium.CommandKeyword.Match.*;
+import static com.gatf.selenium.ActionKeyword.act;
+import static com.gatf.selenium.ActionKeyword.actWhen;
 
 import java.awt.event.KeyEvent;
 import java.io.File;
@@ -609,68 +611,42 @@ public class Command {
     protected static Pattern clickEx = Pattern.compile(clickExStr);
     protected static Pattern clickSw = Pattern.compile(clickSwStr);
     
+    /**
+     * Δ221: the element-verb sub-dispatch, verb → parse factory (a static method on the command's class, given the element
+     * a wait statement already found, or null). handleActions tries the rows in order and the first match wins, so
+     * "hoverclick " stays a row of its own after "hover "/"hover" (neither matches it). The bare type verbs
+     * (typeExStr) have no row: as before, they build nothing here. tools/gen-commands/gen_commands.py reads the
+     * act(...) rows for docs/seleasy/commands.json; see ActionKeyword.
+     */
+    static final List<ActionKeyword> ACTIONS = List.of(
+        actWhen((c, lc) -> lc.matches(typeSwStr), TypeCommand::parseVerb),
+        act(STARTS_LC, "upload ", UploadCommand::parseVerb),
+        act(STARTS_LC, "select ", SelectCommand::parseVerb),
+        actWhen((c, lc) -> lc.matches(clickSwStr), ClickCommand::parseVerb),
+        actWhen((c, lc) -> lc.matches(clickExStr), ClickCommand::parseBareVerb),
+        act(STARTS_LC, "doubleclick ", DoubleClickCommand::parseVerb),
+        act(EQUALS_LC, "doubleclick", DoubleClickCommand::parseVerb),
+        act(STARTS_LC, "dblclick ", DoubleClickCommand::parseVerb),
+        act(EQUALS_LC, "dblclick", DoubleClickCommand::parseVerb),
+        act(STARTS_LC, "hover ", HoverCommand::parseVerb),
+        act(EQUALS_LC, "hover", HoverCommand::parseVerb),
+        act(STARTS_LC, "hoverclick ", HoverAndClickCommand::parseVerb),
+        act(STARTS_LC, "clear ", ClearCommand::parseVerb),
+        act(EQUALS_LC, "clear", ClearCommand::parseVerb),
+        act(STARTS_LC, "submit ", SubmitCommand::parseVerb),
+        act(EQUALS_LC, "submit", SubmitCommand::parseVerb),
+        act(STARTS_LC, "actions ", ActionsCommand::parseVerb),
+        act(STARTS_LC, "robot ", RobotCommand::parseVerb),
+        act(EQUALS_LC, "scrollup", RobotCommand::parseVerb),
+        act(EQUALS_LC, "scrolldown", RobotCommand::parseVerb),
+        act(EQUALS_LC, "scrollpageup", RobotCommand::parseVerb),
+        act(EQUALS_LC, "scrollpagedown", RobotCommand::parseVerb)
+    );
+
+    /** The element verb's command (Δ221: from the ACTIONS table), or null when the line is not an element verb. */
     static Command handleActions(String cmd, FindCommand fcmd, Object[] cmdDetails, CommandState state) {
-        Command comd = null;
-        if (cmd.toLowerCase().matches(typeSwStr)) {
-        	Matcher m = typeSw.matcher(cmd.toLowerCase());
-        	m.matches();
-        	String type = m.group(1);
-        	String qualifier = m.group(2);
-        	cmd = m.group(3);
-            comd = new TypeCommand(cmd, cmdDetails, state, fcmd, type, qualifier);
-        } else if (cmd.toLowerCase().startsWith("upload ")) {
-            comd = new UploadCommand(cmd.substring(7), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("select ")) {
-            comd = new SelectCommand(cmd.substring(7), cmdDetails, state);
-        } else if (cmd.toLowerCase().matches(clickSwStr)) {
-        	Matcher m = clickSw.matcher(cmd.toLowerCase());
-        	m.matches();
-        	String qualifier = m.group(1);
-        	cmd = m.group(2);
-            comd = new ClickCommand(cmdDetails, state, qualifier);
-            if(!cmd.trim().isEmpty()) {
-                ((ClickCommand)comd).cond = new FindCommand(cmd, cmdDetails, state);
-            }
-        } else if (cmd.toLowerCase().matches(clickExStr)) {
-        	Matcher m = clickEx.matcher(cmd.toLowerCase());
-        	m.matches();
-        	String qualifier = m.group(1);
-            comd = new ClickCommand(cmdDetails, state, qualifier);
-        } else if (cmd.toLowerCase().startsWith("doubleclick ") || cmd.toLowerCase().equals("doubleclick")) {
-            comd = new DoubleClickCommand(cmdDetails, state);
-            if(!cmd.toLowerCase().equals("doubleclick")) {
-                ((DoubleClickCommand)comd).cond = new FindCommand(cmd.substring(12), cmdDetails, state);
-            }
-        } else if (cmd.toLowerCase().startsWith("dblclick ") || cmd.toLowerCase().equals("dblclick")) {
-            comd = new DoubleClickCommand(cmdDetails, state);
-            if(!cmd.toLowerCase().equals("dblclick")) {
-                ((DoubleClickCommand)comd).cond = new FindCommand(cmd.substring(9), cmdDetails, state);
-            }
-        } else if (cmd.toLowerCase().startsWith("hover ") || cmd.toLowerCase().equals("hover")) {
-            comd = new HoverCommand(cmdDetails, state);
-            if(!cmd.toLowerCase().equals("hover")) {
-                ((HoverCommand)comd).cond = new FindCommand(cmd.substring(6), cmdDetails, state);
-            }
-        } else if (cmd.toLowerCase().startsWith("hoverclick ")) {
-            comd = new HoverAndClickCommand(cmd.substring(11), cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("clear ") || cmd.toLowerCase().equals("clear")) {
-            comd = new ClearCommand(cmdDetails, state);
-            if(!cmd.toLowerCase().equals("clear")) {
-                ((ClearCommand)comd).cond = new FindCommand(cmd.substring(6), cmdDetails, state);
-            }
-        } else if (cmd.toLowerCase().startsWith("submit ") || cmd.toLowerCase().equals("submit")) {
-            comd = new SubmitCommand(cmdDetails, state);
-            if(!cmd.toLowerCase().equals("submit")) {
-                ((SubmitCommand)comd).cond = new FindCommand(cmd.substring(7), cmdDetails, state);
-            }
-        } else if (cmd.toLowerCase().startsWith("actions ")) {
-            comd = new ActionsCommand(cmd.substring(7), fcmd, cmdDetails, state);
-        } else if (cmd.toLowerCase().startsWith("robot ") ||  cmd.toLowerCase().equals("scrollup") 
-                || cmd.toLowerCase().equals("scrolldown") || cmd.toLowerCase().equals("scrollpageup") 
-                || cmd.toLowerCase().equals("scrollpagedown")) {
-            comd = new RobotCommand(cmd.substring(cmd.toLowerCase().startsWith("robot ")?6:0), cmdDetails, state);
-        }
-        return comd;
+        ActionKeyword hit = ActionKeyword.find(ACTIONS, cmd);
+        return hit == null ? null : hit.factory.parse(cmd, fcmd, cmdDetails, state);
     }
     
     static ImmutablePair<Command, Object[]> nextCommand(Command parent, ListIterator<Object[]> iter, CommandState state) throws GatfSelCodeParseError {

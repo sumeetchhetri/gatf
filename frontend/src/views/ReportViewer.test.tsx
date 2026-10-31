@@ -169,6 +169,20 @@ describe('selenium views', () => {
     show({ type: 'selenium-final', sessionId: 1, attempt: 0, dt: 'x', indexes: {} });
     expect(await screen.findByText('No runs recorded.')).toBeInTheDocument();
   });
+  it('index: Δ221 a distributed run shows every node\'s degraded CDP features in one line', async () => {
+    show({
+      type: 'selenium-final', sessionId: 1, attempt: 0, dt: 'x', indexes: { local: { '1': 'LRun-1.html' } },
+      degraded: { 'CPU_PROFILE@node-2': 'Profiler.start: method not found', NETWORK: 'Network.enable: method not found' },
+    });
+    expect((await screen.findByTestId('final-degraded')).textContent).toBe(
+      'CDP features off in this run: Trace: CPU profile on node-2 (Profiler.start: method not found); Trace: network (HAR) (Network.enable: method not found)',
+    );
+  });
+  it('index: no degraded line when nothing degraded', async () => {
+    show({ type: 'selenium-final', sessionId: 1, attempt: 0, dt: 'x', indexes: {} });
+    await screen.findByText('No runs recorded.');
+    expect(screen.queryByTestId('final-degraded')).toBeNull();
+  });
 });
 
 describe('API report views', () => {

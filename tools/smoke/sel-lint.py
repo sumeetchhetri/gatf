@@ -100,6 +100,12 @@ class Catalog:
     def known_leading(self, line: str) -> bool:
         """True if the statement's leading keyword is recognised by the parser."""
         L = line.strip().lower()
+        if L.startswith("^"):
+            # `^key <statement>`: a configuration modifier (not a keyword since Δ221); check the statement after it
+            parts = L.split(None, 1)
+            if len(parts) == 1:
+                return True
+            L = parts[1]
         if not L:
             return True
         for kw in self.multiword:

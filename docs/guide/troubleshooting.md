@@ -81,6 +81,10 @@ With `autoWait`, an action waits until nothing covers the element. A modal, cook
 
 The statement is `readfile` without the `#` in 5.0.0.
 
+### ``No func/subtest with that name found - clik; did you mean `click`?``
+
+The line starts with a word that is not a keyword, a func or a subtest, and is close to the keyword named. Fix the spelling, or declare the subtest or func if that is what you meant. `gatf -validate-sel` shows the same message without running the script.
+
 ## Load tests
 
 ### `NOTICE:` at the top of a load result, or `"tool":"vegeta"` when you asked for wperfk or wrk

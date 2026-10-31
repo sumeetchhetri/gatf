@@ -44,7 +44,7 @@ Every statement keyword the seleasy parser recognises, from [`commands.json`](..
 | `:?!` | prefix | no | yes |  | `ElseIfCommand` |
 | `<<<` | exact | no | yes |  | `CodeCommand` |
 | `<<<(` | prefix | no | yes |  | `CodeCommand` |
-| `>>>` | exact | no | yes |  | `ValueCommand` |
+| `>>>` | exact | no | yes |  | `EndCodeCommand` |
 | `?` | prefix | no | yes |  | `IfCommand` |
 | `?!` | prefix | no | yes |  | `IfCommand` |
 | `??` | prefix | no | yes |  | `WaitTillElementVisibleOrInvisibleCommand` |
@@ -53,8 +53,7 @@ Every statement keyword the seleasy parser recognises, from [`commands.json`](..
 | `??~` | prefix | no | yes |  | `WaitTillElementVisibleOrInvisibleCommand` |
 | `@call` | prefix | yes | no |  | `ExecSubTestCommand` |
 | `[` | prefix | no | yes |  | `ValueListCommand` |
-| `]` | prefix | no | yes |  | `ValueCommand` |
-| `^` | prefix | no | yes |  | `ValueCommand` |
+| `]` | prefix | no | yes |  | `EndValueListCommand` |
 | `a11y` | prefix | yes | no |  | `A11yCommand` |
 | `actions` | prefix | yes | no |  | `ActionsCommand` |
 | `afterAll` | exact | no | yes |  | `SubTestCommand` |
@@ -73,7 +72,6 @@ Every statement keyword the seleasy parser recognises, from [`commands.json`](..
 | `config` | prefix | yes | no |  | `ConfigPropsCommand` |
 | `confirm` | prefix | no | yes |  | `ConfirmCommand` |
 | `continue` | exact | no | yes |  | `ContinueCommand` |
-| `curl:` | prefix | yes | no |  | `NlpExecSubTestCommand` |
 | `db` | prefix | yes | no |  | `DbCommand` |
 | `db diff` | prefix | yes | no |  | `DbFixtureCommand` |
 | `db restore` | prefix | yes | no |  | `DbFixtureCommand` |
@@ -91,7 +89,7 @@ Every statement keyword the seleasy parser recognises, from [`commands.json`](..
 | `else ifnot` | prefix | yes | no |  | `ElseIfCommand` |
 | `email` | prefix | yes | no |  | `DocStepCommand` |
 | `emulate` | prefix | yes | no |  | `EmulateCommand` |
-| `end code` | exact | no | yes |  | `ValueCommand` |
+| `end code` | exact | no | yes |  | `EndCodeCommand` |
 | `excel` | prefix | yes | no |  | `DocStepCommand` |
 | `exec` | prefix | yes | no |  | `ExecCommand` |
 | `execjs` | prefix | yes | no |  | `ExecJsCommand` |

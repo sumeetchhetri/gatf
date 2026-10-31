@@ -73,6 +73,8 @@ public final class SelParser {
     private static final Pattern SUBTEST_MARKER = Pattern.compile("(?i)^(only|skip|fixme)\\s+subtest\\s+");
     private static final Pattern TAG = Pattern.compile("\\[[^\\]]*\\]");
     private static final Pattern TEMPLATE_REF = Pattern.compile("\\$v\\{[^{}]*\\}|\\$!?\\{[^{}]*\\}");
+    /** Δ221: a sleep argument evaluated at run time: SleepCommand.TEMPLATE, verbatim. */
+    private static final Pattern SLEEP_REF = Pattern.compile("\\$[vp]?\\{");
     private static final List<String> BY = Arrays.asList("id", "name", "class", "classname", "tag", "tagname", "xpath", "text",
             "partiallinktext", "linktext", "jquery", "jq", "$", "css", "cssselector", "role", "label", "placeholder", "testid", "alt", "title");
 
@@ -541,8 +543,21 @@ public final class SelParser {
         if (lc.startsWith("route ") || lc.equals("unroute") || lc.startsWith("unroute ")) return route(mk, cmd, line);
         if (lc.startsWith("sleep ")) {
             Step s = step(Kind.SLEEP, line, "sleep");
-            String v = mk.unmask(cmd.substring(6).trim());
-            if (!v.matches("\\d{1,12}")) return s.unsupported("sleep needs a number of milliseconds");
+            // Δ221: as SleepCommand.parse (Δ215): a whole number of milliseconds within long range (no 12-digit cap), or a
+            // ${name} / $v{name} reference evaluated when the step runs (args "expr"); $p{...} has no export mapping
+            String v = unquote(mk.unmask(cmd.substring(6).trim()));
+            if (SLEEP_REF.matcher(v).find()) {
+                if (v.contains("$p{")) return s.unsupported("sleep $p{...}: provider references are not exported");
+                s.text = v;
+                s.args.put("expr", "true");
+                return s;
+            }
+            if (!v.matches("\\d+")) return s.unsupported("sleep needs a number of milliseconds or a ${variable}");
+            try {
+                Long.parseLong(v);
+            } catch (NumberFormatException e) {
+                return s.unsupported("sleep needs a number of milliseconds (0 to " + Long.MAX_VALUE + ")");
+            }
             s.text = v;
             return s;
         }

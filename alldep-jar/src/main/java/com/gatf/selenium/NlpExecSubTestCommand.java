@@ -15,6 +15,9 @@
 */
 package com.gatf.selenium;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.apache.commons.lang3.StringUtils;
 
 /** Δ182 — promoted verbatim from the nested Command.NlpExecSubTestCommand (data + variables family; inherits the same members/nested types). */
@@ -60,7 +63,10 @@ public class NlpExecSubTestCommand extends ExecSubTestCommand {
 				}
             }
             if(subt==null) {
-            	throwError(fileLineDetails, new RuntimeException("No func/subtest with that name found - " + name));
+            	// Δ221: also name the nearest keyword (`clik id@x` → did you mean `click`?), never for a declared subtest/func
+            	List<String> declared = new ArrayList<String>();
+            	for (Command c : state.allSubTests) declared.add(((SubTestCommand)c).name);
+            	throwError(fileLineDetails, new RuntimeException("No func/subtest with that name found - " + name + KeywordSuggest.didYouMean(name, declared)));
             }
             
             for (; counter < parts.length; counter++) {

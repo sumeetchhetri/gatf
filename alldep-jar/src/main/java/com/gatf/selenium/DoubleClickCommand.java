@@ -54,4 +54,14 @@ public class DoubleClickCommand extends FindCommandImpl {
         		"\tdoubleclick id@'ele1'",
             };
         }
+
+    /** Δ221: element-verb factory for `doubleclick` / `dblclick`, bare or with a locator (moved from the Command.handleActions chain). */
+    static Command parseVerb(String cmd, FindCommand fcmd, Object[] cmdDetails, CommandState state) {
+        DoubleClickCommand comd = new DoubleClickCommand(cmdDetails, state);
+        String lc = cmd.toLowerCase();
+        if(!lc.equals("doubleclick") && !lc.equals("dblclick")) {
+            comd.cond = new FindCommand(cmd.substring(lc.startsWith("doubleclick ")?12:9), cmdDetails, state);
+        }
+        return comd;
+    }
 }

@@ -90,8 +90,8 @@ public final class DiffExpect {
             }
             String op = m.group(3) == null || m.group(3).equals("=") ? "==" : m.group(3);
             String kind = m.group(1).toLowerCase(Locale.ROOT);
-            for (Item i : out) {
-                if (i.kind.equals(kind) && i.table.equalsIgnoreCase(m.group(2))) {
+            for (Item i : out) {   // Δ221: the same spelling only; a case variant is checked with the dialect (checkDistinct)
+                if (i.kind.equals(kind) && i.table.equals(m.group(2))) {
                     throw new IllegalArgumentException("db diff: " + kind + " " + m.group(2) + " is given twice");
                 }
             }
@@ -112,20 +112,44 @@ public final class DiffExpect {
     }
 
     /**
+     * Δ221: refuses a kind given twice for one table. {@code ignoreCase}: the store's names ignore case (JDBC, Cassandra),
+     * so {@code inserted Users 1, inserted users 1} names one table twice; on MongoDB, Redis, search, DynamoDB, Neo4j
+     * and ClickHouse they are two tables.
+     */
+    public void checkDistinct(boolean ignoreCase) {
+        for (int a = 0; a < items.size(); a++) {
+            for (int b = 0; b < a; b++) {
+                Item x = items.get(b), y = items.get(a);
+                if (x.kind.equals(y.kind) && (ignoreCase ? x.table.equalsIgnoreCase(y.table) : x.table.equals(y.table))) {
+                    throw new IllegalArgumentException("db diff: " + y.kind + " " + y.table + " is given twice");
+                }
+            }
+        }
+    }
+
+    /**
      * Mismatches, empty when the diff meets the expectation. Each message names the table and kind, the expected and
      * the actual count, and the first rows involved (masked through {@link Redactor} and {@link DbMask}).
      */
     public List<String> check(List<DbDiff.TableDiff> diffs) {
+        return check(diffs, true);
+    }
+
+    /**
+     * Δ221: {@link #check(List)} on a store whose names are case-sensitive when {@code ignoreCase} is false: then
+     * {@code users} matches only {@code users} (and {@code db.users}), never {@code Users}.
+     */
+    public List<String> check(List<DbDiff.TableDiff> diffs, boolean ignoreCase) {
         List<String> out = new ArrayList<>();
         for (Item i : items) {
             boolean known = false;
-            for (DbDiff.TableDiff d : diffs) known |= sameTable(i.table, d.table);
+            for (DbDiff.TableDiff d : diffs) known |= sameTable(i.table, d.table, ignoreCase);
             if (!known) out.add("expected " + i + ", but " + i.table + " is not in the snapshot");
         }
         for (DbDiff.TableDiff d : diffs) {
             for (String kind : new String[] {"inserted", "updated", "deleted"}) {
                 Item want = null;
-                for (Item i : items) if (i.kind.equals(kind) && sameTable(i.table, d.table)) want = i;
+                for (Item i : items) if (i.kind.equals(kind) && sameTable(i.table, d.table, ignoreCase)) want = i;
                 int actual = d.count(kind);
                 boolean ok = want == null ? actual == 0 : want.matches(actual);
                 if (!ok) {
@@ -139,6 +163,12 @@ public final class DiffExpect {
 
     /** {@code orders} matches {@code orders}, {@code ORDERS} and {@code public.orders}; a qualified name matches only itself. */
     static boolean sameTable(String expected, String table) {
+        return sameTable(expected, table, true);
+    }
+
+    /** Δ221: as {@link #sameTable(String, String)}, case-sensitive unless {@code ignoreCase}. */
+    static boolean sameTable(String expected, String table, boolean ignoreCase) {
+        if (!ignoreCase) return expected.equals(table) || expected.indexOf('.') < 0 && table.endsWith("." + expected);
         if (expected.equalsIgnoreCase(table)) return true;
         return expected.indexOf('.') < 0 && table.toLowerCase(Locale.ROOT).endsWith("." + expected.toLowerCase(Locale.ROOT));
     }

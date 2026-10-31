@@ -56,4 +56,13 @@ public class SubmitCommand extends FindCommandImpl {
         SubmitCommand(Object[] cmdDetails, CommandState state) {
             super(cmdDetails, state);
         }
+
+    /** Δ221: element-verb factory for `submit`, bare or with a locator (moved from the Command.handleActions chain). */
+    static Command parseVerb(String cmd, FindCommand fcmd, Object[] cmdDetails, CommandState state) {
+        SubmitCommand comd = new SubmitCommand(cmdDetails, state);
+        if(!cmd.toLowerCase().equals("submit")) {
+            comd.cond = new FindCommand(cmd.substring(7), cmdDetails, state);
+        }
+        return comd;
+    }
 }

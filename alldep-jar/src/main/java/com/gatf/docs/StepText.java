@@ -75,6 +75,16 @@ public final class StepText {
         PLUGINS.put("xmlpath", "Read XML path {rest}");
     }
 
+    /**
+     * Δ221: templates of statement forms SelParser tags that are not commands.json keywords (dropped from the catalog
+     * by Δ221): {@code ^key <statement>} (the dynprop skip prefix) and a raw {@code curl: ...} line (the curl plugin).
+     */
+    static final Map<String, String> NON_KEYWORDS = new LinkedHashMap<String, String>();
+    static {
+        NON_KEYWORDS.put("^", "Depending on configuration: {rest}");
+        NON_KEYWORDS.put("curl:", "Send HTTP request {rest}");
+    }
+
     private static volatile StepText DEFAULT;
 
     private final Map<String, String> templates;
@@ -142,6 +152,7 @@ public final class StepText {
             return new Item(Item.Type.UNKNOWN, abbreviate(raw(script, s), 160));
         }
         String t = template(kw);
+        if (t == null) t = NON_KEYWORDS.get(kw);   // Δ221
         if (t == null) return new Item(Item.Type.UNKNOWN, abbreviate(raw(script, s), 160));
         if ((s.kind == Kind.IF || s.kind == Kind.ELSE_IF) && s.target == null) {
             // a condition that is not a plain element check (eval, a property assertion, a compound &)

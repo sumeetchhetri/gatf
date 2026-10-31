@@ -49,9 +49,20 @@ export function degradedEntries(d: unknown): Array<[string, string]> {
     .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 }
 
-/** One line ("CDP features off in this run: Trace: CPU profile (Profiler.start: method not found)"), or null. */
+/** A feature's label; Δ221: a distributed run's node feature is keyed `FEATURE@node` ("... on node"). */
+function label(k: string): string {
+  const at = k.indexOf('@');
+  if (at < 0) return DEGRADED_LABELS[k] ?? k;
+  const f = k.slice(0, at);
+  return `${DEGRADED_LABELS[f] ?? f} on ${k.slice(at + 1)}`;
+}
+
+/**
+ * One line ("CDP features off in this run: Trace: CPU profile (Profiler.start: method not found)"), or null. The Java
+ * twin (com.gatf.selenium.trace.DegradedSummary.line) writes the same line in the legacy Velocity summaries.
+ */
 export function degradedLine(d: unknown): string | null {
   const e = degradedEntries(d);
   if (e.length === 0) return null;
-  return 'CDP features off in this run: ' + e.map(([k, v]) => `${DEGRADED_LABELS[k] ?? k} (${v})`).join('; ');
+  return 'CDP features off in this run: ' + e.map(([k, v]) => `${label(k)} (${v})`).join('; ');
 }

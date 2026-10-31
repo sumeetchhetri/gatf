@@ -62,4 +62,13 @@ public class HoverCommand extends FindCommandImpl {
         		"\thover id@'abc'",
             };
         }
+
+    /** Δ221: element-verb factory for `hover`, bare or with a locator (moved from the Command.handleActions chain). */
+    static Command parseVerb(String cmd, FindCommand fcmd, Object[] cmdDetails, CommandState state) {
+        HoverCommand comd = new HoverCommand(cmdDetails, state);
+        if(!cmd.toLowerCase().equals("hover")) {
+            comd.cond = new FindCommand(cmd.substring(6), cmdDetails, state);
+        }
+        return comd;
+    }
 }

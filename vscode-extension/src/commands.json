@@ -2,7 +2,7 @@
  "_generator": "tools/gen-commands/gen_commands.py",
  "_source": "alldep-jar/src/main/java/com/gatf/selenium/Command.java",
  "_note": "seleasy statement keywords extracted from the parse() and handleActions() dispatch. match: 'prefix' = keyword begins the line (startsWith); 'exact' = whole-line keyword only; 'regex' = matched via a compiled Pattern (see qualifiers). requiresArg=true means the keyword must be followed by a space+argument and cannot stand alone (e.g. `open `). canBeBare=true means the keyword may appear as a whole line (e.g. `clear`, `submit`). bang=true means `<keyword>! ...` is accepted (auto-wait opt-out, like the `nowait` prefix). doc is the statement as a manual test step for `gatf docs` (templates in tools/gen-commands/doc-templates.json). Regenerate with the generator above; do not hand-edit.",
- "count": 158,
+ "count": 156,
  "commands": [
   {
    "keyword": "chord",
@@ -294,7 +294,7 @@
    "match": "exact",
    "requiresArg": false,
    "canBeBare": true,
-   "class": "ValueCommand",
+   "class": "EndCodeCommand",
    "doc": ""
   },
   {
@@ -366,16 +366,8 @@
    "match": "prefix",
    "requiresArg": false,
    "canBeBare": true,
-   "class": "ValueCommand",
+   "class": "EndValueListCommand",
    "doc": ""
-  },
-  {
-   "keyword": "^",
-   "match": "prefix",
-   "requiresArg": false,
-   "canBeBare": true,
-   "class": "ValueCommand",
-   "doc": "Depending on configuration: {rest}"
   },
   {
    "keyword": "a11y",
@@ -523,14 +515,6 @@
    "doc": "Go on with the next repetition"
   },
   {
-   "keyword": "curl:",
-   "match": "prefix",
-   "requiresArg": true,
-   "canBeBare": false,
-   "class": "NlpExecSubTestCommand",
-   "doc": "Send HTTP request {rest}"
-  },
-  {
    "keyword": "db",
    "match": "prefix",
    "requiresArg": true,
@@ -673,7 +657,7 @@
    "match": "exact",
    "requiresArg": false,
    "canBeBare": true,
-   "class": "ValueCommand",
+   "class": "EndCodeCommand",
    "doc": ""
   },
   {

@@ -100,7 +100,7 @@ public final class PlaywrightExporter implements Exporter {
         final SelScript sc;
         final ExportOptions opt;
         final ExportResult r = new ExportResult();
-        boolean usesVars, usesEnv, usesFullMatch;
+        boolean usesVars, usesEnv, usesFullMatch, usesSleepMs;
         final Map<String, String> envOwner = new HashMap<String, String>();   // env name → first ${ref}
         final Map<String, Def> defs = new LinkedHashMap<String, Def>();      // lower-case subtest / func name
         final Map<String, Def> hooks = new LinkedHashMap<String, Def>();
@@ -166,6 +166,13 @@ public final class PlaywrightExporter implements Exporter {
                         .append("  const value = process.env[name];\n")
                         .append("  if (value === undefined) throw new Error('gatf-export: set the environment variable ' + name);\n")
                         .append("  return value;\n")
+                        .append("}\n\n");
+            }
+            if (usesSleepMs) {   // Δ221: `sleep ${t}` fails like GATF does on a value that is not a whole number
+                out.append("function sleepMs(value: string): number {\n")
+                        .append("  const v = value.trim();\n")
+                        .append("  if (!/^[0-9]+$/.test(v) || Number(v) > 2147483647) throw new Error('gatf-export: sleep needs a whole number of milliseconds up to 2147483647, got ' + JSON.stringify(value));\n")
+                        .append("  return Number(v);\n")
                         .append("}\n\n");
             }
             if (usesFullMatch) {
@@ -440,7 +447,17 @@ public final class PlaywrightExporter implements Exporter {
                     line(b, ind, "await page.waitForLoadState('load');");
                     return;
                 case SLEEP:
-                    line(b, ind, "await page.waitForTimeout(" + Long.parseLong(s.text) + ");");
+                    if (s.args.containsKey("expr")) {   // Δ221: `sleep ${t}`, evaluated when the step runs
+                        usesSleepMs = true;
+                        line(b, ind, "await page.waitForTimeout(sleepMs(" + tpl(s.text, s.line) + "));");
+                        return;
+                    }
+                    long ms = Long.parseLong(s.text);
+                    if (ms > 2147483647L) {   // a JS timer holds at most 2^31-1 ms; a longer one fires at once
+                        note(s.line, src(s.line), "Playwright waits at most 2147483647 ms (about 24.8 days), so this waits that long");
+                        ms = 2147483647L;
+                    }
+                    line(b, ind, "await page.waitForTimeout(" + ms + ");");
                     return;
                 case TIMEOUT:
                     line(b, ind, "page.setDefaultTimeout(" + (Long.parseLong(s.text) * 1000L) + ");");

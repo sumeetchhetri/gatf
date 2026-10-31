@@ -59,12 +59,29 @@ public final class TableSpec {
             if (m.group(2) != null) {
                 for (String k : m.group(2).split("\\+")) key.add(k.trim());
             }
+            // Δ221: only the same spelling is refused here; `Users,users` is two tables on a store with case-sensitive
+            // names (MongoDB, Redis/Valkey, search, DynamoDB, Neo4j, ClickHouse), which only the data source's dialect
+            // knows: DbFixtures refuses it there for SQL and Cassandra (checkDistinct), with this same message
             for (TableSpec t : out) {
-                if (t.table.equalsIgnoreCase(m.group(1))) throw new IllegalArgumentException("table " + m.group(1) + " is listed twice");
+                if (t.table.equals(m.group(1))) throw new IllegalArgumentException("table " + m.group(1) + " is listed twice");
             }
             out.add(new TableSpec(m.group(1), key));
         }
         return out;
+    }
+
+    /**
+     * Δ221: refuses a table named twice in one step. {@code ignoreCase}: the store's names ignore case
+     * ({@code StoreDialect.namesIgnoreCase}: JDBC, Cassandra), so {@code Users} and {@code users} are the same table.
+     */
+    public static void checkDistinct(List<TableSpec> specs, boolean ignoreCase) {
+        if (specs == null) return;
+        for (int i = 0; i < specs.size(); i++) {
+            for (int j = 0; j < i; j++) {
+                String a = specs.get(j).table, b = specs.get(i).table;
+                if (ignoreCase ? a.equalsIgnoreCase(b) : a.equals(b)) throw new IllegalArgumentException("table " + b + " is listed twice");
+            }
+        }
     }
 
     private static List<String> splitTop(String text) {

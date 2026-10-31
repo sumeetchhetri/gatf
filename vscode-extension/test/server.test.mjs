@@ -148,6 +148,9 @@ try {
   ok('multi-word, symbolic and regex-prefixed keywords are known; comments are skipped',
     d.length === 1 && d[0].message.includes('`frob`') && d[0].range.start.line === 6);
 
+  d = await change(A, '^mobileOnly click id@burger\n^flag\n^flag frob id@x\n');
+  ok('Δ221: a `^key` modifier is skipped and the statement after it is checked', d.length === 1 && d[0].range.start.line === 2);
+
   const items = await request('textDocument/completion', { textDocument: { uri: A }, position: { line: 0, character: 0 } });
   const byLabel = new Map(items.map((i) => [i.label, i]));
   ok('completion lists the catalog keywords with their class', byLabel.get('goto')?.detail === 'GotoCommand' && byLabel.get('goto').insertText === 'goto ');

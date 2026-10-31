@@ -41,7 +41,6 @@ type	type 'abc' id@q
 @call	func "fill"⏎{⏎click id@x⏎}⏎@call "fill"
 [	[⏎a⏎b⏎]
 ]	[⏎a⏎b⏎]
-^	^mobileOnly click id@burger
 a11y	a11y check
 actions	actions draganddrop id@'a' id@'b'
 afterAll	afterAll⏎{⏎click id@x⏎}
@@ -60,7 +59,6 @@ close	close
 config	config app.props
 confirm	confirm ok
 continue	#counter 0 5⏎{⏎continue⏎}
-curl:	curl: get https://api.test/x
 db	db query shopdb "select id from orders" into orders
 dblclick	dblclick id@a
 doubleclick	doubleclick id@a

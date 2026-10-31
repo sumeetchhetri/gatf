@@ -92,6 +92,20 @@ public final class DbFixtures {
         WriteGuard.check(action, dsn, allowWrites, profile, profileProtected);
     }
 
+    /** Δ221: whether the store's table names ignore case (its dialect's {@code namesIgnoreCase}: SQL, Cassandra). */
+    public boolean namesIgnoreCase() {
+        return dialect.namesIgnoreCase();
+    }
+
+    /** Δ221: a table listed twice in one step (Users,users counts twice only where names ignore case). */
+    private void distinct(List<TableSpec> tables) {
+        try {
+            TableSpec.checkDistinct(tables, dialect.namesIgnoreCase());
+        } catch (IllegalArgumentException e) {
+            throw new DbException(e.getMessage());
+        }
+    }
+
     private String k(String table) {
         return dialect.namesIgnoreCase() ? table.toLowerCase(Locale.ROOT) : table;   // Δ213: Redis keys etc. are case-sensitive
     }
@@ -102,6 +116,7 @@ public final class DbFixtures {
      */
     public String seed(State st, Fixture fixture, List<TableSpec> extra) {
         guard("db seed");
+        distinct(extra);
         Map<String, TableSpec> tables = new LinkedHashMap<>();
         for (String t : fixture.tables()) tables.put(k(t), new TableSpec(t, null));
         for (TableSpec t : extra) tables.put(k(t.table), t);
@@ -151,6 +166,7 @@ public final class DbFixtures {
     /** Resets {@code tables} (empty = every seeded table) to the seeded state. */
     public String restore(State st, List<TableSpec> tables) {
         guard("db restore");
+        distinct(tables);
         synchronized (st) {
             if (st.seeded.isEmpty()) throw new DbException("db restore on " + dsn + ": nothing was seeded on this data source");
             Map<String, TableSnapshot> targets = new LinkedHashMap<>();
@@ -205,6 +221,7 @@ public final class DbFixtures {
     /** Read-only: the current rows of {@code tables}. */
     public Map<String, TableSnapshot> snapshot(List<TableSpec> tables) {
         if (tables == null || tables.isEmpty()) throw new DbException("db snapshot needs at least one table");
+        distinct(tables);
         Map<String, TableSnapshot> out = new LinkedHashMap<>();
         for (TableSpec t : tables) out.put(t.table, dialect.snapshot(provider, t.table, t.key));
         for (TableSnapshot d : dialect.derived(provider, new ArrayList<>(out.values()))) out.put(d.table(), d);   // Δ219

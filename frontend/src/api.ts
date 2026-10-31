@@ -137,6 +137,7 @@ export interface SeleniumFinalData {
   attempt: number;
   indexes: Record<string, Record<string, string>>;
   dt: string;
+  degraded?: Record<string, string>; // Δ221: the run's CDP features off, node ones as FEATURE@node (feature -> "method: why")
 }
 
 // ---- API-test report ----

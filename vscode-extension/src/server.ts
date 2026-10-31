@@ -89,7 +89,13 @@ const ALPHA_TOK = /^[a-z0-9_-]+/;
 const byKeyword = new Map(COMMANDS.map((c) => [c.keyword.toLowerCase(), c]));
 
 function knownLeading(line: string): boolean {
-  const L = line.trim().toLowerCase();
+  let L = line.trim().toLowerCase();
+  if (L.startsWith('^')) {
+    // `^key <statement>`: a configuration modifier (not a keyword since Δ221); check the statement after it
+    const sp = L.search(/\s/);
+    if (sp < 0) return true;
+    L = L.slice(sp).trim();
+  }
   if (!L) return true;
   for (const kw of MULTIWORD) if (L === kw || L.startsWith(kw + ' ')) return true;
   if (!/^[a-z0-9]/.test(L)) for (const kw of SYMBOLIC) if (L.startsWith(kw)) return true;
