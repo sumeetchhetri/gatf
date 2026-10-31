@@ -61,7 +61,7 @@ plugin-src/
 Compile against the GATF jar and put the jar in `tests/plugins/`:
 
 ```bash
-GATF_JAR=~/.gatf/versions/5.0.1/lib/gatf.jar
+GATF_JAR=~/.gatf/versions/6.0.0/lib/gatf.jar
 javac -cp "$GATF_JAR" -d build/classes $(find plugin-src -name '*.java')
 cp -r plugin-src/META-INF build/classes/
 mkdir -p tests/plugins

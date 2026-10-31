@@ -46,7 +46,7 @@ gatf -executor gatf-config.json
 Kubernetes cannot mount a local jar, so build a worker image once. [`docker/Dockerfile.worker`](https://github.com/sumeetchhetri/gatf/blob/master/docker/Dockerfile.worker) is the jar on the official JRE image:
 
 ```bash
-docker build -f docker/Dockerfile.worker --build-arg JAR=alldep-jar/target/gatf-alldep-jar-5.0.1.jar -t registry.example.com/gatf-worker:5.0.1 .
+docker build -f docker/Dockerfile.worker --build-arg JAR=alldep-jar/target/gatf-alldep-jar-6.0.0.jar -t registry.example.com/gatf-worker:5.0.1 .
 docker push registry.example.com/gatf-worker:5.0.1
 ```
 
