@@ -115,6 +115,17 @@ public abstract class TestDataSource implements TestDataProvider, TestDataHook {
 		this.allowWrites = allowWrites;
 	}
 
+	// Δ219: db diff also reports Redis/Valkey TTL changes when true
+	private boolean compareTtl;
+
+	public boolean isCompareTtl() {
+		return compareTtl;
+	}
+
+	public void setCompareTtl(boolean compareTtl) {
+		this.compareTtl = compareTtl;
+	}
+
 	public void init() {
 	}
 	

@@ -67,6 +67,7 @@ public final class DbFixtures {
     private final boolean allowWrites;
     private final String profile;
     private final boolean profileProtected;
+    private boolean compareTtl;
 
     public DbFixtures(DbProvider provider, String dsn, boolean allowWrites, String profile, boolean profileProtected) {
         this(provider, StoreDialect.of(provider), dsn, allowWrites, profile, profileProtected);
@@ -79,6 +80,12 @@ public final class DbFixtures {
         this.allowWrites = allowWrites;
         this.profile = profile;
         this.profileProtected = profileProtected;
+    }
+
+    /** Δ219: {@link #diff} also reports a Redis key's TTL change (the data source's {@code compareTtl}). */
+    public DbFixtures compareTtl(boolean on) {
+        this.compareTtl = on;
+        return this;
     }
 
     private void guard(String action) {
@@ -104,6 +111,11 @@ public final class DbFixtures {
                     st.preSeed.put(k(t.table), dialect.snapshot(provider, t.table, t.key));
                 }
             }
+            List<TableSnapshot> tracked = new ArrayList<>();   // Δ219: tables derived from the tracked ones
+            for (TableSnapshot t : st.preSeed.values()) if (t.meta(TableSnapshot.DERIVED_FROM) == null) tracked.add(t);
+            for (TableSnapshot d : dialect.derived(provider, tracked)) {
+                if (!st.preSeed.containsKey(k(d.table()))) st.preSeed.put(k(d.table()), d);
+            }
             int rows = 0;
             int stmts = 0;
             List<Map<String, Object>> batch = new ArrayList<>();   // Δ213: consecutive rows of one table go as one batch
@@ -126,7 +138,10 @@ public final class DbFixtures {
             if (!batch.isEmpty()) dialect.insertAll(provider, batchTable, batch);
             for (TableSpec t : tables.values()) {
                 TableSnapshot pre = st.preSeed.get(k(t.table));
-                st.seeded.put(k(t.table), dialect.snapshot(provider, t.table, pre.key()));
+                st.seeded.put(k(t.table), dialect.again(provider, pre));
+            }
+            for (Map.Entry<String, TableSnapshot> e : st.preSeed.entrySet()) {   // Δ219: derived tables follow every seed
+                if (e.getValue().meta(TableSnapshot.DERIVED_FROM) != null) st.seeded.put(e.getKey(), dialect.again(provider, e.getValue()));
             }
             return "seeded " + fixture.source() + " into " + dsn + ": " + rows + " row(s)"
                     + (stmts > 0 ? ", " + stmts + " statement(s)" : "") + "; tracking " + names(tables.values());
@@ -148,6 +163,14 @@ public final class DbFixtures {
                     if (s == null) throw new DbException("db restore on " + dsn + ": table " + t.table + " was not seeded (seeded: " + st.tables() + ")");
                     picked.put(k(t.table), s);
                 }
+                for (Map.Entry<String, TableSnapshot> e : st.seeded.entrySet()) {   // Δ219: a label brings its relationships,
+                    Object of = e.getValue().meta(TableSnapshot.DERIVED_FROM);                // both ways
+                    if (of == null) continue;
+                    boolean touches = picked.containsKey(k(String.valueOf(of)));
+                    Object ends = e.getValue().meta(TableSnapshot.ENDS);
+                    if (ends instanceof Map) for (Object l : ((Map<?, ?>) ends).keySet()) touches |= picked.containsKey(k(String.valueOf(l)));
+                    if (touches) picked.put(e.getKey(), e.getValue());
+                }
                 for (Map.Entry<String, TableSnapshot> e : st.seeded.entrySet()) {   // keep seed order
                     if (picked.containsKey(e.getKey())) targets.put(e.getKey(), e.getValue());
                 }
@@ -165,9 +188,17 @@ public final class DbFixtures {
             List<TableSnapshot> targets = new ArrayList<>(st.preSeed.values());
             int[] n = restoreTo(targets);
             String tables = names(targets);
+            List<String> dropped = new ArrayList<>();   // Δ219: an index the seed created goes too, never a pre-existing one
+            for (TableSnapshot t : targets) {
+                TableSnapshot seeded = st.seeded.get(k(t.table()));
+                boolean created = Boolean.TRUE.equals(t.meta(TableSnapshot.MISSING))
+                        && seeded != null && !Boolean.TRUE.equals(seeded.meta(TableSnapshot.MISSING));
+                if (created && dialect.dropCreated(provider, t)) dropped.add(t.table());
+            }
             st.preSeed.clear();
             st.seeded.clear();
-            return "tore down " + tables + " on " + dsn + " to the pre-seed state (" + summary(n) + ")";
+            return "tore down " + tables + " on " + dsn + " to the pre-seed state (" + summary(n) + ")"
+                    + (dropped.isEmpty() ? "" : "; dropped " + dropped + ", created by the seed");
         }
     }
 
@@ -176,6 +207,7 @@ public final class DbFixtures {
         if (tables == null || tables.isEmpty()) throw new DbException("db snapshot needs at least one table");
         Map<String, TableSnapshot> out = new LinkedHashMap<>();
         for (TableSpec t : tables) out.put(t.table, dialect.snapshot(provider, t.table, t.key));
+        for (TableSnapshot d : dialect.derived(provider, new ArrayList<>(out.values()))) out.put(d.table(), d);   // Δ219
         return Collections.unmodifiableMap(out);
     }
 
@@ -183,9 +215,9 @@ public final class DbFixtures {
     public List<DbDiff.TableDiff> diff(Map<String, TableSnapshot> before) {
         Map<String, TableSnapshot> now = new LinkedHashMap<>();
         for (Map.Entry<String, TableSnapshot> e : before.entrySet()) {
-            now.put(e.getKey(), dialect.snapshot(provider, e.getValue().table(), e.getValue().key()));
+            now.put(e.getKey(), dialect.again(provider, e.getValue()));
         }
-        return DbDiff.all(before, now);
+        return DbDiff.all(before, now, compareTtl);
     }
 
     /**
@@ -195,14 +227,17 @@ public final class DbFixtures {
      * delete pass. Generated columns are never written. Not one transaction (the SPI has none): a restore that stops
      * part-way can simply be run again, as it works from a fresh diff.
      */
-    private int[] restoreTo(List<TableSnapshot> targets) {
+    private int[] restoreTo(List<TableSnapshot> tables) {
+        List<TableSnapshot> targets = new ArrayList<>();   // Δ219: derived tables (relationships) after every table they join
+        for (TableSnapshot t : tables) if (t.meta(TableSnapshot.DERIVED_FROM) == null) targets.add(t);
+        for (TableSnapshot t : tables) if (t.meta(TableSnapshot.DERIVED_FROM) != null) targets.add(t);
         for (TableSnapshot t : targets) dialect.prepareRestore(provider, t);
         List<DbDiff.TableDiff> diffs = new ArrayList<>();
-        for (TableSnapshot t : targets) diffs.add(DbDiff.table(t, dialect.snapshot(provider, t.table(), t.key())));
+        for (TableSnapshot t : targets) diffs.add(DbDiff.table(view(t), view(dialect.again(provider, t))));
         int[] n = new int[3];
         for (int i = 0; i < targets.size(); i++) {   // 1. re-insert deleted rows, parents first
             TableSnapshot t = targets.get(i);
-            if (!t.hasKey()) continue;
+            if (!t.hasKey() && !derived(t)) continue;
             List<Map<String, Object>> back = new ArrayList<>();
             for (Map<String, Object> row : diffs.get(i).deleted) {
                 back.add(t.writable(row));
@@ -222,7 +257,7 @@ public final class DbFixtures {
             TableSnapshot t = targets.get(i);
             DbDiff.TableDiff d = diffs.get(i);
             if (d.isEmpty()) continue;
-            if (!t.hasKey()) {
+            if (!t.hasKey() && !derived(t)) {
                 dialect.deleteAll(provider, t.table());
                 List<Map<String, Object>> refill = new ArrayList<>();
                 for (Map<String, Object> row : t.rows()) refill.add(t.writable(row));
@@ -236,14 +271,31 @@ public final class DbFixtures {
                 n[0]++;
             }
         }
-        for (TableSnapshot t : targets) {
-            DbDiff.TableDiff left = DbDiff.table(t, dialect.snapshot(provider, t.table(), t.key()));
+        List<TableSnapshot> expected = new ArrayList<>();
+        for (TableSnapshot t : targets) {   // Δ219: TTLs; a key whose recorded TTL has run out is expected gone
+            expected.add(dialect.restoreMeta(provider, t) ? t : t.withRows(List.of()).withMeta(TableSnapshot.EXPIRES_AT, null));
+        }
+        for (TableSnapshot t : expected) {
+            DbDiff.TableDiff left = DbDiff.table(view(t), view(dialect.again(provider, t)), true);
             if (!left.isEmpty()) {
                 throw new DbException("Could not restore " + t.table() + " on " + dsn + " (" + left
                         + " still differ; an identity column GENERATED ALWAYS, a trigger or another writer may be changing it)");
             }
         }
         return n;
+    }
+
+    private static boolean derived(TableSnapshot t) {
+        return t.meta(TableSnapshot.DERIVED_FROM) != null;
+    }
+
+    /**
+     * Δ219: a derived table (Neo4j relationships) is restored as a multiset of whole rows: re-create what is missing,
+     * delete what was added, one row at a time. Parallel relationships share a key, so a keyed "update" could rewrite
+     * the wrong one.
+     */
+    private static TableSnapshot view(TableSnapshot t) {
+        return derived(t) ? t.keyless() : t;
     }
 
     private static String summary(int[] n) {

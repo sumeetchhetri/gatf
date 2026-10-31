@@ -176,6 +176,7 @@ One entry of `dataSourceList`: a named, pooled connection. Use `com.gatf.executo
 | `args` | `String[]` | *(unset)* | Connection arguments, in the order the class expects (see `GatfTestDataSource`); Cassandra and Redis take `key=value` pairs. Required and non-empty. |
 | `queryTimeoutSec` | `int` | `0` | SQL only: per-statement timeout in seconds (`Statement.setQueryTimeout`); 0, the default, keeps the driver's (none). |
 | `allowWrites` | `boolean` | `false` | Let fixtures (db seed / restore / teardown and fixture hooks) write to this data source. Default false; a protected environment profile refuses writes whatever this says. |
+| `compareTtl` | `boolean` | `false` | A db diff on this data source also reports a Redis/Valkey key's TTL change (added, removed or moved by more than a second). Default false. |
 
 ## GatfTestDataProvider
 

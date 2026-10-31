@@ -102,9 +102,11 @@ class StoreContainersIT {
         p.close();
 
         RedisDbProvider wrong = new RedisDbProvider();
-        wrong.open(DbConfig.builder("cache2").url(REDIS.getHost() + ":" + REDIS.getMappedPort(6379)).user("app").password("not-" + REDIS_PASSWORD).build());
-        assertThatThrownBy(() -> wrong.query(DbQuery.of("GET a").build())).isInstanceOf(DbException.class)
-                .hasMessageNotContaining(REDIS_PASSWORD);
+        // Δ219: open() connects (and fails) on a wrong password, so the refusal may come from open or from the query
+        assertThatThrownBy(() -> {
+            wrong.open(DbConfig.builder("cache2").url(REDIS.getHost() + ":" + REDIS.getMappedPort(6379)).user("app").password("not-" + REDIS_PASSWORD).build());
+            wrong.query(DbQuery.of("GET a").build());
+        }).isInstanceOf(DbException.class).hasMessageContaining("WRONGPASS").hasMessageNotContaining(REDIS_PASSWORD);
         wrong.close();
     }
 }

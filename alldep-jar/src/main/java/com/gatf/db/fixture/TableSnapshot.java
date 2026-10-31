@@ -44,6 +44,7 @@ public final class TableSnapshot {
     private final List<String> key;
     private final List<Map<String, Object>> rows;
     private final Set<String> generated;
+    private Map<String, Object> meta = Map.of();
 
     public TableSnapshot(String table, List<String> columns, List<String> key, List<Map<String, Object>> rows) {
         this(table, columns, key, rows, null);
@@ -66,6 +67,47 @@ public final class TableSnapshot {
     public List<Map<String, Object>> rows() { return rows; }
     public boolean hasKey() { return !key.isEmpty(); }
     public Set<String> generated() { return generated; }
+
+    /**
+     * Δ219: per-table facts a store records beside the rows: {@link #EXPIRES_AT} / {@link #PTTL} (a Redis key's TTL),
+     * {@link #MISSING} (the index did not exist), {@link #DERIVED_FROM} / {@link #ENDS} (Neo4j relationships). Null when
+     * not recorded.
+     */
+    public Object meta(String name) { return meta.get(name); }
+
+    /** Δ219: a copy of this snapshot with one more {@link #meta} entry. */
+    public TableSnapshot withMeta(String name, Object value) {
+        TableSnapshot t = new TableSnapshot(table, columns, key, rows, generated);
+        Map<String, Object> m = new LinkedHashMap<>(meta);
+        m.put(name, value);
+        t.meta = Collections.unmodifiableMap(m);
+        return t;
+    }
+
+    /** Δ219: this snapshot's facts with other rows (the same table, an expected state). */
+    TableSnapshot withRows(List<Map<String, Object>> newRows) {
+        TableSnapshot t = new TableSnapshot(table, columns, key, newRows, generated);
+        t.meta = meta;
+        return t;
+    }
+
+    /** Δ219: this snapshot compared by whole rows (no key), with its facts. */
+    TableSnapshot keyless() {
+        TableSnapshot t = new TableSnapshot(table, columns, List.of(), rows, generated);
+        t.meta = meta;
+        return t;
+    }
+
+    /** Δ219 meta: when the key expires, epoch ms on GATF's clock; -1 when it has no TTL. Absent when the key is. */
+    public static final String EXPIRES_AT = "expiresAt";
+    /** Δ219 meta: the key's {@code PTTL} at the snapshot (ms, -1 = none), for messages. */
+    public static final String PTTL = "pttl";
+    /** Δ219 meta: {@code true} when the table (search index) did not exist at the snapshot. */
+    public static final String MISSING = "missing";
+    /** Δ219 meta: the tracked table a derived table (Neo4j relationships) belongs to. */
+    public static final String DERIVED_FROM = "derivedFrom";
+    /** Δ219 meta: the tracked labels and their keys a relationship's end node may have ({@code Map<String, List<String>>}). */
+    public static final String ENDS = "ends";
 
     /** {@code row} without the generated columns: what a restore may write. */
     public Map<String, Object> writable(Map<String, Object> row) {

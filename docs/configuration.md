@@ -374,6 +374,8 @@ Configured under `gatfTestDataConfig` (see the executor sample):
   `protected` environment profile). A hook with `fixture` (`seed`, `restore` or `teardown`), `fixtureFiles` (`.sql`,
   `.json`, `.csv`) and `fixtureTables` seeds per suite (`executeOnStart`, `executeOnShutdown`) or per case
   (`preExecutionDataSourceHookName` / `postExecutionDataSourceHookName`); see [Database testing](how-to/database-testing.md).
+- **TTL diffs** (Δ219): `compareTtl: true` on a Redis or Valkey data source makes `db diff` also report a key's TTL
+  change (added, removed, or moved by more than a second); restores put TTLs back either way.
 - **Global variables** (`globalVariables`): project-wide `${name}` values.
 - **Secret references**: `${secret:NAME}`, `${secret:file:PATH}` or `${secret:vault:MOUNT/PATH#KEY}` in any
   templated value, resolved before the first test and masked in every output; Vault is configured by `VAULT_ADDR` plus

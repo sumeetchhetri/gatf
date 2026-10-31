@@ -159,7 +159,7 @@ public final class DbSteps {
         GatfExecutorConfig c = ctx.getGatfExecutorConfig();
         String profile = c != null && c.getActiveProfile() != null ? c.getActiveProfile() : EnvProfiles.active();
         boolean prot = (c != null && c.isActiveProfileProtected()) || EnvProfiles.activeProtected();
-        return new DbFixtures(p, dsn, tds.isAllowWrites(), profile, prot);
+        return new DbFixtures(p, dsn, tds.isAllowWrites(), profile, prot).compareTtl(tds.isCompareTtl());   // Δ219
     }
 
     private static Fixture load(AcceptanceTestContext ctx, String path, String into) {

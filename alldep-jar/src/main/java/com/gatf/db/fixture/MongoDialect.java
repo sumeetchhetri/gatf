@@ -30,13 +30,23 @@ import com.gatf.db.DbResult;
 /**
  * Δ201: fixtures over MongoDB, through {@code MongoDbProvider}'s query (find) and write ({@code db.<coll>.insert/remove})
  * forms. Every field value is a {@code ":vN"} named bind, so a fixture value can never change a document's shape.
- * Documents are identified by {@code _id}; an update is a delete plus an insert of the whole document.
+ * Documents are identified by {@code _id}; an update is a delete plus an insert of the whole document. Δ219:
+ * collection names are tracked case-sensitively.
  */
 final class MongoDialect implements StoreDialect {
 
     private static final Pattern COLL = Pattern.compile("[A-Za-z_][A-Za-z0-9_\\-]*");
     private static final ObjectMapper JSON = new ObjectMapper();
     static final String ID = "_id";
+
+    /**
+     * Δ219: MongoDB collection names are case-sensitive ({@code Users} and {@code users} are two collections), so
+     * they are tracked as written. Δ201 folded them like SQL names.
+     */
+    @Override
+    public boolean namesIgnoreCase() {
+        return false;
+    }
 
     static String coll(String name) {
         if (name == null || !COLL.matcher(name).matches()) {

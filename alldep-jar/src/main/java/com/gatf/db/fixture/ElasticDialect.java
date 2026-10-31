@@ -40,6 +40,8 @@ import com.gatf.db.ElasticDbProvider;
  *     index the fixture tracks, which a restore never needs as every document has an id);</li>
  * <li>snapshot / diff: the index is refreshed first, so documents the application wrote are visible (skipped when
  *     the user may not refresh, HTTP 403); a missing index is an empty snapshot.</li>
+ * <li>Δ219: teardown deletes an index the seed created (missing before the seed, present after it); an index that
+ *     existed before the seed is never deleted.</li>
  * </ul>
  * Field values are {@code ":vN"} binds ({@code JsonBinds}), so a value can never add a field, an action or a line.
  * Writes need {@code allowWrites=true} on the data source.
@@ -78,6 +80,7 @@ final class ElasticDialect implements StoreDialect {
         }
         List<String> cols = new ArrayList<>(List.of(ID));
         List<Map<String, Object>> rows = new ArrayList<>();
+        boolean missing = false;
         try {
             if (p instanceof ElasticDbProvider) {
                 try {
@@ -104,8 +107,10 @@ final class ElasticDialect implements StoreDialect {
             }
         } catch (DbException e) {
             if (!missingIndex(e)) throw e;
+            missing = true;
         }
-        return new TableSnapshot(table, cols, List.of(ID), rows).checkUniqueKey();
+        TableSnapshot snap = new TableSnapshot(table, cols, List.of(ID), rows).checkUniqueKey();
+        return missing ? snap.withMeta(TableSnapshot.MISSING, true) : snap;   // Δ219: so a teardown can drop what the seed created
     }
 
     @Override
@@ -159,6 +164,22 @@ final class ElasticDialect implements StoreDialect {
     @Override
     public void deleteAll(DbProvider p, String table) {
         p.execute(DbQuery.of("POST /" + index(table) + "/_delete_by_query?refresh=true {\"query\": {\"match_all\": {}}}").build());
+    }
+
+    /**
+     * Δ219: {@code DELETE /<index>}, for an index that did not exist before the seed and does now. A 404 (someone
+     * dropped it already) is fine.
+     */
+    @Override
+    public boolean dropCreated(DbProvider p, TableSnapshot before) {
+        String table = index(before.table());
+        try {
+            p.execute(DbQuery.of("DELETE /" + table).build());
+            return true;
+        } catch (DbException e) {
+            if (missingIndex(e)) return false;
+            throw e;
+        }
     }
 
     @Override

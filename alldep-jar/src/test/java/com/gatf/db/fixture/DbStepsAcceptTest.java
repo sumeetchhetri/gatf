@@ -87,6 +87,8 @@ class DbStepsAcceptTest {
         return h;
     }
 
+    private boolean compareTtl;
+
     private AcceptanceTestContext context(boolean allowWrites, GatfTestDataSourceHook... fixtureHooks) {
         GatfExecutorConfig c = new GatfExecutorConfig();
         c.setTestCasesBasePath(dir.toString());
@@ -94,6 +96,7 @@ class DbStepsAcceptTest {
         GatfTestDataConfig cfg = new GatfTestDataConfig();
         List<GatfTestDataSource> list = new ArrayList<>();
         list.add(src("shop", url, allowWrites));
+        list.get(0).setCompareTtl(compareTtl);   // Δ219
         cfg.setDataSourceList(list);
         List<GatfTestDataSourceHook> hooks = new ArrayList<>();
         GatfTestDataSourceHook schema = new GatfTestDataSourceHook();
@@ -121,6 +124,17 @@ class DbStepsAcceptTest {
 
     private static String[] a(String... kv) {
         return kv;
+    }
+
+    @Test
+    void compareTtlIsCarriedFromTheConfigToTheDataSource() {   // Δ219
+        assertThat(context(true).getDSN("shop").isCompareTtl()).isFalse();
+        compareTtl = true;
+        AcceptanceTestContext ctx = context(true);
+        assertThat(ctx.getDSN("shop").isCompareTtl()).isTrue();
+        Object owner = new Object();
+        DbSteps.run(ctx, owner, "snapshot", a("dsn", "shop", "tables", "orders", "name", "t"));
+        assertThat(DbSteps.run(ctx, owner, "diff", a("name", "t", "expect", "none"))).contains("as expected");   // no TTLs on SQL
     }
 
     @Test

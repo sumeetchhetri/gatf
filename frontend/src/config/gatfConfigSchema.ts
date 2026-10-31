@@ -543,6 +543,9 @@ export const executorSchema: CfgSchema = {
               },
               "allowWrites": {
                 "type": "boolean"
+              },
+              "compareTtl": {
+                "type": "boolean"
               }
             }
           }
