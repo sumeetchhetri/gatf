@@ -5,9 +5,20 @@ sidebar_position: 6
 
 # Release notes
 
+## GATF 6.0.0
+
+The current release. Downloads are on the [6.0.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/6.0.0).
+
+Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), SLO-gated, open-model and elastic load, environment profiles, secrets, data matrices, schedules and notifications, database testing on SQL, NoSQL, search and key-value stores, desktop automation, documents and screen-region locators, a BiDi-first browser layer that works with new Chrome versions without a release, and an HTTP/2 web console server. New features, behaviour changes and upgrade notes are in the [Tier 4 + 5 release notes](../release-notes/tier-4-5.md).
+
+### 6.0.0: behaviour changes to check first
+
+- **`sleep` checks its argument.** `sleep ${delay}` now waits for the variable's value, read when the step runs; it used to compile to `sleep 0`. A literal that is not a whole number of milliseconds (`sleep 1e3`, `sleep -5`, `sleep soon`, or a value too large for a long) is now a parse error with its line and column, where it also became `sleep 0`. A variable whose value is not a whole number fails the step. See [`sleep`](../seleasy/REFERENCE.md#sleep-for-milliseconds).
+- **`expectedNodes` comparisons now compare.** A plain-path entry with an operator (`name,==,alice`, `count,>,0`, `id,regex,…`) used to check only that the node existed, so a wrong expected value passed. It now compares the value, for JSON, gRPC, XML, SOAP and form-text responses, with every operator. Suites that passed can fail. Also fixed with it: `isnull`, `isnotnull`, `isblank` and `isnotblank` now read the node (before, `isnull` always passed and `isnotnull` always failed); `<`, `>`, `<=` and `>=` compare numbers numerically and use the sign of a string comparison (before, `"a" < "c"` failed); a value keeps its commas (`csv,==,a,b`); a bare `#responseHeader[name]` or `#responseCookie[name]` checks that it exists; `==` and `!=` compare numbers as numbers (`1.5` equals `1.50`); header, cookie and operator entries are checked on responses without a body (a 204 or no `Content-Type`), which used to pass whatever they said; a form-text response with a single pair or a value containing `=` is read; `path,==` with no value and `path,isnull,x` fail as malformed. Opt out while you fix suites: `"assertLegacyExistsOnly": true` in the config, or `-Dgatf.assert.legacyExistsOnly=true`. See [Assert response values](../how-to/response-assertions.md).
+
 ## GATF 5.0.0
 
-The current release. Downloads (installers, distribution ZIP, jar and VS Code extension) are on the [5.0.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/5.0.0).
+The previous major release. Downloads (installers, distribution ZIP, jar and VS Code extension) are on the [5.0.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/5.0.0).
 
 GATF 5.0.0 includes a single React web console (`gatf ui`) for configuration, editing, recording, crawling, execution, reports and traces; Playwright-style UI testing in seleasy (auto-wait, web-first assertions, semantic locators, network mocking, browser contexts, workers and sharding, visual and accessibility checks); streaming traces with DOM time travel; wperfk as the default load engine; importers and exporters; an AI healer and planner (opt-in); an MCP server; and installers for Linux, macOS and Windows.
 
@@ -24,12 +35,3 @@ Found while writing these docs; the workarounds are in [Troubleshooting](trouble
 - `logicalValidations` do not fail a plain test case.
 - `#readfile` does not compile; write `readfile`.
 - `-validate-sel` exits `0` on `FAILURE`.
-
-## Next release (Tier 4 + 5)
-
-Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), SLO-gated, open-model and elastic load, environment profiles, secrets, data matrices, schedules and notifications, database testing on SQL, NoSQL, search and key-value stores, desktop automation, documents and screen-region locators, a BiDi-first browser layer that works with new Chrome versions without a release, and an HTTP/2 web console server. New features, behaviour changes and upgrade notes are in the [Tier 4 + 5 release notes](../release-notes/tier-4-5.md).
-
-### Next release: behaviour changes
-
-- **`sleep` checks its argument.** `sleep ${delay}` now waits for the variable's value, read when the step runs; it used to compile to `sleep 0`. A literal that is not a whole number of milliseconds (`sleep 1e3`, `sleep -5`, `sleep soon`, or a value too large for a long) is now a parse error with its line and column, where it also became `sleep 0`. A variable whose value is not a whole number fails the step. See [`sleep`](../seleasy/REFERENCE.md#sleep-for-milliseconds).
-- **`expectedNodes` comparisons now compare.** A plain-path entry with an operator (`name,==,alice`, `count,>,0`, `id,regex,…`) used to check only that the node existed, so a wrong expected value passed. It now compares the value, for JSON, gRPC, XML, SOAP and form-text responses, with every operator. Suites that passed can fail. Also fixed with it: `isnull`, `isnotnull`, `isblank` and `isnotblank` now read the node (before, `isnull` always passed and `isnotnull` always failed); `<`, `>`, `<=` and `>=` compare numbers numerically and use the sign of a string comparison (before, `"a" < "c"` failed); a value keeps its commas (`csv,==,a,b`); a bare `#responseHeader[name]` or `#responseCookie[name]` checks that it exists; `==` and `!=` compare numbers as numbers (`1.5` equals `1.50`); header, cookie and operator entries are checked on responses without a body (a 204 or no `Content-Type`), which used to pass whatever they said; a form-text response with a single pair or a value containing `=` is read; `path,==` with no value and `path,isnull,x` fail as malformed. Opt out while you fix suites: `"assertLegacyExistsOnly": true` in the config, or `-Dgatf.assert.legacyExistsOnly=true`. See [Assert response values](../how-to/response-assertions.md).
