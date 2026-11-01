@@ -22,26 +22,29 @@
 //  - a checkpoint outside any subtest is named "null [msg]" (SeleniumTest.pushResult): a check of the script.
 // Scripts, subtests and checks are counted apart; checkpoints hang under their subtest (or script). A script that failed
 // outside any subtest ("main flow") is a failure of its own, so a failed run never rates 100%. Pure.
+// 6.0.x: a subtest (or script) that passed but fired a warn checkpoint is DEGRADED: neither passed nor failed. It does
+// not count as passed in the rate. Since 6.0.x the runtime also records it as DEGRADED, and checkpoints as PASS / WARNING.
 import type { SeleniumSubtest, SeleniumSummaryData } from '../api';
 
-export type Outcome = 'passed' | 'failed' | 'notrun';
+export type Outcome = 'passed' | 'failed' | 'degraded' | 'notrun';
 
 export interface Counts {
   total: number;
   passed: number;
   failed: number;
+  degraded: number;
   notrun: number;
 }
 
 export interface Row {
   name: string;
   href: string;
-  status: string; // as recorded (SUCCESS / FAILED / UNKNOWN)
+  status: string; // as recorded (SUCCESS / FAILED / DEGRADED / UNKNOWN; checkpoints SUCCESS|PASS / FAILED|WARNING)
   outcome: Outcome;
   error: string;
   time: string;
   checks: Row[]; // checkpoints recorded inside this subtest
-  warned?: boolean; // passed, but a warn checkpoint inside it fired: counted as failed (a forced failure)
+  warned?: boolean; // passed, but a warn checkpoint inside it fired: DEGRADED
 }
 
 export interface CheckCounts {
@@ -62,8 +65,8 @@ export interface ScriptBlock {
   checks: CheckCounts; // in its subtests and in its main flow
   scriptChecks: Row[]; // pass/warn outside any subtest
   mainFailed: boolean; // the script failed outside any subtest (no failed subtest explains it)
-  mainWarned: boolean; // a warn checkpoint fired outside any subtest (and nothing failed): counted as a failure
-  warned: number; // its subtests that passed with a warn checkpoint (included in counts.failed)
+  mainWarned: boolean; // a warn checkpoint fired outside any subtest (and nothing failed): the script is degraded
+  warned: number; // its subtests that passed with a warn checkpoint (= counts.degraded)
   seconds: number;
 }
 
@@ -72,15 +75,17 @@ export interface SelSummary {
   scripts: Counts;
   subtests: Counts;
   checks: CheckCounts;
-  mainFailures: number; // scripts that failed (or warned) outside any subtest
-  warned: number; // subtests that passed with a warn checkpoint (included in subtests.failed)
+  mainFailures: number; // scripts that failed outside any subtest
+  mainDegraded: number; // scripts that warned outside any subtest (and nothing failed)
+  warned: number; // subtests that passed with a warn checkpoint (= subtests.degraded)
   seconds: number; // the scripts' times added up (concurrent scripts overlap)
 }
 
 export const outcomeOf = (status: string): Outcome => {
   const u = (status || '').toUpperCase();
   if (u === 'SUCCESS' || u === 'PASS' || u === 'PASSED') return 'passed';
-  if (u === 'FAILED' || u === 'FAIL' || u === 'ERROR') return 'failed';
+  if (u === 'FAILED' || u === 'FAIL' || u === 'ERROR' || u === 'WARNING') return 'failed'; // WARNING: a warn checkpoint
+  if (u === 'DEGRADED') return 'degraded';
   return 'notrun';
 };
 
@@ -89,7 +94,7 @@ export const seconds = (t: string): number => {
   return m ? parseFloat(m[1]) : 0;
 };
 
-const empty = (): Counts => ({ total: 0, passed: 0, failed: 0, notrun: 0 });
+const empty = (): Counts => ({ total: 0, passed: 0, failed: 0, degraded: 0, notrun: 0 });
 const add = (c: Counts, o: Outcome) => {
   c.total++;
   c[o]++;
@@ -98,6 +103,7 @@ const sum = (a: Counts, b: Counts) => {
   a.total += b.total;
   a.passed += b.passed;
   a.failed += b.failed;
+  a.degraded += b.degraded;
   a.notrun += b.notrun;
 };
 
@@ -145,12 +151,11 @@ export function block(node: string, run: number, script: string, browser: string
     else subtests.push(r);
   }
   for (const [c, o] of checkRows) o.checks.push({ ...c, name: c.name.slice(o.name.length + 2, -1) });
-  // A warn checkpoint is a forced failure (`warn`, or `fail` that lets the script go on): a subtest that otherwise
-  // passed but fired one counts as failed, and is flagged so the view can tell it from a hard failure.
+  // 6.0.x: a subtest that passed but fired a warn checkpoint is degraded (a report from before 6.0.x says SUCCESS)
   let warned = 0;
   for (const st of subtests)
-    if (st.outcome === 'passed' && st.checks.some((c) => c.outcome !== 'passed')) {
-      st.outcome = 'failed';
+    if ((st.outcome === 'passed' || st.outcome === 'degraded') && (st.outcome === 'degraded' || st.checks.some((c) => c.outcome !== 'passed'))) {
+      st.outcome = 'degraded';
       st.warned = true;
       warned++;
     }
@@ -166,15 +171,16 @@ export function block(node: string, run: number, script: string, browser: string
     ? scriptRow.outcome
     : counts.failed > 0
       ? 'failed'
-      : counts.passed > 0
-        ? 'passed'
-        : 'notrun';
+      : counts.degraded > 0
+        ? 'degraded'
+        : counts.passed > 0
+          ? 'passed'
+          : 'notrun';
   const secs = scriptRow ? seconds(scriptRow.time) : subtests.reduce((t, s) => t + seconds(s.time), 0);
-  const hardFailed = counts.failed - warned; // a warned subtest does not explain a hard failure of the script
-  const mainFailed = recorded === 'failed' && hardFailed === 0;
+  const mainFailed = recorded === 'failed' && counts.failed === 0; // no failed subtest explains it
   const mainWarned = !mainFailed && counts.failed === 0 && scriptChecks.some((c) => c.outcome !== 'passed');
-  // a script whose subtests or main flow warned is failed too (it recorded SUCCESS only because warn lets it go on)
-  const outcome: Outcome = recorded === 'passed' && (warned > 0 || mainWarned) ? 'failed' : recorded;
+  // a script that passed but whose subtests or main flow warned is degraded (it recorded SUCCESS before 6.0.x)
+  const outcome: Outcome = (recorded === 'passed' || recorded === 'degraded') && (warned > 0 || mainWarned || recorded === 'degraded') ? 'degraded' : recorded;
   return { node, run, script, browser, outcome, scriptRow, subtests, counts, checks, scriptChecks, mainFailed, mainWarned, warned, seconds: secs };
 }
 
@@ -190,6 +196,7 @@ export function summarise(data: SeleniumSummaryData): SelSummary {
   const checks: CheckCounts = { total: 0, passed: 0, warned: 0 };
   let secs = 0;
   let mainFailures = 0;
+  let mainDegraded = 0;
   let warned = 0;
   for (const b of blocks) {
     add(scripts, b.outcome);
@@ -197,21 +204,26 @@ export function summarise(data: SeleniumSummaryData): SelSummary {
     checks.total += b.checks.total;
     checks.passed += b.checks.passed;
     checks.warned += b.checks.warned;
-    if (b.mainFailed || b.mainWarned) mainFailures++;
+    if (b.mainFailed) mainFailures++;
+    if (b.mainWarned) mainDegraded++;
     warned += b.warned;
     secs += b.seconds;
   }
-  return { blocks, scripts, subtests, checks, mainFailures, warned, seconds: secs };
+  return { blocks, scripts, subtests, checks, mainFailures, mainDegraded, warned, seconds: secs };
 }
 
-/** Pass rate over what ran: subtests plus main-flow failures (a run without subtests is rated by its scripts); null if nothing ran. */
-export function passRate(s: SelSummary): { rate: number | null; passed: number; failed: number; notrun: number } {
+/**
+ * Pass rate over what ran: subtests plus main-flow failures and warnings (a run without subtests is rated by its
+ * scripts); null if nothing ran. 6.0.x: degraded is not passed, so 7 passed + 1 degraded rates 87.5%.
+ */
+export function passRate(s: SelSummary): { rate: number | null; passed: number; failed: number; degraded: number; notrun: number } {
   const useScripts = s.subtests.total === 0;
   const passed = useScripts ? s.scripts.passed : s.subtests.passed;
   const failed = useScripts ? s.scripts.failed : s.subtests.failed + s.mainFailures;
+  const degraded = useScripts ? s.scripts.degraded : s.subtests.degraded + s.mainDegraded;
   const notrun = useScripts ? s.scripts.notrun : s.subtests.notrun;
-  const ran = passed + failed;
-  return { rate: ran > 0 ? Math.round((passed * 1000) / ran) / 10 : null, passed, failed, notrun };
+  const ran = passed + failed + degraded;
+  return { rate: ran > 0 ? Math.round((passed * 1000) / ran) / 10 : null, passed, failed, degraded, notrun };
 }
 
 export type Filter = 'all' | Outcome;

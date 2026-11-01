@@ -21,16 +21,17 @@ import AttachmentsGallery from './AttachmentsGallery';
 import RaiseDefect from './RaiseDefect';
 import { fmtMs } from '../util';
 
-const STATUSES: TestStatus[] = ['passed', 'failed', 'flaky', 'skipped'];
+const STATUSES: TestStatus[] = ['passed', 'failed', 'degraded', 'flaky', 'skipped'];
 const BAR_COLOR: Record<TestStatus, string> = {
   passed: 'var(--green)',
   failed: 'var(--red)',
+  degraded: 'var(--warn)', // 6.0.x
   flaky: 'var(--amber, #d97706)',
   skipped: 'var(--muted)',
 };
 
 function statusCls(s: TestStatus): string {
-  return s === 'passed' ? 'st-pass' : s === 'failed' ? 'st-fail' : s === 'flaky' ? 'st-warn' : '';
+  return s === 'passed' ? 'st-pass' : s === 'failed' ? 'st-fail' : s === 'flaky' || s === 'degraded' ? 'st-warn' : '';
 }
 
 /** Speedboard-style duration timeline: one row per worker lane, one bar per test. */
@@ -236,7 +237,7 @@ export default function RunInsights({
               <th>Test</th>
               <th>Status</th>
               <th className="num">Time</th>
-              <th>Error</th>
+              <th>Error or warnings</th>
             </tr>
           </thead>
           <tbody>
@@ -249,6 +250,12 @@ export default function RunInsights({
                 <td className="num mono">{fmtMs(t.durationMs)}</td>
                 <td className="small muted">
                   {t.error ? t.error.split('\n')[0] : ''}
+                  {t.status === 'degraded' &&
+                    (t.warnings ?? []).map((w, wi) => (
+                      <div key={wi} className="st-warn" data-testid="ri-warning">
+                        warn: {w}
+                      </div>
+                    ))}
                   {t.status === 'failed' && (
                     <RaiseDefect
                       report={{

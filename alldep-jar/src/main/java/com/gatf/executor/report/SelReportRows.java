@@ -27,13 +27,17 @@ import java.util.Map;
  * <li>a checkpoint ({@code pass "msg"} / warn, keyed "&lt;subtest row&gt; [msg]", or "null [msg]" outside any subtest) is a
  * check of its subtest, not a subtest: "&lt;subtest&gt; › check: msg", SUCCESS or WARNING (a warn does not stop the run);</li>
  * <li>status is SUCCESS / FAILED / UNKNOWN (never reached or skipped), not true / false.</li>
+ * <li>6.0.x: a script or subtest that passed but owns a warn checkpoint is DEGRADED. Checkpoints are rows of the
+ * report, not tests: they are not counted, and the console and CI reports fold them into their owner.</li>
  * </ul>
  */
 public final class SelReportRows {
 
     public static final String SCRIPT_KEY = "-";
     public static final String SCRIPT = "(whole script)";
-    public static final String SUCCESS = "SUCCESS", FAILED = "FAILED", UNKNOWN = "UNKNOWN", WARNING = "WARNING";
+    public static final String SUCCESS = "SUCCESS", FAILED = "FAILED", UNKNOWN = "UNKNOWN", WARNING = "WARNING", DEGRADED = "DEGRADED";
+    /** 6.0.x: a passed checkpoint in the selenium summary sidecar / legacy page (not counted there, unlike SUCCESS). */
+    public static final String PASS = "PASS";
     /** The message of a subtest that was called but never reached (an earlier step failed). */
     public static final String NOT_REACHED = "Not reached";
 
@@ -59,6 +63,32 @@ public final class SelReportRows {
         if (owner == null) return key;
         String msg = key.substring(owner.length() + 2, key.length() - 1);
         return (owner.equals("null") ? SCRIPT : owner) + " › check: " + msg;
+    }
+
+    /** 6.0.x: true for a checkpoint row ({@code pass} / {@code warn}), which belongs to a script or subtest row. */
+    public static boolean isCheck(String key, Collection<String> keys) {
+        return checkOwner(key, keys) != null;
+    }
+
+    /**
+     * 6.0.x: the warn checkpoint messages per owner row, in run order; the script's own ("null [msg]") are under
+     * {@link #SCRIPT_KEY}. {@code passed} tells a pass checkpoint from a warn.
+     */
+    public static <V> Map<String, List<String>> warnings(Map<String, V> rows, java.util.function.Predicate<V> passed) {
+        Map<String, List<String>> out = new java.util.LinkedHashMap<>();
+        for (Map.Entry<String, V> e : rows.entrySet()) {
+            String owner = checkOwner(e.getKey(), rows.keySet());
+            if (owner == null || e.getValue() == null || passed.test(e.getValue())) continue;
+            String msg = e.getKey().substring(owner.length() + 2, e.getKey().length() - 1);
+            out.computeIfAbsent(owner.equals("null") ? SCRIPT_KEY : owner, k -> new ArrayList<>()).add(msg);
+        }
+        return out;
+    }
+
+    /** 6.0.x: an owner row's status: DEGRADED when it passed with warnings. */
+    public static String status(Boolean passed, List<String> warnings) {
+        if (passed == null) return UNKNOWN;
+        return passed ? (warnings == null || warnings.isEmpty() ? SUCCESS : DEGRADED) : FAILED;
     }
 
     /** @param passed null when the row never ran (not reached, or skipped) */

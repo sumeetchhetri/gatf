@@ -33,8 +33,8 @@ const REAL: SeleniumSummaryData = {
 describe('selenium run summary counts (Δ163p bug 9)', () => {
   it('counts subtests, scripts and checks apart: the checkpoint is not a second subtest', () => {
     const s = summarise(REAL);
-    expect(s.subtests).toEqual({ total: 3, passed: 2, failed: 1, notrun: 0 }); // legacy rows: 5 total, 3 success, 2 failed
-    expect(s.scripts).toEqual({ total: 1, passed: 0, failed: 1, notrun: 0 });
+    expect(s.subtests).toEqual({ total: 3, passed: 2, failed: 1, degraded: 0, notrun: 0 }); // legacy rows: 5 total, 3 success, 2 failed
+    expect(s.scripts).toEqual({ total: 1, passed: 0, failed: 1, degraded: 0, notrun: 0 });
     expect(s.checks).toEqual({ total: 1, passed: 1, warned: 0 });
     expect(passRate(s).rate).toBeCloseTo(66.7, 1);
     expect(s.seconds).toBeCloseTo(8.32, 3);
@@ -54,10 +54,10 @@ describe('selenium run summary counts (Δ163p bug 9)', () => {
       ] } },
       { 'never.sel': { 'chrome-0': [['-', '#', 'UNKNOWN', '', '0s']] } },
     ] } });
-    expect(s.subtests).toEqual({ total: 3, passed: 2, failed: 0, notrun: 1 });
+    expect(s.subtests).toEqual({ total: 3, passed: 2, failed: 0, degraded: 0, notrun: 1 });
     expect(s.checks.total).toBe(1);
     expect(s.blocks[0].subtests.find((r) => r.name === login)!.checks[0].name).toBe('Pass- Login Successfull');
-    expect(s.scripts).toEqual({ total: 2, passed: 1, failed: 0, notrun: 1 });
+    expect(s.scripts).toEqual({ total: 2, passed: 1, failed: 0, degraded: 0, notrun: 1 });
     expect(s.blocks.map((b) => b.run)).toEqual([1, 2]);
     expect(s.blocks[0].subtests.find((r) => r.name === 'export')!.href).toBe(''); // '#' is no report
   });
@@ -72,7 +72,7 @@ describe('selenium run summary counts (Δ163p bug 9)', () => {
     const p = summarise({ type: 'selenium-summary', sessionId: 3, attempt: 0, testsMap: { n: [{ 'a.sel': { c: [
       ['-', '', 'FAILED', 'x', '1s'], ['pick', '#', 'UNKNOWN', '', '0s'], ['pick [first]', '#', 'UNKNOWN', '', '0s'],
     ] } }] } });
-    expect(p.subtests).toEqual({ total: 2, passed: 0, failed: 0, notrun: 2 });
+    expect(p.subtests).toEqual({ total: 2, passed: 0, failed: 0, degraded: 0, notrun: 2 });
     expect(p.checks.total).toBe(0);
     const t = summarise({ type: 'selenium-summary', sessionId: 3, attempt: 0, testsMap: { n: [{ 'a.sel': { c: [
       ['-', '', 'SUCCESS', '', '1s'], ['pick [first]', '', 'SUCCESS', '', '1s'],
@@ -97,10 +97,10 @@ describe('selenium run summary counts (Δ163p bug 9)', () => {
       ['-', 'm.html', 'FAILED', "Element not found by selector css@'#no-such' at line number 9", '5s'],
       ['ok1 (1)', '', 'SUCCESS', '', '1s'], ['ok2 (1)', '', 'SUCCESS', '', '1s'],
     ] } }] } });
-    expect(s.subtests).toEqual({ total: 2, passed: 2, failed: 0, notrun: 0 });
+    expect(s.subtests).toEqual({ total: 2, passed: 2, failed: 0, degraded: 0, notrun: 0 });
     expect(s.mainFailures).toBe(1);
     expect(s.blocks[0].mainFailed).toBe(true);
-    expect(passRate(s)).toEqual({ rate: 66.7, passed: 2, failed: 1, notrun: 0 }); // base view: 100%
+    expect(passRate(s)).toEqual({ rate: 66.7, passed: 2, failed: 1, degraded: 0, notrun: 0 }); // base view: 100%
   });
 
   it('verifier round: a top-level pass ("null [msg]") is a check of the script; a warn checkpoint is a warning', () => {
@@ -110,17 +110,18 @@ describe('selenium run summary counts (Δ163p bug 9)', () => {
       ['a (1)', '', 'SUCCESS', '', '1s'],
       ['a (1) [soft warning]', '', 'FAILED', 'soft warning', '1s'],
     ] } }] } });
-    // 6.0.x (Sumeet): a warn checkpoint is a forced failure, so its subtest counts as failed (flagged as warned)
-    expect(s.subtests).toEqual({ total: 1, passed: 0, failed: 1, notrun: 0 }); // base: 3 subtests, 1 "failed"
+    // 6.0.x (Sumeet): a subtest that fired a warn checkpoint is degraded: not failed, not passed
+    expect(s.subtests).toEqual({ total: 1, passed: 0, failed: 0, degraded: 1, notrun: 0 }); // base: 3 subtests, 1 "failed"
     expect(s.warned).toBe(1);
     expect(s.blocks[0].subtests[0].warned).toBe(true);
     expect(s.checks).toEqual({ total: 2, passed: 1, warned: 1 });
     expect(s.blocks[0].scriptChecks.map((c) => [c.name, c.time])).toEqual([['top level ok', '']]);
     expect(s.seconds).toBe(4);
     expect(passRate(s).rate).toBe(0);
+    expect(s.blocks[0].outcome).toBe('degraded');
   });
 
-  it("6.0.x: Sumeet's report: a subtest that fires a warn checkpoint counts as failed, and so does its script", () => {
+  it("6.0.x: Sumeet's report: a subtest that fires a warn checkpoint is degraded, and so is its script", () => {
     const rows: (string | null)[][] = [['-', 'r.html', 'SUCCESS', '', '135s']];
     const names = ['Masters Config Popup (3)', 'Login (1) (username: u1)', 'Masters Config Popup (8)', 'Get the Admission (1)', 'Cancel Admission (1)', 'Logout (1)', 'Login (2) (username: u2)', 'Open Coversheet (1)'];
     for (const n of names) rows.push([n, '', 'SUCCESS', '', '3s']);
@@ -130,27 +131,45 @@ describe('selenium run summary counts (Δ163p bug 9)', () => {
     rows.push(['Login (2) (username: u2) [Pass- Login Successfull]', '', 'SUCCESS', '', '1s']);
     rows.push(['Open Coversheet (1) [Fail - Patient is dispalying even after admission is cancelled]', '', 'FAILED', 'Fail - Patient is dispalying even after admission is cancelled', '1s']);
     const s = summarise({ type: 'selenium-summary', sessionId: 9, attempt: 0, testsMap: { local: [{ 'Bug_clinical_134874.sel': { 'chrome-0': rows as never } }] } });
-    expect(s.subtests).toEqual({ total: 8, passed: 7, failed: 1, notrun: 0 });
+    expect(s.subtests).toEqual({ total: 8, passed: 7, failed: 0, degraded: 1, notrun: 0 });
     expect(s.warned).toBe(1);
     expect(s.checks).toEqual({ total: 5, passed: 4, warned: 1 });
-    expect(s.scripts).toEqual({ total: 1, passed: 0, failed: 1, notrun: 0 });
-    expect(s.blocks[0].outcome).toBe('failed');
+    expect(s.scripts).toEqual({ total: 1, passed: 0, failed: 0, degraded: 1, notrun: 0 });
+    expect(s.blocks[0].outcome).toBe('degraded');
     expect(s.blocks[0].mainFailed).toBe(false);
-    expect(passRate(s).rate).toBe(87.5);
-    expect(visible(s.blocks[0], 'failed').rows.map((r) => r.name)).toEqual(['Open Coversheet (1)']);
+    expect(passRate(s)).toEqual({ rate: 87.5, passed: 7, failed: 0, degraded: 1, notrun: 0 }); // degraded is not passed
+    expect(visible(s.blocks[0], 'degraded').rows.map((r) => r.name)).toEqual(['Open Coversheet (1)']);
+    expect(visible(s.blocks[0], 'failed').show).toBe(false);
   });
 
-  it('6.0.x: a warn checkpoint outside any subtest fails the script, not a subtest', () => {
+  it('6.0.x: the runtime records DEGRADED owners and PASS / WARNING checkpoints; the counts are the same', () => {
+    const s = summarise({ type: 'selenium-summary', sessionId: 9, attempt: 0, testsMap: { local: [{ 'a.sel': { 'chrome-0': [
+      ['-', 'r.html', 'DEGRADED', '', '9s'],
+      ['Login (1)', '', 'SUCCESS', '', '3s'],
+      ['Login (1) [Pass- Login Successfull]', '', 'PASS', '', '1s'],
+      ['Open Coversheet (1)', '', 'DEGRADED', '', '3s'],
+      ['Open Coversheet (1) [Fail - still listed]', '', 'WARNING', 'Fail - still listed', '1s'],
+    ] } }] } });
+    expect(s.subtests).toEqual({ total: 2, passed: 1, failed: 0, degraded: 1, notrun: 0 });
+    expect(s.checks).toEqual({ total: 2, passed: 1, warned: 1 });
+    expect(s.blocks[0].outcome).toBe('degraded');
+    expect(s.blocks[0].subtests[1].checks.map((c) => [c.name, c.outcome])).toEqual([['Fail - still listed', 'failed']]);
+    expect(passRate(s).rate).toBe(50);
+  });
+
+  it('6.0.x: a warn checkpoint outside any subtest makes the script degraded, not a subtest', () => {
     const s = summarise({ type: 'selenium-summary', sessionId: 7, attempt: 0, testsMap: { local: [{ 't.sel': { c: [
       ['-', '', 'SUCCESS', '', '4s'],
       ['null [stock looked low]', '', 'FAILED', 'stock looked low', '1s'],
       ['a (1)', '', 'SUCCESS', '', '1s'],
     ] } }] } });
-    expect(s.subtests).toEqual({ total: 1, passed: 1, failed: 0, notrun: 0 });
+    expect(s.subtests).toEqual({ total: 1, passed: 1, failed: 0, degraded: 0, notrun: 0 });
     expect(s.blocks[0].mainWarned).toBe(true);
-    expect(s.blocks[0].outcome).toBe('failed');
-    expect(s.mainFailures).toBe(1);
-    expect(passRate(s).rate).toBe(50);
+    expect(s.blocks[0].outcome).toBe('degraded');
+    expect(s.mainFailures).toBe(0);
+    expect(s.mainDegraded).toBe(1);
+    expect(passRate(s)).toEqual({ rate: 50, passed: 1, failed: 0, degraded: 1, notrun: 0 });
+    expect(visible(s.blocks[0], 'degraded')).toEqual({ show: true, rows: [] }); // the script header shows under Degraded
   });
 
   it('6.0.x: a hard failure in the main flow is still "outside any subtest" when a subtest only warned', () => {
@@ -160,10 +179,11 @@ describe('selenium run summary counts (Δ163p bug 9)', () => {
       ['w1 (1)', '', 'SUCCESS', '', '1s'],
       ['w1 (1) [soft warning]', '', 'FAILED', 'soft warning', '1s'],
     ] } }] } });
-    expect(s.subtests).toEqual({ total: 2, passed: 1, failed: 1, notrun: 0 });
+    expect(s.subtests).toEqual({ total: 2, passed: 1, failed: 0, degraded: 1, notrun: 0 });
     expect(s.blocks[0].mainFailed).toBe(true);
+    expect(s.blocks[0].outcome).toBe('failed'); // a failure wins over a degraded subtest
     expect(s.mainFailures).toBe(1);
-    expect(passRate(s)).toEqual({ rate: 33.3, passed: 1, failed: 2, notrun: 0 });
+    expect(passRate(s)).toEqual({ rate: 33.3, passed: 1, failed: 1, degraded: 1, notrun: 0 });
   });
 
   it('verifier round: 10,000 subtests with 10,000 checkpoints summarise in well under a second', () => {
@@ -180,6 +200,9 @@ describe('selenium run summary counts (Δ163p bug 9)', () => {
     expect(outcomeOf('SUCCESS')).toBe('passed');
     expect(outcomeOf('FAILED')).toBe('failed');
     expect(outcomeOf('UNKNOWN')).toBe('notrun');
+    expect(outcomeOf('DEGRADED')).toBe('degraded');
+    expect(outcomeOf('WARNING')).toBe('failed'); // a warn checkpoint row
+    expect(outcomeOf('PASS')).toBe('passed');
     expect(seconds('422.684s')).toBeCloseTo(422.684, 3);
     expect(seconds('n/a')).toBe(0);
     expect(duration(8.32)).toBe('8.3s');

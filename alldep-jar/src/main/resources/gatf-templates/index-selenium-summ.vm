@@ -106,7 +106,8 @@
 					<div class="col-lg-2 text-center">TOTAL <span class="badge progress-bar-info filter" data-filter="total" id="t_count"></span></div>
 					<div class="col-lg-2 text-center">SUCCESS <span class="badge progress-bar-success filter" data-filter="success" id="s_count"></span></div>
 					<div class="col-lg-2 text-center">FAILED <span class="badge progress-bar-danger filter" data-filter="failed" id="e_count"></span></div>
-					<div class="col-lg-2 text-center">UNKNOWN <span class="badge progress-bar-warning filter" data-filter="unknown" id="u_count"></span></div>					
+					<div class="col-lg-2 text-center">UNKNOWN <span class="badge progress-bar-warning filter" data-filter="unknown" id="u_count"></span></div>
+					<div class="col-lg-2 text-center">DEGRADED <span class="badge filter" style="background-color:rgb(230,126,34)" data-filter="degraded" id="d_count" title="passed with a warn checkpoint"></span></div>					
 				</div>
 				<div class="row">&nbsp;</div>
 				<div class="row">
@@ -127,7 +128,7 @@
 							<span class="badge"></span>
 							<span class="badge progress-bar-success"></span>
 							<span class="badge progress-bar-danger"></span>
-							<span class="badge progress-bar-warning"></span>
+							<span class="badge progress-bar-warning"></span><span class="badge" style="background-color:rgb(230,126,34)" title="degraded"></span>
 						</div>
 						<div class="panel-body">
 							#foreach($node in $nodeData.value)
@@ -137,7 +138,7 @@
 									<span class="badge"></span>
 									<span class="badge progress-bar-success"></span>
 									<span class="badge progress-bar-danger"></span>
-									<span class="badge progress-bar-warning"></span>
+									<span class="badge progress-bar-warning"></span><span class="badge" style="background-color:rgb(230,126,34)" title="degraded"></span>
 								</div>
 								<div class="panel-body hidden">
 								#foreach ($tstData in $node.entrySet())
@@ -334,6 +335,7 @@
 						mainnode.find('#s_count').html(s);
 						mainnode.find('#e_count').html(e);
 						mainnode.find('#u_count').html(u);
+						mainnode.find('#d_count').html(stats[5]);   // 6.0.x: degraded (passed with a warn checkpoint)
 						mainnode.find('#t_count').html(t);
 						
 						pnode.find('.filter').on('click', function() {
@@ -346,6 +348,9 @@
 							} else if(filt=="failed") {
 								pnode.find('.testresult').hide();
 								pnode.find('.FAILED').show();
+							} else if(filt=="degraded") {
+								pnode.find('.testresult').hide();
+								pnode.find('.DEGRADED, .WARNING').show();
 							} else if(filt=="unknown") {
 								pnode.find('.testresult').hide();
 								pnode.find('.UNKNOWN').show();
@@ -362,6 +367,7 @@
 							pnode.find('span')[1].innerHTML = stats[0];
 							pnode.find('span')[2].innerHTML = stats[1];
 							pnode.find('span')[3].innerHTML = stats[2];
+							if(pnode.find('span')[4]) pnode.find('span')[4].innerHTML = stats[5];
 							pnode.find('span')[0].innerHTML = avg;
 						});
 						mainnode.find('.nodehdr').each(function(){
@@ -370,6 +376,7 @@
 							pnode.find('span')[1].innerHTML = stats[0];
 							pnode.find('span')[2].innerHTML = stats[1];
 							pnode.find('span')[3].innerHTML = stats[2];
+							if(pnode.find('span')[4]) pnode.find('span')[4].innerHTML = stats[5];
 							pnode.find('span')[0].innerHTML = stats[4];
 						});
 					}
@@ -378,6 +385,7 @@
 						var s = pnode.find('.SUCCESS').length;
 						var e = pnode.find('.FAILED').length;
 						var u = pnode.find('.UNKNOWN').length;
+						var dg = pnode.find('.DEGRADED').length;   // 6.0.x; PASS / WARNING checkpoint rows are not tests
 						var tottime = 0;
 						pnode.find('.testresult').each(function(){
 							if($(this).find('td>a').html()=="-") {
@@ -386,12 +394,13 @@
 								tottime += tim*1;
 							}
 						});
-						var t = s + e + u;
+						var t = s + e + u + dg;
 						return [(filt=="total" || filt=="success")?s:0,
 								(filt=="total" || filt=="failed")?e:0,
 								(filt=="total" || filt=="unknown")?u:0,
 								t,
-								tottime.toFixed(3)];
+								tottime.toFixed(3),
+								(filt=="total" || filt=="degraded")?dg:0];
 					}
 					
 					initialize(mainnode);

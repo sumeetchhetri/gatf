@@ -54,6 +54,28 @@ class SelReportRowsTest {
         assertThat(SelReportRows.name("null [top]", keys)).isEqualTo("(whole script) › check: top");
     }
 
+    /** 6.0.x: warnings per owner (the script's under "-"); a passed owner with any is DEGRADED. */
+    @Test
+    void warnCheckpointsMakeTheirOwnerDegraded() {
+        Map<String, Boolean> rows = new LinkedHashMap<>();
+        rows.put("login (1) [logged in]", true);    // a pass checkpoint: no warning
+        rows.put("login (1)", true);
+        rows.put("row [a] (2) [slow]", false);      // a warn of a data-driven subtest whose name has brackets
+        rows.put("row [a] (2)", true);
+        rows.put("null [banner missing]", false);   // a warn outside any subtest: the script's
+        rows.put("x [y]", true);                    // a subtest, not a checkpoint
+        Map<String, List<String>> w = SelReportRows.warnings(rows, b -> b);
+        assertThat(w).containsOnlyKeys("row [a] (2)", "-");
+        assertThat(w.get("row [a] (2)")).containsExactly("slow");
+        assertThat(w.get("-")).containsExactly("banner missing");
+        assertThat(SelReportRows.isCheck("row [a] (2) [slow]", rows.keySet())).isTrue();
+        assertThat(SelReportRows.isCheck("x [y]", rows.keySet())).isFalse();
+        assertThat(SelReportRows.status(true, w.get("row [a] (2)"))).isEqualTo("DEGRADED");
+        assertThat(SelReportRows.status(true, w.get("login (1)"))).isEqualTo("SUCCESS");
+        assertThat(SelReportRows.status(false, w.get("row [a] (2)"))).isEqualTo("FAILED");   // a failure wins over warnings
+        assertThat(SelReportRows.status(null, null)).isEqualTo("UNKNOWN");
+    }
+
     @Test
     void subtestsKeepTheirNameAndNotRunIsUnknown() {
         assertThat(SelReportRows.name("login (1)", keys)).isEqualTo("login (1)");

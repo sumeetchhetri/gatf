@@ -1230,7 +1230,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
             List<ImmutablePair<Method, Object[]>> reportList = new ArrayList<>();
             List<GatfRunTimeError> allErrors = new ArrayList<>();
             TestSuiteStats stats = new TestSuiteStats();
-            int tot = 0, fal = 0, succ = 0, skp = 0;
+            int tot = 0, fal = 0, succ = 0, skp = 0, deg = 0;   // 6.0.x: deg = passed with a warn checkpoint
             Map<String, Map<String, Integer[]>> tstSummary = new HashMap<>();
             tstSummary.put((index+1)+"", new HashMap<>());
             Date time = new Date();
@@ -1238,7 +1238,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
             //CSVWriter csvdoc = new CSVWriter(new FileWriter(csvReport), ',', '"', '\\', "\n");
             for (int i = 0; i < tests.size(); i++) {
             	TestSuiteStats tstats = new TestSuiteStats();
-                int ttot = 0, tfal = 0, tsucc = 0, tskp = 0;
+                int ttot = 0, tfal = 0, tsucc = 0, tskp = 0, tdeg = 0;
                 SeleniumTest dyn = tests.get(i).copy(context, index);
                 Object[] retvals = testdata.get(i);
                 
@@ -1278,6 +1278,10 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
 
                         SeleniumResult res = e.getValue();
                         String __traceRel = null, __traceAbs = null;   // Δ163o: also read by the subtest rows below
+                        // 6.0.x: warn checkpoints per owner row ("-" = the script): a passed owner with any is DEGRADED.
+                        // Checkpoint rows stay in the PDF / CSV / HTML reports but are not tests: not counted, not in the console / CI.
+                        Map<String, List<String>> __warns = SelReportRows.warnings(res.getSubTestResults(), v -> v.isStatus());
+                        List<String> __sw = __warns.get(SelReportRows.SCRIPT_KEY);
                         if (res.getResult() == null) {
                             consoleSelResult((String) retvals[0], keykey, null, null);
                             summLst.get((String) retvals[0]).get(keykey).add(new Object[] {"-", "#", "UNKNOWN", StringUtils.EMPTY, "0s"});
@@ -1334,7 +1338,8 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                             	msg = res.getResult().getLogs().get("gatf").getAll().get(0).getMessage();
                             }
                             String fileName = runPrefix + "-" + (index + 1) + "-" + (runNum) + "-" + (findex + 1) + "-" + keykey.replaceAll("[^a-zA-Z0-9-_\\.]", "_");
-                            summLst.get((String) retvals[0]).get(keykey).add(new Object[] {"-", fileName + ".html", res.getResult().isStatus() ? "SUCCESS" : "FAILED",
+                            // 6.0.x: the sidecar / legacy page rows say DEGRADED for an owner that passed with warnings, PASS / WARNING for checkpoints
+                            summLst.get((String) retvals[0]).get(keykey).add(new Object[] {"-", fileName + ".html", SelReportRows.status(res.getResult().isStatus(), __sw),
                                     !res.getResult().isStatus() ? msg : StringUtils.EMPTY, tim});
                             // Q3: keep or drop the session's trace per traceMode (retain-on-failure drops passing scripts').
                             // "Failed" = the script or any of its subtests failed. One trace bundle per session.
@@ -1355,18 +1360,21 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                                 }
                                 sess.__trace__ = null;
                             }
-                            consoleSelResult((String) retvals[0], keykey, null, res.getResult(), __traceAbs);
+                            consoleSelResult((String) retvals[0], keykey, null, res.getResult(), __traceAbs, null, __sw);
                             if (dorep) {
                                 ReportHandler.doSeleniumTestReport(path, fileName, retvals, res.getResult(), context, __traceRel);
                                 if(!isLoadTestingEnabled) {
 	                                String prefix = runPrefix + "-" + (index + 1) + "-" + (runNum) + "-" + (findex + 1) + "-" + counter;
-	                                reportList.add(TestFileReporter.addSubTestO(counter++, node, runNum, keykey, SelReportRows.SCRIPT, tim, SelReportRows.status("-", null, res.getResult().isStatus()), msg, fileName + ".html", prefix, null, null, null));
+	                                reportList.add(TestFileReporter.addSubTestO(counter++, node, runNum, keykey, SelReportRows.SCRIPT, tim, SelReportRows.status(res.getResult().isStatus(), __sw), msg, fileName + ".html", prefix, null, null, null));
 	                                //TestFileReporter.addSubTest(counter++, node, runNum, keykey, "-", tim, res.getResult().isStatus(), msg, fileName + ".html", prefix, table, document, csvdoc);
 	                            	fileName = context.getOutDir().getAbsolutePath() + File.separator + path + File.separator + fileName + ".html";
 	                            	failDetails.add(new ImmutableTriple<SeleniumTestResult, String, String>(res.getResult(), fileName, prefix));
                                 }
                             }
-                            if(res.getResult().isStatus()) {
+                            if(res.getResult().isStatus() && __sw != null) {
+                                deg++;
+                                tdeg++;
+                            } else if(res.getResult().isStatus()) {
                                 succ++;
                                 tsucc++;
                             } else {
@@ -1382,14 +1390,18 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                         ttot++;
 
                         for (Map.Entry<String, SeleniumTestResult> e1 : SelReportRows.ordered(res.getSubTestResults())) {   // Δ163p: a checkpoint right after its subtest
+                            boolean __check = SelReportRows.isCheck(e1.getKey(), res.getSubTestResults().keySet());   // 6.0.x
+                            List<String> __stw = __check ? null : __warns.get(e1.getKey());
                             if (e1.getValue() == null || e1.getValue().getSkipReason() != null) {
                                 // not run: never reached, or M6 skip / fixme / not-only (reason kept in the report text)
                                 String skipReason = e1.getValue() == null ? null : e1.getValue().getSkipReason();
                                 String skipMsg = skipReason == null ? "Skipped" : SeleniumTestResult.skipMessage(skipReason);
-                                consoleSelResult((String) retvals[0], keykey, e1.getKey(), null, null, skipReason == null ? null : skipMsg);
+                                if (!__check) consoleSelResult((String) retvals[0], keykey, e1.getKey(), null, null, skipReason == null ? null : skipMsg);
                                 summLst.get((String) retvals[0]).get(keykey).add(new Object[] {e1.getKey(), "#", "UNKNOWN", skipReason == null ? StringUtils.EMPTY : skipMsg, "0s"});
-                                skp++;
-                                tskp++;
+                                if (!__check) {
+                                    skp++;
+                                    tskp++;
+                                }
                                 String prefix = runPrefix + "-" + (index + 1) + "-" + (runNum) + "-" + (findex + 1) + "-" + counter;
                                 if (dorep && !isLoadTestingEnabled) {
                                 	reportList.add(TestFileReporter.addSubTestO(counter++, node, runNum, keykey, SelReportRows.name(e1.getKey(), res.getSubTestResults().keySet()), "0s", SelReportRows.UNKNOWN, skipReason == null ? SelReportRows.NOT_REACHED : skipMsg, null, prefix, null, null, null));
@@ -1410,23 +1422,30 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                                 }
                                 String fileName = runPrefix + "-" + (index + 1) + "-" + (runNum) + "-" + (findex + 1) + "-" + keykey.replaceAll("[^a-zA-Z0-9-_\\.]", "_") + "-"
                                         + e1.getKey().replaceAll("[^a-zA-Z0-9-_\\.]", "_");
-                                summLst.get((String) retvals[0]).get(keykey).add(new Object[] {e1.getKey(), fileName + ".html", e1.getValue().isStatus() ? "SUCCESS" : "FAILED",
+                                summLst.get((String) retvals[0]).get(keykey).add(new Object[] {e1.getKey(), fileName + ".html",
+                                        __check ? (e1.getValue().isStatus() ? SelReportRows.PASS : SelReportRows.WARNING) : SelReportRows.status(e1.getValue().isStatus(), __stw),
                                         !e1.getValue().isStatus() ? msg : StringUtils.EMPTY, tim});
                                 // Δ163o (bug 9): a subtest's row links the session's kept trace.zip (same report dir; one trace per session),
                                 // and the console line of a failed subtest names it, as the script's line already did
-                                consoleSelResult((String) retvals[0], keykey, e1.getKey(), e1.getValue(), e1.getValue().isStatus() ? null : __traceAbs);
+                                if (!__check) consoleSelResult((String) retvals[0], keykey, e1.getKey(), e1.getValue(), e1.getValue().isStatus() ? null : __traceAbs, null, __stw);
                                 if (dorep) {
                                     ReportHandler.doSeleniumTestReport(path, fileName, retvals, e1.getValue(), context, __traceRel);
                                     if(!isLoadTestingEnabled) {
 	                                    String prefix = runPrefix + "-" + (index + 1) + "-" + (runNum) + "-" + (findex + 1) + "-" + counter;
-	                                    reportList.add(TestFileReporter.addSubTestO(counter++, node, runNum, keykey, SelReportRows.name(e1.getKey(), res.getSubTestResults().keySet()), tim, SelReportRows.status(e1.getKey(), res.getSubTestResults().keySet(), e1.getValue().isStatus()), msg, fileName + ".html", prefix, null, null, null));
+	                                    reportList.add(TestFileReporter.addSubTestO(counter++, node, runNum, keykey, SelReportRows.name(e1.getKey(), res.getSubTestResults().keySet()), tim,
+	                                            __check ? SelReportRows.status(e1.getKey(), res.getSubTestResults().keySet(), e1.getValue().isStatus()) : SelReportRows.status(e1.getValue().isStatus(), __stw), msg, fileName + ".html", prefix, null, null, null));
 	                                    //TestFileReporter.addSubTest(counter++, node, runNum, keykey, e1.getValue().getSubtestName(), tim, e1.getValue().isStatus(), msg, fileName + ".html", prefix, table, document, csvdoc);
 	                                	fileName = context.getOutDir().getAbsolutePath() + File.separator + path + File.separator + fileName + ".html";
 	                                	failDetails.add(new ImmutableTriple<SeleniumTestResult, String, String>(e1.getValue(), fileName, prefix));
                                     }
                                 }
                                 
-                                if(e1.getValue().isStatus()) {
+                                if(__check) {
+                                    // a checkpoint is not a test: its warn makes its owner DEGRADED (counted there)
+                                } else if(e1.getValue().isStatus() && __stw != null) {
+                                    deg++;
+                                    tdeg++;
+                                } else if(e1.getValue().isStatus()) {
                                     succ++;
                                     tsucc++;
                                 } else {
@@ -1438,8 +1457,10 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                                 }
                             }
                             
-                            tot++;
-                            ttot++;
+                            if (!__check) {
+                                tot++;
+                                ttot++;
+                            }
                         }
                     }
                 }
@@ -1467,6 +1488,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                     tstats.setTotalTestCount(ttot);
                     tstats.setFailedTestCount(tfal);
                     tstats.setSkippedTestCount(tskp);
+                    tstats.setDegradedTestCount(tdeg);
                     
                     tstats.setTotalRuns(1);
                     tstats.setFailedRuns(1);
@@ -1482,6 +1504,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
             stats.setTotalTestCount(tot);
             stats.setFailedTestCount(fal);
             stats.setSkippedTestCount(skp);
+            stats.setDegradedTestCount(deg);
             
             ReportHandler.addPathFailures(sessionId, path, "sel", fal, tstSummary);
             
@@ -2404,6 +2427,12 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
 
     /** M6: {@code skipReason} ("Skipped (fixme)" …) is shown on a skipped subtest's line and in JUnit {@code <skipped message>}. */
     private static void consoleSelResult(String selFile, String browserKey, String subtest, SeleniumTestResult res, String tracePath, String skipReason) {
+        consoleSelResult(selFile, browserKey, subtest, res, tracePath, skipReason, null);
+    }
+
+    /** 6.0.x: {@code warnings} = the row's warn checkpoint messages: a passed row with any is DEGRADED. */
+    private static void consoleSelResult(String selFile, String browserKey, String subtest, SeleniumTestResult res, String tracePath, String skipReason,
+            List<String> warnings) {
         if (!com.gatf.log.RunConsole.isActive()) return;
         boolean sub = subtest != null && !subtest.equals("-");
         String title = "[" + browserKey + "] \u203a " + selFile + (sub ? " \u203a " + subtest : "");
@@ -2412,8 +2441,10 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
             com.gatf.log.RunConsole.result(selFile, tname, title, com.gatf.log.RunConsole.Status.SKIPPED, 0L, skipReason, null);
             return;
         }
+        com.gatf.log.RunConsole.Status st = !res.isStatus() ? com.gatf.log.RunConsole.Status.FAILED
+                : warnings != null && !warnings.isEmpty() ? com.gatf.log.RunConsole.Status.DEGRADED : com.gatf.log.RunConsole.Status.PASSED;
         if (!com.gatf.log.RunConsole.wantsDetail()) {
-            com.gatf.log.RunConsole.result(selFile, tname, title, res.isStatus() ? com.gatf.log.RunConsole.Status.PASSED : com.gatf.log.RunConsole.Status.FAILED, 0L, null, null);
+            com.gatf.log.RunConsole.result(selFile, tname, title, st, 0L, null, null);
             return;
         }
         String msg = null;
@@ -2429,8 +2460,8 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
         }
         att.addAll(res.getAttachments());   // M9/M10: visual diff / accessibility files
         if (tracePath != null) att.add(tracePath);
-        com.gatf.log.RunConsole.result(selFile, tname, title, res.isStatus() ? com.gatf.log.RunConsole.Status.PASSED : com.gatf.log.RunConsole.Status.FAILED,
-                res.getExecutionTime() / 1_000_000L, res.isStatus() ? null : msg, res.isStatus() ? null : detail, att, res.getSoftFailures());
+        com.gatf.log.RunConsole.result(selFile, tname, title, st,
+                res.getExecutionTime() / 1_000_000L, res.isStatus() ? null : msg, res.isStatus() ? null : detail, att, res.getSoftFailures(), warnings);
     }
 
     public static void main(String[] args) throws Exception {

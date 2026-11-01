@@ -39,6 +39,8 @@ public class TestSuiteStats implements Serializable {
 	private Integer failedTestCount = 0;
 	
 	private Integer skippedTestCount = 0;
+	/** 6.0.x: UI tests that passed with a warn checkpoint (not in failedTestCount, not passed in the rate). */
+	private Integer degradedTestCount = 0;
 	
 	private Long executionTime = 0L;
 	
@@ -128,6 +130,14 @@ public class TestSuiteStats implements Serializable {
 		this.skippedTestCount = skippedTestCount;
 	}
 
+	public Integer getDegradedTestCount() {
+		return degradedTestCount == null ? 0 : degradedTestCount;
+	}
+
+	public void setDegradedTestCount(Integer degradedTestCount) {
+		this.degradedTestCount = degradedTestCount;
+	}
+
 	public Integer getTotalUserSuiteRuns() {
 		return totalUserSuiteRuns;
 	}
@@ -153,6 +163,7 @@ public class TestSuiteStats implements Serializable {
 		if(!isUserRuns)
 			setTotalSuiteRuns(getTotalSuiteRuns() + stats.getTotalSuiteRuns());
 		setSkippedTestCount(getSkippedTestCount() + stats.getSkippedTestCount());
+		setDegradedTestCount(getDegradedTestCount() + stats.getDegradedTestCount());
 		setExecutionTime(getExecutionTime() + stats.getExecutionTime());
 		//getExStats()
 	}
@@ -161,6 +172,7 @@ public class TestSuiteStats implements Serializable {
 		totalTestCount = stats.getTotalTestCount();
 		failedTestCount = stats.getFailedTestCount();
 		skippedTestCount = stats.getSkippedTestCount();
+		degradedTestCount = stats.getDegradedTestCount();
 		executionTime = stats.getExecutionTime();
 		actualExecutionTime = stats.getActualExecutionTime();
 		totalRuns = stats.getTotalRuns();

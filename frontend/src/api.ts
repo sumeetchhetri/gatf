@@ -241,6 +241,7 @@ export interface RunSummary {
   total: number;
   passed: number;
   failed: number;
+  degraded?: number; // 6.0.x
   flaky: number;
   skipped: number;
   softFailures?: number;

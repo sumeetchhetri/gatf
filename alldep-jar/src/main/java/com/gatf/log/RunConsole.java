@@ -46,7 +46,11 @@ import org.apache.logging.log4j.Logger;
  */
 public final class RunConsole {
 
-    public enum Status { PASSED, FAILED, SKIPPED }
+    /**
+     * 6.0.x: DEGRADED = passed, but a {@code warn} checkpoint fired in it. It is not a failure: the run exits 0 unless
+     * {@code --fail-on-degraded} (or {@code -Dgatf.failOnDegraded=true}); it does not count as passed in the pass rate.
+     */
+    public enum Status { PASSED, FAILED, SKIPPED, DEGRADED }
 
     private static final Logger LOG = LogManager.getLogger("gatf.run");
 
@@ -67,7 +71,9 @@ public final class RunConsole {
     private static int seq;
     // LongAdder: load / multi-user runs report thousands of results per second from many threads; there we only
     // count (no lock, no per-result log I/O) so the reporter cannot perturb the load being measured
-    private static final LongAdder passed = new LongAdder(), failed = new LongAdder(), skipped = new LongAdder();
+    private static final LongAdder passed = new LongAdder(), failed = new LongAdder(), skipped = new LongAdder(), degraded = new LongAdder();
+    /** 6.0.x: --fail-on-degraded (null = -Dgatf.failOnDegraded, default false). */
+    private static volatile Boolean failOnDegraded;
     // Q4/Q6: per-test records (functional runs only). A selenium retry round re-reports failed scripts under the
     // same key, so the final status is the LAST attempt: failed-then-passed = FLAKY (passes the run, as in Playwright).
     private static final Map<String, Rec> recs = new LinkedHashMap<String, Rec>();
@@ -88,6 +94,8 @@ public final class RunConsole {
         int worker;
         // M12: the test's @tags (file header tags + its own), for the report's tag filter
         final List<String> tags = new ArrayList<String>();
+        // 6.0.x: the warn checkpoint messages of the LAST attempt (a DEGRADED test has at least one)
+        final List<String> warnings = new ArrayList<String>();
         Rec(String suite, String name, String title) { this.suite = suite; this.name = name; this.title = title; }
         Status last() { return attempts.get(attempts.size() - 1); }
         boolean flaky() { return last() == Status.PASSED && attempts.contains(Status.FAILED); }
@@ -106,6 +114,7 @@ public final class RunConsole {
         passed.reset();
         failed.reset();
         skipped.reset();
+        degraded.reset();
         recs.clear();
         lanes.clear();
         suiteTags.clear();
@@ -118,7 +127,15 @@ public final class RunConsole {
     public static boolean isActive() { return active; }
 
     /** True once any test result has been reported in this run. */
-    public static boolean hasResults() { return passed.sum() + failed.sum() + skipped.sum() > 0; }
+    public static boolean hasResults() { return passed.sum() + failed.sum() + skipped.sum() + degraded.sum() > 0; }
+
+    /** 6.0.x: {@code --fail-on-degraded}: degraded tests fail the run (exit 1); null = {@code -Dgatf.failOnDegraded}. */
+    public static void setFailOnDegraded(Boolean b) { failOnDegraded = b; }
+
+    public static boolean failOnDegraded() {
+        Boolean b = failOnDegraded;
+        return b != null ? b : Boolean.getBoolean("gatf.failOnDegraded");
+    }
 
     /** Q5: the active test filter, shown in the run header (null = none). */
     public static void setFilterNote(String note) { filterNote = note; }
@@ -203,18 +220,26 @@ public final class RunConsole {
     /** As above, plus {@code softFailures}: M2 soft ({@code ??~}) assertion failures in this attempt. */
     public static void result(String suite, String name, String title, Status status, long millis, String error, String detail,
             List<String> attachments, int softFailures) {
+        result(suite, name, title, status, millis, error, detail, attachments, softFailures, null);
+    }
+
+    /** As above, plus {@code warnings}: 6.0.x, the warn checkpoint messages of a DEGRADED test. */
+    public static void result(String suite, String name, String title, Status status, long millis, String error, String detail,
+            List<String> attachments, int softFailures, List<String> warnings) {
         if (!active) return;
         // Δ174: what is kept here feeds the console, the CI reports and the run history, so mask it once on the way in
         title = com.gatf.secret.Redactor.mask(title);
         error = com.gatf.secret.Redactor.mask(error);
         detail = com.gatf.secret.Redactor.mask(detail);
-        (status == Status.PASSED ? passed : status == Status.FAILED ? failed : skipped).increment();
+        (status == Status.PASSED ? passed : status == Status.FAILED ? failed : status == Status.DEGRADED ? degraded : skipped).increment();
         if (!perTest) return;
-        line(suite, name, title, status, millis, error, detail, attachments, softFailures);
+        List<String> warns = new ArrayList<String>();
+        if (warnings != null) for (String w : warnings) warns.add(com.gatf.secret.Redactor.mask(w));
+        line(suite, name, title, status, millis, error, detail, attachments, softFailures, warns);
     }
 
     private static synchronized void line(String suite, String name, String title, Status status, long millis, String error, String detail,
-            List<String> attachments, int softFailures) {
+            List<String> attachments, int softFailures, List<String> warnings) {
         String key = (suite == null ? "" : suite) + '\u0000' + title;
         Rec r = recs.get(key);
         boolean retry = r != null;
@@ -231,6 +256,8 @@ public final class RunConsole {
         r.attachments.clear();
         if (attachments != null) r.attachments.addAll(attachments);
         r.soft = Math.max(0, softFailures);
+        r.warnings.clear();
+        r.warnings.addAll(warnings);
         r.startMs = Math.max(0, (System.nanoTime() - startNanos) / 1_000_000L - Math.max(0, millis));
         r.worker = lanes.computeIfAbsent(Thread.currentThread().getName(), k -> lanes.size());
         r.tags.clear();
@@ -241,6 +268,8 @@ public final class RunConsole {
         int n = ++seq;
         if (status == Status.FAILED) {
             LOG.error("FAILED {} ({}ms){}{}", title, millis, error != null ? " - " + error : "", detail != null ? "\n" + detail : "");
+        } else if (status == Status.DEGRADED) {
+            LOG.warn("DEGRADED {} ({}ms) - {}", title, millis, String.join(" | ", warnings));
         } else {
             LOG.info("{} {} ({}ms){}", status, title, millis, detail != null ? "\n" + detail : "");
         }
@@ -248,7 +277,8 @@ public final class RunConsole {
         // parallel workers never interleave, even with other writers on the same stream
         StringBuilder o = new StringBuilder(256);
         String mark = status == Status.PASSED ? green(unicode ? "\u2713" : "ok")
-                : status == Status.FAILED ? red(unicode ? "\u2718" : "x") : yellow("-");
+                : status == Status.FAILED ? red(unicode ? "\u2718" : "x")
+                : status == Status.DEGRADED ? yellow("!") : yellow("-");
         String line = "  " + mark + "  " + dim(String.valueOf(n)) + " " + title
                 + (status == Status.SKIPPED ? (error != null && !error.trim().isEmpty() ? " " + dim(firstLine(error)) : "")   // M6: skip / fixme / only
                         : " " + dim("(" + dur(millis) + ")"))
@@ -256,6 +286,9 @@ public final class RunConsole {
         o.append(line).append(NL);
         if (status == Status.FAILED && error != null && !error.trim().isEmpty()) {
             o.append("       ").append(red(firstLine(error))).append(NL);
+        }
+        if (status == Status.DEGRADED) {
+            for (String w : r.warnings) o.append("       ").append(yellow("warn: " + firstLine(w))).append(NL);
         }
         if (r.soft > 0 && error != null && error.indexOf('\n') > 0) {
             for (String s : error.substring(error.indexOf('\n') + 1).split("\n")) o.append("       ").append(red(s.trim())).append(NL);
@@ -288,27 +321,32 @@ public final class RunConsole {
     /** Δ163o: tests counted by the last {@link #finish} (-1 before one ran); 0 = nothing was executed. */
     public static long lastTotal() { return lastTotal; }
 
-    /** Prints the summary and writes the CI reports; returns the number of failed tests (the CLI's exit code source). */
+    /**
+     * Prints the summary and writes the CI reports; returns the number of failed tests, plus the degraded ones under
+     * --fail-on-degraded (the CLI's exit code source).
+     */
     public static synchronized int finish() {
         if (!active) return 0;
         active = false;
         PrintStream o = out();
         long ms = (System.nanoTime() - startNanos) / 1_000_000L;
-        long passed, failed, skipped, flaky = 0, soft = 0;
-        List<String> failures = new ArrayList<String>(), flakies = new ArrayList<String>();
+        long passed, failed, skipped, degraded, flaky = 0, soft = 0;
+        List<String> failures = new ArrayList<String>(), flakies = new ArrayList<String>(), degradeds = new ArrayList<String>();
         if (!recs.isEmpty()) {   // functional run: final status per test (last attempt)
-            passed = failed = skipped = 0;
+            passed = failed = skipped = degraded = 0;
             for (Rec r : recs.values()) {
                 soft += r.soft;
                 if (r.flaky()) { flaky++; flakies.add(r.title); }
                 else if (r.last() == Status.PASSED) passed++;
                 else if (r.last() == Status.FAILED) { failed++; failures.add(r.title); }
+                else if (r.last() == Status.DEGRADED) { degraded++; degradeds.add(r.title + (r.warnings.isEmpty() ? "" : " \u2014 " + firstLine(r.warnings.get(0)))); }
                 else skipped++;
             }
         } else {                 // load / multi-user run: counters only
-            passed = RunConsole.passed.sum(); failed = RunConsole.failed.sum(); skipped = RunConsole.skipped.sum();
+            passed = RunConsole.passed.sum(); failed = RunConsole.failed.sum(); skipped = RunConsole.skipped.sum(); degraded = RunConsole.degraded.sum();
         }
-        long total = passed + failed + skipped + flaky;
+        long total = passed + failed + skipped + flaky + degraded;
+        boolean strict = failOnDegraded();
         o.println();
         if (total == 0) {
             o.println(yellow("  No tests were executed."));
@@ -320,6 +358,14 @@ public final class RunConsole {
             for (String f : failures) {
                 if (shown++ == 20) { o.println(dim("    ... " + (failures.size() - 20) + " more")); break; }
                 o.println(red("    " + (unicode ? f : f.replace('\u203a', '>'))));
+            }
+        }
+        if (degraded > 0) {
+            o.println(yellow("  " + degraded + " degraded") + dim(strict ? " (--fail-on-degraded: these fail the run)" : " (passed with warnings; --fail-on-degraded makes them fail the run)"));
+            int shown = 0;
+            for (String d : degradeds) {
+                if (shown++ == 20) { o.println(dim("    ... " + (degradeds.size() - 20) + " more")); break; }
+                o.println(yellow("    " + (unicode ? d : d.replace('\u203a', '>').replace('\u2014', '-'))));
             }
         }
         if (flaky > 0) {
@@ -338,8 +384,8 @@ public final class RunConsole {
         }
         o.println(dim("  Log:    " + GatfLogging.logFile()));
         o.println();
-        LOG.info("run finished: passed={} failed={} flaky={} skipped={} in {}ms", passed, failed, flaky, skipped, ms);
-        return (int) Math.min(Integer.MAX_VALUE, failed);
+        LOG.info("run finished: passed={} failed={} degraded={} flaky={} skipped={} in {}ms", passed, failed, degraded, flaky, skipped, ms);
+        return (int) Math.min(Integer.MAX_VALUE, failed + (strict ? degraded : 0));
     }
 
     /** The run aborted with an exception before completing. */

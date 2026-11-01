@@ -889,6 +889,8 @@ Examples :-
 	warn "Sub-Test failed"
 ```
 
+The subtest (or the script, outside any subtest) goes on. If it otherwise passes, it is reported as **degraded**: not failed, so the run still exits 0 unless `gatf test --fail-on-degraded`, and not counted as passed in the pass rate. See [Degraded tests in CI](../how-to/reports.md#degraded-tests-in-ci).
+
 ### Subtest definition
 
 ```sel

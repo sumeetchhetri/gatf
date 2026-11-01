@@ -94,6 +94,7 @@ public final class GatfCli {
     				RunOverrides.set(t.traceMode, t.retries, t.workers, t.forbidOnly);          // invalid --trace -> IllegalArgumentException
     				RunOverrides.setShard(t.shard);                                              // M7: --shard i/n
     				RunOverrides.setUpdateSnapshots(t.updateSnapshots);                          // M9
+    				RunConsole.setFailOnDegraded(t.failOnDegraded);                              // 6.0.x: --fail-on-degraded
     				// Δ173: --env NAME selects the environment profile (else GATF_ENV, else the config's defaultProfile)
     				com.gatf.executor.env.EnvProfiles.setCliEnv(t.env);
     				com.gatf.executor.perf.LoadConfigOverlay.useForRun(t.loadConfig, new java.io.File(System.getProperty("user.dir")));   // Δ168: --load-config

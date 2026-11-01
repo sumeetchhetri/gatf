@@ -16,7 +16,8 @@
 // M12: analysis of a run's gatf-results.json (written by CLI runs, merged by gatf merge-reports):
 // duration timeline by worker lane, slowest tests / files, flaky list, tag + status filters. Pure functions.
 
-export type TestStatus = 'passed' | 'failed' | 'flaky' | 'skipped';
+// 6.0.x: degraded = passed, but a warn checkpoint fired (not a failure; the run exits 0 unless --fail-on-degraded)
+export type TestStatus = 'passed' | 'failed' | 'degraded' | 'flaky' | 'skipped';
 
 export interface ResultTest {
   suite: string;
@@ -30,6 +31,7 @@ export interface ResultTest {
   shard?: string; // merged runs
   error?: string | null;
   softFailures?: number;
+  warnings?: string[]; // 6.0.x: a degraded test's warn checkpoint messages
   attachments?: string[];
   tags?: string[]; // M12: file-header + own @tags (results written from this build on)
 }
@@ -41,6 +43,7 @@ export interface RunResults {
     total: number;
     passed: number;
     failed: number;
+    degraded?: number; // 6.0.x (absent in results written before)
     flaky: number;
     skipped: number;
     softFailures?: number;
@@ -123,6 +126,7 @@ export interface FileStat {
   tests: number;
   totalMs: number;
   failed: number;
+  degraded: number;
   flaky: number;
 }
 
@@ -132,7 +136,7 @@ export function slowestFiles(tests: ResultTest[], n: number): FileStat[] {
   const all = new Set(tests);
   for (const t of topLevel(tests)) {
     const k = (t.shard ? t.shard + ' › ' : '') + t.suite;
-    const s = m.get(k) ?? { suite: k, tests: 0, totalMs: 0, failed: 0, flaky: 0 };
+    const s = m.get(k) ?? { suite: k, tests: 0, totalMs: 0, failed: 0, degraded: 0, flaky: 0 };
     s.totalMs += t.status === 'skipped' ? 0 : t.durationMs;
     m.set(k, s);
   }
@@ -143,6 +147,7 @@ export function slowestFiles(tests: ResultTest[], n: number): FileStat[] {
     s.tests++;
     if (t.status === 'failed') s.failed++;
     if (t.status === 'flaky') s.flaky++;
+    if (t.status === 'degraded') s.degraded++;
   }
   return [...m.values()].sort((a, b) => b.totalMs - a.totalMs).slice(0, n);
 }
