@@ -36,7 +36,7 @@ import com.gatf.log.RunConsole.Rec;
 import com.gatf.log.RunConsole.Status;
 
 /**
- * 6.0.x (Sumeet): a test that passed but fired a {@code warn} checkpoint is DEGRADED, not passed and not failed. The run
+ * 6.0.0 (Sumeet): a test that passed but fired a {@code warn} checkpoint is DEGRADED, not passed and not failed. The run
  * exits 0 unless --fail-on-degraded; JUnit passes it with {@code gatf.status=degraded} (a failure when strict); the JSON
  * results count it and list its warnings.
  */

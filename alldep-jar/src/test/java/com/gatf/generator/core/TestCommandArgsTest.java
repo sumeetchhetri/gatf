@@ -43,7 +43,7 @@ class TestCommandArgsTest {
         assertThat(a.forbidOnly).isNull();
     }
 
-    /** 6.0.x: --fail-on-degraded is a flag; null leaves it to -Dgatf.failOnDegraded. */
+    /** 6.0.0: --fail-on-degraded is a flag; null leaves it to -Dgatf.failOnDegraded. */
     @Test
     void failOnDegradedIsAFlag() {
         assertThat(TestCommandArgs.parse(new String[] { "cfg.xml" }, new File(".")).failOnDegraded).isNull();

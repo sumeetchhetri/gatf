@@ -39,7 +39,7 @@ public class TestSuiteStats implements Serializable {
 	private Integer failedTestCount = 0;
 	
 	private Integer skippedTestCount = 0;
-	/** 6.0.x: UI tests that passed with a warn checkpoint (not in failedTestCount, not passed in the rate). */
+	/** 6.0.0: UI tests that passed with a warn checkpoint (not in failedTestCount, not passed in the rate). */
 	private Integer degradedTestCount = 0;
 	
 	private Long executionTime = 0L;

@@ -14,7 +14,7 @@
     limitations under the License.
 */
 /**
- * 6.0.x: every table's header label sits over its values. For each <table> in the SPA, each header cell must carry
+ * 6.0.0: every table's header label sits over its values. For each <table> in the SPA, each header cell must carry
  * the same alignment classes (any class that sets text-align in styles.css, such as `num`) as the body cells of its
  * column, and each such class must have a rule that beats `.grid-table th`.
  */
@@ -99,7 +99,7 @@ function tables(): Table[] {
   return out;
 }
 
-describe('table header alignment (6.0.x)', () => {
+describe('table header alignment (6.0.0)', () => {
   const all = tables();
 
   it('finds the SPA tables', () => {

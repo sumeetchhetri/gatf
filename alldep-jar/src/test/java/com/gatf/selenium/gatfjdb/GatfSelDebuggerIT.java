@@ -128,7 +128,7 @@ class GatfSelDebuggerIT {
     }
 
     /**
-     * 6.0.x (Sumeet): after Continue / Step the UI kept showing the last line as paused, and Restart then asked the
+     * 6.0.0 (Sumeet): after Continue / Step the UI kept showing the last line as paused, and Restart then asked the
      * running thread for its frames (IncompatibleThreadStateException). Now the session says whether it is paused, a
      * Restart while running stops the script first (and lets it run on when there is no subtest to replay), and Pause
      * resolves the line the script is on, so Step works from it.

@@ -50,7 +50,7 @@ describe('run history', () => {
     expect(u[1]).toMatchObject({ runs: 10, flaky: 1, rate: 0.1, last: 'flaky' });
   });
 
-  it('6.0.x: carries the degraded count (0 for results written before it)', () => {
+  it('6.0.0: carries the degraded count (0 for results written before it)', () => {
     const r = run(11, { a: 'passed' });
     expect(trend([r])[0].degraded).toBe(0);
     expect(trend([{ ...r, summary: { ...r.summary!, degraded: 2 } }])[0]).toMatchObject({ passed: 1, degraded: 2 });

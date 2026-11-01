@@ -237,7 +237,7 @@ public final class ReportMerger {
                     failures.add(f);
                     break;
                 case "flaky": s.flaky++; flaky.add(String.valueOf(t.get("title"))); break;
-                case "degraded": s.degraded++; break;   // 6.0.x: passed with a warn checkpoint
+                case "degraded": s.degraded++; break;   // 6.0.0: passed with a warn checkpoint
                 default: s.skipped++;
             }
         }

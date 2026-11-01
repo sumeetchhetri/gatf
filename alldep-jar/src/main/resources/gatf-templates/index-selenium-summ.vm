@@ -335,7 +335,7 @@
 						mainnode.find('#s_count').html(s);
 						mainnode.find('#e_count').html(e);
 						mainnode.find('#u_count').html(u);
-						mainnode.find('#d_count').html(stats[5]);   // 6.0.x: degraded (passed with a warn checkpoint)
+						mainnode.find('#d_count').html(stats[5]);   // 6.0.0: degraded (passed with a warn checkpoint)
 						mainnode.find('#t_count').html(t);
 						
 						pnode.find('.filter').on('click', function() {
@@ -385,7 +385,7 @@
 						var s = pnode.find('.SUCCESS').length;
 						var e = pnode.find('.FAILED').length;
 						var u = pnode.find('.UNKNOWN').length;
-						var dg = pnode.find('.DEGRADED').length;   // 6.0.x; PASS / WARNING checkpoint rows are not tests
+						var dg = pnode.find('.DEGRADED').length;   // 6.0.0; PASS / WARNING checkpoint rows are not tests
 						var tottime = 0;
 						pnode.find('.testresult').each(function(){
 							if($(this).find('td>a').html()=="-") {

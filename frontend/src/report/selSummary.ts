@@ -22,8 +22,8 @@
 //  - a checkpoint outside any subtest is named "null [msg]" (SeleniumTest.pushResult): a check of the script.
 // Scripts, subtests and checks are counted apart; checkpoints hang under their subtest (or script). A script that failed
 // outside any subtest ("main flow") is a failure of its own, so a failed run never rates 100%. Pure.
-// 6.0.x: a subtest (or script) that passed but fired a warn checkpoint is DEGRADED: neither passed nor failed. It does
-// not count as passed in the rate. Since 6.0.x the runtime also records it as DEGRADED, and checkpoints as PASS / WARNING.
+// 6.0.0: a subtest (or script) that passed but fired a warn checkpoint is DEGRADED: neither passed nor failed. It does
+// not count as passed in the rate. Since 6.0.0 the runtime also records it as DEGRADED, and checkpoints as PASS / WARNING.
 import type { SeleniumSubtest, SeleniumSummaryData } from '../api';
 
 export type Outcome = 'passed' | 'failed' | 'degraded' | 'notrun';
@@ -151,7 +151,7 @@ export function block(node: string, run: number, script: string, browser: string
     else subtests.push(r);
   }
   for (const [c, o] of checkRows) o.checks.push({ ...c, name: c.name.slice(o.name.length + 2, -1) });
-  // 6.0.x: a subtest that passed but fired a warn checkpoint is degraded (a report from before 6.0.x says SUCCESS)
+  // 6.0.0: a subtest that passed but fired a warn checkpoint is degraded (a report from before 6.0.0 says SUCCESS)
   let warned = 0;
   for (const st of subtests)
     if ((st.outcome === 'passed' || st.outcome === 'degraded') && (st.outcome === 'degraded' || st.checks.some((c) => c.outcome !== 'passed'))) {
@@ -179,7 +179,7 @@ export function block(node: string, run: number, script: string, browser: string
   const secs = scriptRow ? seconds(scriptRow.time) : subtests.reduce((t, s) => t + seconds(s.time), 0);
   const mainFailed = recorded === 'failed' && counts.failed === 0; // no failed subtest explains it
   const mainWarned = !mainFailed && counts.failed === 0 && scriptChecks.some((c) => c.outcome !== 'passed');
-  // a script that passed but whose subtests or main flow warned is degraded (it recorded SUCCESS before 6.0.x)
+  // a script that passed but whose subtests or main flow warned is degraded (it recorded SUCCESS before 6.0.0)
   const outcome: Outcome = (recorded === 'passed' || recorded === 'degraded') && (warned > 0 || mainWarned || recorded === 'degraded') ? 'degraded' : recorded;
   return { node, run, script, browser, outcome, scriptRow, subtests, counts, checks, scriptChecks, mainFailed, mainWarned, warned, seconds: secs };
 }
@@ -214,7 +214,7 @@ export function summarise(data: SeleniumSummaryData): SelSummary {
 
 /**
  * Pass rate over what ran: subtests plus main-flow failures and warnings (a run without subtests is rated by its
- * scripts); null if nothing ran. 6.0.x: degraded is not passed, so 7 passed + 1 degraded rates 87.5%.
+ * scripts); null if nothing ran. 6.0.0: degraded is not passed, so 7 passed + 1 degraded rates 87.5%.
  */
 export function passRate(s: SelSummary): { rate: number | null; passed: number; failed: number; degraded: number; notrun: number } {
   const useScripts = s.subtests.total === 0;

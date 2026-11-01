@@ -20,7 +20,7 @@ import { fmtMs } from '../util';
 
 const SERIES: { key: 'passed' | 'degraded' | 'flaky' | 'failed' | 'skipped'; color: string }[] = [
   { key: 'passed', color: 'var(--green)' },
-  { key: 'degraded', color: 'var(--warn)' }, // 6.0.x
+  { key: 'degraded', color: 'var(--warn)' }, // 6.0.0
   { key: 'flaky', color: 'var(--amber, #d97706)' },
   { key: 'failed', color: 'var(--red)' },
   { key: 'skipped', color: 'var(--muted)' },

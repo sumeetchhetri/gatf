@@ -307,7 +307,7 @@ test.describe('Δ163p bug 9: run summary counts (needs a browser)', () => {
     await expect(page.getByTestId('sel-script-counts')).toContainText('4 subtests: 2 passed · 1 failed · 1 not run · 1 check');
     const rows = page.locator('.rv-block .grid-table tbody tr');
     await expect(rows).toHaveCount(4);
-    // 6.0.x: the checkpoint sits in "Checks and errors" as a tag + message, the subtest name alone in its column
+    // 6.0.0: the checkpoint sits in "Checks and errors" as a tag + message, the subtest name alone in its column
     await expect(rows.filter({ hasText: 'chk (1)' }).locator('.rv-check-tag')).toHaveText('PASS');
     await expect(rows.filter({ hasText: 'chk (1)' }).locator('.rv-check-msg')).toHaveText('Heading shown');
     await expect(rows.filter({ hasText: 'chk (1)' }).locator('.rv-subtest-name')).toHaveText('chk (1)');
@@ -337,7 +337,7 @@ test.describe('Δ163p bug 9: run summary counts (needs a browser)', () => {
     const sub = page.getByTestId('sel-count-subtests');
     await expect(sub.locator('.rv-stat-num')).toHaveText('2'); // ok1, w1: neither "null [top level ok]" nor the warn row
     await expect(sub).toContainText('+ 1 script failed outside any subtest');
-    // 6.0.x: w1 passed but fired a warn checkpoint: it is degraded (neither passed nor failed)
+    // 6.0.0: w1 passed but fired a warn checkpoint: it is degraded (neither passed nor failed)
     await expect(sub).toContainText('1 passed');
     await expect(sub).toContainText('0 failed');
     await expect(sub).toContainText('1 degraded');

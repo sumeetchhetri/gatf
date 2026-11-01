@@ -5,14 +5,6 @@ sidebar_position: 6
 
 # Release notes
 
-## Next release (6.0.x)
-
-- **Web console, tables:** column labels line up with their values (number columns were right-aligned under left-aligned labels; some tables centred their labels).
-- **Degraded status (behaviour change).** A subtest or script that passed but fired a `warn` checkpoint is now **degraded**, in every report: the web console, the console summary, `gatf-junit.xml`, `gatf-results.json`, GitHub annotations, the PDF / CSV run report and the older HTML summary. Checkpoints are no longer counted as tests of their own. Before, each `pass` checkpoint counted as a passed test and each `warn` as a **failed** one, so a suite whose only problem was a `warn` exited 1 and was re-run by `--retries`; it now exits 0. Add `gatf test --fail-on-degraded` (or `-Dgatf.failOnDegraded=true`) to keep such runs failing. A degraded test does not count as passed in the pass rate. See [Degraded tests in CI](../how-to/reports.md#degraded-tests-in-ci).
-- **Web console, UI run summary:** subtest names and their checkpoint / error messages are in separate columns. See [Reports](../how-to/reports.md).
-- **Web console, Test Files:** resting the pointer on the file list widens it over the editor until long names fit; the editor keeps its size.
-- **Web console, debugger:** *Restart subtest* works while the script runs: the current step finishes, then the subtest replays from its first statement and pauses there. Before, it failed with `IncompatibleThreadStateException` whenever the script was running after Continue or Step. Step buttons are enabled only while the script is actually paused, and *Suspend* now shows the line the script is on, so you can step from it.
-
 ## GATF 6.0.0
 
 The current release. Downloads are on the [6.0.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/6.0.0).
@@ -23,6 +15,14 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 
 - **`sleep` checks its argument.** `sleep ${delay}` now waits for the variable's value, read when the step runs; it used to compile to `sleep 0`. A literal that is not a whole number of milliseconds (`sleep 1e3`, `sleep -5`, `sleep soon`, or a value too large for a long) is now a parse error with its line and column, where it also became `sleep 0`. A variable whose value is not a whole number fails the step. See [`sleep`](../seleasy/REFERENCE.md#sleep-for-milliseconds).
 - **`expectedNodes` comparisons now compare.** A plain-path entry with an operator (`name,==,alice`, `count,>,0`, `id,regex,…`) used to check only that the node existed, so a wrong expected value passed. It now compares the value, for JSON, gRPC, XML, SOAP and form-text responses, with every operator. Suites that passed can fail. Also fixed with it: `isnull`, `isnotnull`, `isblank` and `isnotblank` now read the node (before, `isnull` always passed and `isnotnull` always failed); `<`, `>`, `<=` and `>=` compare numbers numerically and use the sign of a string comparison (before, `"a" < "c"` failed); a value keeps its commas (`csv,==,a,b`); a bare `#responseHeader[name]` or `#responseCookie[name]` checks that it exists; `==` and `!=` compare numbers as numbers (`1.5` equals `1.50`); header, cookie and operator entries are checked on responses without a body (a 204 or no `Content-Type`), which used to pass whatever they said; a form-text response with a single pair or a value containing `=` is read; `path,==` with no value and `path,isnull,x` fail as malformed. Opt out while you fix suites: `"assertLegacyExistsOnly": true` in the config, or `-Dgatf.assert.legacyExistsOnly=true`. See [Assert response values](../how-to/response-assertions.md).
+- **Warnings make a test degraded, not failed.** A subtest or script that passed but fired a `warn` checkpoint is now **degraded**, in every report: the web console, the console summary, `gatf-junit.xml`, `gatf-results.json`, GitHub annotations, the PDF / CSV run report and the older HTML summary. Checkpoints are no longer counted as tests of their own. Before, each `pass` checkpoint counted as a passed test and each `warn` as a **failed** one, so a suite whose only problem was a `warn` exited 1 and was re-run by `--retries`; it now exits 0. Add `gatf test --fail-on-degraded` (or `-Dgatf.failOnDegraded=true`) to keep such runs failing. A degraded test does not count as passed in the pass rate. See [Degraded tests in CI](../how-to/reports.md#degraded-tests-in-ci).
+
+### 6.0.0: web console fixes
+
+- **Web console, tables:** column labels line up with their values (number columns were right-aligned under left-aligned labels; some tables centred their labels).
+- **Web console, UI run summary:** subtest names and their checkpoint / error messages are in separate columns. See [Reports](../how-to/reports.md).
+- **Web console, Test Files:** resting the pointer on the file list widens it over the editor until long names fit; the editor keeps its size.
+- **Web console, debugger:** *Restart subtest* works while the script runs: the current step finishes, then the subtest replays from its first statement and pauses there. Before, it failed with `IncompatibleThreadStateException` whenever the script was running after Continue or Step. Step buttons are enabled only while the script is actually paused, and *Suspend* now shows the line the script is on, so you can step from it.
 
 ## GATF 5.0.0
 

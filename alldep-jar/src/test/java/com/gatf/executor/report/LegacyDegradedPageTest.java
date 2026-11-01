@@ -29,7 +29,7 @@ import org.apache.velocity.runtime.RuntimeConstants;
 import org.apache.velocity.runtime.resource.loader.ClasspathResourceLoader;
 import org.junit.jupiter.api.Test;
 
-/** 6.0.x: the legacy selenium summary page counts DEGRADED rows; PASS / WARNING checkpoint rows are shown, not counted. */
+/** 6.0.0: the legacy selenium summary page counts DEGRADED rows; PASS / WARNING checkpoint rows are shown, not counted. */
 class LegacyDegradedPageTest {
 
     @Test

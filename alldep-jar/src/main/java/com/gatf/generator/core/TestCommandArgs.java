@@ -65,7 +65,7 @@ public final class TestCommandArgs {
     public String loadConfig;
     /** Δ175: --matrix &lt;spec&gt;: run once per matrix row (profiles × browsers × data rows), see MatrixSpec; null = a normal run. */
     public String matrix;
-    /** 6.0.x: --fail-on-degraded: a degraded test (passed, a warn checkpoint fired) fails the run (null = -Dgatf.failOnDegraded). */
+    /** 6.0.0: --fail-on-degraded: a degraded test (passed, a warn checkpoint fired) fails the run (null = -Dgatf.failOnDegraded). */
     public Boolean failOnDegraded;
 
     public static final String USAGE =
@@ -98,7 +98,7 @@ public final class TestCommandArgs {
                 case "--update-snapshots": case "-u": a.updateSnapshots = v == null || Boolean.parseBoolean(v.trim()); continue;   // M9: a flag
                 case "--watch":                    a.watch = v == null || Boolean.parseBoolean(v.trim()); continue;   // M15: a flag
                 case "--forbid-only":              a.forbidOnly = v == null || Boolean.parseBoolean(v.trim()); continue;   // a flag: no value argument
-                case "--fail-on-degraded":         a.failOnDegraded = v == null || Boolean.parseBoolean(v.trim()); continue;   // 6.0.x: a flag
+                case "--fail-on-degraded":         a.failOnDegraded = v == null || Boolean.parseBoolean(v.trim()); continue;   // 6.0.0: a flag
                 case "--changed":                  a.changed = val(args, i, s, v); break;          // Δ156: test-impact selection
                 case "--coverage-run":             a.coverageRun = val(args, i, s, v); break;
                 case "--source-maps":              a.sourceMaps = val(args, i, s, v); break;
