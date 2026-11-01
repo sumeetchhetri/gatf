@@ -38,7 +38,7 @@ Dispatched by `GatfCli` (the jar's entry point). The launcher passes them throug
 | [`generate`](#gatf-generate) | `gatf generate <n>-plan.json [options]` turns a test plan from `gatf plan` into seleasy scripts, each checked by the script validator and a dry-run compile. Only passing scripts are written, by default to `tests/generated/<plan name>/`. Exits 0 when all pass, 2 when some scripts fail the gate, and 1 on a usage or I/O error. |
 | [`merge-reports`](#gatf-merge-reports) | `gatf merge-reports <dir> <dir>... [options]` merges the output folders of a sharded run into one report (`gatf-results.json`, `gatf-junit.xml`, `index.html`, a copy of each input as `shard-<i>-of-<n>`). Exits 1 when the merged results contain failures or on error, else 0. |
 | [`drift`](#gatf-drift) | `gatf drift <spec> <run-dir\|file>... [options]` compares an OpenAPI 3 or Swagger 2 spec with what runs already recorded (API report sidecars `*.data.json`, UI trace zips' `network.har`, plain `.har` files) and writes `openapi-drift.json` and `openapi-drift.html`: untested operations, undocumented endpoints and response shape drift. Exits 2 with `--fail-on-drift` when any drift is found, 1 on a usage or read error, else 0. |
-| [`mcp`](#gatf-mcp) | `gatf mcp [--root <project-dir>]` starts an MCP server on stdio for coding agents, exposing the tools `list_tests`, `lint`, `run`, `get_report`, `summarise_trace`, `record` and `crawl`. Only JSON-RPC goes to stdout; logs go to stderr. |
+| [`mcp`](#gatf-mcp) | `gatf mcp [--root <project-dir>]` starts an MCP server on stdio for coding agents, exposing the tools `list_tests`, `lint`, `run`, `get_report`, `summarise_trace`, `record`, `crawl`, `heal`, `plan` and `generate`. Only JSON-RPC goes to stdout; logs go to stderr. |
 | [`-configtool`](#gatf--configtool) | `-configtool <port> <host> <dir>` starts the web console on the given port and bind address with `dir` as the project folder (`.` means the current directory). All three arguments are required; `gatf ui` fills in the defaults. |
 | [`-listener`](#gatf--listener) | `-listener [port] [workdir]` starts a distributed-run worker node that waits for a coordinator on a socket. Port defaults to `9567` (also when the value is not a number), and the working directory defaults to the current one and must exist. |
 | [`-validate-sel`](#gatf--validate-sel) | `-validate-sel <file.sel> [config] [workdir] [log]` compiles a seleasy script without running it and prints `SUCCESS` or `FAILURE` (with the compile error on stderr). `config` defaults to `gatf-config.json` if present in `workdir`, else `gatf-config.xml`; `workdir` defaults to `/workdir`, and a `file` without a path separator is looked up under `/workdir/`. A fifth value `true` enables logging. The process exits 0 in both cases. |
@@ -251,10 +251,10 @@ gatf drift <openapi-spec> <run-dir|report.data.json|trace.zip|file.har>... [-o <
 
 ### gatf mcp
 
-`gatf mcp [--root <project-dir>]` starts an MCP server on stdio for coding agents, exposing the tools `list_tests`, `lint`, `run`, `get_report`, `summarise_trace`, `record` and `crawl`. Only JSON-RPC goes to stdout; logs go to stderr.
+`gatf mcp [--root <project-dir>]` starts an MCP server on stdio for coding agents, exposing the tools `list_tests`, `lint`, `run`, `get_report`, `summarise_trace`, `record`, `crawl`, `heal`, `plan` and `generate`. Only JSON-RPC goes to stdout; logs go to stderr.
 
 ```text
-gatf mcp [--root <project-dir>]   (MCP stdio server: list_tests, lint, run, get_report, summarise_trace, record, crawl)
+gatf mcp [--root <project-dir>]   (MCP stdio server: list_tests, lint, run, get_report, summarise_trace, record, crawl, heal, plan, generate)
 ```
 
 | Flag | Description |
