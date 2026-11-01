@@ -202,14 +202,17 @@ class ExportSeleniumCompileTest {
                 ByteArrayOutputStream log = new ByteArrayOutputStream();
                 Thread pump = new Thread(() -> copy(p.getInputStream(), log));
                 pump.start();
-                boolean done = p.waitFor(180, TimeUnit.SECONDS);
+                // The first script also waits for Selenium Manager to fetch a matching driver/browser on a fresh machine
+                // or after a Selenium bump (a cold cache took > 180 s on Sumeet's Mac, with no output). Later ones reuse it.
+                long limit = Long.getLong("gatf.export.selenium.timeoutSec", cls.equals(e2e.get(0)) ? 600 : 180);
+                boolean done = p.waitFor(limit, TimeUnit.SECONDS);
                 if (!done) p.destroyForcibly();
                 pump.join(5000);
                 String text = new String(log.toByteArray(), StandardCharsets.UTF_8);
-                System.out.println("[export-e2e] " + cls + ": " + (done ? "exit " + p.exitValue() : "timed out"));
+                System.out.println("[export-e2e] " + cls + ": " + (done ? "exit " + p.exitValue() : "timed out after " + limit + " s"));
                 if (done && p.exitValue() == 0) continue;
                 if (done && p.exitValue() == 3) noBrowser.add(cls + ": " + text.substring(text.indexOf(NO_BROWSER) + NO_BROWSER.length()).trim());
-                else failures.add(cls + (done ? " (exit " + p.exitValue() + ")" : " (timed out)") + ":\n" + tail(text, 4000));
+                else failures.add(cls + (done ? " (exit " + p.exitValue() + ")" : " (timed out after " + limit + " s; -Dgatf.export.selenium.timeoutSec to change)") + ":\n" + tail(text, 4000));
             }
             if (!failures.isEmpty()) fail("exported Selenium tests failed against the fixture page:\n" + String.join("\n", failures));
             if (!noBrowser.isEmpty()) {
