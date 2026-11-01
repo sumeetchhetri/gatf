@@ -51,8 +51,11 @@ test.describe('Δ163n reported bugs', () => {
     await page.setViewportSize({ width: 1400, height: 900 });
     await page.goto('/app/');
     await openInTree(page, 'b1-a-very-long-file-name');
-    const list = (await page.locator('.tf-list').boundingBox())!;
+    // 6.0.x: the list widens over the editor while the pointer rests on it; move away to see the resting layout
     const content = (await page.locator('.tf-content').boundingBox())!;
+    await page.mouse.move(content.x + content.width / 2, content.y + content.height / 2);
+    await expect(page.locator('.tf-list')).not.toHaveClass(/\bwide\b/);
+    const list = (await page.locator('.tf-list').boundingBox())!;
     expect(list.width).toBeLessThanOrEqual(320);
     expect(content.width).toBeGreaterThan(900);
     const row = page.locator('.tf-node.tf-file', { hasText: 'b1-a-very-long-file-name' });
@@ -60,6 +63,16 @@ test.describe('Δ163n reported bugs', () => {
     await expect(row.locator('.tf-item-name')).toHaveCSS('text-overflow', 'ellipsis');
     const nm = await row.locator('.tf-item-name').evaluate((e) => [e.scrollWidth, e.clientWidth]);
     expect(nm[0]).toBeGreaterThan(nm[1]); // really truncated
+    // 6.0.x: resting on the list widens it over the editor until the long name fits; the editor does not move
+    await page.mouse.move(list.x + 60, list.y + 80);
+    await expect(page.locator('.tf-list')).toHaveClass(/\bwide\b/);
+    await expect.poll(async () => row.locator('.tf-item-name').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+    expect((await page.locator('.tf-list').boundingBox())!.width).toBeGreaterThan(list.width);
+    const contentWide = (await page.locator('.tf-content').boundingBox())!;
+    expect(contentWide.x).toBeCloseTo(content.x, 0);
+    expect(contentWide.width).toBeCloseTo(content.width, 0);
+    await page.mouse.move(content.x + content.width / 2, content.y + content.height / 2);
+    await expect(page.locator('.tf-list')).not.toHaveClass(/\bwide\b/);
     // hide the list -> the editor takes the width; remembered across a reload
     await page.getByRole('button', { name: 'Hide the file list' }).click();
     await expect(page.locator('.tf-tree')).toHaveCount(0);

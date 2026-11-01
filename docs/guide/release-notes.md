@@ -5,6 +5,11 @@ sidebar_position: 6
 
 # Release notes
 
+## Next release (6.0.x)
+
+- **Web console, UI run summary:** a subtest that passed but fired a `warn` checkpoint now counts as **failed** (shown as WARNED, and as `n failed (m warned)` in the counts), so the pass rate and the script's outcome reflect it. Subtest names and their checkpoint / error messages are in separate columns. See [Reports](../how-to/reports.md).
+- **Web console, Test Files:** resting the pointer on the file list widens it over the editor until long names fit; the editor keeps its size.
+
 ## GATF 6.0.0
 
 The current release. Downloads are on the [6.0.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/6.0.0).

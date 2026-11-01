@@ -88,6 +88,20 @@ export default function TestFilesView({
   const openStored = useRef(loadOpenDirs(cfg) !== null || !hasLegacyCollapsed(cfg)); // false: migrate Δ163n's set once
   const [listHidden, setListHidden] = useState<boolean>(loadListHidden);
   const listRef = useRef<HTMLDivElement>(null);
+  // 6.0.x: the file list widens over the editor while the pointer rests on it (or it has keyboard focus), so long
+  // names can be read whole; the editor keeps its width, and the list narrows again on leave.
+  const [listWide, setListWide] = useState(false);
+  const wideTimer = useRef<number | undefined>(undefined);
+  const clipped = () => Array.from(listRef.current?.querySelectorAll<HTMLElement>('.ellipsis') ?? []).some((e) => e.scrollWidth > e.clientWidth + 1);
+  const widenSoon = () => {
+    window.clearTimeout(wideTimer.current);
+    wideTimer.current = window.setTimeout(() => setListWide(clipped()), 250);
+  };
+  const narrow = () => {
+    window.clearTimeout(wideTimer.current);
+    setListWide(false);
+  };
+  useEffect(() => () => window.clearTimeout(wideTimer.current), []);
   // Δ163n (bug 8): upload test files / a project zip into a folder
   const [upOpen, setUpOpen] = useState(false);
   const [upDir, setUpDir] = useState('');
@@ -748,7 +762,19 @@ export default function TestFilesView({
       {/* Δ163n: a refresh (rename, upload) or an action error no longer unmounts the editor */}
       {(files.length > 0 || (!loading && !error)) && (
         <div className={'tf-split' + (listHidden ? ' tf-list-hidden' : '')}>
-          <div className="tf-list" ref={listRef} onScroll={(e) => tfMemory.listScroll.set(cfg, e.currentTarget.scrollTop)}>
+          <div className="tf-list-slot">
+          <div
+            className={'tf-list' + (listWide && !listHidden ? ' wide' : '')}
+            ref={listRef}
+            data-testid="tf-list"
+            onScroll={(e) => tfMemory.listScroll.set(cfg, e.currentTarget.scrollTop)}
+            onMouseEnter={widenSoon}
+            onMouseLeave={narrow}
+            onFocus={widenSoon}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) narrow();
+            }}
+          >
             <div className="tf-list-head">
               <button
                 className="tf-iconbtn"
@@ -777,6 +803,7 @@ export default function TestFilesView({
                   {tree.children!.map((c) => renderNode(c, 0))}
                 </div>
               ))}
+          </div>
           </div>
 
           <div className="tf-content">

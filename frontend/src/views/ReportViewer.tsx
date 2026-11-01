@@ -49,17 +49,30 @@ function statusClass(s: string): string {
 
 // Δ163p (bug 9): counts first. Subtests, scripts and checks are counted apart (report/selSummary.ts); the counts filter
 // the tables; checkpoints (pass "…" inside a subtest) sit under their subtest instead of passing for a second subtest.
-function CountChips({ c, label, extra }: { c: Counts; label: string; extra?: string | null }) {
+function CountChips({ c, label, extra, warned = 0 }: { c: Counts; label: string; extra?: string | null; warned?: number }) {
   return (
     <div className="rv-stat" data-testid={'sel-count-' + label.toLowerCase()}>
       <div className="rv-stat-label">{label}</div>
       <div className="rv-stat-num">{c.total}</div>
       <div className="rv-stat-parts small">
         <span className="st-pass">{c.passed} passed</span>
-        <span className="st-fail">{c.failed} failed</span>
+        <span className="st-fail" title={warned > 0 ? `${warned} of them passed but fired a warn checkpoint (a forced failure)` : undefined}>
+          {c.failed} failed{warned > 0 && <span className="st-warn"> ({warned} warned)</span>}
+        </span>
         <span className="muted">{c.notrun} not run</span>
       </div>
       {extra && <div className="rv-stat-parts small st-fail">{extra}</div>}
+    </div>
+  );
+}
+
+/** One checkpoint: a PASS / WARN tag, then its message (the subtest's own name stays in its own column). */
+function CheckLine({ c }: { c: { name: string; outcome: string } }) {
+  const ok = c.outcome === 'passed';
+  return (
+    <div className={'rv-check small ' + (ok ? 'st-pass' : 'st-warn')} data-testid="sel-check">
+      <span className={'rv-check-tag ' + (ok ? 'st-pass' : 'st-warn')}>{ok ? 'PASS' : 'WARN'}</span>
+      <span className="rv-check-msg">{c.name}</span>
     </div>
   );
 }
@@ -96,6 +109,7 @@ function SummaryView({
         <CountChips
           c={s.subtests}
           label="Subtests"
+          warned={s.warned}
           extra={s.mainFailures > 0 ? `+ ${s.mainFailures} script${s.mainFailures === 1 ? '' : 's'} failed outside any subtest` : null}
         />
         <CountChips c={s.scripts} label="Scripts" />
@@ -154,7 +168,7 @@ function SummaryView({
               </div>
             )}
             <div className="rv-script-head">
-              <span className={'st-badge ' + statusClass(b.scriptRow?.status ?? (b.outcome === 'passed' ? 'SUCCESS' : b.outcome === 'failed' ? 'FAILED' : 'UNKNOWN'))}>
+              <span className={'st-badge ' + (b.outcome === 'passed' ? 'st-pass' : b.outcome === 'failed' ? 'st-fail' : 'st-warn')}>
                 {b.outcome === 'passed' ? 'PASSED' : b.outcome === 'failed' ? 'FAILED' : 'NOT RUN'}
               </span>
               {b.scriptRow?.href ? (
@@ -167,18 +181,24 @@ function SummaryView({
               <span className="muted small">{b.browser}</span>
               <span className="rv-script-counts small" data-testid="sel-script-counts">
                 {b.counts.total} subtest{b.counts.total === 1 ? '' : 's'}: <span className="st-pass">{b.counts.passed} passed</span> ·{' '}
-                <span className="st-fail">{b.counts.failed} failed</span> · <span className="muted">{b.counts.notrun} not run</span>
+                <span className="st-fail">
+                  {b.counts.failed} failed{b.warned > 0 && <span className="st-warn"> ({b.warned} warned)</span>}
+                </span>{' '}
+                · <span className="muted">{b.counts.notrun} not run</span>
                 {b.checks.total > 0 && <span className="muted"> · {b.checks.total} check{b.checks.total === 1 ? '' : 's'}</span>}
                 {b.mainFailed && <span className="st-fail"> · failed outside any subtest</span>}
+                {b.mainWarned && <span className="st-warn"> · warned outside any subtest</span>}
               </span>
               <span className="num mono small rv-script-time">{duration(b.seconds)}</span>
             </div>
             {b.mainFailed && b.scriptRow?.error && <div className="rv-script-error small">{b.scriptRow.error}</div>}
-            {b.scriptChecks.map((c, ci) => (
-              <div key={ci} className={'rv-check rv-script-check small ' + (c.outcome === 'passed' ? 'st-pass' : 'st-warn')} title="checkpoint recorded outside any subtest">
-                {c.outcome === 'passed' ? '✓' : '⚠'} {c.name}
+            {b.scriptChecks.length > 0 && (
+              <div className="rv-script-checks" title="checkpoints recorded outside any subtest">
+                {b.scriptChecks.map((c, ci) => (
+                  <CheckLine key={ci} c={c} />
+                ))}
               </div>
-            ))}
+            )}
             {v.rows.length > 0 && (
               <table className="grid-table">
                 <thead>
@@ -186,13 +206,13 @@ function SummaryView({
                     <th>Subtest</th>
                     <th>Status</th>
                     <th className="num">Time</th>
-                    <th>Error</th>
+                    <th>Checks and errors</th>
                   </tr>
                 </thead>
                 <tbody>
                   {v.rows.map((r, i) => (
-                    <tr key={i} className={statusClass(r.status)}>
-                      <td>
+                    <tr key={i} className={r.warned ? 'st-warn' : statusClass(r.status)}>
+                      <td className="rv-subtest-name">
                         {r.href ? (
                           <button className="linkish mono" onClick={() => open(r.href)}>
                             {r.name}
@@ -200,18 +220,22 @@ function SummaryView({
                         ) : (
                           <span className="mono">{r.name}</span>
                         )}
-                        {r.checks.map((c, ci) => (
-                          <div key={ci} className={'rv-check small ' + (c.outcome === 'passed' ? 'st-pass' : 'st-warn')} title="checkpoint recorded in this subtest">
-                            {c.outcome === 'passed' ? '✓' : '⚠'} {c.name}
-                          </div>
-                        ))}
                       </td>
                       <td>
-                        <span className={'st-badge ' + statusClass(r.status)}>{r.outcome === 'notrun' ? 'NOT RUN' : r.status}</span>
+                        {r.warned ? (
+                          <span className="st-badge st-warn" title="passed, but a warn checkpoint fired: counted as failed">WARNED</span>
+                        ) : (
+                          <span className={'st-badge ' + statusClass(r.status)}>{r.outcome === 'notrun' ? 'NOT RUN' : r.status}</span>
+                        )}
                       </td>
                       <td className="num mono">{r.time}</td>
-                      <td className="small muted" style={{ whiteSpace: 'pre-wrap' }}>
-                        {r.error || (r.outcome === 'notrun' ? 'Not reached' : '')}
+                      <td className="rv-details">
+                        {r.checks.map((c, ci) => (
+                          <CheckLine key={ci} c={c} />
+                        ))}
+                        {(r.error || r.outcome === 'notrun') && (
+                          <div className="rv-err small">{r.error || 'Not reached'}</div>
+                        )}
                       </td>
                     </tr>
                   ))}

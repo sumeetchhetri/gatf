@@ -41,6 +41,7 @@ export interface Row {
   error: string;
   time: string;
   checks: Row[]; // checkpoints recorded inside this subtest
+  warned?: boolean; // passed, but a warn checkpoint inside it fired: counted as failed (a forced failure)
 }
 
 export interface CheckCounts {
@@ -61,6 +62,8 @@ export interface ScriptBlock {
   checks: CheckCounts; // in its subtests and in its main flow
   scriptChecks: Row[]; // pass/warn outside any subtest
   mainFailed: boolean; // the script failed outside any subtest (no failed subtest explains it)
+  mainWarned: boolean; // a warn checkpoint fired outside any subtest (and nothing failed): counted as a failure
+  warned: number; // its subtests that passed with a warn checkpoint (included in counts.failed)
   seconds: number;
 }
 
@@ -69,7 +72,8 @@ export interface SelSummary {
   scripts: Counts;
   subtests: Counts;
   checks: CheckCounts;
-  mainFailures: number; // scripts that failed outside any subtest
+  mainFailures: number; // scripts that failed (or warned) outside any subtest
+  warned: number; // subtests that passed with a warn checkpoint (included in subtests.failed)
   seconds: number; // the scripts' times added up (concurrent scripts overlap)
 }
 
@@ -141,6 +145,15 @@ export function block(node: string, run: number, script: string, browser: string
     else subtests.push(r);
   }
   for (const [c, o] of checkRows) o.checks.push({ ...c, name: c.name.slice(o.name.length + 2, -1) });
+  // A warn checkpoint is a forced failure (`warn`, or `fail` that lets the script go on): a subtest that otherwise
+  // passed but fired one counts as failed, and is flagged so the view can tell it from a hard failure.
+  let warned = 0;
+  for (const st of subtests)
+    if (st.outcome === 'passed' && st.checks.some((c) => c.outcome !== 'passed')) {
+      st.outcome = 'failed';
+      st.warned = true;
+      warned++;
+    }
   const counts = empty();
   subtests.forEach((s) => add(counts, s.outcome));
   const checks: CheckCounts = { total: 0, passed: 0, warned: 0 };
@@ -149,7 +162,7 @@ export function block(node: string, run: number, script: string, browser: string
     if (c.outcome === 'passed') checks.passed++;
     else checks.warned++;
   }
-  const outcome: Outcome = scriptRow
+  const recorded: Outcome = scriptRow
     ? scriptRow.outcome
     : counts.failed > 0
       ? 'failed'
@@ -157,8 +170,12 @@ export function block(node: string, run: number, script: string, browser: string
         ? 'passed'
         : 'notrun';
   const secs = scriptRow ? seconds(scriptRow.time) : subtests.reduce((t, s) => t + seconds(s.time), 0);
-  const mainFailed = outcome === 'failed' && counts.failed === 0;
-  return { node, run, script, browser, outcome, scriptRow, subtests, counts, checks, scriptChecks, mainFailed, seconds: secs };
+  const hardFailed = counts.failed - warned; // a warned subtest does not explain a hard failure of the script
+  const mainFailed = recorded === 'failed' && hardFailed === 0;
+  const mainWarned = !mainFailed && counts.failed === 0 && scriptChecks.some((c) => c.outcome !== 'passed');
+  // a script whose subtests or main flow warned is failed too (it recorded SUCCESS only because warn lets it go on)
+  const outcome: Outcome = recorded === 'passed' && (warned > 0 || mainWarned) ? 'failed' : recorded;
+  return { node, run, script, browser, outcome, scriptRow, subtests, counts, checks, scriptChecks, mainFailed, mainWarned, warned, seconds: secs };
 }
 
 export function summarise(data: SeleniumSummaryData): SelSummary {
@@ -173,16 +190,18 @@ export function summarise(data: SeleniumSummaryData): SelSummary {
   const checks: CheckCounts = { total: 0, passed: 0, warned: 0 };
   let secs = 0;
   let mainFailures = 0;
+  let warned = 0;
   for (const b of blocks) {
     add(scripts, b.outcome);
     sum(subtests, b.counts);
     checks.total += b.checks.total;
     checks.passed += b.checks.passed;
     checks.warned += b.checks.warned;
-    if (b.mainFailed) mainFailures++;
+    if (b.mainFailed || b.mainWarned) mainFailures++;
+    warned += b.warned;
     secs += b.seconds;
   }
-  return { blocks, scripts, subtests, checks, mainFailures, seconds: secs };
+  return { blocks, scripts, subtests, checks, mainFailures, warned, seconds: secs };
 }
 
 /** Pass rate over what ran: subtests plus main-flow failures (a run without subtests is rated by its scripts); null if nothing ran. */
