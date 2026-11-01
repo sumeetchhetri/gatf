@@ -48,7 +48,7 @@ export default function TraceChecksPanel({ checks }: { checks: TraceChecks }) {
               <tr>
                 <th>Metric</th>
                 <th>Budget</th>
-                <th>Actual</th>
+                <th className="num">Actual</th>
                 <th>Result</th>
               </tr>
             </thead>

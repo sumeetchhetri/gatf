@@ -221,6 +221,14 @@ button { font-family: inherit; cursor: pointer; }
 .grid-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .grid-table th { position: sticky; top: 0; text-align: left; background: var(--panel); color: var(--muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--border); z-index: 1; }
 .grid-table td { padding: 4px 8px; border-bottom: 1px solid var(--border); }
+/* 6.0.x: a header label sits over its values. `.grid-table th` (0,1,1) used to beat `.num` (0,1,0), so every
+   right-aligned number column had a left-aligned label; `.tbl` / `.table` had no rules at all, so the browser
+   centred their labels. These rules win over both. tableAlign.test.ts keeps th and td classes in step. */
+th { text-align: left; }
+table th.num, table td.num { text-align: right; }
+.tbl, .table { border-collapse: collapse; font-size: 12px; }
+.tbl th, .table th { color: var(--muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.tbl td, .table td { padding: 4px 8px; border-bottom: 1px solid var(--border); }
 .grid-table tbody tr:hover { background: var(--panel2); }
 .grid-table tr.sel { background: rgba(78,161,255,.14); }
 .grid-table tr.future td { color: var(--muted); } /* Δ163p bug 8: was opacity .4 */
@@ -539,7 +547,7 @@ select.sf-input { max-width: 520px; }
 .seg-btn { background: transparent; color: var(--muted); border: none; padding: 4px 12px; font-size: 12px; }
 .seg-btn.on { background: var(--accent); color: var(--on-accent); }
 .seg-btn:disabled { opacity: .6; }
-.exec-cb { width: 1%; text-align: center; }
+.grid-table .exec-cb, .exec-cb { width: 1%; text-align: center; }  /* 6.0.x: beats `.grid-table th`, so the header checkbox centres over its column too */
 .exec-st { width: 90px; }
 .exec-status { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
 .exec-status.exec-running, .exec-status.exec-starting, .exec-status.exec-paused { color: var(--warn); }
@@ -985,6 +993,9 @@ select.sf-input { max-width: none; }
 .rv-check-msg { color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
 .rv-details .rv-err { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 .rv-script-checks { margin: 2px 0 8px 14px; }
+/* every cell's first line on one baseline, so a name, its badge, its time and its first check read as one line */
+.rv-block .grid-table td { vertical-align: baseline; }
+.rv-details .rv-check:last-child { margin-bottom: 0; }
 .grid-table tr.st-warn td.rv-subtest-name .linkish { color: inherit; }
 /* status text mixed toward --text: >= 4.5:1 on --panel / --bg in both themes (light --green alone is ~3:1) */
 .rv-stat .st-pass, .rv-script-counts .st-pass, .rv-check.st-pass { color: color-mix(in srgb, var(--green) 70%, var(--text)); }

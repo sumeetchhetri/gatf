@@ -94,8 +94,8 @@ export function CpuTab({ trace }: { trace: Trace }) {
           <thead>
             <tr>
               <th>Function</th>
-              <th>Self samples</th>
-              <th>Share</th>
+              <th className="num">Self samples</th>
+              <th className="num">Share</th>
             </tr>
           </thead>
           <tbody>

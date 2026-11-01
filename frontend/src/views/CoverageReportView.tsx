@@ -190,10 +190,10 @@ function CoverageBody({ idx }: { idx: CoverageIndexDto }) {
               <tr>
                 <th>File</th>
                 <th>Coverage</th>
-                <th>Used</th>
-                <th>Total</th>
-                <th>Functions run</th>
-                <th>Tests</th>
+                <th className="num">Used</th>
+                <th className="num">Total</th>
+                <th className="num">Functions run</th>
+                <th className="num">Tests</th>
               </tr>
             </thead>
             <tbody>
