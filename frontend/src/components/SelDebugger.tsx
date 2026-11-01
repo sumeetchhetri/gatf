@@ -154,7 +154,10 @@ export default function SelDebugger({
     } else {
       setCurrentLine(typeof line === 'number' ? line : null);
     }
-    setStatus(typeof line === 'number' && line > 0 ? 'paused' : 'running');
+    // 6.0.x: `q` says whether the debuggee is stopped now; after Continue / Step the last line stays shown while it runs
+    setStatus(d.q === false ? 'running' : typeof line === 'number' && line > 0 ? 'paused' : 'running');
+    if (d.q === false) setMsg((m) => (m === 'Paused.' ? 'Running…' : m));
+    else if (d.q === true) setMsg((m) => (m === 'Running…' ? 'Paused.' : m));
     if (d.o === true) setMsg((m) => (m.startsWith('Starting the browser') ? 'Paused.' : m));
   };
 
@@ -221,7 +224,7 @@ export default function SelDebugger({
   const cont = () => cmd(DBG.CONTINUE);
   const suspend = () => cmd(DBG.SUSPEND);
   // Δ163n (bug 5): re-run the subtest the debuggee is paused in (also from inside a func it calls); it pauses again on
-  // the subtest's first line
+  // the subtest's first line. 6.0.x: also while it runs; the current statement finishes first
   const restartSubtest = () => {
     setBusy(true);
     api
@@ -294,10 +297,15 @@ export default function SelDebugger({
         <button className="btn small" title="Step out (F7)" disabled={!canStep} onClick={stepOut}>
           ↰ Out
         </button>
-        <button className="btn small" title="Restart the current subtest from its first line" disabled={!canStep} onClick={restartSubtest}>
+        <button
+          className="btn small"
+          title="Re-run the current subtest from its first line and pause there (while running: once the current step finishes)"
+          disabled={!active || busy}
+          onClick={restartSubtest}
+        >
           ⟲ Restart subtest
         </button>
-        <button className="btn small" title="Suspend" disabled={!active || busy} onClick={suspend}>
+        <button className="btn small" title="Pause where the script is now" disabled={status !== 'running' || busy} onClick={suspend}>
           ⏸ Suspend
         </button>
         <button className="btn small" title="Stop the debug session" onClick={terminate}>

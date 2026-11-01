@@ -72,7 +72,11 @@ public class GatfSelDebugger {
 	private Stack<String> selFiles = new Stack<>();
 	private String selscript;
 	private String srcCode;
-	private volatile LocatableEvent cbe;
+	// 6.0.x: where the debuggee is paused, set by a breakpoint/step event or by Pause, and cleared on every resume. It was
+	// the last event, kept after Continue / Step: a Restart sent while the debuggee ran (the UI still showed the old
+	// line as paused) asked a running thread for its frames → IncompatibleThreadStateException.
+	private volatile Location ploc;
+	private volatile com.sun.jdi.ThreadReference pthr;
 	private volatile Process proc; // debuggee process (an accept()ed VM has no vm.process())
 	private Class debugClass; 
 	private VirtualMachine dvm;
@@ -217,13 +221,14 @@ public class GatfSelDebugger {
 	private int resolveLines(boolean resolvePrevLine) {
 		int nextLine = -1;
 		activity.incrementAndGet();
-		if(cbe!=null && cbe.location().toString().indexOf(debugClass.getName()+":")!=-1) {
+		Location loc = ploc;
+		if(loc!=null && loc.toString().indexOf(debugClass.getName()+":")!=-1) {
 			boolean found = !resolvePrevLine;
 			if(resolvePrevLine) {
 				outer: for(String file : selToJavaLineMap.keySet()) {
 					for (List<Integer[]> fset : selToJavaLineMap.get(file)) {
 						for (Integer[] linf : fset) {
-							if(linf[1].equals(cbe.location().lineNumber())) {
+							if(linf[1].equals(loc.lineNumber())) {
 								found = true;
 								stateMap.get(currFile).prevLine = linf[0];
 								break outer;
@@ -404,7 +409,7 @@ public class GatfSelDebugger {
     public boolean enableStepIntoRequest(String line) throws AbsentInformationException {
     	activity.incrementAndGet();
     	awaitFirstPause();
-        if(cbe!=null && cbe.location().toString().indexOf(debugClass.getName()+":")!=-1) {
+        if(pausedInScript()) {
         	Object[] fld = Command.getSubtestFromCall(line, null, null, allcmds);
         	if(fld!=null) {
         		selFiles.push(currFile);
@@ -413,7 +418,7 @@ public class GatfSelDebugger {
         		stateMap.get(currFile).prevLine = (Integer)fld[1];
             	setTempBreakPoint((Integer)fld[1]);
             	resolveLines(false);
-            	dvm.resume();
+            	resumeVm();
         	}
         	setState(-1);
             return true;
@@ -427,7 +432,7 @@ public class GatfSelDebugger {
     public boolean enableStepOutRequest() throws AbsentInformationException {
     	activity.incrementAndGet();
     	awaitFirstPause();
-        if(cbe!=null && cbe.location().toString().indexOf(debugClass.getName()+":")!=-1 && selFiles.size()>0) {
+        if(pausedInScript() && selFiles.size()>0) {
         	currFile = selFiles.pop();
         	resolveLines(false);
         	setState(-2);
@@ -440,9 +445,9 @@ public class GatfSelDebugger {
     public boolean enableStepOverRequest() throws AbsentInformationException {
     	activity.incrementAndGet();
     	awaitFirstPause();
-        if(cbe!=null && cbe.location().toString().indexOf(debugClass.getName()+":")!=-1) {
+        if(pausedInScript()) {
         	setTempBreakPoint(resolveLines(true));
-        	dvm.resume();
+        	resumeVm();
         	setState(-3);
             return true;
         }
@@ -453,14 +458,62 @@ public class GatfSelDebugger {
     public void resume() {
     	activity.incrementAndGet();
     	awaitFirstPause();
-    	dvm.resume();
+    	resumeVm();
     	setState(-4);
     }
     
-    public void suspend() {
+    /** 6.0.x: Pause stops the debuggee where it is and shows that line, so Step and Restart work from it. */
+    public synchronized void suspend() {
     	activity.incrementAndGet();
-    	dvm.suspend();
+    	if(pthr == null) {
+    		dvm.suspend();
+    		if(!locate()) {
+    			// not in the script yet (still starting) or already past it: keep it paused anyway; Continue resumes it
+    			pthr = null;
+    		}
+    		try { resolveLines(true); } catch (Exception e) { changed(); }
+    	}
     	setState(-5);
+    }
+
+    /** True while the debuggee is stopped (breakpoint, step or Pause): Step, Continue and Restart act only then. */
+    public boolean isPaused() {
+    	return ploc != null || pthr != null;
+    }
+
+    private boolean pausedInScript() {
+    	Location l = ploc;
+    	return l != null && l.toString().indexOf(debugClass.getName()+":") != -1;
+    }
+
+    /** Resumes the debuggee; the paused location is cleared first, so the next event's location is never overwritten. */
+    private void resumeVm() {
+    	ploc = null;
+    	pthr = null;
+    	dvm.resume();
+    	changed();
+    }
+
+    /**
+     * With the VM suspended, finds the debuggee thread that is running the script and its innermost frame in the test
+     * class (a thread in a WebDriver call stops in Selenium code; its caller is the seleasy line).
+     */
+    private boolean locate() {
+    	for (com.sun.jdi.ThreadReference t : dvm.allThreads()) {
+    		try {
+    			if(!t.isSuspended()) continue;
+    			for (StackFrame f : t.frames()) {
+    				if(f.location().declaringType().name().equals(debugClass.getName())) {
+    					pthr = t;
+    					ploc = f.location();
+    					return true;
+    				}
+    			}
+    		} catch (IncompatibleThreadStateException | com.sun.jdi.ObjectCollectedException e) {
+    			// a thread that started or ended meanwhile
+    		}
+    	}
+    	return false;
     }
 
     /**
@@ -476,10 +529,21 @@ public class GatfSelDebugger {
     public synchronized String restartSubtest() {
     	activity.incrementAndGet();
     	awaitFirstPause();
-    	LocatableEvent ev = cbe;
-    	if(ev == null) return "Please suspend the debugger first";
+    	if(running != 1) return "The debug session has ended";
+    	// 6.0.x: a restart while the debuggee runs stops it first (as Pause does). The current seleasy statement finishes,
+    	// then the subtest replays from its first line. Before, it used the last pause's thread, which was running.
+    	boolean selfSuspended = false;
+    	if(pthr == null) {
+    		dvm.suspend();
+    		selfSuspended = true;
+    		if(!locate()) {
+    			resumeVm();
+    			return "Not inside a subtest (the script has not reached one, or has finished)";
+    		}
+    	}
+    	boolean resumed = false;
     	try {
-    		com.sun.jdi.ThreadReference th = ev.thread();
+    		com.sun.jdi.ThreadReference th = pthr;
     		List<StackFrame> frames = th.frames();
     		List<String> names = new java.util.ArrayList<>();
     		for (StackFrame f : frames) {
@@ -487,7 +551,10 @@ public class GatfSelDebugger {
     			names.add(l.declaringType().name().equals(debugClass.getName()) ? l.method().name() : "");
     		}
     		int idx = RestartPlan.innermostSubtest(names, Command.subtestMethodNames(allcmds));
-    		if(idx < 0) return "Not paused inside a subtest";
+    		if(idx < 0) {
+    			// a manual pause stays paused; a self-pause resumes (finally)
+    			return selfSuspended ? "Not inside a subtest (the script is outside every subtest right now)" : "Not paused inside a subtest";
+    		}
     		com.sun.jdi.Method m = frames.get(idx).location().method();
     		Map<Integer, Integer> javaToSel = new java.util.HashMap<>();
     		for (List<List<Integer[]>> fl : selToJavaLineMap.values()) {
@@ -511,13 +578,17 @@ public class GatfSelDebugger {
     			}
     		}
     		stc.setValue(target, dvm.mirrorOf(m.name()));
-    		cbe = null;
-    		dvm.resume();
+    		resumeVm();
+    		resumed = true;
     		setState(-8);
     		return null;
     	} catch (Exception e) {
     		LOG.warn("Restart subtest failed", e);
-    		return "Restart subtest failed: " + e.getMessage();
+    		return "Restart subtest failed: " + e;
+    	} finally {
+    		if(selfSuspended && !resumed) {
+    			try { resumeVm(); } catch (Exception ignore) { }
+    		}
     	}
     }
     
@@ -618,14 +689,17 @@ public class GatfSelDebugger {
 		                    	dbgIns.dvm.resume();
 		                    } else if (event instanceof BreakpointEvent) {
 		                    	LOG.debug("BreakpointEvent received");
-		                    	dbgIns.cbe = (BreakpointEvent) event;
+		                    	dbgIns.pthr = ((BreakpointEvent) event).thread();
+		                    	dbgIns.ploc = ((BreakpointEvent) event).location();
 		                    	dbgIns.onPaused();
 		                    } else if (event instanceof StepEvent) {
 		                    	LOG.debug("StepEvent received");
-		                    	dbgIns.cbe = (StepEvent) event;
+		                    	dbgIns.pthr = ((StepEvent) event).thread();
+		                    	dbgIns.ploc = ((StepEvent) event).location();
 		                    	dbgIns.onPaused();
 		                    } else {
-		                    	dbgIns.cbe = null;
+		                    	dbgIns.ploc = null;
+		                    	dbgIns.pthr = null;
 		                    	LOG.debug("{} received", event.getClass().getSimpleName());
 		                    	if(event instanceof VMDeathEvent) {
 		                    		dbgIns.dvm.resume();

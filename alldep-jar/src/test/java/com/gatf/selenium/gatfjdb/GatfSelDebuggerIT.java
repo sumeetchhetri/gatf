@@ -51,7 +51,11 @@ class GatfSelDebuggerIT {
 
     @SuppressWarnings({ "unchecked", "rawtypes" })
     private static Map<String, List<List<Integer[]>>> toyMap() throws Exception {
-        List<String> src = Files.readAllLines(Paths.get("src/test/java/com/gatf/selenium/gatfjdb/DebuggeeToy.java"));
+        return toyMap("DebuggeeToy");
+    }
+
+    private static Map<String, List<List<Integer[]>>> toyMap(String cls) throws Exception {
+        List<String> src = Files.readAllLines(Paths.get("src/test/java/com/gatf/selenium/gatfjdb/" + cls + ".java"));
         List<Integer[]> lines = new ArrayList<Integer[]>();
         for (int i = 0; i < src.size(); i++) {
             int k = src.get(i).indexOf("// L");
@@ -120,6 +124,41 @@ class GatfSelDebuggerIT {
             assertThat(d.isActivityObserved()).isFalse(); // idle long enough → reapable
         } finally {
             d.destroy(); // bounded, tolerates an already-exited VM
+        }
+    }
+
+    /**
+     * 6.0.x (Sumeet): after Continue / Step the UI kept showing the last line as paused, and Restart then asked the
+     * running thread for its frames (IncompatibleThreadStateException). Now the session says whether it is paused, a
+     * Restart while running stops the script first (and lets it run on when there is no subtest to replay), and Pause
+     * resolves the line the script is on, so Step works from it.
+     */
+    @Test
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    void pauseRestartAndStepWhileTheScriptRuns() throws Exception {
+        d = GatfSelDebugger.debugSession((Class<? extends SeleniumTest>) (Class) DebuggeeSleepy.class, new String[0], toyMap("DebuggeeSleepy"), null);
+        try {
+            await(() -> d.isPaused() && d.getPrevLine() == 1, "initial pause");
+            d.resume();
+            assertThat(d.isPaused()).isFalse();                 // running; line 1 is still the last one shown
+            assertThat(d.getPrevLine()).isEqualTo(1);
+            assertThat(d.enableStepOverRequest()).isFalse();    // a step needs a pause
+
+            assertThat(d.restartSubtest()).startsWith("Not inside a subtest");   // no exception, and not left suspended
+            assertThat(d.isPaused()).isFalse();
+
+            d.suspend();                                        // Pause, inside the slow line 2
+            assertThat(d.isPaused()).isTrue();
+            assertThat(d.getPrevLine()).isEqualTo(2);
+            assertThat(d.restartSubtest()).isEqualTo("Not paused inside a subtest");   // a manual pause stays paused
+            assertThat(d.isPaused()).isTrue();
+
+            assertThat(d.enableStepOverRequest()).isTrue();     // step from the paused line
+            await(() -> d.isPaused() && d.getPrevLine() == 3, "step over from a manual pause");
+            d.resume();
+            await(() -> !d.getRunning(), "run to completion");
+        } finally {
+            d.destroy();
         }
     }
 }

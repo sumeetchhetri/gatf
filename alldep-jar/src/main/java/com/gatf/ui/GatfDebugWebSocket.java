@@ -97,7 +97,7 @@ public class GatfDebugWebSocket implements GatfWebSocketHandler {
 
     private void pushLoop(GatfWebSocket socket, String sessionId) {
         int lp = Integer.MIN_VALUE, ln = Integer.MIN_VALUE, lv = Integer.MIN_VALUE;
-        boolean lr = true, lo = false, first = true;
+        boolean lr = true, lo = false, lq = false, first = true;
         String lt = null;
         long ver = -1;
         try {
@@ -125,11 +125,12 @@ public class GatfDebugWebSocket implements GatfWebSocketHandler {
                 int p = s.getPrevLine(), n = s.getNextLine(), v = s.getState();
                 String t = s.getCurrFile();
                 boolean o = s.isPausedOnce();   // Δ163o: the first real pause is usually on the same line as the init one
-                boolean changed = first || p != lp || n != ln || v != lv || r != lr || o != lo
+                boolean q = s.isPaused();   // 6.0.x: stopped right now
+                boolean changed = first || p != lp || n != ln || v != lv || r != lr || o != lo || q != lq
                         || (t == null ? lt != null : !t.equals(lt));
                 if (changed) {
-                    socket.send(frame(r, p, n, v, t, s.getTraceUrl(), o));
-                    lp = p; ln = n; lv = v; lr = r; lt = t; lo = o; first = false;
+                    socket.send(frame(r, p, n, v, t, s.getTraceUrl(), o, q));
+                    lp = p; ln = n; lv = v; lr = r; lt = t; lo = o; lq = q; first = false;
                 }
                 if (!r) {
                     GatfReportsHandler.dbgSessions.remove(sessionId, s);
@@ -148,7 +149,7 @@ public class GatfDebugWebSocket implements GatfWebSocketHandler {
         }
     }
 
-    private static String frame(boolean r, int p, int n, int v, String t, String z, boolean o) {
+    private static String frame(boolean r, int p, int n, int v, String t, String z, boolean o, boolean q) {
         Map<String, Object> out = new HashMap<String, Object>();
         out.put("s", Boolean.TRUE);
         out.put("r", r);
@@ -158,6 +159,7 @@ public class GatfDebugWebSocket implements GatfWebSocketHandler {
         out.put("t", t);
         if (z != null) out.put("z", z);   // Δ163o: the session's kept trace.zip (after it ended)
         out.put("o", o);   // Δ163o: the debuggee has really paused at least once
+        out.put("q", q);   // 6.0.x: stopped right now; while false the shown line is the last pause, and the script runs
         try {
             return WorkflowContextHandler.OM.writeValueAsString(out);
         } catch (Exception e) {

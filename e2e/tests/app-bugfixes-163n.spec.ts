@@ -342,4 +342,41 @@ test.describe('Δ163n bug 5: restart the current subtest in the debugger (needs 
     await page.keyboard.press('F8');
     await expect(page.locator('.dbg .exec-status')).toContainText(/completed/, { timeout: 120_000 });
   });
+
+  // 6.0.x (Sumeet): after Continue / Step the old line stayed "paused", and Restart then asked the running debuggee for
+  // its frames: IncompatibleThreadStateException. Restart while running now stops the script after the current step.
+  test('restart while the subtest runs: steps are off, Restart is on, and the replay pauses on its first statement', async ({ page, request }) => {
+    test.setTimeout(300_000);
+    const sel = [
+      'open chrome', //                       1
+      'goto about:blank', //                  2
+      '@call "st2"', //                       3
+      '', //                                  4
+      'subtest "st2"', //                     5
+      '{', //                                 6
+      '    ?? css@"body"', //                 7
+      '    sleep 8000', //                    8
+      '    ?? css@"body"', //                 9
+      '}', //                                10
+    ].join('\n');
+    await putFile(request, 'b5-restart-running.sel', sel + '\n');
+    await page.goto('/app/');
+    await openInTree(page, 'b5-restart-running.sel');
+    await page.getByRole('button', { name: /Debug/ }).click();
+    await expect(page.locator('.dbg-cur')).toBeVisible({ timeout: 180_000 });
+    await bp(page, 8).click();
+    await expect(bp(page, 8)).toHaveClass(/dbg-bp-on/);
+    await page.keyboard.press('F8');
+    await expect.poll(() => curLine(page), { timeout: 90_000 }).toBe(8);
+    await bp(page, 8).click();                                    // off again, so the replay is not stopped on it
+    await page.keyboard.press('F6');                              // step over the 8 s sleep: the script runs
+    await expect(page.locator('.dbg .exec-status')).toContainText('Running…');
+    await expect(page.getByTitle('Step over (F6)')).toBeDisabled();
+    await page.getByRole('button', { name: /Restart subtest/ }).click();
+    await expect(page.getByText('Subtest restarted.')).toBeVisible();
+    await expect.poll(() => curLine(page), { timeout: 90_000 }).toBe(7);
+    await expect(page.getByTitle('Step over (F6)')).toBeEnabled();
+    await page.keyboard.press('F8');
+    await expect(page.locator('.dbg .exec-status')).toContainText(/completed/, { timeout: 120_000 });
+  });
 });

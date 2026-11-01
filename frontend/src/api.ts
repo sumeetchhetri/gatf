@@ -608,6 +608,7 @@ export interface DbgResponse {
   t?: string; // current file (heartbeat)
   z?: string; // Δ163o: the ended session's kept trace.zip URL (retain-on-failure / on)
   o?: boolean; // Δ163o: the debuggee has really paused at least once (false while it is still starting)
+  q?: boolean; // 6.0.x: the debuggee is stopped now (false while it runs after Continue / Step / Restart)
   m?: string; // error message
   [k: string]: unknown;
 }
