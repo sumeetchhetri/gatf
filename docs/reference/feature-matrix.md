@@ -20,8 +20,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | Importers | 7 | 7 | 0 | 100.0 % |
 | Exporters | 2 | 2 | 0 | 100.0 % |
 | Plugins | 9 | 6 | 3 | 66.7 % |
-| Declared by cards | 355 | 355 | 0 | 100.0 % |
-| **Total** | 929 | 691 | 238 | 74.4 % |
+| Declared by cards | 357 | 357 | 0 | 100.0 % |
+| **Total** | 931 | 693 | 238 | 74.4 % |
 
 ## Seleasy commands
 
@@ -1001,6 +1001,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `trace.degraded-distributed-merge` | `Delta221ReportDegradedTest`, `DegradedSummaryTest` |
 | `trace.degraded-distributed-merge.ui` | `degraded.test.ts`, `ReportViewer.test.tsx` |
 | `trace.cpu-coverage-follow-window` | `Delta221ProfilerFollowsWindowTest` |
+| `build.supply-chain-pins` | `SupplyChainPinsTest` |
+| `mail.properties-config` | `MailStepsTest`, `MailPluginInitTest` |
 
 ## Gap list
 

@@ -1,6 +1,10 @@
 # Δ181: Dependabot watches Selenium only. Every Selenium artifact in pom.xml takes its version from the
 # selenium.version property (Δ163k), so one weekly PR bumps the property; CI (Grid, debugger, e2e) decides whether it
 # merges. Other dependencies stay manual.
+# Δ238: plus the GitHub Actions the workflows use (weekly, one grouped PR). Any security updates Dependabot opens for
+# Maven or the four npm projects are grouped, one PR per ecosystem instead of one per advisory. npm version updates
+# stay off: open-pull-requests-limit: 0 stops version-update PRs only, not security updates. The dependency review
+# that superseded the open Dependabot PRs is in docs/security.md ("Dependency updates").
 version: 2
 updates:
   - package-ecosystem: maven
@@ -12,7 +16,40 @@ updates:
       - dependency-name: "org.seleniumhq.selenium:*"
     groups:
       selenium:
+        applies-to: version-updates
         patterns:
           - "org.seleniumhq.selenium:*"
+      maven-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
     commit-message:
       prefix: "deps(selenium)"
+
+  - package-ecosystem: npm
+    directories:
+      - /frontend
+      - /vscode-extension
+      - /e2e
+      - /website
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    groups:
+      npm-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "deps(npm)"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "deps(actions)"

@@ -1070,17 +1070,21 @@ public abstract class SeleniumTest {
 	}
 
 	protected AndroidDriver getAndroidDriver() {
-		if(getSession().___d___ instanceof AndroidDriver) {
-			return (AndroidDriver)getSession().___d___;
-		}
-		return null;
+		return currentDriverAs(getSession().___d___, getSession().__wpos__, AndroidDriver.class);
 	}
 
 	protected IOSDriver getIOSDriver() {
-		if(getSession().___d___ instanceof IOSDriver) {
-			return (IOSDriver)getSession().___d___;
-		}
-		return null;
+		return currentDriverAs(getSession().___d___, getSession().__wpos__, IOSDriver.class);
+	}
+
+	/**
+	 * Δ238 (SpotBugs BC_IMPOSSIBLE_CAST): the session's current driver as {@code type}, or null. The old checks tested the
+	 * driver list itself against AndroidDriver / IOSDriver, so both getters always returned null.
+	 */
+	static <T> T currentDriverAs(List<WebDriver> drivers, int pos, Class<T> type) {
+		if (drivers == null || pos < 0 || pos >= drivers.size()) return null;
+		WebDriver d = drivers.get(pos);
+		return type.isInstance(d) ? type.cast(d) : null;
 	}
 
 	/*protected SelendroidDriver getSelendroidDriver() {

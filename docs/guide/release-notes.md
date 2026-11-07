@@ -25,6 +25,10 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 - **Web console, Test Files:** resting the pointer on the file list widens it over the editor until long names fit; the editor keeps its size.
 - **Web console, debugger:** *Restart subtest* works while the script runs: the current step finishes, then the subtest replays from its first statement and pauses there. Before, it failed with `IncompatibleThreadStateException` whenever the script was running after Continue or Step. Step buttons are enabled only while the script is actually paused, and *Suspend* now shows the line the script is on, so you can step from it.
 
+### Δ238
+
+- **Dependencies:** every bundled library is on its newest stable version or the newest release of its major version, which fixes the open advisories in the PostgreSQL driver (42.7.15), Appium `java-client` (10.1.1), Jakarta Mail and BouncyCastle (1.87). The jar no longer carries a second, older copy of BouncyCastle, PDFBox is 2.0.37, and the ECJ compiler that compiles seleasy scripts is 3.46. Saxon 9.1 is gone: no repository has it any more. SOAP requests built from a WSDL are now serialised by the JDK's XML transformer. The content is the same, but the whitespace and the XML declaration differ. Versions kept back on purpose, with the reason, are in [Security](../security.md#dependency-updates).
+
 ## GATF 5.0.0
 
 The previous major release. Downloads (installers, distribution ZIP, jar and VS Code extension) are on the [5.0.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/5.0.0).

@@ -119,7 +119,7 @@ public class SOAPResponseValidator extends ResponseValidator {
             Node returnBody = getNextElement(requestBody);
             String expression = createXPathExpression(node, envelope, body, requestBody, returnBody);
             if(expression.indexOf("/[")!=-1)
-                expression = expression.replaceAll("/[", "[");
+                expression = expression.replace("/[", "[");   // Δ238: was replaceAll, whose "/[" is a bad regex (always threw)
             xmlNodeList = getNodeByXpath(node, (Document)intObj);
             //Assert.assertTrue("Expected Node " + node + " is null", xmlNodeList!=null && xmlNodeList.getLength()>0);
             xmlValue = getXMLNodeValue(xmlNodeList.item(0));

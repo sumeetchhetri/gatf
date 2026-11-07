@@ -1,0 +1,21 @@
+{
+  "features": [
+    {
+      "id": "build.supply-chain-pins",
+      "kind": "engine",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/SupplyChainPinsTest.java"
+      ],
+      "declared": true
+    },
+    {
+      "id": "mail.properties-config",
+      "kind": "engine",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/selenium/plugins/MailPluginInitTest.java",
+        "alldep-jar/src/test/java/com/gatf/docsteps/MailStepsTest.java"
+      ],
+      "declared": true
+    }
+  ]
+}
