@@ -111,6 +111,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const RESTART = 'Re-run the current subtest from its first line and pause there (while running: once the current step finishes)';
+const PAUSE = 'Pause where the script is now';
 const sentCodes = () => m.dbg.mock.calls.map((c) => c[0]);
 
 describe('<SelDebugger>', () => {
@@ -152,7 +154,7 @@ describe('<SelDebugger>', () => {
     m.dbg.mockResolvedValueOnce(initOk({ i: 3 }));
     render(<SelDebugger filePath="ui/a.sel" onExit={() => {}} />);
     await screen.findByText('Paused.');
-    for (const t of ['Continue — run to next breakpoint (F8)', 'Step over (F6)', 'Step out (F7)', 'Suspend']) {
+    for (const t of ['Continue — run to next breakpoint (F8)', 'Step over (F6)', 'Step out (F7)']) {
       fireEvent.click(screen.getByTitle(t));
       await waitFor(() => expect(screen.getByTitle('Step over (F6)')).toBeEnabled());
     }
@@ -164,7 +166,7 @@ describe('<SelDebugger>', () => {
       await waitFor(() => expect(screen.getByTitle('Step over (F6)')).toBeEnabled());
     }
     fireEvent.keyDown(window, { key: 'F9' });
-    expect(sentCodes().slice(1)).toEqual(['-4', '-3', '-2', '-5', '-1', '-1', '-3', '-2', '-4']);
+    expect(sentCodes().slice(1)).toEqual(['-4', '-3', '-2', '-1', '-1', '-3', '-2', '-4']);
   });
 
   it('a rejected command shows its message; a thrown one shows the error', async () => {
@@ -183,7 +185,7 @@ describe('<SelDebugger>', () => {
     m.dbg.mockResolvedValueOnce(initOk()).mockResolvedValueOnce({ s: true }).mockResolvedValueOnce({ s: false }).mockRejectedValueOnce(new Error('x'));
     render(<SelDebugger filePath="ui/a.sel" onExit={() => {}} />);
     await screen.findByText('Paused.');
-    const b = screen.getByTitle('Restart the current subtest from its first line');
+    const b = screen.getByTitle(RESTART);
     fireEvent.click(b);
     expect(await screen.findByText('Subtest restarted.')).toBeInTheDocument();
     expect(sentCodes()[1]).toBe('-8');
@@ -191,6 +193,26 @@ describe('<SelDebugger>', () => {
     expect(await screen.findByText('Restart rejected.')).toBeInTheDocument();
     fireEvent.click(b);
     expect(await screen.findByText('x')).toBeInTheDocument();
+  });
+
+  it('6.0.x: while the script runs (q=false) steps are off, Pause and Restart are on; q=true is paused again', async () => {
+    m.dbg.mockResolvedValueOnce(initOk());
+    render(<SelDebugger filePath="ui/a.sel" onExit={() => {}} />);
+    await screen.findByText('Paused.');
+    expect(screen.getByTitle(PAUSE)).toBeDisabled(); // already paused
+    const ws = FakeWS.all[0];
+    ws.push({ o: true, p: 2, r: true, q: false }); // after Continue: the last line stays shown, the script runs
+    expect(screen.getByText('Running…')).toBeInTheDocument();
+    expect(screen.getByTitle('Step over (F6)')).toBeDisabled();
+    expect(screen.getByTitle(RESTART)).toBeEnabled();
+    fireEvent.click(screen.getByTitle(PAUSE));
+    await waitFor(() => expect(sentCodes().at(-1)).toBe('-5'));
+    fireEvent.click(screen.getByTitle(RESTART));
+    await waitFor(() => expect(sentCodes().at(-1)).toBe('-8'));
+    ws.push({ o: true, p: 4, r: true, q: true });
+    await waitFor(() => expect(screen.getByTitle('Step over (F6)')).toBeEnabled());
+    expect(screen.getByTitle(PAUSE)).toBeDisabled();
+    expect(screen.getByText('Subtest restarted.')).toBeInTheDocument(); // kept: only 'Running…' turns back into 'Paused.'
   });
 
   it('toggles breakpoints (b/r codes, 0-based) and keeps state on a rejection', async () => {
