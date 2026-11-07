@@ -40,6 +40,41 @@ Set `loginOnce` to a script that logs in, and `storageState` to the file it shou
 
 ## Calling APIs as the logged-in user
 
-`api` and `curl` steps in a UI script send the browser's cookies for the target URL and store `Set-Cookie` responses back in the browser (`browserApiSession`: `sync`, the default; `send`; or `off`). When the app keeps its token in web storage instead, `browserApiStorageToken` (for example `localStorage:auth#access_token`) sends it as a bearer header; it goes only to the open page's host and the hosts in `browserApiStorageTokenHosts`.
+A UI script can call APIs as the user it is signed in as: to set up data before a page is tested, or to check what the page saved. `api` runs an API test case from the project, and `curl` sends one request:
+
+```sel title="order-history.sel"
+open chrome
+goto https://shop.example.com/login
+type 'alice@example.com' label@Email
+type '${secret:SHOP_PASSWORD}' label@Password
+click role@button[name='Sign in']
+api orders.xml@createOrder
+goto https://shop.example.com/orders
+?? text@=Order #1001 visible =true
+curl get https://shop.example.com/api/orders/1001
+```
+
+Both share the browser's session:
+
+| `browserApiSession` | The call sends | `Set-Cookie` in the response |
+|---|---|---|
+| `sync` (default) | the browser's cookies for the target URL | is stored back in the browser |
+| `send` | the browser's cookies | is ignored |
+| `off` | no browser cookies | is ignored |
+
+An explicit `Cookie` header on the request wins, by cookie name. Chromium shares cookies for any domain (over CDP); other browsers only for the domain of the page that is open.
+
+When the app keeps its token in web storage instead of a cookie, name it in `browserApiStorageToken`, written `[localStorage:|sessionStorage:]key[#json.field]`:
+
+```json title="gatf-config.json"
+{
+  "isSeleniumExecutor": true,
+  "seleniumScripts": ["order-history.sel"],
+  "browserApiStorageToken": "localStorage:auth#access_token",
+  "browserApiStorageTokenHosts": ["*.api.shop.example.com"]
+}
+```
+
+The token is sent as `Authorization: Bearer …` unless the request sets that header itself. It goes only to the open page's host and the hosts in `browserApiStorageTokenHosts` (`host`, or `*.domain` for a domain and its subdomains), and never from an https page to plain http.
 
 Keep `.auth/` out of version control: it holds live session cookies.
