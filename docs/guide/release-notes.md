@@ -33,6 +33,11 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 
 - **Degraded is now Warned.** A test that passed but fired a `warn` checkpoint is reported as **warned** everywhere: `WARNED` in the console, `gatf.status=warned` and `<failure type="warned">` in `gatf-junit.xml`, `"status": "warned"` and `summary.warned` in `gatf-results.json`, `GATF warned:` GitHub annotations, the web console and the older HTML pages; the REST field `suiteStats.degradedTestCount` is now `warnedTestCount`. The flag is `--fail-on-warned` (`-Dgatf.failOnWarned=true`); `--fail-on-degraded` and `-Dgatf.failOnDegraded` still work but are deprecated. "Degraded" now means only CDP features switched off in a run. See [Warned tests in CI](../how-to/reports.md#warned-tests-in-ci).
 
+### Δ230
+
+- **CLI, UI runs whose browser cannot start:** a bad Chrome binary, an unreachable Grid or a driver that crashes at `open` now fails that script with `Browser did not start: <cause>` (FAILED in the console, a JUnit `<error type="BrowserStartFailure">`, `failed` in `gatf-results.json`) and the run exits `1`. Before, the script was not recorded and the run printed `No tests were executed.` (exit `0` in 5.0.0, `1` since 5.0.1). **Behaviour change:** a run that finishes without executing any test now exits `2` instead of `1`. See [Troubleshooting](troubleshooting.md#a-ui-script-fails-with-browser-did-not-start).
+- **CLI, `-validate-sel`:** exits `1` on `FAILURE` and `0` on `SUCCESS` (fixed in 5.0.1; now covered by a CLI test).
+
 ## GATF 5.0.0
 
 The previous major release. Downloads (installers, distribution ZIP, jar and VS Code extension) are on the [5.0.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/5.0.0).
@@ -45,10 +50,8 @@ What changed from earlier versions, how to switch each feature on, and the upgra
 
 Found while writing these docs; the workarounds are in [Troubleshooting](troubleshooting.md).
 
-- A UI run whose browser fails to start prints `No tests were executed.` and exits `0`.
 - For a local `open chrome`, the driver config's `arguments` reach Chrome as one switch, so only the first switch takes effect.
 - `GATF_CHROME_BINARY` is not applied to a plain local `open chrome`.
 - A data provider without `"enabled": true` is disabled.
 - `logicalValidations` do not fail a plain test case.
 - `#readfile` does not compile; write `readfile`.
-- `-validate-sel` exits `0` on `FAILURE`.

@@ -512,8 +512,8 @@ public final class GenDocs {
         b.append("# CLI reference\n\n").append(String.format(GEN_NOTE, df)).append("\n\n");
         b.append("The installer puts a `gatf` launcher on your `PATH`. Without the installer, run the jar directly: "
                 + "`java -jar gatf-alldep-" + gatfVersion() + ".jar <command> …` (the release asset; a source build produces `gatf-alldep-jar-" + gatfVersion() + ".jar`) accepts every jar command below (not the launcher-only ones). "
-                + "Exit codes: `0` when every test passed or was flaky, `1` when a test failed, the run aborted or the command line was invalid "
-                + "(`gatf generate` also uses `2`; see its flags), "
+                + "Exit codes: `0` when every test passed or was flaky, `1` when a test failed (a UI script whose browser could not start fails), the run aborted or the command line was invalid, "
+                + "`2` when a run finished without executing any test (Δ230; `gatf generate` also uses `2`, see its flags), "
                 + "`3` when the tests passed but an `slo` threshold was breached (see the SLO thresholds how-to).\n\n");   // Δ169
         // launcher
         Path launcher = repo.resolve("dist/bin/gatf");

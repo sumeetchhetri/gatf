@@ -31,7 +31,7 @@ Each module is a 30 minute lesson followed by its 20 to 40 minute lab. Demo the 
 | Symptom | Cause and fix |
 |---|---|
 | Every API test fails with `ConnectException` | The training shop is not running, or runs on another port: start `serve`, or change `baseUrl` |
-| A UI run prints `No tests were executed.` | Chrome did not start: see `logs/gatf.log`. A driver that does not match the installed Chrome, or Chrome running as root without `--no-sandbox`, are the usual causes ([troubleshooting](../guide/troubleshooting.md#the-ui-run-prints-no-tests-were-executed)) |
+| A UI script fails with `Browser did not start` | Chrome did not start: see `logs/gatf.log`. A driver that does not match the installed Chrome, or Chrome running as root without `--no-sandbox`, are the usual causes ([troubleshooting](../guide/troubleshooting.md#a-ui-script-fails-with-browser-did-not-start)) |
 | Module 3 numbers differ wildly between learners | Expected: they depend on each machine. `verify` uses recorded engine output, so the lab's check is the same for everyone |
 | Module 4 run stops with `Secret refs could not be resolved` | `TRAINING_PARTNER_KEY` is not set in that terminal |
 | Module 5 fails at `0 invoices` on a second run | The training shop keeps its invoices: `curl -X POST http://127.0.0.1:8090/api/reset`, or restart `serve` (module 5c too) |

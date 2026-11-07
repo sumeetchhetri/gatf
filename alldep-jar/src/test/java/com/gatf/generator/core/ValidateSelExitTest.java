@@ -40,7 +40,8 @@ class ValidateSelExitTest {
         // Δ163o (#1): "No tests were executed." used to exit 0, so CI went green when the browser could not start
         assertThat(GatfCli.suiteExit(0, 3)).isZero();
         assertThat(GatfCli.suiteExit(2, 3)).isEqualTo(1);
-        assertThat(GatfCli.suiteExit(0, 0)).isEqualTo(1);
+        assertThat(GatfCli.suiteExit(0, 0)).as("Δ230: nothing executed exits 2").isEqualTo(2);
+        assertThat(GatfCli.suiteExit(1, 0)).as("a failure wins over nothing executed").isEqualTo(1);
         assertThat(GatfCli.suiteExit(0, -1)).isZero();   // RunConsole never finished (not a CLI run): unchanged
     }
 

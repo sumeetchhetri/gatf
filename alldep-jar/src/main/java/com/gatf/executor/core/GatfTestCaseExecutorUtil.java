@@ -1253,7 +1253,9 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                 } catch (FailureException e) {
                     sessions = dyn.get__sessions__();
                 } catch (Throwable e) {
-                    dyn.pushResult(new SeleniumTestResult(dyn, e));
+                    // Δ230: record what escaped execute() as the script's failure (a driver that failed to start becomes
+                    // BrowserStartFailure); pushResult re-throws it as a FailureException, which used to lose the result
+                    try { dyn.pushResult(new SeleniumTestResult(dyn, com.gatf.selenium.BrowserStartFailure.classify(dyn, e))); } catch (FailureException fe) { }
                     sessions = dyn.get__sessions__();
                 } finally {
                 	System.out.println("[" +Thread.currentThread().getName()+"]=======================Completed execution gatf test case " + dyn.getName() + "=======================");
@@ -2563,7 +2565,8 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                 } catch (FailureException e) {
                 	lglist.add(dyn.get__sessions__());
                 } catch (Throwable e) {
-                    dyn.pushResult(new SeleniumTestResult(dyn, e));
+                    // Δ230: as in ConcSeleniumTest: a browser that failed to start is the script's recorded failure
+                    try { dyn.pushResult(new SeleniumTestResult(dyn, com.gatf.selenium.BrowserStartFailure.classify(dyn, e))); } catch (FailureException fe) { }
                     lglist.add(dyn.get__sessions__());
                 }
                 dyn.quitAll();

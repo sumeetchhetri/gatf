@@ -228,8 +228,8 @@ public final class GatfCli {
 					"java -jar gatf-plugin-{version}.jar -configtool {http_port} {ip_address} {project_folder}\n" + 
 					"java -jar gatf-plugin-{version}.jar -validate-sel {file-name/relative/to/workdir} [{config-file} [{workdir, default /workdir}]]   (exits 1 when the script does not validate)\n" + 
 					"java -jar gatf-plugin-{version}.jar -listener\n" +
-					"Exit codes: 0 = every test passed; 1 = invalid usage, a failed or aborted run, or no test executed (Δ163o); " +
-					"3 = the tests passed but an slo threshold was breached (Δ169).\n");
+					"Exit codes: 0 = every test passed; 1 = invalid usage, a failed or aborted run (a browser that cannot start fails its script); " +
+					"2 = the run finished but executed no test (Δ230); 3 = the tests passed but an slo threshold was breached (Δ169).\n");
     	}
     	
 		System.exit(showHelp ? 1 : exitCode);   // non-zero on invalid usage, an aborted run, or any failed test
@@ -274,8 +274,8 @@ public final class GatfCli {
     		GatfTestCaseExecutorUtil.main(args);
     		int failed = RunConsole.finish();
     		int rc = suiteExit(failed, RunConsole.lastTotal());
-    		if (failed == 0 && rc != 0) {
-    			GatfLogging.out().println("  Exit 1: no test was executed (see the log for why, e.g. the browser could not start).");
+    		if (rc == EXIT_NOTHING_RAN) {   // Δ230: exit 2, not 1, so CI can tell "nothing ran" from "a test failed"
+    			GatfLogging.out().println("  Exit 2: no test was executed (every test was skipped before it ran; see the log).");
     		}
     		return com.gatf.executor.perf.slo.SloGate.exitCode(rc, GatfLogging.out());   // Δ169: 3 = SLO breached
     	} catch (Throwable e) {
@@ -298,13 +298,17 @@ public final class GatfCli {
     }
 
     /**
-     * Δ163o (#1): a finished run's exit code: 1 when a test failed, and 1 when nothing was executed although the run
-     * completed (e.g. the browser or its driver could not start, or --grep matched nothing) so CI does not go green with
-     * no tests. An empty shard does not get here (it exits 0 from the EmptyShardException path).
+     * Δ163o (#1): a finished run's exit code: 1 when a test failed; Δ230: {@link #EXIT_NOTHING_RAN} (2) when the run
+     * completed but executed nothing (every test skipped before it was recorded), so CI does not go green with no tests.
+     * A browser that cannot start is a failed script (exit 1) since Δ230. An empty shard does not get here (it exits 0
+     * from the EmptyShardException path); a filter that matches nothing aborts the run (exit 1).
      */
     static int suiteExit(int failed, long total) {
-        return failed > 0 || total == 0 ? 1 : 0;
+        return failed > 0 ? 1 : total == 0 ? EXIT_NOTHING_RAN : 0;
     }
+
+    /** Δ230: the exit code of a finished run that executed no test. */
+    static final int EXIT_NOTHING_RAN = 2;
 
     /** Δ163o: -validate-sel's exit code from Command.validateSel's {"status", "error"} JSON (FAILURE or unreadable -> 1). */
     static int validateSelExit(String json, java.io.PrintStream err) {

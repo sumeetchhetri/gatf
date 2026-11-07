@@ -1,0 +1,32 @@
+{
+  "features": [
+    {
+      "id": "cli.exit.browser-start-failure-fails-the-script",
+      "kind": "cli-feature",
+      "tests": [
+        "BrowserStartFailureCliIT#anUnreachableGridFailsTheScriptAndTheRun",
+        "BrowserStartFailureCliIT#aMissingChromeBinaryFailsTheScriptAndTheRun",
+        "BrowserStartFailureTest",
+        "BrowserStartFailureReportTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "cli.exit.nothing-executed-exits-2",
+      "kind": "cli-feature",
+      "tests": [
+        "BrowserStartFailureCliIT#aRunThatExecutesNothingExitsTwo",
+        "ValidateSelExitTest#aFinishedRunExitsOneWhenATestFailedOrNothingRan"
+      ],
+      "declared": true
+    },
+    {
+      "id": "cli:-validate-sel",
+      "kind": "cli",
+      "tests": [
+        "GatfCliIT#validateSelExitsZeroForAValidScriptAndOneForABrokenOne",
+        "ValidateSelExitTest#failureAndGarbageExitOne"
+      ]
+    }
+  ]
+}

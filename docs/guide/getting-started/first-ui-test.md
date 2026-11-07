@@ -99,6 +99,6 @@ The run exits with code `1` and keeps the trace of the failed run.
 
 ## If the browser does not start
 
-When Chrome cannot start, GATF 5.0.0 prints `No tests were executed.` and exits with code `0`. The reason is in `logs/gatf.log` (search for `Could not start a new session`). The usual causes are in [Troubleshooting](../troubleshooting.md#the-ui-run-prints-no-tests-were-executed).
+When Chrome cannot start, the script fails with `Browser did not start: <cause>` and the run exits with code `1`. The full reason is in `logs/gatf.log`. The usual causes are in [Troubleshooting](../troubleshooting.md#a-ui-script-fails-with-browser-did-not-start).
 
 Next: [your first load test](first-load-test.md). To learn the language, see [seleasy](../concepts/seleasy.md) and the [language reference](../../seleasy/REFERENCE.md).

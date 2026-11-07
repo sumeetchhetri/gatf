@@ -51,9 +51,15 @@ The config file name must end in `.xml` or `.json`.
 
 ## UI tests
 
-### The UI run prints `No tests were executed.`
+### A UI script fails with `Browser did not start`
 
-The browser did not start. GATF 5.0.0 then prints `No tests were executed.` and exits with code `0`, so check `logs/gatf.log` for `Could not start a new session` and the reason after it:
+The browser or its driver could not start, so the script fails with `Browser did not start: <cause>` (a JUnit `<error type="BrowserStartFailure">`) and the run exits `1`. The first line of the cause is in the console and the reports; the full trace is in `logs/gatf.log`. Reproduce it without a browser to check your CI step fails as it should:
+
+```bash
+SELENIUM_REMOTE_URL=http://127.0.0.1:9 gatf test gatf-config.xml; echo "exit $?"   # exit 1
+```
+
+The usual causes:
 
 - **`Running as root without --no-sandbox is not supported`** (Linux containers running as root): Chrome needs `--no-sandbox`. A local `open chrome` in 5.0.0 passes the config's `arguments` to Chrome as one switch, so `"arguments": "--headless=new --no-sandbox"` does not work. Run as a non-root user, or run the browser on a Selenium Grid (`export SELENIUM_REMOTE_URL=http://localhost:4444`; see [Browser modes](../browser-modes.md)).
 - **`This version of ChromeDriver only supports Chrome version …`**: a chromedriver on `PATH` or in the driver config's `path` does not match Chrome. Remove it and let Selenium Manager pick the right one, or point `path` at a matching driver.
@@ -75,7 +81,7 @@ With `autoWait`, an action waits until nothing covers the element. A modal, cook
 
 ### Checking a script without running it
 
-`gatf -validate-sel /full/path/to/script.sel gatf-config.xml /full/path/to/project` parses and compiles it and prints `SUCCESS` or `FAILURE`. Give full paths: a bare file name is looked up under `/workdir/`. It exits with `0` either way, so read the output.
+`gatf -validate-sel /full/path/to/script.sel gatf-config.xml /full/path/to/project` parses and compiles it and prints `SUCCESS` or `FAILURE`. Give full paths: a bare file name is looked up under `/workdir/`. It exits `0` on `SUCCESS` and `1` on `FAILURE`, so a CI step can run it as a gate.
 
 ### `No func/subtest with that name found - #readfile`
 
