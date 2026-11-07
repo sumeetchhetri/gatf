@@ -221,7 +221,7 @@ button { font-family: inherit; cursor: pointer; }
 .grid-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .grid-table th { position: sticky; top: 0; text-align: left; background: var(--panel); color: var(--muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--border); z-index: 1; }
 .grid-table td { padding: 4px 8px; border-bottom: 1px solid var(--border); }
-/* 6.0.x: a header label sits over its values. `.grid-table th` (0,1,1) used to beat `.num` (0,1,0), so every
+/* 6.0.0: a header label sits over its values. `.grid-table th` (0,1,1) used to beat `.num` (0,1,0), so every
    right-aligned number column had a left-aligned label; `.tbl` / `.table` had no rules at all, so the browser
    centred their labels. These rules win over both. tableAlign.test.ts keeps th and td classes in step. */
 th { text-align: left; }
@@ -547,7 +547,7 @@ select.sf-input { max-width: 520px; }
 .seg-btn { background: transparent; color: var(--muted); border: none; padding: 4px 12px; font-size: 12px; }
 .seg-btn.on { background: var(--accent); color: var(--on-accent); }
 .seg-btn:disabled { opacity: .6; }
-.grid-table .exec-cb, .exec-cb { width: 1%; text-align: center; }  /* 6.0.x: beats `.grid-table th`, so the header checkbox centres over its column too */
+.grid-table .exec-cb, .exec-cb { width: 1%; text-align: center; }  /* 6.0.0: beats `.grid-table th`, so the header checkbox centres over its column too */
 .exec-st { width: 90px; }
 .exec-status { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
 .exec-status.exec-running, .exec-status.exec-starting, .exec-status.exec-paused { color: var(--warn); }
@@ -974,7 +974,7 @@ select.sf-input { max-width: none; }
 .rv-rate-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--panel2); margin-top: 4px; }
 .rv-rate-pass { background: var(--green); }
 .rv-rate-fail { background: var(--red); }
-.rv-rate-degraded { background: var(--warn); }   /* 6.0.x */
+.rv-rate-degraded { background: var(--warn); }   /* 6.0.0 */
 .rv-rate-notrun { background: var(--muted); }
 .rv-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
 .rv-filter.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); }
@@ -987,7 +987,7 @@ select.sf-input { max-width: none; }
 .rv-script-time { margin-left: auto; color: var(--muted); }
 .rv-script-error { color: var(--red); padding: 4px 0 8px; white-space: pre-wrap; }
 .rv-check { margin: 2px 0 0 14px; font-family: var(--mono); }
-/* 6.0.x: the subtest name has its own column; checkpoints and errors sit in "Checks and errors" as tag + message rows */
+/* 6.0.0: the subtest name has its own column; checkpoints and errors sit in "Checks and errors" as tag + message rows */
 .rv-checkcell { min-width: 240px; }
 .rv-checkcell .rv-check, .rv-script-checks .rv-check { margin: 0 0 3px; display: flex; align-items: baseline; gap: 8px; font-family: inherit; }
 .rv-check-tag { flex: 0 0 auto; font: 600 10px/16px var(--mono); letter-spacing: .04em; padding: 0 6px; border-radius: 4px; border: 1px solid currentColor; }
@@ -1025,7 +1025,7 @@ select.sf-input { max-width: none; }
 /* Δ163p: toolbar buttons share one height whatever the glyph font (macOS's emoji font made ▶ 🐞 👁 🩹 a few px taller) */
 .tf-view .tf-content-head .btn { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; height: 26px; line-height: 1; }
 
-/* 6.0.x: the Test Files list keeps a fixed 240px slot, so the editor never reflows. While the pointer rests on the list
+/* 6.0.0: the Test Files list keeps a fixed 240px slot, so the editor never reflows. While the pointer rests on the list
    (or it has keyboard focus) and a name is cut off, the list widens OVER the editor to fit its longest name, up to
    60% of the window, and narrows again on leave. Phone width keeps the stacked layout. */
 .tf-list-slot { display: flex; flex: 0 0 auto; min-width: 0; }

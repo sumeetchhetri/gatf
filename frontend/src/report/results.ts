@@ -16,7 +16,7 @@
 // M12: analysis of a run's gatf-results.json (written by CLI runs, merged by gatf merge-reports):
 // duration timeline by worker lane, slowest tests / files, flaky list, tag + status filters. Pure functions.
 
-// 6.0.x: degraded = passed, but a warn checkpoint fired (not a failure; the run exits 0 unless --fail-on-degraded)
+// 6.0.0: degraded = passed, but a warn checkpoint fired (not a failure; the run exits 0 unless --fail-on-degraded)
 export type TestStatus = 'passed' | 'failed' | 'degraded' | 'flaky' | 'skipped';
 
 export interface ResultTest {
@@ -31,7 +31,7 @@ export interface ResultTest {
   shard?: string; // merged runs
   error?: string | null;
   softFailures?: number;
-  warnings?: string[]; // 6.0.x: a degraded test's warn checkpoint messages
+  warnings?: string[]; // 6.0.0: a degraded test's warn checkpoint messages
   attachments?: string[];
   tags?: string[]; // M12: file-header + own @tags (results written from this build on)
 }
@@ -43,7 +43,7 @@ export interface RunResults {
     total: number;
     passed: number;
     failed: number;
-    degraded?: number; // 6.0.x (absent in results written before)
+    degraded?: number; // 6.0.0 (absent in results written before)
     flaky: number;
     skipped: number;
     softFailures?: number;

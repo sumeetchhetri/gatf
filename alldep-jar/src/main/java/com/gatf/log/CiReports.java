@@ -33,7 +33,7 @@ import com.gatf.log.RunConsole.Status;
  * <ul>
  *  <li>{@code gatf-junit.xml}: JUnit XML, one testsuite per test file. Flaky tests are reported as passed, with a
  *      Surefire-style {@code <flakyFailure>} (understood by Jenkins, GitLab, and the GitHub JUnit report actions).
- *      6.0.x: a degraded test (passed, a {@code warn} checkpoint fired) passes too, with the property
+ *      6.0.0: a degraded test (passed, a {@code warn} checkpoint fired) passes too, with the property
  *      {@code gatf.status=degraded} and its warnings in {@code <system-out>}; under --fail-on-degraded it is a
  *      {@code <failure type="degraded">}.</li>
  *  <li>{@code gatf-results.json}: summary counts, plus every test with its status, attempts, time and error.</li>
@@ -110,7 +110,7 @@ final class CiReports {
                 b.append("    <testcase name=\"").append(xml(r.name)).append("\" classname=\"").append(xml(r.suite))
                         .append("\" time=\"").append(sec(r.millis)).append("\"");
                 Status st = r.last();
-                if (st == Status.DEGRADED && RunConsole.failOnDegraded()) {   // 6.0.x: strict: a failure, so CI matches the exit code
+                if (st == Status.DEGRADED && RunConsole.failOnDegraded()) {   // 6.0.0: strict: a failure, so CI matches the exit code
                     b.append(">\n      <properties><property name=\"gatf.status\" value=\"degraded\"/></properties>\n");
                     b.append("      <failure type=\"degraded\" message=\"").append(xml(first(String.join(" | ", r.warnings)))).append("\">")
                             .append(xml(String.join("\n", r.warnings))).append("</failure>\n");
@@ -118,7 +118,7 @@ final class CiReports {
                     b.append("    </testcase>\n");
                     continue;
                 }
-                if (st == Status.DEGRADED) {   // 6.0.x: passes, marked, with its warnings
+                if (st == Status.DEGRADED) {   // 6.0.0: passes, marked, with its warnings
                     b.append(">\n      <properties><property name=\"gatf.status\" value=\"degraded\"/></properties>\n");
                     systemOut(b, r);
                     b.append("    </testcase>\n");
@@ -154,7 +154,7 @@ final class CiReports {
         return b.append("</testsuites>\n").toString();
     }
 
-    /** Warnings (6.0.x) and attachments: Q3, the Jenkins/GitLab JUnit convention [[ATTACHMENT|/abs/path]] in system-out. */
+    /** Warnings (6.0.0) and attachments: Q3, the Jenkins/GitLab JUnit convention [[ATTACHMENT|/abs/path]] in system-out. */
     private static void systemOut(StringBuilder b, Rec r) {
         if (r.attachments.isEmpty() && r.warnings.isEmpty()) return;
         b.append("      <system-out>");
@@ -190,7 +190,7 @@ final class CiReports {
         if (dir != null) b.append("  \"dir\": ").append(js(dir.replace('\\', '/'))).append(",\n");
         b.append("  \"summary\": {");
         b.append("\"total\": ").append(recs.size()).append(", \"passed\": ").append(passed).append(", \"failed\": ").append(failed)
-                .append(", \"degraded\": ").append(degraded)   // 6.0.x
+                .append(", \"degraded\": ").append(degraded)   // 6.0.0
                 .append(", \"flaky\": ").append(flaky).append(", \"skipped\": ").append(skipped)
                 .append(", \"softFailures\": ").append(soft)
                 .append(", \"durationMs\": ").append(totalMs)
@@ -206,7 +206,7 @@ final class CiReports {
                     .append(", \"startMs\": ").append(r.startMs).append(", \"worker\": ").append(r.worker)
                     .append(", \"error\": ").append(r.last() == Status.FAILED ? js(r.error) : "null")
                     .append(", \"softFailures\": ").append(r.soft)
-                    .append(", \"warnings\": ").append(jsArr(r.warnings))   // 6.0.x: a degraded test's warn messages
+                    .append(", \"warnings\": ").append(jsArr(r.warnings))   // 6.0.0: a degraded test's warn messages
                     .append(", \"tags\": ").append(jsArr(r.tags))
                     .append(", \"attachments\": ").append(jsArr(r.attachments)).append("}");
         }
@@ -220,7 +220,7 @@ final class CiReports {
         for (Rec r : recs) {
             if (r.last() == Status.FAILED) {
                 out.add("::error title=" + ghProp("GATF failed: " + r.title) + "::" + ghMsg(nz(r.error).isEmpty() ? "failed" : r.error));
-            } else if (r.last() == Status.DEGRADED) {   // 6.0.x
+            } else if (r.last() == Status.DEGRADED) {   // 6.0.0
                 out.add((RunConsole.failOnDegraded() ? "::error" : "::warning") + " title=" + ghProp("GATF degraded: " + r.title) + "::"
                         + ghMsg(r.warnings.isEmpty() ? "warn checkpoint" : String.join("\n", r.warnings)));
             } else if (r.flaky()) {

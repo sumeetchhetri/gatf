@@ -49,7 +49,7 @@ function statusClass(s: string): string {
 
 // Δ163p (bug 9): counts first. Subtests, scripts and checks are counted apart (report/selSummary.ts); the counts filter
 // the tables; checkpoints (pass "…" inside a subtest) sit under their subtest instead of passing for a second subtest.
-// 6.0.x: degraded = passed, but a warn checkpoint fired; neither passed nor failed (the run still exits 0 by default)
+// 6.0.0: degraded = passed, but a warn checkpoint fired; neither passed nor failed (the run still exits 0 by default)
 const DEGRADED_TIP = 'passed, but a warn checkpoint fired: not a failure, and not counted as passed in the pass rate';
 
 function CountChips({ c, label, extra, extraWarn }: { c: Counts; label: string; extra?: string | null; extraWarn?: string | null }) {

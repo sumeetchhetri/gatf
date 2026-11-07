@@ -113,6 +113,9 @@ These apply without any new setting.
   - Hooks that affect 0 rows succeed.
   - Mongo nested values print as JSON.
 
+**Reports and exit code**
+- **A `warn` checkpoint makes its subtest degraded, not failed.** Checkpoints are no longer tests of their own. A subtest or script that passed but fired a `warn` is **degraded** in every report (console, JUnit, JSON, GitHub annotations, PDF / CSV, HTML, web console) and does not fail the run: a suite whose only problem was a `warn` used to exit 1 and was re-run by `--retries`. `gatf test --fail-on-degraded` (or `-Dgatf.failOnDegraded=true`) makes it fail. See [Degraded tests in CI](../how-to/reports.md#degraded-tests-in-ci).
+
 **seleasy**
 - **`sleep`:** a literal that isn't a whole number of milliseconds is a parse error. It used to become `sleep(0)`. `sleep ${t}` waits for the value (Δ207).
 - **`var x 123` / `true` / `new Date()`** now compile (`Objects.toString`). A single-quoted value keeps backslashes literally (Δ203).
@@ -176,6 +179,7 @@ Every golden's local `open chrome` line now goes through `__localDriver__` (the 
 5. **Upgrade distributed nodes and coordinator together.** The parse-error class moved (`GatfSelCodeParseError`), and degraded-feature maps travel with results.
 6. **Mongo fixtures that named collections in a different case** from the database: correct the names.
 7. **Re-import Playwright suites** imported before Δ189.
+8. **CI that relied on a `warn` failing the run:** add `--fail-on-degraded` to `gatf test`, or set `-Dgatf.failOnDegraded=true`.
 
 ## Not yet verified live
 

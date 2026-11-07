@@ -110,7 +110,7 @@ describe('selenium run summary counts (Δ163p bug 9)', () => {
       ['a (1)', '', 'SUCCESS', '', '1s'],
       ['a (1) [soft warning]', '', 'FAILED', 'soft warning', '1s'],
     ] } }] } });
-    // 6.0.x (Sumeet): a subtest that fired a warn checkpoint is degraded: not failed, not passed
+    // 6.0.0 (Sumeet): a subtest that fired a warn checkpoint is degraded: not failed, not passed
     expect(s.subtests).toEqual({ total: 1, passed: 0, failed: 0, degraded: 1, notrun: 0 }); // base: 3 subtests, 1 "failed"
     expect(s.warned).toBe(1);
     expect(s.blocks[0].subtests[0].warned).toBe(true);
@@ -121,7 +121,7 @@ describe('selenium run summary counts (Δ163p bug 9)', () => {
     expect(s.blocks[0].outcome).toBe('degraded');
   });
 
-  it("6.0.x: Sumeet's report: a subtest that fires a warn checkpoint is degraded, and so is its script", () => {
+  it("6.0.0: Sumeet's report: a subtest that fires a warn checkpoint is degraded, and so is its script", () => {
     const rows: (string | null)[][] = [['-', 'r.html', 'SUCCESS', '', '135s']];
     const names = ['Masters Config Popup (3)', 'Login (1) (username: u1)', 'Masters Config Popup (8)', 'Get the Admission (1)', 'Cancel Admission (1)', 'Logout (1)', 'Login (2) (username: u2)', 'Open Coversheet (1)'];
     for (const n of names) rows.push([n, '', 'SUCCESS', '', '3s']);
@@ -142,7 +142,7 @@ describe('selenium run summary counts (Δ163p bug 9)', () => {
     expect(visible(s.blocks[0], 'failed').show).toBe(false);
   });
 
-  it('6.0.x: the runtime records DEGRADED owners and PASS / WARNING checkpoints; the counts are the same', () => {
+  it('6.0.0: the runtime records DEGRADED owners and PASS / WARNING checkpoints; the counts are the same', () => {
     const s = summarise({ type: 'selenium-summary', sessionId: 9, attempt: 0, testsMap: { local: [{ 'a.sel': { 'chrome-0': [
       ['-', 'r.html', 'DEGRADED', '', '9s'],
       ['Login (1)', '', 'SUCCESS', '', '3s'],
@@ -157,7 +157,7 @@ describe('selenium run summary counts (Δ163p bug 9)', () => {
     expect(passRate(s).rate).toBe(50);
   });
 
-  it('6.0.x: a warn checkpoint outside any subtest makes the script degraded, not a subtest', () => {
+  it('6.0.0: a warn checkpoint outside any subtest makes the script degraded, not a subtest', () => {
     const s = summarise({ type: 'selenium-summary', sessionId: 7, attempt: 0, testsMap: { local: [{ 't.sel': { c: [
       ['-', '', 'SUCCESS', '', '4s'],
       ['null [stock looked low]', '', 'FAILED', 'stock looked low', '1s'],
@@ -172,7 +172,7 @@ describe('selenium run summary counts (Δ163p bug 9)', () => {
     expect(visible(s.blocks[0], 'degraded')).toEqual({ show: true, rows: [] }); // the script header shows under Degraded
   });
 
-  it('6.0.x: a hard failure in the main flow is still "outside any subtest" when a subtest only warned', () => {
+  it('6.0.0: a hard failure in the main flow is still "outside any subtest" when a subtest only warned', () => {
     const s = summarise({ type: 'selenium-summary', sessionId: 7, attempt: 0, testsMap: { local: [{ 't.sel': { c: [
       ['-', '', 'FAILED', 'no such element: #no-such', '4s'],
       ['ok1 (1)', '', 'SUCCESS', '', '1s'],

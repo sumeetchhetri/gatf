@@ -125,7 +125,7 @@ public class GatfDebugWebSocket implements GatfWebSocketHandler {
                 int p = s.getPrevLine(), n = s.getNextLine(), v = s.getState();
                 String t = s.getCurrFile();
                 boolean o = s.isPausedOnce();   // Δ163o: the first real pause is usually on the same line as the init one
-                boolean q = s.isPaused();   // 6.0.x: stopped right now
+                boolean q = s.isPaused();   // 6.0.0: stopped right now
                 boolean changed = first || p != lp || n != ln || v != lv || r != lr || o != lo || q != lq
                         || (t == null ? lt != null : !t.equals(lt));
                 if (changed) {
@@ -159,7 +159,7 @@ public class GatfDebugWebSocket implements GatfWebSocketHandler {
         out.put("t", t);
         if (z != null) out.put("z", z);   // Δ163o: the session's kept trace.zip (after it ended)
         out.put("o", o);   // Δ163o: the debuggee has really paused at least once
-        out.put("q", q);   // 6.0.x: stopped right now; while false the shown line is the last pause, and the script runs
+        out.put("q", q);   // 6.0.0: stopped right now; while false the shown line is the last pause, and the script runs
         try {
             return WorkflowContextHandler.OM.writeValueAsString(out);
         } catch (Exception e) {

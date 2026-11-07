@@ -88,7 +88,7 @@ export default function TestFilesView({
   const openStored = useRef(loadOpenDirs(cfg) !== null || !hasLegacyCollapsed(cfg)); // false: migrate Δ163n's set once
   const [listHidden, setListHidden] = useState<boolean>(loadListHidden);
   const listRef = useRef<HTMLDivElement>(null);
-  // 6.0.x: the file list widens over the editor while the pointer rests on it (or it has keyboard focus), so long
+  // 6.0.0: the file list widens over the editor while the pointer rests on it (or it has keyboard focus), so long
   // names can be read whole; the editor keeps its width, and the list narrows again on leave.
   const [listWide, setListWide] = useState(false);
   const wideTimer = useRef<number | undefined>(undefined);
