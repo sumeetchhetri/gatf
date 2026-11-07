@@ -25,7 +25,7 @@ import java.util.List;
  *   gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--focus RE]... [--reporter junit,json,github,docs|none]
  *             [--trace off|on|retain-on-failure|on-first-retry] [--retries N] [--workers N|N%] [--shard i/n] [--forbid-only] [--update-snapshots]
  *             [--watch] [--changed git-range [--explain] [--coverage-run dir] [--source-maps dir]] [--env NAME]
- *             [--matrix spec.json|profiles=a,b;browsers=x,y]
+ *             [--matrix spec.json|profiles=a,b;browsers=x,y] [--fail-on-degraded]
  * </pre>
  * The config defaults to gatf-config.json, else gatf-config.xml, in the working directory. Whether the suite is
  * API or UI comes from the config's isSeleniumExecutor, exactly as for -executor / -selenium. Pure parsing; no side
@@ -65,12 +65,14 @@ public final class TestCommandArgs {
     public String loadConfig;
     /** Δ175: --matrix &lt;spec&gt;: run once per matrix row (profiles × browsers × data rows), see MatrixSpec; null = a normal run. */
     public String matrix;
+    /** 6.0.x: --fail-on-degraded: a degraded test (passed, a warn checkpoint fired) fails the run (null = -Dgatf.failOnDegraded). */
+    public Boolean failOnDegraded;
 
     public static final String USAGE =
             "gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--focus RE]... [--reporter junit,json,github,docs|none]\n"
           + "          [--trace off|on|retain-on-failure|on-first-retry] [--retries N] [--workers N|N%] [--shard i/n] [--forbid-only]\n"
           + "          [--update-snapshots] [--watch] [--changed <git-range> [--explain] [--coverage-run dir] [--source-maps dir]]\n"
-          + "          [--env NAME] [--load-config file] [--matrix <spec.json|profiles=a,b;browsers=x,y>]";
+          + "          [--env NAME] [--load-config file] [--matrix <spec.json|profiles=a,b;browsers=x,y>] [--fail-on-degraded]";
 
     /** Parses {@code args} (everything after "test"). Throws IllegalArgumentException with a usage message on error. */
     public static TestCommandArgs parse(String[] args, File cwd) {
@@ -96,6 +98,7 @@ public final class TestCommandArgs {
                 case "--update-snapshots": case "-u": a.updateSnapshots = v == null || Boolean.parseBoolean(v.trim()); continue;   // M9: a flag
                 case "--watch":                    a.watch = v == null || Boolean.parseBoolean(v.trim()); continue;   // M15: a flag
                 case "--forbid-only":              a.forbidOnly = v == null || Boolean.parseBoolean(v.trim()); continue;   // a flag: no value argument
+                case "--fail-on-degraded":         a.failOnDegraded = v == null || Boolean.parseBoolean(v.trim()); continue;   // 6.0.x: a flag
                 case "--changed":                  a.changed = val(args, i, s, v); break;          // Δ156: test-impact selection
                 case "--coverage-run":             a.coverageRun = val(args, i, s, v); break;
                 case "--source-maps":              a.sourceMaps = val(args, i, s, v); break;

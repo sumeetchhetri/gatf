@@ -974,6 +974,7 @@ select.sf-input { max-width: none; }
 .rv-rate-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--panel2); margin-top: 4px; }
 .rv-rate-pass { background: var(--green); }
 .rv-rate-fail { background: var(--red); }
+.rv-rate-degraded { background: var(--warn); }   /* 6.0.x */
 .rv-rate-notrun { background: var(--muted); }
 .rv-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
 .rv-filter.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); }
@@ -987,15 +988,15 @@ select.sf-input { max-width: none; }
 .rv-script-error { color: var(--red); padding: 4px 0 8px; white-space: pre-wrap; }
 .rv-check { margin: 2px 0 0 14px; font-family: var(--mono); }
 /* 6.0.x: the subtest name has its own column; checkpoints and errors sit in "Checks and errors" as tag + message rows */
-.rv-details { min-width: 240px; }
-.rv-details .rv-check, .rv-script-checks .rv-check { margin: 0 0 3px; display: flex; align-items: baseline; gap: 8px; font-family: inherit; }
+.rv-checkcell { min-width: 240px; }
+.rv-checkcell .rv-check, .rv-script-checks .rv-check { margin: 0 0 3px; display: flex; align-items: baseline; gap: 8px; font-family: inherit; }
 .rv-check-tag { flex: 0 0 auto; font: 600 10px/16px var(--mono); letter-spacing: .04em; padding: 0 6px; border-radius: 4px; border: 1px solid currentColor; }
 .rv-check-msg { color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
-.rv-details .rv-err { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.rv-checkcell .rv-err { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 .rv-script-checks { margin: 2px 0 8px 14px; }
 /* every cell's first line on one baseline, so a name, its badge, its time and its first check read as one line */
 .rv-block .grid-table td { vertical-align: baseline; }
-.rv-details .rv-check:last-child { margin-bottom: 0; }
+.rv-checkcell .rv-check:last-child { margin-bottom: 0; }
 .grid-table tr.st-warn td.rv-subtest-name .linkish { color: inherit; }
 /* status text mixed toward --text: >= 4.5:1 on --panel / --bg in both themes (light --green alone is ~3:1) */
 .rv-stat .st-pass, .rv-script-counts .st-pass, .rv-check.st-pass { color: color-mix(in srgb, var(--green) 70%, var(--text)); }

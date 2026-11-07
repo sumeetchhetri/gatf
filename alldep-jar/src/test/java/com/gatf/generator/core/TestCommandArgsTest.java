@@ -43,6 +43,17 @@ class TestCommandArgsTest {
         assertThat(a.forbidOnly).isNull();
     }
 
+    /** 6.0.x: --fail-on-degraded is a flag; null leaves it to -Dgatf.failOnDegraded. */
+    @Test
+    void failOnDegradedIsAFlag() {
+        assertThat(TestCommandArgs.parse(new String[] { "cfg.xml" }, new File(".")).failOnDegraded).isNull();
+        TestCommandArgs a = TestCommandArgs.parse(new String[] { "--fail-on-degraded", "cfg.xml" }, new File("."));
+        assertThat(a.failOnDegraded).isTrue();
+        assertThat(a.config).isEqualTo("cfg.xml");   // a bare flag: it takes no value
+        assertThat(TestCommandArgs.parse(new String[] { "cfg.xml", "--fail-on-degraded=false" }, new File(".")).failOnDegraded).isFalse();
+        assertThat(TestCommandArgs.USAGE).contains("[--fail-on-degraded]");
+    }
+
     @Test
     void forbidOnlyIsAFlag() {
         // E10: no value argument, so the next token is still read (here the config)

@@ -13,7 +13,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 |---|---|---|---|---|
 | Seleasy commands | 156 | 128 | 28 | 82.1 % |
 | CLI commands | 19 | 6 | 13 | 31.6 % |
-| CLI flags | 89 | 51 | 38 | 57.3 % |
+| CLI flags | 90 | 52 | 38 | 57.8 % |
 | Config fields | 209 | 88 | 121 | 42.1 % |
 | REST endpoints | 70 | 35 | 35 | 50.0 % |
 | SPA routes | 12 | 12 | 0 | 100.0 % |
@@ -21,7 +21,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | Exporters | 2 | 2 | 0 | 100.0 % |
 | Plugins | 9 | 6 | 3 | 66.7 % |
 | Declared by cards | 355 | 355 | 0 | 100.0 % |
-| **Total** | 928 | 690 | 238 | 74.4 % |
+| **Total** | 929 | 691 | 238 | 74.4 % |
 
 ## Seleasy commands
 
@@ -216,6 +216,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `test:--coverage-run` | `ChangedCliTest`, `TestCommandArgsChangedTest` |
 | `test:--env` | `EnvProfileReportsTest` |
 | `test:--explain` | `ChangedCliTest`, `TestCommandArgsChangedTest` |
+| `test:--fail-on-degraded` | `TestCommandArgsTest`, `DegradedStatusTest` |
 | `test:--focus` | `WatchFocusFilterTest` |
 | `test:--forbid-only` | `TestCommandArgsTest` |
 | `test:--grep` | `TestCommandArgsTest`, `WatchPlannerTest` |

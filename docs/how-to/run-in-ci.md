@@ -5,11 +5,11 @@ sidebar_position: 7
 
 # Run GATF in CI
 
-`gatf test` exits `0` when every test passed or was flaky and `1` when a test failed, the run aborted or the command line was invalid, so any CI system can gate on it. A load run with [SLO thresholds](slo-thresholds.md) exits `3` when its tests passed but a threshold was breached. Each run writes, in the out folder:
+`gatf test` exits `0` when every test passed, was flaky or was [degraded](reports.md#degraded-tests-in-ci) (passed, but a `warn` checkpoint fired) and `1` when a test failed, the run aborted or the command line was invalid, so any CI system can gate on it. Add `--fail-on-degraded` to fail the run on a degraded test too. A load run with [SLO thresholds](slo-thresholds.md) exits `3` when its tests passed but a threshold was breached. Each run writes, in the out folder:
 
-- `gatf-junit.xml`: JUnit XML (flaky tests carry `<flakyFailure>`; screenshots and traces of failures are attached with the `[[ATTACHMENT|path]]` convention Jenkins and GitLab show);
-- `gatf-results.json`: every test with status, duration, worker, tags and attachments;
-- on GitHub Actions, an `::error` annotation per failure and a `::warning` per flaky test.
+- `gatf-junit.xml`: JUnit XML (flaky tests carry `<flakyFailure>`; degraded tests pass with the property `gatf.status=degraded` and their warnings in `<system-out>`, or carry `<failure type="degraded">` under `--fail-on-degraded`; screenshots and traces of failures are attached with the `[[ATTACHMENT|path]]` convention Jenkins and GitLab show);
+- `gatf-results.json`: every test with status, duration, worker, warnings, tags and attachments;
+- on GitHub Actions, an `::error` annotation per failure and a `::warning` per flaky or degraded test.
 
 `--reporter junit,json,github,docs` picks the reports (`none` disables them; `docs` also writes [test-case documents](test-documents.md)).
 

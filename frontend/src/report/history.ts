@@ -32,6 +32,7 @@ export interface TrendPoint {
   time: number;
   passed: number;
   failed: number;
+  degraded: number; // 6.0.x
   flaky: number;
   skipped: number;
   durationMs: number;
@@ -46,6 +47,7 @@ export function trend(runs: HistoryRun[]): TrendPoint[] {
       time: r.time,
       passed: r.summary!.passed ?? 0,
       failed: r.summary!.failed ?? 0,
+      degraded: r.summary!.degraded ?? 0,
       flaky: r.summary!.flaky ?? 0,
       skipped: r.summary!.skipped ?? 0,
       durationMs: r.summary!.durationMs ?? 0,

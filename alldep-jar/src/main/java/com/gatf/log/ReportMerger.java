@@ -100,7 +100,8 @@ public final class ReportMerger {
         try {
             Summary s = merge(dirs, dest);
             out.println("Merged " + dirs.size() + " report dir(s) into " + dest.getAbsolutePath());
-            out.println("  " + s.total + " tests: " + s.passed + " passed, " + s.failed + " failed, " + s.flaky + " flaky, " + s.skipped + " skipped");
+            out.println("  " + s.total + " tests: " + s.passed + " passed, " + s.failed + " failed, " + (s.degraded > 0 ? s.degraded + " degraded, " : "")
+                    + s.flaky + " flaky, " + s.skipped + " skipped");
             out.println("  JUnit:  " + new File(dest, "gatf-junit.xml").getAbsolutePath());
             out.println("  JSON:   " + new File(dest, "gatf-results.json").getAbsolutePath());
             out.println("  Report: " + new File(dest, "index.html").getAbsolutePath());
@@ -121,7 +122,7 @@ public final class ReportMerger {
 
     /** Merged totals. */
     public static final class Summary {
-        public int total, passed, failed, flaky, skipped, soft;
+        public int total, passed, failed, flaky, skipped, soft, degraded;
         public long durationMs, workers;
         /** Failures in the merged JUnit XML (covers shards that wrote JUnit only). */
         public int junitFailures;
@@ -236,6 +237,7 @@ public final class ReportMerger {
                     failures.add(f);
                     break;
                 case "flaky": s.flaky++; flaky.add(String.valueOf(t.get("title"))); break;
+                case "degraded": s.degraded++; break;   // 6.0.x: passed with a warn checkpoint
                 default: s.skipped++;
             }
         }
@@ -244,6 +246,7 @@ public final class ReportMerger {
         summary.put("total", s.total);
         summary.put("passed", s.passed);
         summary.put("failed", s.failed);
+        summary.put("degraded", s.degraded);
         summary.put("flaky", s.flaky);
         summary.put("skipped", s.skipped);
         summary.put("softFailures", s.soft);
@@ -319,10 +322,11 @@ public final class ReportMerger {
         return s;
     }
 
-    /** failed > flaky > passed > skipped: the status a de-duplicated test keeps. */
+    /** failed > degraded > flaky > passed > skipped: the status a de-duplicated test keeps. */
     static int severity(Object status) {
         switch (String.valueOf(status)) {
-            case "failed": return 3;
+            case "failed": return 4;
+            case "degraded": return 3;
             case "flaky": return 2;
             case "passed": return 1;
             default: return 0;
