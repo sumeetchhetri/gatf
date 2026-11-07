@@ -18,9 +18,9 @@ import type { HistoryRun } from '../report/history';
 import { trend, unstable } from '../report/history';
 import { fmtMs } from '../util';
 
-const SERIES: { key: 'passed' | 'degraded' | 'flaky' | 'failed' | 'skipped'; color: string }[] = [
+const SERIES: { key: 'passed' | 'warned' | 'flaky' | 'failed' | 'skipped'; color: string }[] = [
   { key: 'passed', color: 'var(--green)' },
-  { key: 'degraded', color: 'var(--warn)' }, // 6.0.0
+  { key: 'warned', color: 'var(--warn)' }, // 6.0.0
   { key: 'flaky', color: 'var(--amber, #d97706)' },
   { key: 'failed', color: 'var(--red)' },
   { key: 'skipped', color: 'var(--muted)' },
@@ -35,7 +35,7 @@ export function TrendChart({ runs }: { runs: HistoryRun[] }) {
     padL = 34,
     padB = 18,
     padT = 6;
-  const maxN = Math.max(1, ...pts.map((p) => p.passed + p.degraded + p.flaky + p.failed + p.skipped));
+  const maxN = Math.max(1, ...pts.map((p) => p.passed + p.warned + p.flaky + p.failed + p.skipped));
   const maxD = Math.max(1, ...pts.map((p) => p.durationMs));
   const slot = (w - padL) / pts.length;
   const bw = Math.max(4, Math.min(36, slot * 0.6));
@@ -64,7 +64,7 @@ export function TrendChart({ runs }: { runs: HistoryRun[] }) {
             })}
             <title>
               {new Date(p.time).toLocaleString() +
-                ` — ${p.passed} passed, ${p.failed} failed, ${p.degraded ? p.degraded + ' degraded, ' : ''}${p.flaky} flaky, ${p.skipped} skipped, ${fmtMs(p.durationMs)}`}
+                ` — ${p.passed} passed, ${p.failed} failed, ${p.warned ? p.warned + ' warned, ' : ''}${p.flaky} flaky, ${p.skipped} skipped, ${fmtMs(p.durationMs)}`}
             </title>
             <text x={cx(i)} y={h - 4} fontSize="9" fill="var(--muted)" textAnchor="middle">
               {i + 1}
@@ -90,7 +90,7 @@ export default function RunTrends({ runs }: { runs: HistoryRun[] }) {
   return (
     <div className="ri-trends">
       <div className="muted small">
-        Last {runs.length} run(s): bars = passed / degraded / flaky / failed / skipped, dashed line = duration
+        Last {runs.length} run(s): bars = passed / warned / flaky / failed / skipped, dashed line = duration
       </div>
       <TrendChart runs={runs} />
       <h3>Least stable tests</h3>

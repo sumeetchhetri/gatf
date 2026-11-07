@@ -32,7 +32,7 @@ export interface TrendPoint {
   time: number;
   passed: number;
   failed: number;
-  degraded: number; // 6.0.0
+  warned: number; // 6.0.0
   flaky: number;
   skipped: number;
   durationMs: number;
@@ -47,7 +47,7 @@ export function trend(runs: HistoryRun[]): TrendPoint[] {
       time: r.time,
       passed: r.summary!.passed ?? 0,
       failed: r.summary!.failed ?? 0,
-      degraded: r.summary!.degraded ?? 0,
+      warned: r.summary!.warned ?? (r.summary as { degraded?: number }).degraded ?? 0, // Δ234: 6.0 pre-release history says degraded
       flaky: r.summary!.flaky ?? 0,
       skipped: r.summary!.skipped ?? 0,
       durationMs: r.summary!.durationMs ?? 0,

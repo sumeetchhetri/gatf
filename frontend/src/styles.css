@@ -974,7 +974,7 @@ select.sf-input { max-width: none; }
 .rv-rate-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--panel2); margin-top: 4px; }
 .rv-rate-pass { background: var(--green); }
 .rv-rate-fail { background: var(--red); }
-.rv-rate-degraded { background: var(--warn); }   /* 6.0.0 */
+.rv-rate-warned { background: var(--warn); }   /* 6.0.0 */
 .rv-rate-notrun { background: var(--muted); }
 .rv-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
 .rv-filter.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); }

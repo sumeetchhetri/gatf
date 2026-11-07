@@ -49,8 +49,8 @@ function statusClass(s: string): string {
 
 // Δ163p (bug 9): counts first. Subtests, scripts and checks are counted apart (report/selSummary.ts); the counts filter
 // the tables; checkpoints (pass "…" inside a subtest) sit under their subtest instead of passing for a second subtest.
-// 6.0.0: degraded = passed, but a warn checkpoint fired; neither passed nor failed (the run still exits 0 by default)
-const DEGRADED_TIP = 'passed, but a warn checkpoint fired: not a failure, and not counted as passed in the pass rate';
+// 6.0.0: warned = passed, but a warn checkpoint fired; neither passed nor failed (the run still exits 0 by default)
+const WARNED_TIP = 'passed, but a warn checkpoint fired: not a failure, and not counted as passed in the pass rate';
 
 function CountChips({ c, label, extra, extraWarn }: { c: Counts; label: string; extra?: string | null; extraWarn?: string | null }) {
   return (
@@ -60,9 +60,9 @@ function CountChips({ c, label, extra, extraWarn }: { c: Counts; label: string; 
       <div className="rv-stat-parts small">
         <span className="st-pass">{c.passed} passed</span>
         <span className="st-fail">{c.failed} failed</span>
-        {c.degraded > 0 && (
-          <span className="st-warn" title={DEGRADED_TIP}>
-            {c.degraded} degraded
+        {c.warned > 0 && (
+          <span className="st-warn" title={WARNED_TIP}>
+            {c.warned} warned
           </span>
         )}
         <span className="muted">{c.notrun} not run</span>
@@ -97,17 +97,17 @@ function SummaryView({
   const [filter, setFilter] = useState<Filter>('all');
   // over what ran: subtests plus scripts that failed outside any subtest (verifier round: a failed run never rates 100%)
   const pr = passRate(s);
-  const all = pr.passed + pr.failed + pr.degraded + pr.notrun;
+  const all = pr.passed + pr.failed + pr.warned + pr.notrun;
   const pct = (n: number) => (all > 0 ? (n * 100) / all : 0) + '%';
   const anyFail = pr.failed > 0 || s.scripts.failed > 0;
-  const anyDegraded = pr.degraded > 0 || s.scripts.degraded > 0;
+  const anyWarned = pr.warned > 0 || s.scripts.warned > 0;
   const failedN = s.subtests.failed + s.mainFailures;
   const plural = (n: number) => `${n} script${n === 1 ? '' : 's'}`;
   const multi = new Set(s.blocks.map((b) => b.node + '|' + b.run)).size > 1;
   const chips: [Filter, string, number][] = [
     ['all', 'All', s.subtests.total],
     ['failed', 'Failed', failedN],
-    ['degraded', 'Degraded', s.subtests.degraded + s.mainDegraded],
+    ['warned', 'Warned', s.subtests.warned + s.mainWarnedScripts],
     ['passed', 'Passed', s.subtests.passed],
     ['notrun', 'Not run', s.subtests.notrun],
   ];
@@ -120,7 +120,7 @@ function SummaryView({
           c={s.subtests}
           label="Subtests"
           extra={s.mainFailures > 0 ? `+ ${plural(s.mainFailures)} failed outside any subtest` : null}
-          extraWarn={s.mainDegraded > 0 ? `+ ${plural(s.mainDegraded)} warned outside any subtest (degraded)` : null}
+          extraWarn={s.mainWarnedScripts > 0 ? `+ ${plural(s.mainWarnedScripts)} warned outside any subtest` : null}
         />
         <CountChips c={s.scripts} label="Scripts" />
         {s.checks.total > 0 && (
@@ -135,15 +135,15 @@ function SummaryView({
         )}
         <div className="rv-stat rv-stat-rate" data-testid="sel-pass-rate">
           <div className="rv-stat-label">Pass rate</div>
-          <div className={'rv-stat-num ' + (anyFail ? 'st-fail' : anyDegraded ? 'st-warn' : 'st-pass')}>{pr.rate == null ? '—' : pr.rate + '%'}</div>
+          <div className={'rv-stat-num ' + (anyFail ? 'st-fail' : anyWarned ? 'st-warn' : 'st-pass')}>{pr.rate == null ? '—' : pr.rate + '%'}</div>
           <div
             className="rv-rate-bar"
             role="img"
-            aria-label={`${pr.passed} passed, ${pr.failed} failed, ${pr.degraded} degraded, ${pr.notrun} not run`}
+            aria-label={`${pr.passed} passed, ${pr.failed} failed, ${pr.warned} warned, ${pr.notrun} not run`}
           >
             <span className="rv-rate-pass" style={{ width: pct(pr.passed) }} />
             <span className="rv-rate-fail" style={{ width: pct(pr.failed) }} />
-            <span className="rv-rate-degraded" style={{ width: pct(pr.degraded) }} />
+            <span className="rv-rate-warned" style={{ width: pct(pr.warned) }} />
             <span className="rv-rate-notrun" style={{ width: pct(pr.notrun) }} />
           </div>
         </div>
@@ -185,9 +185,9 @@ function SummaryView({
             <div className="rv-script-head">
               <span
                 className={'st-badge ' + (b.outcome === 'passed' ? 'st-pass' : b.outcome === 'failed' ? 'st-fail' : 'st-warn')}
-                title={b.outcome === 'degraded' ? DEGRADED_TIP : undefined}
+                title={b.outcome === 'warned' ? WARNED_TIP : undefined}
               >
-                {b.outcome === 'passed' ? 'PASSED' : b.outcome === 'failed' ? 'FAILED' : b.outcome === 'degraded' ? 'DEGRADED' : 'NOT RUN'}
+                {b.outcome === 'passed' ? 'PASSED' : b.outcome === 'failed' ? 'FAILED' : b.outcome === 'warned' ? 'WARNED' : 'NOT RUN'}
               </span>
               {b.scriptRow?.href ? (
                 <button className="linkish rv-script-name" onClick={() => open(b.scriptRow!.href)}>
@@ -200,16 +200,16 @@ function SummaryView({
               <span className="rv-script-counts small" data-testid="sel-script-counts">
                 {b.counts.total} subtest{b.counts.total === 1 ? '' : 's'}: <span className="st-pass">{b.counts.passed} passed</span> ·{' '}
                 <span className="st-fail">{b.counts.failed} failed</span>
-                {b.counts.degraded > 0 && (
+                {b.counts.warned > 0 && (
                   <>
                     {' '}
-                    · <span className="st-warn">{b.counts.degraded} degraded</span>
+                    · <span className="st-warn">{b.counts.warned} warned</span>
                   </>
                 )}{' '}
                 · <span className="muted">{b.counts.notrun} not run</span>
                 {b.checks.total > 0 && <span className="muted"> · {b.checks.total} check{b.checks.total === 1 ? '' : 's'}</span>}
                 {b.mainFailed && <span className="st-fail"> · failed outside any subtest</span>}
-                {b.mainWarned && <span className="st-warn"> · warned outside any subtest (degraded)</span>}
+                {b.mainWarned && <span className="st-warn"> · warned outside any subtest</span>}
               </span>
               <span className="num mono small rv-script-time">{duration(b.seconds)}</span>
             </div>
@@ -245,8 +245,8 @@ function SummaryView({
                       </td>
                       <td>
                         {r.warned ? (
-                          <span className="st-badge st-warn" title={DEGRADED_TIP}>
-                            DEGRADED
+                          <span className="st-badge st-warn" title={WARNED_TIP}>
+                            WARNED
                           </span>
                         ) : (
                           <span className={'st-badge ' + statusClass(r.status)}>{r.outcome === 'notrun' ? 'NOT RUN' : r.status}</span>

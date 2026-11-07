@@ -27,7 +27,7 @@ import java.util.Map;
  * <li>a checkpoint ({@code pass "msg"} / warn, keyed "&lt;subtest row&gt; [msg]", or "null [msg]" outside any subtest) is a
  * check of its subtest, not a subtest: "&lt;subtest&gt; › check: msg", SUCCESS or WARNING (a warn does not stop the run);</li>
  * <li>status is SUCCESS / FAILED / UNKNOWN (never reached or skipped), not true / false.</li>
- * <li>6.0.0: a script or subtest that passed but owns a warn checkpoint is DEGRADED. Checkpoints are rows of the
+ * <li>6.0.0: a script or subtest that passed but owns a warn checkpoint is WARNED. Checkpoints are rows of the
  * report, not tests: they are not counted, and the console and CI reports fold them into their owner.</li>
  * </ul>
  */
@@ -35,7 +35,7 @@ public final class SelReportRows {
 
     public static final String SCRIPT_KEY = "-";
     public static final String SCRIPT = "(whole script)";
-    public static final String SUCCESS = "SUCCESS", FAILED = "FAILED", UNKNOWN = "UNKNOWN", WARNING = "WARNING", DEGRADED = "DEGRADED";
+    public static final String SUCCESS = "SUCCESS", FAILED = "FAILED", UNKNOWN = "UNKNOWN", WARNING = "WARNING", WARNED = "WARNED";
     /** 6.0.0: a passed checkpoint in the selenium summary sidecar / legacy page (not counted there, unlike SUCCESS). */
     public static final String PASS = "PASS";
     /** The message of a subtest that was called but never reached (an earlier step failed). */
@@ -85,10 +85,10 @@ public final class SelReportRows {
         return out;
     }
 
-    /** 6.0.0: an owner row's status: DEGRADED when it passed with warnings. */
+    /** 6.0.0: an owner row's status: WARNED when it passed with warnings. */
     public static String status(Boolean passed, List<String> warnings) {
         if (passed == null) return UNKNOWN;
-        return passed ? (warnings == null || warnings.isEmpty() ? SUCCESS : DEGRADED) : FAILED;
+        return passed ? (warnings == null || warnings.isEmpty() ? SUCCESS : WARNED) : FAILED;
     }
 
     /** @param passed null when the row never ran (not reached, or skipped) */

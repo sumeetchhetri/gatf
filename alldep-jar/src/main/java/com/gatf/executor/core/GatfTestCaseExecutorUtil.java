@@ -1230,7 +1230,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
             List<ImmutablePair<Method, Object[]>> reportList = new ArrayList<>();
             List<GatfRunTimeError> allErrors = new ArrayList<>();
             TestSuiteStats stats = new TestSuiteStats();
-            int tot = 0, fal = 0, succ = 0, skp = 0, deg = 0;   // 6.0.0: deg = passed with a warn checkpoint
+            int tot = 0, fal = 0, succ = 0, skp = 0, warned = 0;   // 6.0.0: warned = passed with a warn checkpoint
             Map<String, Map<String, Integer[]>> tstSummary = new HashMap<>();
             tstSummary.put((index+1)+"", new HashMap<>());
             Date time = new Date();
@@ -1238,7 +1238,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
             //CSVWriter csvdoc = new CSVWriter(new FileWriter(csvReport), ',', '"', '\\', "\n");
             for (int i = 0; i < tests.size(); i++) {
             	TestSuiteStats tstats = new TestSuiteStats();
-                int ttot = 0, tfal = 0, tsucc = 0, tskp = 0, tdeg = 0;
+                int ttot = 0, tfal = 0, tsucc = 0, tskp = 0, twarned = 0;
                 SeleniumTest dyn = tests.get(i).copy(context, index);
                 Object[] retvals = testdata.get(i);
                 
@@ -1278,7 +1278,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
 
                         SeleniumResult res = e.getValue();
                         String __traceRel = null, __traceAbs = null;   // Δ163o: also read by the subtest rows below
-                        // 6.0.0: warn checkpoints per owner row ("-" = the script): a passed owner with any is DEGRADED.
+                        // 6.0.0: warn checkpoints per owner row ("-" = the script): a passed owner with any is WARNED.
                         // Checkpoint rows stay in the PDF / CSV / HTML reports but are not tests: not counted, not in the console / CI.
                         Map<String, List<String>> __warns = SelReportRows.warnings(res.getSubTestResults(), v -> v.isStatus());
                         List<String> __sw = __warns.get(SelReportRows.SCRIPT_KEY);
@@ -1338,7 +1338,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                             	msg = res.getResult().getLogs().get("gatf").getAll().get(0).getMessage();
                             }
                             String fileName = runPrefix + "-" + (index + 1) + "-" + (runNum) + "-" + (findex + 1) + "-" + keykey.replaceAll("[^a-zA-Z0-9-_\\.]", "_");
-                            // 6.0.0: the sidecar / legacy page rows say DEGRADED for an owner that passed with warnings, PASS / WARNING for checkpoints
+                            // 6.0.0: the sidecar / legacy page rows say WARNED for an owner that passed with warnings, PASS / WARNING for checkpoints
                             summLst.get((String) retvals[0]).get(keykey).add(new Object[] {"-", fileName + ".html", SelReportRows.status(res.getResult().isStatus(), __sw),
                                     !res.getResult().isStatus() ? msg : StringUtils.EMPTY, tim});
                             // Q3: keep or drop the session's trace per traceMode (retain-on-failure drops passing scripts').
@@ -1372,8 +1372,8 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                                 }
                             }
                             if(res.getResult().isStatus() && __sw != null) {
-                                deg++;
-                                tdeg++;
+                                warned++;
+                                twarned++;
                             } else if(res.getResult().isStatus()) {
                                 succ++;
                                 tsucc++;
@@ -1441,10 +1441,10 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                                 }
                                 
                                 if(__check) {
-                                    // a checkpoint is not a test: its warn makes its owner DEGRADED (counted there)
+                                    // a checkpoint is not a test: its warn makes its owner WARNED (counted there)
                                 } else if(e1.getValue().isStatus() && __stw != null) {
-                                    deg++;
-                                    tdeg++;
+                                    warned++;
+                                    twarned++;
                                 } else if(e1.getValue().isStatus()) {
                                     succ++;
                                     tsucc++;
@@ -1488,7 +1488,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                     tstats.setTotalTestCount(ttot);
                     tstats.setFailedTestCount(tfal);
                     tstats.setSkippedTestCount(tskp);
-                    tstats.setDegradedTestCount(tdeg);
+                    tstats.setWarnedTestCount(twarned);
                     
                     tstats.setTotalRuns(1);
                     tstats.setFailedRuns(1);
@@ -1504,7 +1504,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
             stats.setTotalTestCount(tot);
             stats.setFailedTestCount(fal);
             stats.setSkippedTestCount(skp);
-            stats.setDegradedTestCount(deg);
+            stats.setWarnedTestCount(warned);
             
             ReportHandler.addPathFailures(sessionId, path, "sel", fal, tstSummary);
             
@@ -2430,7 +2430,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
         consoleSelResult(selFile, browserKey, subtest, res, tracePath, skipReason, null);
     }
 
-    /** 6.0.0: {@code warnings} = the row's warn checkpoint messages: a passed row with any is DEGRADED. */
+    /** 6.0.0: {@code warnings} = the row's warn checkpoint messages: a passed row with any is WARNED. */
     private static void consoleSelResult(String selFile, String browserKey, String subtest, SeleniumTestResult res, String tracePath, String skipReason,
             List<String> warnings) {
         if (!com.gatf.log.RunConsole.isActive()) return;
@@ -2442,7 +2442,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
             return;
         }
         com.gatf.log.RunConsole.Status st = !res.isStatus() ? com.gatf.log.RunConsole.Status.FAILED
-                : warnings != null && !warnings.isEmpty() ? com.gatf.log.RunConsole.Status.DEGRADED : com.gatf.log.RunConsole.Status.PASSED;
+                : warnings != null && !warnings.isEmpty() ? com.gatf.log.RunConsole.Status.WARNED : com.gatf.log.RunConsole.Status.PASSED;
         if (!com.gatf.log.RunConsole.wantsDetail()) {
             com.gatf.log.RunConsole.result(selFile, tname, title, st, 0L, null, null);
             return;

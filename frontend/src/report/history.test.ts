@@ -50,10 +50,17 @@ describe('run history', () => {
     expect(u[1]).toMatchObject({ runs: 10, flaky: 1, rate: 0.1, last: 'flaky' });
   });
 
-  it('6.0.0: carries the degraded count (0 for results written before it)', () => {
+  it('Δ234: a history file from a 6.0 pre-release build (summary.degraded) reads as warned', () => {
     const r = run(11, { a: 'passed' });
-    expect(trend([r])[0].degraded).toBe(0);
-    expect(trend([{ ...r, summary: { ...r.summary!, degraded: 2 } }])[0]).toMatchObject({ passed: 1, degraded: 2 });
+    const old = { ...r, summary: { ...r.summary!, degraded: 3 } as unknown as typeof r.summary };
+    expect(trend([old])[0]).toMatchObject({ passed: 1, warned: 3 });
+    expect(trend([{ ...r, summary: { ...r.summary!, warned: 1 } }])[0].warned).toBe(1);
+  });
+
+  it('6.0.0: carries the warned count (0 for results written before it)', () => {
+    const r = run(11, { a: 'passed' });
+    expect(trend([r])[0].warned).toBe(0);
+    expect(trend([{ ...r, summary: { ...r.summary!, warned: 2 } }])[0]).toMatchObject({ passed: 1, warned: 2 });
   });
 
   it('skips runs without a summary', () => {

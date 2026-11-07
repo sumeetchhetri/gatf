@@ -155,7 +155,7 @@ export interface TestSuiteStats {
   totalTestCount: number;
   failedTestCount: number;
   skippedTestCount: number;
-  degradedTestCount?: number; // 6.0.0: UI tests that passed with a warn checkpoint
+  warnedTestCount?: number; // 6.0.0: UI tests that passed with a warn checkpoint
   totalRuns: number;
   failedRuns: number;
   totalSuiteRuns: number;
@@ -242,7 +242,7 @@ export interface RunSummary {
   total: number;
   passed: number;
   failed: number;
-  degraded?: number; // 6.0.0
+  warned?: number; // 6.0.0
   flaky: number;
   skipped: number;
   softFailures?: number;

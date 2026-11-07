@@ -43,15 +43,25 @@ class TestCommandArgsTest {
         assertThat(a.forbidOnly).isNull();
     }
 
-    /** 6.0.0: --fail-on-degraded is a flag; null leaves it to -Dgatf.failOnDegraded. */
+    /** 6.0.0: --fail-on-warned is a flag; null leaves it to -Dgatf.failOnWarned. */
     @Test
-    void failOnDegradedIsAFlag() {
-        assertThat(TestCommandArgs.parse(new String[] { "cfg.xml" }, new File(".")).failOnDegraded).isNull();
-        TestCommandArgs a = TestCommandArgs.parse(new String[] { "--fail-on-degraded", "cfg.xml" }, new File("."));
-        assertThat(a.failOnDegraded).isTrue();
+    void failOnWarnedIsAFlag() {
+        assertThat(TestCommandArgs.parse(new String[] { "cfg.xml" }, new File(".")).failOnWarned).isNull();
+        TestCommandArgs a = TestCommandArgs.parse(new String[] { "--fail-on-warned", "cfg.xml" }, new File("."));
+        assertThat(a.failOnWarned).isTrue();
         assertThat(a.config).isEqualTo("cfg.xml");   // a bare flag: it takes no value
-        assertThat(TestCommandArgs.parse(new String[] { "cfg.xml", "--fail-on-degraded=false" }, new File(".")).failOnDegraded).isFalse();
-        assertThat(TestCommandArgs.USAGE).contains("[--fail-on-degraded]");
+        assertThat(TestCommandArgs.parse(new String[] { "cfg.xml", "--fail-on-warned=false" }, new File(".")).failOnWarned).isFalse();
+        assertThat(TestCommandArgs.USAGE).contains("[--fail-on-warned]");
+    }
+
+    /** Δ234: --fail-on-degraded (the 6.0 pre-release name) is a deprecated alias of --fail-on-warned, left out of the usage. */
+    @Test
+    void failOnDegradedIsADeprecatedAliasOfFailOnWarned() {
+        TestCommandArgs a = TestCommandArgs.parse(new String[] { "--fail-on-degraded", "cfg.xml" }, new File("."));
+        assertThat(a.failOnWarned).isTrue();
+        assertThat(a.config).isEqualTo("cfg.xml");
+        assertThat(TestCommandArgs.parse(new String[] { "cfg.xml", "--fail-on-degraded=false" }, new File(".")).failOnWarned).isFalse();
+        assertThat(TestCommandArgs.USAGE).doesNotContain("degraded");
     }
 
     @Test

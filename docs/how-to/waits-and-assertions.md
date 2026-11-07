@@ -164,7 +164,7 @@ The console and reports show the count of soft failures for the test. A hard fai
 
 ### `pass` and `warn` checkpoints
 
-`pass "message"` records a passed checkpoint. `warn "message"` records a warning and lets the subtest go on. A subtest that passes with a warning is **degraded**, not failed: see [Degraded tests in CI](reports.md#degraded-tests-in-ci).
+`pass "message"` records a passed checkpoint. `warn "message"` records a warning and lets the subtest go on. A subtest that passes with a warning is **warned**, not failed: see [Warned tests in CI](reports.md#warned-tests-in-ci).
 
 ## Choosing the right tool
 

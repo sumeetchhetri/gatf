@@ -1,10 +1,10 @@
 {
   "features": [
     {
-      "id": "flag:test:--fail-on-degraded",
+      "id": "flag:test:--fail-on-warned",
       "tests": [
         "alldep-jar/src/test/java/com/gatf/generator/core/TestCommandArgsTest.java",
-        "alldep-jar/src/test/java/com/gatf/log/DegradedStatusTest.java"
+        "alldep-jar/src/test/java/com/gatf/log/WarnedStatusTest.java"
       ]
     }
   ]

@@ -40,7 +40,7 @@ public class TestSuiteStats implements Serializable {
 	
 	private Integer skippedTestCount = 0;
 	/** 6.0.0: UI tests that passed with a warn checkpoint (not in failedTestCount, not passed in the rate). */
-	private Integer degradedTestCount = 0;
+	private Integer warnedTestCount = 0;
 	
 	private Long executionTime = 0L;
 	
@@ -130,12 +130,12 @@ public class TestSuiteStats implements Serializable {
 		this.skippedTestCount = skippedTestCount;
 	}
 
-	public Integer getDegradedTestCount() {
-		return degradedTestCount == null ? 0 : degradedTestCount;
+	public Integer getWarnedTestCount() {
+		return warnedTestCount == null ? 0 : warnedTestCount;
 	}
 
-	public void setDegradedTestCount(Integer degradedTestCount) {
-		this.degradedTestCount = degradedTestCount;
+	public void setWarnedTestCount(Integer warnedTestCount) {
+		this.warnedTestCount = warnedTestCount;
 	}
 
 	public Integer getTotalUserSuiteRuns() {
@@ -163,7 +163,7 @@ public class TestSuiteStats implements Serializable {
 		if(!isUserRuns)
 			setTotalSuiteRuns(getTotalSuiteRuns() + stats.getTotalSuiteRuns());
 		setSkippedTestCount(getSkippedTestCount() + stats.getSkippedTestCount());
-		setDegradedTestCount(getDegradedTestCount() + stats.getDegradedTestCount());
+		setWarnedTestCount(getWarnedTestCount() + stats.getWarnedTestCount());
 		setExecutionTime(getExecutionTime() + stats.getExecutionTime());
 		//getExStats()
 	}
@@ -172,7 +172,7 @@ public class TestSuiteStats implements Serializable {
 		totalTestCount = stats.getTotalTestCount();
 		failedTestCount = stats.getFailedTestCount();
 		skippedTestCount = stats.getSkippedTestCount();
-		degradedTestCount = stats.getDegradedTestCount();
+		warnedTestCount = stats.getWarnedTestCount();
 		executionTime = stats.getExecutionTime();
 		actualExecutionTime = stats.getActualExecutionTime();
 		totalRuns = stats.getTotalRuns();
