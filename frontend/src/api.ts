@@ -155,6 +155,7 @@ export interface TestSuiteStats {
   totalTestCount: number;
   failedTestCount: number;
   skippedTestCount: number;
+  degradedTestCount?: number; // 6.0.0: UI tests that passed with a warn checkpoint
   totalRuns: number;
   failedRuns: number;
   totalSuiteRuns: number;
