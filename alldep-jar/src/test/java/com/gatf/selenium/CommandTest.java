@@ -153,6 +153,38 @@ class CommandTest {
         assertThat(findError("relative label@x rightof tag@input")).contains("Invalid relative selector");
     }
 
+    /**
+     * 6.0.0 (Sumeet): a relative locator is four words. `click relative …` failed with "No selector condition specified",
+     * `?? relative … click` silently dropped the click and `?? relative … text ="x"` dropped the check.
+     */
+    @Test
+    void relativeLocatorsWorkWithEveryVerbAndCheck() {
+        CommandState st = new CommandState();
+        String[][] cases = {
+            { "click relative tag@input rightof label@Email", "\"rightof\"", "\"click\"" },
+            { "??10 relative tag@input rightof label@Email click", "\"rightof\"", "\"click\"" },
+            { "type 'abc' relative tag@input below label@'Email address'", "\"below\"", "\"type\"" },
+            { "hover relative tag@button above css@.footer", "\"above\"", "\"hover\"" },
+            { "dblclick relative tag@td near testid@total", "\"near\"", "\"doubleclick\"" },
+            { "clear relative tag@input leftof role@button[name='Go']", "\"leftof\"", "\"clear\"" },
+            { "select 'IN' relative tag@select rightof label@Country", "\"rightof\"", "\"select\"" },
+        };
+        for (String[] c : cases) {
+            WaitTillElementVisibleOrInvisibleCommand w = (WaitTillElementVisibleOrInvisibleCommand) parseLine(c[0], st);
+            assertThat(w.cond.relative).as(c[0]).isNotEmpty();
+            assertThat(w.cond.by1).as(c[0]).isEqualTo("tag");
+            assertThat(w.javacode()).as(c[0]).contains(c[1]).contains(c[2]);
+        }
+        // a property check after a relative locator is kept, and written back by toCmd
+        WaitTillElementVisibleOrInvisibleCommand w = (WaitTillElementVisibleOrInvisibleCommand) parseLine("?? relative tag@span near testid@total text ='42'", st);
+        assertThat(w.cond.subselector).isEqualTo("text");
+        assertThat(w.cond.oper).isEqualTo("=");
+        assertThat(w.cond.operval).isEqualTo("42");
+        assertThat(w.cond.toCmd()).isEqualTo(" relative tag@'span' near testid@'total' text");
+        // a plain one-word relative is still a find error, not a silent locator
+        assertThat(findError("relative tag@input rightof")).contains("Invalid relative selector");
+    }
+
     @Test
     void semanticLocatorsValidatedAtTranspile() {
         assertThat(findError("placeholder@/(/")).contains("Invalid regex /(/");
