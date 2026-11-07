@@ -31,7 +31,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  */
 public final class McpCli {
 
-    public static final String USAGE = "gatf mcp [--root <project-dir>]   (MCP stdio server: list_tests, lint, run, get_report, summarise_trace, record, crawl)";
+    public static final String USAGE = "gatf mcp [--root <project-dir>]   (MCP stdio server: list_tests, lint, run, get_report, summarise_trace, record, crawl, heal, plan, generate)";
 
     private McpCli() {}
 

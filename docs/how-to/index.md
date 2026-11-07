@@ -5,7 +5,7 @@ sidebar_position: 1
 
 # How-to guides
 
-Short pages, one task each, with an example you can copy.
+One task per page, with examples you can copy, the options that matter, and what to do when something goes wrong.
 
 ## API
 
@@ -31,7 +31,9 @@ Short pages, one task each, with an example you can copy.
 
 ## UI
 
-- [Mock network requests](network-mocking.md)
+- [Waits, auto-wait and assertions](waits-and-assertions.md): actionability, web-first and soft assertions, opting out
+- [Locators that survive UI changes](locators.md): role, label and test-id locators, strict mode, picking locators
+- [Mock network requests](network-mocking.md): fulfil, abort, add headers, replay a HAR
 - [Log in once and reuse the session](auth-state.md)
 - [Emulate devices and control time](emulation-and-clock.md)
 - [Visual regression and accessibility checks](visual-and-accessibility-checks.md)
@@ -56,6 +58,8 @@ Short pages, one task each, with an example you can copy.
 - [Run suites on a schedule or from a trigger](schedules-and-triggers.md)
 - [Get notified when a scheduled run fails or recovers](notifications.md): email, Slack, Teams, webhook
 - [Read reports](reports.md)
+- [Record, keep and read traces](traces.md): trace modes, what to record, the Trace Viewer, distributed traces
+- [Coverage and test-impact selection](coverage-and-test-impact.md): untested pages, `gatf test --changed`
 - [Test-case documents and traceability](test-documents.md)
 - [Use secrets from env, files or Vault](secrets.md)
 - [Traceability views, test-management exports and skeletons](test-management-exports.md)

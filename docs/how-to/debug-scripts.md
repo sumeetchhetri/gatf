@@ -15,7 +15,7 @@ It parses and compiles the script and prints `SUCCESS` or `FAILURE` with the err
 
 ## The web editor
 
-**Test Files** fits the window: the file list and the editor scroll on their own, and the page itself does not scroll. Folders start collapsed; the folders on the path to the open file open by themselves, and the ones you open stay open (per browser and config). Hover a file, folder or tab for its full path. The chevron is a button: Enter, or the arrow keys (→ opens, ← closes).
+**Test Files** fits the window: the file list and the editor scroll on their own, and the page itself does not scroll. The file list keeps a fixed width so the editor stays the main area; when names are cut off, resting the pointer on the list (or tabbing into it) widens it over the editor until they fit, and it narrows again when you move away. Folders start collapsed; the folders on the path to the open file open by themselves, and the ones you open stay open (per browser and config). Hover a file, folder or tab for its full path. The chevron is a button: Enter, or the arrow keys (→ opens, ← closes).
 
 The toolbar is one row: **Save**, **▶ Run**, then **Reset**, **🐞 Debug**, **👁 Watch**, **🩹 Heal**, **⌖ Pick** (pick an element in a running recording) and **Rename**. In a narrow window the second group moves into the **⋯** menu.
 
@@ -29,7 +29,22 @@ for the line `?? id@passwordId type "secret`. When the generated Java does not c
 
 ## Step debugger
 
-In the console's editor (and in VS Code with the seleasy extension), set breakpoints in the gutter and **Debug** the script: step over, step into subtests, continue, with the current line highlighted. The debugger needs a JDK (it uses `jdk.jdi`). `autoPauseOnElNotFound` in the config pauses a run at a step whose element was not found, so you can fix the page state and resume.
+In the console's editor (and in VS Code with the seleasy extension), set breakpoints in the gutter and press **🐞 Debug**. The script starts with the debugger attached, pauses on its first statement, and the current line is highlighted. The debugger needs a JDK (it uses `jdk.jdi`).
+
+| Control | Key | Does | Available |
+|---|---|---|---|
+| Continue | F8 | runs to the next breakpoint or the end | paused |
+| Step over | F6 | runs the line, including any subtest or func it calls, and pauses on the next line | paused |
+| Step into | F5 | runs the line and pauses inside the subtest, func or included file it reaches | paused |
+| Step out | F7 | goes back to the file that called the current one; the next step continues there | paused |
+| Suspend | | stops the script where it is and shows that line, so you can step from it | running |
+| Restart subtest | | replays the subtest the script is in from its first statement and pauses there | paused or running |
+
+The status reads **Paused.** or **Running…**. While the script runs, the line it last stopped on stays highlighted and the step buttons are off: a step only makes sense from a pause.
+
+**Restart subtest** replays the whole subtest, also when you are paused inside a func it calls. While the script runs, the current statement finishes first (a WebDriver call can't be cut off midway), then the subtest replays and pauses on its first statement. Outside any subtest it says so and the script carries on. Use it to retry a step after fixing the page or the data, without starting the browser again.
+
+`autoPauseOnElNotFound` in the config pauses a run at a step whose element was not found, so you can fix the page state and resume.
 
 ## Watch mode
 
