@@ -41,10 +41,6 @@ Check the request GATF built: the failing line in `logs/gatf.log` shows the URL.
 
 The log says `Provider <name> is Disabled...`. In GATF 5.0.0 a provider needs `"enabled": true` (or `<enabled>true</enabled>`) explicitly. See [Data providers](concepts/data-providers.md).
 
-### `logicalValidations` never fail
-
-In GATF 5.0.0 a false `logicalValidations` expression does not fail a plain test case (one without scenarios). Assert with `expectedNodes` instead.
-
 ### `Invalid Config file, please provide either an xml or a json config file`
 
 The config file name must end in `.xml` or `.json`.

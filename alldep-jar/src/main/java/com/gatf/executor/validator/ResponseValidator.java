@@ -451,7 +451,9 @@ public abstract class ResponseValidator {
 				}
 			}
 			
-			if(testCase.getRepeatScenarios()==null && testCase.getRepeatScenarioProviderName()==null)
+			// Δ231: every case without a data provider (rows are checked by the scenario executor); was repeatScenarios==null,
+			// which a case run outside the executor keeps as the model's default empty list
+			if(LogicalValidations.checkedByValidator(testCase))
 			{
 				validateLogicalConditions(testCase, context, null);
 			}
@@ -497,6 +499,9 @@ public abstract class ResponseValidator {
 			if(e.getMessage()==null && testCaseReport.getErrorText()!=null && testCaseReport.getErrorText().indexOf("\n")!=-1) {
 				testCaseReport.setError(testCaseReport.getErrorText().substring(0, testCaseReport.getErrorText().indexOf("\n")));
 			}
+			if(e instanceof LogicalValidations.Failure) {
+				logicalValidationFailed(testCaseReport);   // Δ231
+			}
 			e.printStackTrace();
 		} catch (Throwable e) {
 			testCaseReport.setStatus(TestStatus.Failed.status);
@@ -516,9 +521,20 @@ public abstract class ResponseValidator {
 		{
 			for (String node : testCase.getLogicalValidations()) {
 				boolean validationResult = context.getWorkflowContextHandler().velocityValidate(testCase, node, smap, context);
-				GatfAssert.assertTrue("Logical Validation failed for (" + node + ")", validationResult);
+				if(!validationResult) {
+					// Δ231: name the expression and the values it saw (the scope velocityValidate evaluates in), masked
+					Map<String, String> scope = context.getWorkflowContextHandler().getGlobalSuiteAndTestLevelParameters(testCase, null, -3);
+					if(smap!=null) {
+						scope.putAll(smap);
+					}
+					throw new LogicalValidations.Failure(LogicalValidations.failureMessage(node, scope));
+				}
 			}
 		}
+	}
+	
+	/** Δ231: a logical validation failed this report inside {@link #validate}; subclasses whose caller may overwrite the status record it. */
+	protected void logicalValidationFailed(TestCaseReport testCaseReport) {
 	}
 	
 	public boolean hasWorkflowFunction(String node) {
