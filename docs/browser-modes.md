@@ -20,9 +20,7 @@ java -jar gatf-alldep-jar-6.0.0.jar -selenium gatf-config.xml
 ```
 Cached under `~/.gatf/tools/<os>-<arch>/chrome-for-testing/<version>/` (override the root with `-Dgatf.tools.dir` / `$GATF_TOOLS_DIR`). Version = current Stable unless pinned with `-Dgatf.cft.version` / `$GATF_CFT_VERSION`; offline, the newest cached version is used. Mirror / air-gapped: `-Dgatf.cft.baseUrl=<mirror>` (same `<ver>/<platform>/*.zip` layout) and `-Dgatf.cft.versionsUrl`, or pre-provision once with `java -cp gatf-alldep-jar-6.0.0.jar com.gatf.selenium.ChromeForTesting` and copy the cache. No linux-arm64 CfT build exists — there, set `GATF_CHROME_BINARY` to a system chromium path. Minimal Linux images still need Chrome's shared libs (libnss3, libgbm, …).
 
-Any other `GATF_CHROME_BINARY` value is used as a binary path (any Chrome/CfT binary; chromedriver then comes from Selenium Manager). Local `chrome` only (ignored for Grid and non-chrome).
-
-**Known issue in 5.0.0:** `GATF_CHROME_BINARY` (a path or `headless-shell`) is applied on the `-dkr` route (`open chrome-dkr` without a Grid); a plain local `open chrome` ignores it and uses the Chrome Selenium Manager finds.
+Any other `GATF_CHROME_BINARY` value is used as a binary path (any Chrome/CfT binary; chromedriver then comes from Selenium Manager). It applies to every local Chrome (`open chrome`, `-hdl`, `-dkr` without a Grid, the debugger, the recorder) and never to a Grid, a device cloud or non-chrome browsers.
 
 **Footprint:** ~150 MB (shell + chromedriver) — Playwright parity. This is the leanest option; the WebDriver-blessed headless path remains Chrome for Testing with `--headless=new` (Mode A), so prefer Mode A if you hit shell-specific quirks.
 

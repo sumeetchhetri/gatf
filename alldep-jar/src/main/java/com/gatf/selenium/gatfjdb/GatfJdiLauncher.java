@@ -49,6 +49,12 @@ public final class GatfJdiLauncher {
 
     private GatfJdiLauncher() {}
 
+    static Map<String, String> propsOf(java.util.Properties p) {
+        Map<String, String> m = new java.util.HashMap<String, String>();
+        for (String k : p.stringPropertyNames()) m.put(k, p.getProperty(k));
+        return m;
+    }
+
     public static Launched launch(String classpath, String mainClass, List<String> args) throws Exception {
         ListeningConnector lc = null;
         for (ListeningConnector c : Bootstrap.virtualMachineManager().listeningConnectors()) {
@@ -69,6 +75,8 @@ public final class GatfJdiLauncher {
             cmd.add("-cp");
             cmd.add(classpath);
             cmd.add("-agentlib:jdwp=transport=dt_socket,address=127.0.0.1:" + port + ",suspend=y,server=n");
+            // Δ233: -Dgatf.chrome.binary reaches the debuggee (GATF_CHROME_BINARY is inherited with the environment)
+            cmd.addAll(com.gatf.selenium.LocalChromeBinary.jvmForwardArgs(propsOf(System.getProperties())));
             cmd.add(mainClass);
             if (args != null) cmd.addAll(args);
             p = new ProcessBuilder(cmd).inheritIO().start();

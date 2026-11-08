@@ -478,14 +478,14 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 					if(sc.getName().equalsIgnoreCase("chrome")) {
 									sc.setPath(tmp);
 						if(isDocker) {
-							String args = "--no-sandbox";
-							if(StringUtils.isNotBlank(sc.getArguments())) {
-								String cargs = sc.getArguments().trim();
-								cargs = cargs.replace("--no-sandbox", "");
-								args += " " + cargs;
+							// Δ233: quote-aware (was: replace("--no-sandbox", "") + collapse whitespace, which cut
+							// "--no-sandbox-x" and squeezed spaces inside a quoted value)
+							java.util.List<String> args = new java.util.ArrayList<String>();
+							args.add("--no-sandbox");
+							for (String a : com.gatf.selenium.DriverArgs.split(sc.getArguments())) {
+								if(!a.isEmpty() && !a.equals("--no-sandbox")) args.add(a);
 							}
-							args = args.replaceAll("\\s+", " ");
-							sc.setArguments(args);
+							sc.setArguments(com.gatf.selenium.DriverArgs.join(args));
 						}
 					}
 				}

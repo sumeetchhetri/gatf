@@ -1,0 +1,12 @@
+{
+  "features": [
+    {
+      "id": "config:SeleniumDriverConfig.arguments",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/selenium/DriverArgsTest.java",
+        "alldep-jar/src/test/java/com/gatf/selenium/DriverInitCodegenArgsTest.java",
+        "alldep-jar/src/test/java/com/gatf/selenium/LocalChromeLaunchIT.java"
+      ]
+    }
+  ]
+}

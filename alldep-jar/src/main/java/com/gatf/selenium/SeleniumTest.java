@@ -303,7 +303,9 @@ public abstract class SeleniumTest {
 		}
 		// Δ163o (#3): GATF_CHROME_BINARY / -Dgatf.chrome.binary applied only to `open chrome-dkr` (BrowserDrivers); a plain
 		// `open chrome` builds its ChromeOptions in the generated code and ignored it. Local sessions only (not a Grid).
-		if(browserName.equals("chrome") && capabilities instanceof org.openqa.selenium.chrome.ChromeOptions && SeleniumGrid.remoteUrl("chrome") == null) {
+		// Δ233: nor a device cloud (GATF_CLOUD): its session was sent this machine's binary path
+		if(browserName.equals("chrome") && capabilities instanceof org.openqa.selenium.chrome.ChromeOptions
+				&& !CloudDrivers.routesPlainKeys() && SeleniumGrid.remoteUrl("chrome") == null) {
 			applyChromeBinary((org.openqa.selenium.chrome.ChromeOptions) capabilities, chromeBinaryOverride(System.getenv("GATF_CHROME_BINARY"), System.getProperty("gatf.chrome.binary")));
 		}
 		// M4: route on Firefox/Safari needs WebDriver BiDi. Chromium intercepts over CDP, except where it has none:
