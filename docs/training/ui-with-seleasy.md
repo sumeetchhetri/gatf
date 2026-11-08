@@ -117,7 +117,7 @@ Folder: `sample-project/training/ui-seleasy`. Start the [training shop](index.md
 
 The solution is in `solution/ui/shop.sel`.
 
-If Chrome does not start, GATF prints `No tests were executed.`; the reason is in `logs/gatf.log` ([troubleshooting](../guide/troubleshooting.md#the-ui-run-prints-no-tests-were-executed)).
+If Chrome does not start, the script fails with `Browser did not start: <cause>`; the full reason is in `logs/gatf.log` ([troubleshooting](../guide/troubleshooting.md#a-ui-script-fails-with-browser-did-not-start)).
 
 ## Self-check
 

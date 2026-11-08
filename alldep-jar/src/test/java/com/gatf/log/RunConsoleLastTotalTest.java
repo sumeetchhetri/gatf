@@ -23,7 +23,7 @@ import java.io.PrintStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-/** Δ163o (#1): the CLI's "nothing was executed" signal (GatfCli.suiteExit turns lastTotal 0 into exit 1). */
+/** Δ163o (#1): the CLI's "nothing was executed" signal (GatfCli.suiteExit turns lastTotal 0 into exit 2 since Δ230). */
 class RunConsoleLastTotalTest {
 
     @AfterEach

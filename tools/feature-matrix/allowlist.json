@@ -41,7 +41,6 @@
     "cli:mcp",
     "cli:-configtool",
     "cli:-listener",
-    "cli:-validate-sel",
     "flag:test:-g",
     "flag:test:-u",
     "flag:docs:--format",

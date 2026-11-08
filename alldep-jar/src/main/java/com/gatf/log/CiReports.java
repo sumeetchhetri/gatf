@@ -96,13 +96,14 @@ final class CiReports {
         int[] all = counts(recs);
         StringBuilder b = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         b.append("<testsuites name=\"gatf\" tests=\"").append(recs.size()).append("\" failures=\"").append(all[0])
+                .append(all[2] > 0 ? "\" errors=\"" + all[2] : "")   // Δ230: browser-start failures; only when there are any
                 .append("\" skipped=\"").append(all[1]).append("\" time=\"").append(sec(totalMs)).append("\">\n");
         for (Map.Entry<String, List<Rec>> e : bySuite.entrySet()) {
             int[] c = counts(e.getValue());
             long ms = 0;
             for (Rec r : e.getValue()) ms += r.millis;
             b.append("  <testsuite name=\"").append(xml(e.getKey())).append("\" tests=\"").append(e.getValue().size())
-                    .append("\" failures=\"").append(c[0]).append("\" skipped=\"").append(c[1])
+                    .append("\" failures=\"").append(c[0]).append(c[2] > 0 ? "\" errors=\"" + c[2] : "").append("\" skipped=\"").append(c[1])
                     .append("\" time=\"").append(sec(ms)).append("\">\n");
             String env = com.gatf.executor.env.EnvProfiles.active();   // Δ173: the environment profile of the run
             if (env != null) b.append("    <properties><property name=\"gatf.env\" value=\"").append(xml(env)).append("\"/></properties>\n");
@@ -139,9 +140,14 @@ final class CiReports {
                     if (r.soft > 0) {   // M2: soft-failure count as a testcase property (Jenkins/GitLab show properties)
                         b.append("      <properties><property name=\"softFailures\" value=\"").append(r.soft).append("\"/></properties>\n");
                     }
-                    b.append("      <failure message=\"").append(xml(first(r.error))).append("\"")
-                            .append(r.soft > 0 ? " type=\"SoftAssertionError\"" : "").append(">")
-                            .append(xml(r.detail != null ? r.detail : nz(r.error))).append("</failure>\n");
+                    if (com.gatf.selenium.BrowserStartFailure.isStartFailure(r.error)) {   // Δ230: the browser never started
+                        b.append("      <error type=\"").append(com.gatf.selenium.BrowserStartFailure.JUNIT_TYPE).append("\" message=\"")
+                                .append(xml(first(r.error))).append("\">").append(xml(r.detail != null ? r.detail : nz(r.error))).append("</error>\n");
+                    } else {
+                        b.append("      <failure message=\"").append(xml(first(r.error))).append("\"")
+                                .append(r.soft > 0 ? " type=\"SoftAssertionError\"" : "").append(">")
+                                .append(xml(r.detail != null ? r.detail : nz(r.error))).append("</failure>\n");
+                    }
                 } else {   // flaky: passed on retry
                     b.append("      <flakyFailure message=\"failed ").append(r.attempts.size() - 1)
                             .append(" time(s) before passing\"/>\n");
@@ -234,13 +240,14 @@ final class CiReports {
 
     /** [final failures, skipped] (flaky counts as passed; warned too, unless --fail-on-warned). */
     private static int[] counts(List<Rec> recs) {
-        int f = 0, s = 0;
+        int f = 0, s = 0, e = 0;
         boolean strict = RunConsole.failOnWarned();
         for (Rec r : recs) {
-            if (r.last() == Status.FAILED || (strict && r.last() == Status.WARNED)) f++;
+            if (r.last() == Status.FAILED && com.gatf.selenium.BrowserStartFailure.isStartFailure(r.error)) e++;   // Δ230: an <error>
+            else if (r.last() == Status.FAILED || (strict && r.last() == Status.WARNED)) f++;
             else if (r.last() == Status.SKIPPED) s++;
         }
-        return new int[] { f, s };
+        return new int[] { f, s, e };
     }
 
     private static String sec(long ms) { return String.format(Locale.ROOT, "%.3f", ms / 1000.0); }
