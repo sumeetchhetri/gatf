@@ -2106,11 +2106,13 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
 
         List<TestCaseReport> reports = null;
         boolean isPerfTest = false;
+        boolean scenarioRows = false;   // Δ231: data-provider rows reach the console once, as one test
         if (testCase.getPerfConfig()==null && testCase.getNumberOfExecutions() != null && testCase.getNumberOfExecutions() > 1) {
             isPerfTest = true;
             reports = context.getPerformanceTestCaseExecutor().execute(testCase, testCaseExecutorUtil);
         } else if (testCase.getPerfConfig()==null && sceanrios != null && !sceanrios.isEmpty()) {
         	reports = context.getScenarioTestCaseExecutor().execute(testCase, testCaseExecutorUtil);
+        	scenarioRows = true;   // Δ231
         } else {
             reports = context.getSingleTestCaseExecutor().execute(testCase, testCaseExecutorUtil);
         }
@@ -2128,7 +2130,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
 
                 if ((isPerfTest && index == 0) || !isPerfTest) {
                     reportHandler.addTestCaseReport(testCaseReport);
-                    consoleApiResult(testCaseReport);
+                    if (!scenarioRows) consoleApiResult(testCaseReport);   // Δ231: rows are reported once, after the loop
                 }
 
                 if (context.getGatfExecutorConfig().isGenerateExecutionLogs() && ((isPerfTest && index > 0) || !isPerfTest)) {
@@ -2166,6 +2168,9 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
 
                 invokeServerLogApi(success, testCaseReport, testCaseExecutorUtil, isFetchFailureLogs);
             }
+            // Δ231: one console/JUnit/JSON-summary result per data-provider case, failed if any row failed (rows share one
+            // title, so reporting each made a failing row followed by a passing one read as a flaky pass)
+            if (scenarioRows) consoleApiResult(com.gatf.executor.validator.LogicalValidations.consoleVerdict(reports));
         }
         return success;
     }

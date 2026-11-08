@@ -286,7 +286,7 @@ CSV rows. GATF discovers every file under `testCaseDir` (ordered by file name wh
 |---|---|
 | `baseUrl`, `url`, `method`, `headers`, `content` / `contentFile`, `exQueryPart` | The request (`${var}` placeholders resolve from global, workflow and provider variables) |
 | `expectedResCode`, `expectedResContentType`, `expectedResContent`, `expectedNodes` | Response assertions; nodes are JSONPath (JSON) or XPath (XML/SOAP) |
-| `logicalValidations` | Velocity boolean expressions evaluated against the response and variables |
+| `logicalValidations` | Velocity boolean expressions over global, captured and data-provider variables (not the raw response); a false one fails the case |
 | `workflowContextParameterMap` | Capture values for later tests: response nodes, `#responseHeader[..]`, `#responseCookie[..]`, `#responseMappedValue[..]`, `#responseMappedCount[..]` |
 | `repeatScenarios` / `repeatScenarioProviderName` | Run the same case once per scenario row (inline or from a data provider) |
 | `numberOfExecutions` | Performance mode: run N times and report timings |

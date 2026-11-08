@@ -75,4 +75,50 @@ A wrong value fails the case and names both sides:
 
 **Upgrading.** Before this release a plain path with an operator (`name,==,bob`) only checked that `name` existed, so suites with wrong expected values passed. Header, cookie and provider entries did compare, but now also order numbers numerically, keep commas in the value and read the value for `isnull`-style operators. `path,==` with no value and `path,isnull,x` now fail as malformed. To get the old behaviour back while you fix suites, set `"assertLegacyExistsOnly": true` in the config or pass `-Dgatf.assert.legacyExistsOnly=true` (with the launcher: `GATF_JAVA_OPTS=-Dgatf.assert.legacyExistsOnly=true`); either one switches it on.
 
+## Check variables with `logicalValidations`
+
+`logicalValidations` holds Velocity boolean expressions over variables: global variables, values captured by earlier cases, and the current data-provider row. They do not read the response itself; assert it with `expectedNodes`. A false expression fails the case. On a data-provider case each row is checked with its own values, and only the failing rows fail. On a plain case the expressions run before the case's own captures, so they check values captured by earlier cases:
+
+```xml title="tests/logical.xml"
+<TestCases>
+  <TestCase>
+    <name>Create admin</name>
+    <url>api/users</url>
+    <method>POST</method>
+    <headers>
+      <Content-Type>application/json</Content-Type>
+    </headers>
+    <content>{"name": "dana", "role": "admin"}</content>
+    <expectedResCode>201</expectedResCode>
+    <workflowContextParameterMap>
+      <newId>id</newId>
+      <newRole>role</newRole>
+    </workflowContextParameterMap>
+    <sequence>1</sequence>
+  </TestCase>
+  <TestCase>
+    <name>Admin was created</name>
+    <url>api/users/${newId}</url>
+    <method>GET</method>
+    <expectedResCode>200</expectedResCode>
+    <logicalValidations>
+      <string>$newRole == "admin"</string>
+      <string>$newId != ""</string>
+    </logicalValidations>
+    <sequence>2</sequence>
+  </TestCase>
+</TestCases>
+```
+
+Change `"admin"` to `"member"` in the first expression and the second case fails, naming the expression and each variable's value (secrets are masked):
+
+```text
+  x  2 logical.xml › Admin was created (9ms)
+       Logical Validation failed for ($newRole == "member") with $newRole = "admin"
+```
+
+A data-provider case is one test in the console summary and `gatf-junit.xml`, failed when any row failed; each row keeps its own entry in the report. A data-provider case with `numberOfExecutions` above 1 runs without binding a row, so its `logicalValidations` are not checked there.
+
+**Upgrading.** Before 6.0 a false expression did not fail a case whose response had no body (a 204 or no `Content-Type`), and a data-provider case whose first row failed and a later row passed counted as a flaky pass. Both now fail.
+
 See also: [test case model](../reference/test-case-model.md) and [configuration](../reference/configuration.md).

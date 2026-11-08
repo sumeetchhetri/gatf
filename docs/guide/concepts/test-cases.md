@@ -34,7 +34,7 @@ An API test case is one HTTP (or SOAP) request plus what you expect back. Test f
 |---|---|
 | The request | `url` (appended to the config's `baseUrl`, or the case's own `baseUrl`), `method`, `headers`, `content` or `contentFile`, `exQueryPart`, `multipartContent` |
 | Status and type | `expectedResCode` (`0` = don't check), `expectedResContentType` (a prefix match) |
-| Body assertions | `expectedNodes`: each entry must exist, as a JSON path for JSON responses and an XPath for XML. (`logicalValidations` holds Velocity expressions over variables; in 5.0.0 they do not fail a plain case, see the [field reference](../../reference/test-case-model.md#testcase).) |
+| Body assertions | `expectedNodes`: each entry must exist, as a JSON path for JSON responses and an XPath for XML. (`logicalValidations` holds Velocity expressions over variables; a false one fails the case, see [Check variables with `logicalValidations`](../../how-to/response-assertions.md#check-variables-with-logicalvalidations).) |
 | Captures | `workflowContextParameterMap`: response values saved as `${name}` for later cases (see [Workflows](workflows.md)) |
 | Control | `skipTest`, `sequence`, `executeOnCondition`, `relatedTestName`, `preWaitMs`/`postWaitMs`, `abortOnInvalidStatusCode` |
 | Load | `perfConfig`: hand the case to a load engine (see [First load test](../getting-started/first-load-test.md)) |

@@ -800,7 +800,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `repeatScenarioProviderName` | `ApiSuiteEndToEndIT` |
 | `executeOnCondition` | `ApiSuiteEndToEndIT` |
 | `skipTest` | `ApiSuiteEndToEndIT` |
-| `logicalValidations` | `ResponseValidatorsTest` |
+| `logicalValidations` | `LogicalValidationsIT`, `LogicalValidationsTest`, `ResponseValidatorsTest`, `LogicalValidationsRedactionTest` |
 | `TestCase CSV/JSON/XML formats` | `ApiSuiteEndToEndIT`, `TestCaseModelTest` |
 | `concurrentUserSimulationNum` | `ApiRunModesIT` |
 | `compareEnabled / compareEnvBaseUrls` | `ApiRunModesIT` |

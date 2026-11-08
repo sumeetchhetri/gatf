@@ -74,7 +74,13 @@ public class NoContentResponseValidator extends ResponseValidator {
 		super.validate(response, testCase, testCaseReport, context);
 	}
 	
-	/** Δ187b: true (once) when {@link #validate} failed this report on an expectedNodes entry. */
+	/** Δ231: the executor sets Success after this validator unless {@link #nodeCheckFailed} says otherwise. */
+	@Override
+	protected void logicalValidationFailed(TestCaseReport testCaseReport) {
+		nodeFailures.put(testCaseReport, Boolean.TRUE);
+	}
+	
+	/** Δ187b + Δ231: true (once) when {@link #validate} failed this report on an expectedNodes entry or a logical validation. */
 	public boolean nodeCheckFailed(TestCaseReport testCaseReport) {
 		return nodeFailures.remove(testCaseReport)!=null;
 	}

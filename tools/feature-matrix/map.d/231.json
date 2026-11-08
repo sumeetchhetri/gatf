@@ -1,0 +1,14 @@
+{
+  "features": [
+    {
+      "id": "logicalValidations",
+      "kind": "api-test-case-field",
+      "declared": true,
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/core/LogicalValidationsIT.java",
+        "alldep-jar/src/test/java/com/gatf/executor/validator/LogicalValidationsTest.java",
+        "alldep-jar/src/test/java/com/gatf/secret/LogicalValidationsRedactionTest.java"
+      ]
+    }
+  ]
+}

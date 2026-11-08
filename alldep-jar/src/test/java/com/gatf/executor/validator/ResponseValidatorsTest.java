@@ -240,16 +240,51 @@ class ResponseValidatorsTest {
     }
 
     @Test
-    void onAPlainCaseLogicalValidationsDoNotRun() {
-        // DELTA-187 finding V4 (documented 5.0.0 behaviour, test-case-model.md): validate() runs them only when
-        // repeatScenarios == null, but TestCase defaults it to an empty list, so a plain case never evaluates them
-        TestCase no = tc();
-        no.setLogicalValidations(new ArrayList<>(List.of("1 == 2")));
-        assertThat(run(new JSONResponseValidator(), no, JSON, new FakeResponse()).getStatus()).isEqualTo("Success");
-        no.setRepeatScenarios(null);
-        TestCaseReport rep = run(new JSONResponseValidator(), no, JSON, new FakeResponse());
+    void onAPlainCaseAFalseLogicalValidationFails() {
+        // Δ231 (was DELTA-187 finding V4): validate() keyed the check on repeatScenarios == null, but TestCase defaults
+        // it to an empty list, so a copied or directly run plain case never evaluated them
+        ctx.getWorkflowContextHandler().addSuiteLevelParameter(0, "who", "ann");
+        TestCase t = tc();
+        t.setLogicalValidations(new ArrayList<>(List.of("$who == \"ann\"", "$who == \"bob\"")));
+        assertThat(t.getRepeatScenarios()).isEmpty();
+        TestCaseReport rep = run(new JSONResponseValidator(), t, JSON, new FakeResponse());
         assertThat(rep.getStatus()).isEqualTo("Failed");
-        assertThat(rep.getError()).contains("Logical Validation failed");
+        assertThat(rep.getFailureReason()).isEqualTo("NodeValidationFailed");
+        assertThat(rep.getError()).isEqualTo("Logical Validation failed for ($who == \"bob\") with $who = \"ann\"");
+        t.setRepeatScenarios(null);
+        assertThat(run(new JSONResponseValidator(), t, JSON, new FakeResponse()).getStatus()).isEqualTo("Failed");
+        // a copy, as repeated runs and concurrent users make
+        assertThat(run(new JSONResponseValidator(), new TestCase(t), JSON, new FakeResponse()).getStatus()).isEqualTo("Failed");
+        t.setLogicalValidations(new ArrayList<>(List.of("$who == \"ann\"")));
+        assertThat(run(new JSONResponseValidator(), t, JSON, new FakeResponse()).getStatus()).isEqualTo("Success");
+    }
+
+    @Test
+    void aDataProviderRowIsLeftToTheScenarioExecutor() {
+        // the scenario executor sets the row's variables and checks the validations itself, with them
+        TestCase t = tc();
+        t.setLogicalValidations(new ArrayList<>(List.of("$uname == \"x1\"")));
+        t.setCurrentScenarioVariables(Map.of("uname", "x2"));
+        assertThat(run(new JSONResponseValidator(), t, JSON, new FakeResponse()).getStatus()).isEqualTo("Success");
+        assertThatThrownBy(() -> ResponseValidator.validateLogicalConditions(t, ctx, t.getCurrentScenarioVariables()))
+                .isInstanceOf(LogicalValidations.Failure.class)
+                .hasMessage("Logical Validation failed for ($uname == \"x1\") with $uname = \"x2\"");
+    }
+
+    @Test
+    void aNoContentResponseKeepsItsLogicalFailure() {
+        // Δ231: the executor sets Success after NoContentResponseValidator unless nodeCheckFailed says otherwise
+        NoContentResponseValidator v = new NoContentResponseValidator();
+        TestCase t = tc();
+        t.setLogicalValidations(new ArrayList<>(List.of("1 == 2")));
+        TestCaseReport rep = run(v, t, null, new FakeResponse());
+        assertThat(rep.getStatus()).isEqualTo("Failed");
+        assertThat(v.nodeCheckFailed(rep)).isTrue();
+        assertThat(v.nodeCheckFailed(rep)).as("reported once").isFalse();
+        t.setLogicalValidations(new ArrayList<>(List.of("1 == 1")));
+        TestCaseReport ok = run(v, t, null, new FakeResponse());
+        assertThat(ok.getStatus()).isEqualTo("Success");
+        assertThat(v.nodeCheckFailed(ok)).isFalse();
     }
 
     @Test
