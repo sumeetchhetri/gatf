@@ -337,25 +337,25 @@ test.describe('Δ163p bug 9: run summary counts (needs a browser)', () => {
     const sub = page.getByTestId('sel-count-subtests');
     await expect(sub.locator('.rv-stat-num')).toHaveText('2'); // ok1, w1: neither "null [top level ok]" nor the warn row
     await expect(sub).toContainText('+ 1 script failed outside any subtest');
-    // 6.0.0: w1 passed but fired a warn checkpoint: it is degraded (neither passed nor failed)
+    // 6.0.0: w1 passed but fired a warn checkpoint: it is warned (neither passed nor failed)
     await expect(sub).toContainText('1 passed');
     await expect(sub).toContainText('0 failed');
-    await expect(sub).toContainText('1 degraded');
-    await expect(page.locator('.rv-block .grid-table tbody tr', { hasText: 'w1 (1)' })).toContainText('DEGRADED');
+    await expect(sub).toContainText('1 warned');
+    await expect(page.locator('.rv-block .grid-table tbody tr', { hasText: 'w1 (1)' })).toContainText('WARNED');
     await expect(page.getByTestId('sel-pass-rate')).not.toContainText('100%'); // the base view said 100% for a failed run
     await expect(page.getByTestId('sel-count-checks')).toContainText('1 passed');
     await expect(page.getByTestId('sel-count-checks')).toContainText('1 warned');
     await expect(page.locator('.rv-script-checks .rv-check-msg')).toHaveText('top level ok');
     await expect(page.getByTestId('sel-script-counts')).toContainText('failed outside any subtest');
-    await expect(page.getByRole('button', { name: /^Degraded/ })).toContainText('1'); // w1
+    await expect(page.getByRole('button', { name: /^Warned/ })).toContainText('1'); // w1
     await page.getByRole('button', { name: /^Failed/ }).click();
     await expect(page.getByRole('button', { name: /^Failed/ })).toContainText('1'); // the main flow
     await expect(page.locator('.rv-script-error')).toContainText('no-such');
-    // the runtime records w1 as DEGRADED and its checkpoint as WARNING; the warn is not a test of its own
+    // the runtime records w1 as WARNED and its checkpoint as WARNING; the warn is not a test of its own
     const rows = Object.values((await (await request.get(`/reports/${run}/` + Object.values(fin.indexes.local)[0].replace(/\.html$/, '.data.json'))).json())
       .testsMap.local[0] as Record<string, Record<string, string[][]>>)[0];
     const statuses = Object.fromEntries(Object.values(rows)[0].map((r) => [r[0], r[2]]));
-    expect(statuses['w1 (1)']).toBe('DEGRADED');
+    expect(statuses['w1 (1)']).toBe('WARNED');
     expect(statuses['w1 (1) [soft warning]']).toBe('WARNING');
     expect(statuses['null [top level ok]']).toBe('PASS');
   });

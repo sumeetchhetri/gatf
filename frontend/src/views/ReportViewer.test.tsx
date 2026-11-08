@@ -107,6 +107,23 @@ describe('selenium views', () => {
     expect(screen.getByRole('button', { name: 'ok1 (1)' })).toBeInTheDocument();
   });
 
+  it('summary: Δ234 a WARNED subtest shows Warned, and the CDP degraded map beside it is untouched', async () => {
+    show({
+      type: 'selenium-summary', sessionId: 1, attempt: 0,
+      degraded: { NETWORK: 'Network.enable: method not found' },
+      testsMap: { local: [{ 'w.sel': { 'chrome-0': [
+        ['-', 'LRun-w.html', 'WARNED', '', '2s'],
+        ['w1 (1)', 'LRun-w1.html', 'WARNED', '', '1s'],
+        ['w1 (1) [slow page]', 'LRun-w1-c.html', 'WARNING', 'slow page', '0s'],
+      ] } }] },
+    });
+    expect(await screen.findByTestId('sel-degraded')).toHaveTextContent('CDP features off in this run: Trace: network (HAR) (Network.enable: method not found)');
+    expect(screen.getByTestId('sel-count-subtests')).toHaveTextContent('1 warned');
+    expect(screen.getByRole('button', { name: /^Warned/ })).toHaveTextContent('1');
+    expect(screen.getAllByText('WARNED').length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toMatch(/\bDegraded\b|DEGRADED|\d degraded/);
+  });
+
   it('summary: Δ216 degraded CDP features show as one line', async () => {
     show({ ...summary, degraded: { COVERAGE: 'Profiler.startPreciseCoverage: method not found' } });
     expect(await screen.findByTestId('sel-degraded')).toHaveTextContent(

@@ -70,7 +70,7 @@ gatf -selenium {selenium-config-file}.xml
 gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--focus RE]... [--reporter junit,json,github,docs|none]
           [--trace off|on|retain-on-failure|on-first-retry] [--retries N] [--workers N|N%] [--shard i/n] [--forbid-only]
           [--update-snapshots] [--watch] [--changed <git-range> [--explain] [--coverage-run dir] [--source-maps dir]]
-          [--env NAME] [--load-config file] [--matrix <spec.json|profiles=a,b;browsers=x,y>] [--fail-on-degraded]
+          [--env NAME] [--load-config file] [--matrix <spec.json|profiles=a,b;browsers=x,y>] [--fail-on-warned]
 ```
 
 | Flag | Description |
@@ -79,7 +79,8 @@ gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--focus RE
 | `--coverage-run` | Folder of the earlier run whose traces form the coverage index for `--changed`; defaults to the newest run folder in the output directory. Only valid together with `--changed`. |
 | `--env` | Environment profile to overlay on the config for this run (a name from the config's `profiles`); wins over the `GATF_ENV` environment variable and the config's `defaultProfile`. An undeclared or malformed name exits 1 before any test runs; the active profile is shown in the run header, `gatf-results.json`, `gatf-junit.xml` and trace metadata. |
 | `--explain` | With `--changed`, prints each script with a run or skip verdict and the reason, and runs nothing (exit 0). Only valid together with `--changed`. |
-| `--fail-on-degraded` | Makes a degraded test (it passed, but a `warn` checkpoint fired) fail the run: exit 1, a JUnit `<failure type="degraded">` and a GitHub `::error`. Without it a degraded test does not fail the run. A bare flag; `-Dgatf.failOnDegraded=true` does the same. |
+| `--fail-on-degraded` | Deprecated: the 6.0 pre-release name of `--fail-on-warned` (Δ234), kept as an alias and left out of the usage line; use `--fail-on-warned`. `-Dgatf.failOnDegraded=true` is kept the same way. |
+| `--fail-on-warned` | Makes a warned test (it passed, but a `warn` checkpoint fired) fail the run: exit 1, a JUnit `<failure type="warned">` and a GitHub `::error`. Without it a warned test does not fail the run. A bare flag; `-Dgatf.failOnWarned=true` does the same. |
 | `--focus` | Also requires a test to match this regex, on top of `--grep` and `--tag` (an AND, where those two OR with each other). Repeatable: the `--focus` patterns OR among themselves. `--watch` uses it for its focused re-runs, so it cannot be given together with `--watch`. |
 | `--forbid-only` | Fails the run if a subtest is marked `only`. A bare flag; overrides the config's `forbidOnly` for this run. |
 | `--grep` | Runs only tests whose title matches this regular expression (find semantics, case-sensitive). Repeatable; multiple `--grep` and `--tag` values are ORed, and the dependencies of a selected API test are pulled in. An invalid regex exits 1. |

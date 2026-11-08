@@ -163,7 +163,7 @@ export default function ReportsView({
           <div className="row-actions">
             <span className="small">
               {latest.summary.total} tests: {latest.summary.passed} passed, {latest.summary.failed} failed,{' '}
-              {latest.summary.degraded ? latest.summary.degraded + ' degraded, ' : ''}
+              {latest.summary.warned ? latest.summary.warned + ' warned, ' : ''}
               {latest.summary.flaky} flaky, {latest.summary.skipped} skipped
             </span>
             <button className="btn small" onClick={() => onOpenReport('/reports/gatf-results.json')}>

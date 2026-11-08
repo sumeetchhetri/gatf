@@ -54,9 +54,9 @@ class SelReportRowsTest {
         assertThat(SelReportRows.name("null [top]", keys)).isEqualTo("(whole script) › check: top");
     }
 
-    /** 6.0.0: warnings per owner (the script's under "-"); a passed owner with any is DEGRADED. */
+    /** 6.0.0: warnings per owner (the script's under "-"); a passed owner with any is WARNED. */
     @Test
-    void warnCheckpointsMakeTheirOwnerDegraded() {
+    void warnCheckpointsMakeTheirOwnerWarned() {
         Map<String, Boolean> rows = new LinkedHashMap<>();
         rows.put("login (1) [logged in]", true);    // a pass checkpoint: no warning
         rows.put("login (1)", true);
@@ -70,7 +70,7 @@ class SelReportRowsTest {
         assertThat(w.get("-")).containsExactly("banner missing");
         assertThat(SelReportRows.isCheck("row [a] (2) [slow]", rows.keySet())).isTrue();
         assertThat(SelReportRows.isCheck("x [y]", rows.keySet())).isFalse();
-        assertThat(SelReportRows.status(true, w.get("row [a] (2)"))).isEqualTo("DEGRADED");
+        assertThat(SelReportRows.status(true, w.get("row [a] (2)"))).isEqualTo("WARNED");
         assertThat(SelReportRows.status(true, w.get("login (1)"))).isEqualTo("SUCCESS");
         assertThat(SelReportRows.status(false, w.get("row [a] (2)"))).isEqualTo("FAILED");   // a failure wins over warnings
         assertThat(SelReportRows.status(null, null)).isEqualTo("UNKNOWN");

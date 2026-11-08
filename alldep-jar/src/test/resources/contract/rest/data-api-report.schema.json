@@ -11,9 +11,6 @@
         "actualExecutionTime" : {
           "type" : "number"
         },
-        "degradedTestCount" : {
-          "type" : "number"
-        },
         "exStats" : {
           "type" : "array"
         },
@@ -68,6 +65,9 @@
           "type" : "number"
         },
         "totalUserSuiteRuns" : {
+          "type" : "number"
+        },
+        "warnedTestCount" : {
           "type" : "number"
         }
       }
