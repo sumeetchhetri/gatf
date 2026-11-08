@@ -91,6 +91,7 @@ public abstract class ResponseValidator {
 					throw new AssertionError("Invalid nomenclature for provider validation node, can have only 3 elements) - " + lhs);
 				}
 				List<Map<String, String>> provData = null;
+				context.assertProviderEnabled(pathelements[0]); // Δ232
 				if(isLiveProvider)
 					provData = context.getLiveProviderData(pathelements[0], testCase);
 				else
@@ -310,6 +311,7 @@ public abstract class ResponseValidator {
 		{
 			throw new AssertionError("Invalid nomenclature for provider validation node, can have only 3 elements) - " + lhs);
 		}
+		context.assertProviderEnabled(pathelements[0]); // Δ232
 		List<Map<String, String>> provData = lhs.startsWith("#liveProviderValidation[")
 				? context.getLiveProviderData(pathelements[0], testCase)
 				: context.getProviderTestDataMap(pathelements[0]);

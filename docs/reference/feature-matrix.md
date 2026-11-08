@@ -435,7 +435,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `GatfTestDataProvider.sourceProperties` | *gap* |
 | `GatfTestDataProvider.providerProperties` | *gap* |
 | `GatfTestDataProvider.queryStr` | *gap* |
-| `GatfTestDataProvider.enabled` | `ProviderEnabledTest` |
+| `GatfTestDataProvider.enabled` | `ProviderEnabledIT`, `ProviderEnabledTest`, `ProviderEnablementTest`, `SeleniumProviderEnabledTest`, `SchemaForm.test.tsx` |
 | `GatfTestDataProvider.args` | *gap* |
 | `GatfTestDataProvider.live` | *gap* |
 | `GatfTestDataSourceHook.hookName` | *gap* |

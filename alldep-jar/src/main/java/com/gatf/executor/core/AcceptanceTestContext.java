@@ -265,6 +265,17 @@ public class AcceptanceTestContext {
 		return new ArrayList<Map<String, String>>();
 	}
 	
+	// Δ232: "provider <name> is disabled" for a configured provider with "enabled": false; null otherwise (unknown names too)
+	public String disabledProviderMessage(String provName) {
+		return provName==null ? null : com.gatf.executor.dataprovider.ProviderEnablement.disabledMessage(providerMetaDataMap.get(provName));
+	}
+	
+	// Δ232: a case that references a disabled provider fails with that message instead of running without its rows
+	public void assertProviderEnabled(String provName) {
+		String msg = disabledProviderMessage(provName);
+		if(msg!=null) throw new AssertionError(msg);
+	}
+	
 	public String getFileProviderHash(String name) {
 	    if(!fileProviderStateMap.containsKey(name)) {
 	        return fileProviderStateMap.get(name);
@@ -1169,11 +1180,7 @@ public class AcceptanceTestContext {
 			}
 			
 			
-			// Δ163o (#4): isEnabled() is never null, so the old "null -> enabled" default here never ran and a provider
-			// without "enabled": true was disabled with only an INFO line. Behaviour kept (disabled); now it says why.
-			if(provider.enabledUnset()) {
-				logger.warn("Provider " + provider.getProviderName() + " has no \"enabled\" setting and is DISABLED; add \"enabled\": true to use it");
-			}
+			// Δ232: a provider with no "enabled" setting is enabled (Δ163o's "DISABLED" warning is gone); "enabled": false disables it
 			
 			providerMetaDataMap.put(provider.getProviderName(), provider);
 			

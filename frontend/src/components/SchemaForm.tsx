@@ -64,7 +64,7 @@ function Scalar({
         type="checkbox"
         className="sf-check"
         aria-label={label}
-        checked={value === true || value === 'true'}
+        checked={value === true || value === 'true' || (value == null && node.unsetChecked === true)}
         onChange={(e) => onChange(e.target.checked)}
       />
     );

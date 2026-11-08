@@ -17,6 +17,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import SchemaForm from './SchemaForm';
 import type { CfgSchema } from '../config/gatfConfigSchema';
+import { executorSchema } from '../config/gatfConfigSchema';
 
 const schema: CfgSchema = {
   type: 'object',
@@ -56,5 +57,26 @@ describe('<SchemaForm>', () => {
     fireEvent.click(screen.getByRole('checkbox'));
     expect(onChange).toHaveBeenCalled();
     expect(onChange.mock.calls.at(-1)![0]).toMatchObject({ enabled: true });
+  });
+
+  // Δ232: a data provider with no "enabled" key is enabled, so the form shows it checked; false stays unchecked
+  it('shows a provider without "enabled" as checked, and false as unchecked', () => {
+    const provNode = (executorSchema.properties!.gatfTestDataConfig as CfgSchema).properties!.providerTestDataList.items!;
+    const enabledNode = provNode.properties!.enabled;
+    expect(enabledNode.unsetChecked).toBe(true);
+    const s: CfgSchema = { type: 'object', properties: { enabled: enabledNode } };
+    const onChange = vi.fn();
+    const { unmount } = render(<SchemaForm schema={s} value={{}} onChange={onChange} enums={{}} />);
+    expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(onChange.mock.calls.at(-1)![0]).toMatchObject({ enabled: false });
+    unmount();
+    render(<SchemaForm schema={s} value={{ enabled: false }} onChange={() => {}} enums={{}} />);
+    expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('keeps an unset boolean without unsetChecked unchecked', () => {
+    render(<SchemaForm schema={schema} value={{ baseUrl: 'x' }} onChange={() => {}} enums={{}} />);
+    expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(false);
   });
 });

@@ -42,6 +42,10 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 - **CLI, UI runs whose browser cannot start:** a bad Chrome binary, an unreachable Grid or a driver that crashes at `open` now fails that script with `Browser did not start: <cause>` (FAILED in the console, a JUnit `<error type="BrowserStartFailure">`, `failed` in `gatf-results.json`) and the run exits `1`. Before, the script was not recorded and the run printed `No tests were executed.` (exit `0` in 5.0.0, `1` since 5.0.1). **Behaviour change:** a run that finishes without executing any test now exits `2` instead of `1`. See [Troubleshooting](troubleshooting.md#a-ui-script-fails-with-browser-did-not-start).
 - **CLI, `-validate-sel`:** exits `1` on `FAILURE` and `0` on `SUCCESS` (fixed in 5.0.1; now covered by a CLI test).
 
+### Δ232
+
+- **Data providers are enabled unless they say `"enabled": false`.** A provider with no `enabled` key (JSON) or `<enabled>` element (XML) used to be disabled, so its cases ran once without rows; it is now enabled, and the web console's provider form shows it checked. A provider with `"enabled": false` stays off, and a case that uses it (`repeatScenarioProviderName`, a provider validation, the `$_DPA_` template accessor, or a seleasy `#provider` loop) now fails with `provider <name> is disabled` instead of running without its rows. To keep a provider off, set `"enabled": false`: a provider that had no `enabled` key is now loaded at start-up, so one whose file or database is gone now stops the run until you fix it or switch it off. See [Data providers](concepts/data-providers.md).
+
 ## GATF 5.0.0
 
 The previous major release. Downloads (installers, distribution ZIP, jar and VS Code extension) are on the [5.0.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/5.0.0).
@@ -57,4 +61,6 @@ Found while writing these docs; the workarounds are in [Troubleshooting](trouble
 - For a local `open chrome`, the driver config's `arguments` reach Chrome as one switch, so only the first switch takes effect.
 - `GATF_CHROME_BINARY` is not applied to a plain local `open chrome`.
 - A data provider without `"enabled": true` is disabled.
+
+- `logicalValidations` do not fail a plain test case.
 - `#readfile` does not compile; write `readfile`.

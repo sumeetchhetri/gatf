@@ -1,0 +1,14 @@
+{
+  "features": [
+    {
+      "id": "config:GatfTestDataProvider.enabled",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/dataprovider/ProviderEnablementTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/dataprovider/ProviderEnabledTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/core/ProviderEnabledIT.java",
+        "alldep-jar/src/test/java/com/gatf/selenium/SeleniumProviderEnabledTest.java",
+        "frontend/src/components/SchemaForm.test.tsx"
+      ]
+    }
+  ]
+}

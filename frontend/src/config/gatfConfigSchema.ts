@@ -30,6 +30,8 @@ export interface CfgSchema {
   defaultIndex?: number;
   required?: boolean;
   nolabel?: boolean;
+  // Δ232: a boolean the backend reads as true when the key is absent; the form shows it checked until it is set
+  unsetChecked?: boolean;
   // legacy schema carries occasional annotations (e.g. a Java class "name"); tolerate them
   [k: string]: unknown;
 }
@@ -612,7 +614,9 @@ export const executorSchema: CfgSchema = {
                 "type": "string"
               },
               "enabled": {
-                "type": "boolean"
+                "type": "boolean",
+                "default": "true",
+                "unsetChecked": true
               },
               "args": {
                 "type": "array",

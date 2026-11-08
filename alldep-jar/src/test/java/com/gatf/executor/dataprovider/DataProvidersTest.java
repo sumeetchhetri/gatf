@@ -236,7 +236,7 @@ class DataProvidersTest {
     // ---- the provider bean ---------------------------------------------------------------------
 
     @Test
-    void providerBeanCopiesAndDefaultsToDisabled() {
+    void providerBeanCopiesAndDefaultsToEnabled() {
         GatfTestDataProvider p = prov("a", "x");
         p.setLive(true);
         p.setDataSourceName("ds");
@@ -244,7 +244,9 @@ class DataProvidersTest {
         p.setSourceProperties("s");
         p.setProviderClass("c");
         assertThat(p.enabledUnset()).isTrue();
-        assertThat(p.isEnabled()).isFalse();
+        assertThat(p.isEnabled()).isTrue(); // Δ232: unset means enabled
+        p.setEnabled(false);
+        assertThat(new GatfTestDataProvider(p).isEnabled()).isFalse();
         p.setEnabled(true);
         GatfTestDataProvider c = new GatfTestDataProvider(p);
         assertThat(c.getProviderName()).isEqualTo("p");

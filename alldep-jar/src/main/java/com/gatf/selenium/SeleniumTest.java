@@ -641,8 +641,10 @@ public abstract class SeleniumTest {
 	}
 
 	private List<Map<String, String>> getAllProviderData(String pn) {
-		List<Map<String, String>> ep = pn!=null?___cxt___.getAnyProviderData(pn, null):null;
 		List<Map<String, String>> tp = pn!=null?getSession().providerTestDataMap.get(pn):null;
+		// Δ232: a script that loops over a disabled config provider (and has no session provider of that name) fails
+		if(pn!=null && tp==null) ___cxt___.assertProviderEnabled(pn);
+		List<Map<String, String>> ep = pn!=null?___cxt___.getAnyProviderData(pn, null):null;
 		List<Map<String, String>> fp = null;
 		if((ep!=null && tp!=null) || tp!=null) {
 			fp = tp;

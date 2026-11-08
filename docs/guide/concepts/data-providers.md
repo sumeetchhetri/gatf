@@ -35,7 +35,7 @@ A data provider is a named list of rows. Each row is a set of variables (the pro
 }
 ```
 
-Set `"enabled": true` on every provider: in GATF 5.0.0 a provider without it is disabled and the log says `Provider newUsers is Disabled...`.
+A provider is enabled unless it has `"enabled": false` (since 6.0; in 5.0.0 a provider without `"enabled": true` was disabled). A case that uses a disabled provider fails with `provider <name> is disabled`.
 
 `data/users.csv` has one row per line, columns in `providerProperties` order:
 
