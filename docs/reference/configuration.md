@@ -190,7 +190,7 @@ One entry of `providerTestDataList`: a named source of variable rows. Rows come 
 | `sourceProperties` | `String` | *(unset)* | MongoDB providers: comma-separated document property names to read, paired by position with `providerProperties`. Required for MongoDB; optional for Cassandra and Redis (column or hash-field names). |
 | `providerProperties` | `String` | *(unset)* | Comma-separated variable names each row provides (the column names). Required for every provider. |
 | `queryStr` | `String` | *(unset)* | Query run against the data source: SQL for SQL sources, a JSON filter for MongoDB. For `live` providers it is templated against the calling test case first. |
-| `enabled` | `Boolean` | *(unset)* | Set it to `true`. In 5.0.0 an unset value means disabled (the log says `Provider <name> is Disabled...`), although the loader intends `true`; a disabled provider is registered but returns no rows. |
+| `enabled` | `Boolean` | *(unset)* | Unset means enabled (since 6.0; in 5.0.0 it meant disabled). Set `false` to switch the provider off: it returns no rows, and a test case, validation or seleasy script that uses it fails with `provider <name> is disabled`. |
 | `args` | `String[]` | *(unset)* | Provider arguments. File providers: file path and type (`csv`, `xls`, `xlsx`, `xml` or `json`). Inline: one comma-separated row per arg (optional first arg `quoted=true`). Random: comma-separated value types and a row count. MongoDB: the collection name. |
 | `live` | `Boolean` | *(unset)* | When `true` the rows are fetched again on every use (with `queryStr` templated against the test case) instead of once at start-up. |
 

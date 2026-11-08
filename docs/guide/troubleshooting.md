@@ -39,7 +39,7 @@ Check the request GATF built: the failing line in `logs/gatf.log` shows the URL.
 
 ### A data provider seems to be ignored
 
-The log says `Provider <name> is Disabled...`. In GATF 5.0.0 a provider needs `"enabled": true` (or `<enabled>true</enabled>`) explicitly. See [Data providers](concepts/data-providers.md).
+The log says `Provider <name> is Disabled...` and the case fails with `provider <name> is disabled`: the provider has `"enabled": false` (or `<enabled>false</enabled>`). Remove the key or set it to `true`. See [Data providers](concepts/data-providers.md).
 
 ### `Invalid Config file, please provide either an xml or a json config file`
 

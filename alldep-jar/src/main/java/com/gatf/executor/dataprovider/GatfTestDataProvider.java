@@ -61,15 +61,16 @@ public class GatfTestDataProvider implements Serializable {
 		this.providerName = providerName;
 	}
 
+	/** Δ232: no {@code enabled} setting means enabled; only {@code "enabled": false} disables the provider. */
 	public Boolean isEnabled() {
-		return enabled!=null && enabled;
+		return ProviderEnablement.isEnabled(enabled);
 	}
 
 	public void setEnabled(Boolean enabled) {
 		this.enabled = enabled;
 	}
 
-	/** Δ163o (#4): true when the config gave no {@code enabled} (not a bean property; isEnabled() reads it as false). */
+	/** Δ163o (#4): true when the config gave no {@code enabled} (not a bean property; since Δ232 isEnabled() reads it as true). */
 	public boolean enabledUnset() {
 		return enabled == null;
 	}

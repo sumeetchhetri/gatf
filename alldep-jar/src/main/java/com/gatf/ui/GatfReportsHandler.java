@@ -352,7 +352,10 @@ public class GatfReportsHandler implements GatfHttpHandler {
                         found.setNumberOfExecutions(1);
                     }
                     
-                    reports = context.getSingleTestCaseExecutor().executeDirectTestCase(found, testCaseExecutorUtil);
+                    // Δ232: a re-run of a case whose provider is disabled fails as in a full run
+                    String disabledProvider = context.disabledProviderMessage(found.getRepeatScenarioProviderName());
+                    reports = disabledProvider != null ? com.gatf.executor.dataprovider.ProviderEnablement.failedReport(found, disabledProvider)
+                            : context.getSingleTestCaseExecutor().executeDirectTestCase(found, testCaseExecutorUtil);
                     if(reports.size()>0 && !reports.get(0).getStatus().equals(TestStatus.Success.status))
                     {
                         //Server logs api
@@ -687,7 +690,10 @@ public class GatfReportsHandler implements GatfHttpHandler {
                             found.setNumberOfExecutions(1);
                         }
                         
-                        reports = context.getSingleTestCaseExecutor().execute(found, testCaseExecutorUtil);
+                        // Δ232: a re-run of a case whose provider is disabled fails as in a full run
+                        String disabledProvider = context.disabledProviderMessage(found.getRepeatScenarioProviderName());
+                        reports = disabledProvider != null ? com.gatf.executor.dataprovider.ProviderEnablement.failedReport(found, disabledProvider)
+                                : context.getSingleTestCaseExecutor().execute(found, testCaseExecutorUtil);
                         if(reports.size()>0 && !reports.get(0).getStatus().equals(TestStatus.Success.status))
                         {
                             //Server logs api

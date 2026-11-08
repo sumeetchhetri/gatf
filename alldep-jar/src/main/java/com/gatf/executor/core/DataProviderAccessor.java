@@ -74,6 +74,9 @@ public class DataProviderAccessor {
 			throw new AssertionError("DataProviderAccessor needs to define a either and index or a function for the index");
 		}
 		
+		// Δ232: an Exception, not an AssertionError, so Velocity wraps it and the case gets a failed report
+		String disabled = acontext.disabledProviderMessage(name);
+		if(disabled!=null) throw new IllegalStateException(disabled);
 		List<Map<String, String>> provData = acontext.getAnyProviderData(name, testCase);
 		GatfAssert.assertNotNull("Provider not found - " + name, provData);
 		if(index<0)

@@ -2107,7 +2107,11 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
         List<TestCaseReport> reports = null;
         boolean isPerfTest = false;
         boolean scenarioRows = false;   // Δ231: data-provider rows reach the console once, as one test
-        if (testCase.getPerfConfig()==null && testCase.getNumberOfExecutions() != null && testCase.getNumberOfExecutions() > 1) {
+        // Δ232: a case whose repeatScenarioProviderName is a disabled provider fails instead of running once without its rows
+        String disabledProvider = context.disabledProviderMessage(testCase.getRepeatScenarioProviderName());
+        if (disabledProvider != null) {
+            reports = com.gatf.executor.dataprovider.ProviderEnablement.failedReport(testCase, disabledProvider);
+        } else if (testCase.getPerfConfig()==null && testCase.getNumberOfExecutions() != null && testCase.getNumberOfExecutions() > 1) {
             isPerfTest = true;
             reports = context.getPerformanceTestCaseExecutor().execute(testCase, testCaseExecutorUtil);
         } else if (testCase.getPerfConfig()==null && sceanrios != null && !sceanrios.isEmpty()) {
@@ -2141,7 +2145,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                     logger.info(testCaseReport.toString());
                 }
 
-                if (!testCase.isExternalApi() && !testCase.isDisablePostHooks()) {
+                if (!testCase.isExternalApi() && !testCase.isDisablePostHooks() && disabledProvider == null) {   // Δ232: no post hooks for a case that never ran
                     List<Method> postHook = context.getPrePostHook(testCase, false);
                     if (postHook != null) {
                         try {

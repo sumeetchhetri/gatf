@@ -22,15 +22,15 @@ import org.junit.jupiter.api.Test;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-/** Δ163o (#4): a provider without "enabled" stays disabled (existing configs unchanged) but is detectable, for the warning. */
+/** Δ163o (#4) / Δ232: a provider without "enabled" is detectable and, since Δ232, enabled; "enabled": false disables it. */
 class ProviderEnabledTest {
 
     @Test
-    void unsetEnabledIsDisabledAndDetectable() throws Exception {
+    void unsetEnabledIsEnabledAndDetectable() throws Exception {
         ObjectMapper om = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
         GatfTestDataProvider none = om.readValue("{\"providerName\":\"p\"}", GatfTestDataProvider.class);
         assertThat(none.enabledUnset()).isTrue();
-        assertThat(none.isEnabled()).isFalse();
+        assertThat(none.isEnabled()).isTrue();
         GatfTestDataProvider on = om.readValue("{\"providerName\":\"p\",\"enabled\":true}", GatfTestDataProvider.class);
         assertThat(on.enabledUnset()).isFalse();
         assertThat(on.isEnabled()).isTrue();
