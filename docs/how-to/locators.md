@@ -101,15 +101,25 @@ Narrow it with a relative locator, a test id or a more specific name. Loops over
 
 ## Relative locators
 
-A relative locator finds an element by where it is on the page (`above`, `below`, `leftof`, `rightof` or `near`) relative to an anchor. The anchor can be any locator, including a semantic one. A relative locator is a find expression of several words, so use it in a `??` line followed by the action:
+A relative locator finds an element by where it is on the page, relative to an anchor element:
+
+```text
+relative tag@<target tag> above|below|leftof|rightof|near <anchor locator>
+```
+
+The target is always a tag (`tag@input`, `tag@button`, `tag@span`); the anchor can be any locator, including a semantic one. It works everywhere a locator does: with every action, after `??`, and with a property check.
 
 ```sel title="relative.sel"
 open chrome
 goto https://shop.example.com/checkout
-??10 relative tag@input rightof label@Email click
+type 'alice@example.com' relative tag@input rightof label@Email
+click relative tag@button below role@heading[name='Payment']
+??10 relative tag@input rightof label@'Card number'
+?? relative tag@span near testid@total text ="₹1,800"
+select 'IN' relative tag@select rightof label@Country
 ```
 
-See [Find Expression](../seleasy/REFERENCE.md#find-expression) for the directions.
+Relative locators use Selenium's relative locators, so "near" means within 50 pixels and the directions compare the elements' boxes. They are not exported to Playwright or Selenium Java (the line becomes a TODO); prefer a semantic locator when one identifies the element.
 
 ## Test ids
 

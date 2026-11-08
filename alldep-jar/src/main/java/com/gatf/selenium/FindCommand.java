@@ -175,6 +175,10 @@ public class FindCommand extends Command {
             	}
             	checkSemantic(cmdDetails);   // M3: a semantic anchor is validated like a plain find
             	relative = parts[2].trim();
+            	if(parts.length>4) {   // 6.0.0: a property check after a relative locator (`?? relative … text ="x"`) was dropped
+            		subselector = state.unsanitize(parts[4].trim());
+            		parseOper(parts, 5, cmdDetails);
+            	}
             } else {
 	            if(parts.length>=1) {
 	                parts[0] = parts[0].trim();
@@ -224,65 +228,69 @@ public class FindCommand extends Command {
 	                    nxindx = 1;
 	                }
 	                
-                    if(parts.length>nxindx) {
-                        oper = state.unsanitize(parts[nxindx].trim()) + (parts.length>nxindx+1?state.unsanitize(parts[nxindx+1].trim()):"");
-                        //oper = state.unsanitize(oper);
-                        String cval = oper;
-                        if(oper.startsWith("<=")) {
-                            cval = oper.substring(2);
-                            precond = "compareTo";
-                            postcond = "<=0";
-                            oper = "<=";
-                        } else if(oper.startsWith(">=")) {
-                            cval = oper.substring(2);
-                            precond = "compareTo";
-                            postcond = ">=0";
-                            oper = ">=";
-                        } else if(oper.startsWith("=") || oper.startsWith("==")) {
-                            cval = oper.substring(1);
-                            precond = "compareTo";
-                            postcond = "==0";
-                            oper = "=";
-                        } else if(oper.startsWith("<")) {
-                            cval = oper.substring(1);
-                            precond = "compareTo";
-                            postcond = "<0";
-                            oper = "<";
-                        } else if(oper.startsWith(">")) {
-                            cval = oper.substring(1);
-                            precond = "compareTo";
-                            postcond = ">0";
-                            oper = ">";
-                        } else if(oper.startsWith("!=")) {
-                            cval = oper.substring(2);
-                            precond = "compareTo";
-                            postcond = "!=0";
-                            oper = "!=";
-                        } else if(oper.startsWith("%") && oper.endsWith("%")) {
-                            cval = oper.substring(1, oper.length()-1);
-                            precond = "contains";
-                        } else if(oper.startsWith("%")) {
-                            cval = oper.substring(1);
-                            precond = "startsWith";
-                        } else if(oper.endsWith("%")) {
-                            cval = oper.substring(0, oper.length()-1);
-                            precond = "endsWith";
-                        } else {
-                        	oper = null;
-                        }
-                        if(oper!=null && !cval.trim().isEmpty()) {
+                    parseOper(parts, nxindx, cmdDetails);
+	            } else {
+	                //excep
+	            }
+            }
+        }
+        /** The comparison after the property ({@code text ="x"}, {@code attr@v %x%}, …) from {@code parts[nxindx]} on; 6.0.0: shared with relative locators. */
+        private void parseOper(String[] parts, int nxindx, Object[] cmdDetails) {
+            if(parts.length>nxindx) {
+                oper = state.unsanitize(parts[nxindx].trim()) + (parts.length>nxindx+1?state.unsanitize(parts[nxindx+1].trim()):"");
+                //oper = state.unsanitize(oper);
+                String cval = oper;
+                if(oper.startsWith("<=")) {
+                    cval = oper.substring(2);
+                    precond = "compareTo";
+                    postcond = "<=0";
+                    oper = "<=";
+                } else if(oper.startsWith(">=")) {
+                    cval = oper.substring(2);
+                    precond = "compareTo";
+                    postcond = ">=0";
+                    oper = ">=";
+                } else if(oper.startsWith("=") || oper.startsWith("==")) {
+                    cval = oper.substring(1);
+                    precond = "compareTo";
+                    postcond = "==0";
+                    oper = "=";
+                } else if(oper.startsWith("<")) {
+                    cval = oper.substring(1);
+                    precond = "compareTo";
+                    postcond = "<0";
+                    oper = "<";
+                } else if(oper.startsWith(">")) {
+                    cval = oper.substring(1);
+                    precond = "compareTo";
+                    postcond = ">0";
+                    oper = ">";
+                } else if(oper.startsWith("!=")) {
+                    cval = oper.substring(2);
+                    precond = "compareTo";
+                    postcond = "!=0";
+                    oper = "!=";
+                } else if(oper.startsWith("%") && oper.endsWith("%")) {
+                    cval = oper.substring(1, oper.length()-1);
+                    precond = "contains";
+                } else if(oper.startsWith("%")) {
+                    cval = oper.substring(1);
+                    precond = "startsWith";
+                } else if(oper.endsWith("%")) {
+                    cval = oper.substring(0, oper.length()-1);
+                    precond = "endsWith";
+                } else {
+                	oper = null;
+                }
+                if(oper!=null && !cval.trim().isEmpty()) {
 	                        ValueCommand vc = new ValueCommand(cmdDetails, state);
 	                        vc.value = cval.trim();
 	                        if(!cval.isEmpty() && (vc.value.charAt(0)=='"' || vc.value.charAt(0)=='\'')) {
 	                            vc.value = vc.value.substring(1, vc.value.length()-1);
 	                        }
 	                        operval = vc.value;
-                        }
-                        //children.add(vc);
-                    }
-	            } else {
-	                //excep
-	            }
+                }
+                //children.add(vc);
             }
         }
         /** M3: a semantic locator is checked when the script is compiled (unless it holds a runtime variable). */
@@ -321,7 +329,7 @@ public class FindCommand extends Command {
         	if(StringUtils.isNotBlank(browserScope)) return " browser-scope " + state.unsanitize(browserScope);
         	if(StringUtils.isNotBlank(sessionScope)) return " session-scope " + state.unsanitize(sessionScope);
         	if(StringUtils.isNotBlank(relative)) {
-        		return " relative " + selCmd(by1, classifier1) + " " + relative + " " + selCmd(by, classifier);
+        		return " relative " + selCmd(by1, classifier1) + " " + relative + " " + selCmd(by, classifier) + (StringUtils.isEmpty(subselector)?"":" " + subselector);
         	}
         	if(byselsame) return " " + by;
             return " " + selCmd(by, classifier) + (StringUtils.isEmpty(subselector)?"":" " + subselector);
