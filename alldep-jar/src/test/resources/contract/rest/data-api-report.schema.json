@@ -11,6 +11,9 @@
         "actualExecutionTime" : {
           "type" : "number"
         },
+        "degradedTestCount" : {
+          "type" : "number"
+        },
         "exStats" : {
           "type" : "array"
         },
