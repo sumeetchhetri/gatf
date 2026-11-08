@@ -1,0 +1,13 @@
+# Δ238: CodeQL configuration, read by .github/workflows/codeql-analysis.yml.
+# Skipped: vendored third-party code (scanned upstream; its version is tracked in docs/security.md), golden and corpus
+# fixtures (expected output, never run), and build output.
+name: "GATF CodeQL config"
+
+paths-ignore:
+  - alldep-jar/src/main/resources/gatf-axe/**
+  - alldep-jar/src/test/resources/**
+  - frontend/src/trace/fixtures/**
+  - "**/node_modules/**"
+  - "**/target/**"
+  - website/build/**
+  - vscode-extension/dist/**

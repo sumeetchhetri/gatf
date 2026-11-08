@@ -16,6 +16,8 @@
 package com.gatf.selenium.plugins;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -46,8 +48,9 @@ public class MailPlugin {
 	
 	public static void init(AcceptanceTestContext cntxt) {
 		File mailConfFile = cntxt.getResourceFile("mail.properties");
-        try {
-            ConfigLoader.loadProperties(mailConfFile, true);
+        // Δ238: simple-java-mail 8.12 dropped loadProperties(File, boolean); the InputStream overload is what it called.
+        try (InputStream in = new FileInputStream(mailConfFile)) {
+            ConfigLoader.loadProperties(in, true);
         } catch (Exception e) {
         }
 	}

@@ -36,12 +36,12 @@
 		<gatf.coverage.branch.min>0.55</gatf.coverage.branch.min>
 		<!-- Δ165: gRPC request type. protobuf is pinned so mysql-connector-j (3.25.1) and grpc agree; both are
 		     relocated under com.gatf.shaded in the fat jar (alldep-jar shade config). -->
-		<grpc.version>1.85.1</grpc.version>
+		<grpc.version>1.86.0</grpc.version>
 		<protobuf.version>3.25.9</protobuf.version>
 		<!-- Δ210: every com.fasterxml.jackson 2.x module and every log4j 2 module takes its version from one BOM
 		     (dependencyManagement), so core/databind/dataformats and api/core/bridges can never drift apart. -->
-		<jackson.version>2.18.12</jackson.version>
-		<log4j.version>2.25.5</log4j.version>
+		<jackson.version>2.23.0</jackson.version>
+		<log4j.version>2.26.1</log4j.version>
 	</properties>
 
 	<repositories>
@@ -63,7 +63,7 @@
 		<dependency>
 			<groupId>jakarta.xml.bind</groupId>
 			<artifactId>jakarta.xml.bind-api</artifactId>
-			<version>4.0.1</version>
+			<version>4.0.5</version>
 		</dependency>
 
 		<dependency>
@@ -86,36 +86,36 @@
 		<dependency>
 			<groupId>org.junit.jupiter</groupId>
 			<artifactId>junit-jupiter</artifactId>
-			<version>5.10.0</version>
+			<version>5.14.4</version>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.assertj</groupId>
 			<artifactId>assertj-core</artifactId>
-			<version>3.25.3</version>
+			<version>3.27.7</version>
 			<scope>test</scope>
 		</dependency>
 
 		<dependency>
 			<groupId>org.apache.commons</groupId>
 			<artifactId>commons-text</artifactId>
-			<version>1.10.0</version>
+			<version>1.15.0</version>
 		</dependency>
 		<dependency>
 			<groupId>org.apache.commons</groupId>
 			<artifactId>commons-lang3</artifactId>
-			<version>3.18.0</version>
+			<version>3.22.0</version>
 		</dependency>
 		<dependency>
 			<groupId>org.apache.commons</groupId>
 			<artifactId>commons-rng-simple</artifactId>
-			<version>1.5</version>
+			<version>1.7</version>
 		</dependency>
 
 		<dependency>
 			<groupId>org.apache.velocity</groupId>
 			<artifactId>velocity-engine-core</artifactId>
-			<version>2.3</version>
+			<version>2.4.1</version>
 		</dependency>
 		<dependency>
 			<groupId>org.apache.velocity.tools</groupId>
@@ -161,6 +161,17 @@
 					<groupId>log4j</groupId>
 					<artifactId>log4j</artifactId>
 				</exclusion>
+				<!-- Δ238: Saxon 9.1 (2008). Neither Maven Central nor the SmartBear repository (404) has 9.1.0.8 any more, so
+				     the build could not resolve it. No GATF code calls Saxon; with it gone, TransformerFactory.newInstance()
+				     returns the JDK transformer (see docs/security.md "Known advisories"). -->
+				<exclusion>
+					<groupId>net.sf.saxon</groupId>
+					<artifactId>saxon</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>net.sf.saxon</groupId>
+					<artifactId>saxon-dom</artifactId>
+				</exclusion>
 			</exclusions>
 		</dependency>
 
@@ -192,19 +203,19 @@
 		<dependency>
 			<groupId>com.jayway.jsonpath</groupId>
 			<artifactId>json-path</artifactId>
-			<version>2.9.0</version>
+			<version>2.10.0</version>
 		</dependency>
 
 		<dependency>
 			<groupId>org.mongodb</groupId>
 			<artifactId>mongodb-driver-sync</artifactId>
-			<version>4.11.1</version>
+			<version>4.11.5</version>
 		</dependency>
 
 		<dependency>
 			<groupId>org.skyscreamer</groupId>
 			<artifactId>jsonassert</artifactId>
-			<version>1.5.1</version>
+			<version>1.5.3</version>
 		</dependency>
 
 		<dependency>
@@ -240,37 +251,37 @@
 		<dependency>
 			<groupId>commons-validator</groupId>
 			<artifactId>commons-validator</artifactId>
-			<version>1.8.0</version>
+			<version>1.11.0</version>
 		</dependency>
 
 		<dependency>
 			<groupId>org.apache.poi</groupId>
 			<artifactId>poi</artifactId>
-			<version>5.4.0</version>
+			<version>5.5.1</version>
 		</dependency>
 
 		<dependency>
 			<groupId>org.apache.poi</groupId>
 			<artifactId>poi-ooxml</artifactId>
-			<version>5.4.0</version>
+			<version>5.5.1</version>
 		</dependency>
 
 		<dependency>
 			<groupId>org.apache.poi</groupId>
 			<artifactId>poi-ooxml-full</artifactId>
-			<version>5.4.0</version>
+			<version>5.5.1</version>
 		</dependency>
 
 		<dependency>
 			<groupId>org.apache.xmlbeans</groupId>
 			<artifactId>xmlbeans</artifactId>
-			<version>5.2.0</version>
+			<version>5.4.1</version>
 		</dependency>
 
 		<dependency>
 			<groupId>net.sf.opencsv</groupId>
 			<artifactId>opencsv</artifactId>
-			<version>2.0</version>
+			<version>2.3</version>
 		</dependency>
 
 		<dependency>
@@ -332,7 +343,7 @@
 		<dependency>
 			<groupId>io.appium</groupId>
 			<artifactId>java-client</artifactId>
-			<version>10.0.0</version>
+			<version>10.1.1</version>
 		</dependency>
 
 		<!--dependency>
@@ -344,19 +355,19 @@
 		<dependency>
 			<groupId>org.reflections</groupId>
 			<artifactId>reflections</artifactId>
-			<version>0.9.11</version>
+			<version>0.9.12</version>
 		</dependency>
 
 		<dependency>
 			<groupId>com.google.googlejavaformat</groupId>
 			<artifactId>google-java-format</artifactId>
-			<version>1.19.2</version>
+			<version>1.37.0</version>
 		</dependency>
 
 		<dependency>
 			<groupId>org.apache.groovy</groupId>
 			<artifactId>groovy-all</artifactId>
-			<version>4.0.18</version>
+			<version>4.0.33</version>
 			<type>pom</type>
 			<!-- Wave-5 merge: groovy-servlet needs javax.servlet, which left with Grizzly (Δ220); GATF never loads it -->
 			<exclusions>
@@ -370,13 +381,13 @@
 		<dependency>
 			<groupId>org.jruby</groupId>
 			<artifactId>jruby-complete</artifactId>
-			<version>9.4.5.0</version>
+			<version>9.4.16.0</version>
 		</dependency>
 
 		<dependency>
 			<groupId>org.python</groupId>
 			<artifactId>jython-standalone</artifactId>
-			<version>2.7.3</version>
+			<version>2.7.4</version>
 		</dependency>
 
 		<dependency>
@@ -388,7 +399,7 @@
 		<dependency>
 			<groupId>org.simplejavamail</groupId>
 			<artifactId>simple-java-mail</artifactId>
-			<version>8.6.2</version>
+			<version>8.12.6</version>
 		</dependency>
 
 		<dependency>
@@ -400,19 +411,27 @@
 		<dependency>
 			<groupId>net.lingala.zip4j</groupId>
 			<artifactId>zip4j</artifactId>
-			<version>2.11.5</version>
+			<version>2.11.6</version>
 		</dependency>
 
 		<dependency>
 			<groupId>org.glassfish.jersey.core</groupId>
 			<artifactId>jersey-common</artifactId>
-			<version>2.26</version>
+			<version>2.48</version>
+			<!-- Δ238: 2.48 renamed its JAX-RS API dependency to jakarta.ws.rs-api 2.1.6, the same javax.ws.rs 2.1 classes
+			     as javax.ws.rs-api 2.1.1 above; keep one copy in the jar. -->
+			<exclusions>
+				<exclusion>
+					<groupId>jakarta.ws.rs</groupId>
+					<artifactId>jakarta.ws.rs-api</artifactId>
+				</exclusion>
+			</exclusions>
 		</dependency>
 
 		<dependency>
 			<groupId>com.esotericsoftware</groupId>
 			<artifactId>kryo</artifactId>
-			<version>5.6.0</version>
+			<version>5.7.1</version>
 		</dependency>
 
 		<dependency>
@@ -446,53 +465,66 @@
 			<groupId>technology.tabula</groupId>
 			<artifactId>tabula</artifactId>
 			<version>1.0.5</version>
+			<!-- Δ238: BouncyCastle's retired jdk15on line (1.69, open advisories, no fixes after 1.70). The same
+			     org.bouncycastle packages come from the pinned jdk18on line (tess4j), so the jar no longer shades two
+			     copies of every BouncyCastle class. -->
+			<exclusions>
+				<exclusion>
+					<groupId>org.bouncycastle</groupId>
+					<artifactId>bcprov-jdk15on</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>org.bouncycastle</groupId>
+					<artifactId>bcmail-jdk15on</artifactId>
+				</exclusion>
+			</exclusions>
 		</dependency>
 
 		<dependency>
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>
-			<version>42.7.2</version>
+			<version>42.7.15</version>
 		</dependency>
 		<dependency>
 			<groupId>com.mysql</groupId>
 			<artifactId>mysql-connector-j</artifactId>
-			<version>8.3.0</version>
+			<version>8.4.0</version>
 		</dependency>
 		<dependency>
 			<groupId>com.oracle.database.jdbc</groupId>
 			<artifactId>ojdbc10</artifactId>
-			<version>19.21.0.0</version>
+			<version>19.33.0.0</version>
 		</dependency>
 		<dependency>
 			<groupId>com.microsoft.sqlserver</groupId>
 			<artifactId>mssql-jdbc</artifactId>
-			<version>12.4.2.jre11</version>
+			<version>12.10.2.jre11</version>
 		</dependency>
 
 		<dependency>
 			<groupId>com.itextpdf</groupId>
 			<artifactId>kernel</artifactId>
-			<version>8.0.2</version>
+			<version>8.0.5</version>
 		</dependency>
 		<dependency>
 			<groupId>com.itextpdf</groupId>
 			<artifactId>io</artifactId>
-			<version>8.0.2</version>
+			<version>8.0.5</version>
 		</dependency>
 		<dependency>
 			<groupId>com.itextpdf</groupId>
 			<artifactId>layout</artifactId>
-			<version>8.0.2</version>
+			<version>8.0.5</version>
 		</dependency>
 		<dependency>
 			<groupId>com.itextpdf</groupId>
 			<artifactId>html2pdf</artifactId>
-			<version>5.0.2</version>
+			<version>5.0.5</version>
 		</dependency>
 		<dependency>
 			<groupId>com.icegreen</groupId>
 			<artifactId>greenmail</artifactId>
-			<version>2.0.1</version>
+			<version>2.1.15</version>
 			<exclusions>
 				<!-- Δ194: its jakarta.activation 2.0.1 shadows angus-activation's com.sun.activation.registries.MailcapFile,
 				     so jakarta.activation-api 2.1's MailcapCommandMap throws ArrayStoreException and no message can be written -->
@@ -500,27 +532,32 @@
 					<groupId>com.sun.activation</groupId>
 					<artifactId>jakarta.activation</artifactId>
 				</exclusion>
+				<!-- Δ238: the same mail classes as simple-java-mail's angus-mail (pinned below), so the jar keeps one copy -->
+				<exclusion>
+					<groupId>org.eclipse.angus</groupId>
+					<artifactId>jakarta.mail</artifactId>
+				</exclusion>
 			</exclusions>
 		</dependency>
 		<dependency>
 			<groupId>org.takes</groupId>
 			<artifactId>takes</artifactId>
-			<version>1.24.4</version>
+			<version>1.26.0</version>
 		</dependency>
 		<dependency>
 			<groupId>net.sourceforge.tess4j</groupId>
 			<artifactId>tess4j</artifactId>
-			<version>5.10.0</version>
+			<version>5.21.0</version>
 		</dependency>
 		<dependency>
 			<groupId>com.google.zxing</groupId>
 			<artifactId>javase</artifactId>
-			<version>3.5.2</version>
+			<version>3.5.4</version>
 		</dependency>
 		<dependency>
 			<groupId>com.google.zxing</groupId>
 			<artifactId>core</artifactId>
-			<version>3.5.2</version>
+			<version>3.5.4</version>
 		</dependency>
 		<dependency>
 		    <groupId>org.apache.logging.log4j</groupId>
@@ -619,6 +656,15 @@
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
+			<!-- Δ238: one JUnit Platform line. groovy-test-junit5 brings its own junit-platform-launcher, and a launcher
+			     older than the engine fails discovery ("TestEngine with ID 'junit-jupiter' failed to discover tests"). -->
+			<dependency>
+				<groupId>org.junit</groupId>
+				<artifactId>junit-bom</artifactId>
+				<version>5.14.4</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
 			<!-- Δ188: patch/minor pins for transitive dependencies with HIGH advisories (see docs/security.md).
 			     xercesImpl via soap-legacy (CVE-2012-0881, CVE-2013-4002); commons-beanutils via velocity-tools
 			     (CVE-2025-48734); json-smart via json-path (CVE-2024-57699); protobuf-java via mysql-connector-j
@@ -636,12 +682,52 @@
 			<dependency>
 				<groupId>net.minidev</groupId>
 				<artifactId>json-smart</artifactId>
-				<version>2.5.2</version>
+				<version>2.6.1</version>
 			</dependency>
 			<dependency>
 				<groupId>com.google.protobuf</groupId>
 				<artifactId>protobuf-java</artifactId>
 				<version>${protobuf.version}</version><!-- D188 pin (>= 3.25.5), shared with D165 -->
+			</dependency>
+			<!-- Δ238: more transitive pins (see docs/security.md "Known advisories"). BouncyCastle via tess4j's
+			     pdfbox-tools (GHSA-9pwp-9qqc-pr26 critical, GHSA-qp49-qgx5-5m26 high; fixed in 1.85). pdfbox/fontbox
+			     via tabula: the jar runs PDFBox 2.0 (tabula is built on it), so it gets the newest 2.0.x. org.json via
+			     jedis, test scope only (GHSA-ghc9-756g-vrcv). angus-mail via simple-java-mail (GHSA-9342-92gg-6v29). -->
+			<dependency>
+				<groupId>org.bouncycastle</groupId>
+				<artifactId>bcprov-jdk18on</artifactId>
+				<version>1.87</version>
+			</dependency>
+			<dependency>
+				<groupId>org.bouncycastle</groupId>
+				<artifactId>bcpkix-jdk18on</artifactId>
+				<version>1.87</version>
+			</dependency>
+			<dependency>
+				<groupId>org.bouncycastle</groupId>
+				<artifactId>bcutil-jdk18on</artifactId>
+				<version>1.87</version>
+			</dependency>
+			<dependency>
+				<groupId>org.apache.pdfbox</groupId>
+				<artifactId>pdfbox</artifactId>
+				<version>2.0.37</version>
+			</dependency>
+			<dependency>
+				<groupId>org.apache.pdfbox</groupId>
+				<artifactId>fontbox</artifactId>
+				<version>2.0.37</version>
+			</dependency>
+			<dependency>
+				<groupId>org.json</groupId>
+				<artifactId>json</artifactId>
+				<version>20260814</version>
+			</dependency>
+			<!-- Δ238: angus-mail via simple-java-mail; 2.0.3 carries the SMTP injection fixed in 2.0.4 (GHSA-9342-92gg-6v29) -->
+			<dependency>
+				<groupId>org.eclipse.angus</groupId>
+				<artifactId>angus-mail</artifactId>
+				<version>2.0.5</version>
 			</dependency>
 		</dependencies>
 	</dependencyManagement>
@@ -657,7 +743,7 @@
 				<plugin>
 					<groupId>org.apache.maven.plugins</groupId>
 					<artifactId>maven-compiler-plugin</artifactId>
-					<version>3.8.0</version>
+					<version>3.16.0</version>
 					<configuration>
 						<release>21</release>
 					</configuration>
@@ -665,12 +751,12 @@
 				<plugin>
 					<groupId>org.apache.maven.plugins</groupId>
 					<artifactId>maven-surefire-plugin</artifactId>
-					<version>3.2.5</version>
+					<version>3.6.1</version>
 				</plugin>
 				<plugin>
 					<groupId>org.apache.maven.plugins</groupId>
 					<artifactId>maven-failsafe-plugin</artifactId>
-					<version>3.2.5</version>
+					<version>3.6.1</version>
 				</plugin>
 			</plugins>
 		</pluginManagement>
@@ -698,7 +784,7 @@
 			<plugin>
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
-				<version>0.8.13</version>
+				<version>0.8.16</version>
 				<executions>
 					<execution>
 						<id>jacoco-agent</id>

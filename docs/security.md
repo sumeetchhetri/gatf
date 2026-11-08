@@ -103,6 +103,83 @@ The signature is `sha256=<hex>` of HMAC-SHA256 over the raw body, compared in co
 
 The `Security` workflow (`.github/workflows/security.yml`) runs OSV-Scanner on every push and pull request and weekly. It runs `npm audit` for the frontend, the VS Code extension and the e2e suite. On a release it attaches a CycloneDX SBOM (`gatf-sbom.json`) to the GitHub release. Accepted findings are listed with a reason in `osv-scanner.toml`.
 
+The `Code Analysis using CodeQL` workflow scans the Java code and the JavaScript/TypeScript code on every push and pull request and weekly. Vendored third-party code and test fixtures are skipped (`.github/codeql/codeql-config.yml`). Dependabot opens a weekly Selenium PR and a weekly GitHub Actions PR, and groups any security updates into one PR per ecosystem (`.github/dependabot.yml`).
+
+To run the same checks on your machine:
+
+```bash
+osv-scanner scan source --recursive --config=osv-scanner.toml ./
+(cd frontend && npm audit --omit=dev --audit-level=high)
+mvn -B -pl alldep-jar -am -DskipTests -DskipFrontend=true -Djacoco.skip=true install
+mvn -B -pl alldep-jar com.github.spotbugs:spotbugs-maven-plugin:4.10.5.0:spotbugs \
+  -Dspotbugs.pluginList="$HOME/.m2/repository/com/h3xstream/findsecbugs/findsecbugs-plugin/1.14.0/findsecbugs-plugin-1.14.0.jar" \
+  -Dspotbugs.effort=Max -Dspotbugs.xmlOutput=true -Dspotbugs.maxHeap=3072
+```
+
+The SpotBugs run needs the find-sec-bugs jar first: `mvn dependency:get -Dartifact=com.h3xstream.findsecbugs:findsecbugs-plugin:1.14.0`. It writes `alldep-jar/target/spotbugsXml.xml` and is not part of the build.
+
+### Known advisories
+
+None open. As of the 6.0 review (2026-11-27), no OSV advisory matches the resolved Maven tree (the jar, the tests and the Maven plugin) or any of the four npm lockfiles, and `npm audit` reports nothing in any of them.
+
+Some fixed versions come in through a pin rather than a direct dependency. A pin stays until the library that pulls the dependency in ships the fixed version itself:
+
+| Dependency | Pinned to | Pulled in by | Advisory |
+|---|---|---|---|
+| `xercesImpl` | 2.12.2 | soap-builder | CVE-2012-0881, CVE-2013-4002 |
+| `commons-beanutils` | 1.11.0 | velocity-tools | CVE-2025-48734 |
+| `json-smart` | 2.6.1 | json-path | CVE-2024-57699 |
+| `protobuf-java` | 3.25.9 | grpc, mysql-connector-j | CVE-2024-7254 |
+| `bcprov`, `bcpkix`, `bcutil` (`-jdk18on`) | 1.87 | tess4j (PDFBox tools) | GHSA-9pwp-9qqc-pr26 (critical), GHSA-qp49-qgx5-5m26 |
+| `pdfbox`, `fontbox` | 2.0.37 | tabula | newest 2.0.x; tabula needs PDFBox 2 |
+| `org.json:json` | 20260814 | jedis (tests only) | GHSA-ghc9-756g-vrcv |
+| `angus-mail` | 2.0.5 | simple-java-mail | GHSA-9342-92gg-6v29 (fixed in 2.0.4) |
+| `uuid` (npm, website) | 11.1.1 | sockjs (Docusaurus dev server) | GHSA-w5hq-g745-h8pq |
+
+Excluded:
+
+- BouncyCastle's retired `-jdk15on` artifacts, from tabula. The `-jdk18on` line supplies the same classes.
+- A second copy of the mail classes: `org.eclipse.angus:jakarta.mail`, from greenmail. simple-java-mail's `angus-mail` stays.
+- A second copy of the JAX-RS 2.1 API: `jakarta.ws.rs-api`, from jersey-common.
+- Saxon 9.1, from soap-builder. No repository has 9.1.0.8 any more. GATF code never calls Saxon, but Saxon used to be the JAXP default `TransformerFactory`, so the JDK's transformer now serialises SOAP requests built from a WSDL. The XML is the same, but the indentation and the XML declaration differ (`standalone="no"`).
+
+### Dependency updates
+
+Every dependency is on its newest stable version, or on the newest release of its current major version where the next major version needs migration work. These are held on purpose:
+
+| Dependency | Kept on | Newer | Why |
+|---|---|---|---|
+| `protobuf-java` | 3.25.x | 4.x | grpc-java is built on 3.25; the jar shades one protobuf runtime for gRPC and MySQL. |
+| `mysql-connector-j` | 8.4.0 | 9.x, 26.x | Needs protobuf 4. |
+| iText `kernel`, `io`, `layout` / `html2pdf` | 8.0.5 / 5.0.5 | 8.0.6, 9.x / 6.x | iText modules must share a version. html2pdf 5.0.5, the newest 5.x, is built on 8.0.5. 9.x / 6.x: major version, not migrated for 6.0. |
+| Apache POI | 5.5.1 | 6.0 | Major version, not migrated for 6.0. |
+| Groovy | 4.0.x | 5.x | Language changes would affect users' Groovy steps. |
+| JRuby | 9.4.x | 10.x | Moves Ruby steps to Ruby 3.4. |
+| MongoDB driver | 4.11.x | 5.x | API removals. |
+| `json-path` | 2.10.0 | 3.0 | Major version, not migrated for 6.0. |
+| `simple-java-mail` | 8.12.x | 9.x | Major version, not migrated for 6.0. |
+| `mssql-jdbc` | 12.10.x | 13.x | Major version, not migrated for 6.0. |
+| Appium `java-client` | 10.1.x | 11.x | Major version, not migrated for 6.0. |
+| `google-java-format` | 1.37.0 | 2.0 | Major version, not migrated for 6.0. |
+| `jersey-common` | 2.48 | 3.x, 4.x | 3.x moved to the `jakarta.*` namespace; GATF uses `javax.ws.rs`. |
+| `reflections` | 0.9.12 | 0.10.x | The 0.10 API is a rewrite. |
+| JUnit Jupiter | 5.14.x | 6.x | Test only. Major version, not migrated for 6.0. |
+| `jedis` | 5.2.0 | 6.x to 8.x | Test only. At run time GATF uses the project's own Redis driver. |
+| Testcontainers | 1.21.x | 2.x | Test only (`-Pdb-it`). 2.x renames its modules. |
+| Maven API (`maven-core`, `maven-plugin-api`, `maven-artifact`) | 3.9.x | 3.10 | Provided scope. The GATF Maven plugin keeps working on Maven 3.9. |
+| `build-helper-maven-plugin` | 3.6.2 | 3.8 | 3.8 declares Maven 3.9 as a prerequisite. GATF declares no minimum Maven version, and the Docker build uses Ubuntu's Maven 3.8. Used only by `-Pdb-it`. |
+| `frontend-maven-plugin` | 1.15.x | 2.x | Build plugin. Major version, not migrated for 6.0. |
+| `xml-apis` | 1.4.01 | "2.0.2" | 2.0.2 is an old relocation with a higher number. |
+| `jython-standalone` | 2.7.4 | 2.7.5rc2 | No stable 2.7.5 release yet. |
+| axe-core (bundled for `a11y check`) | 4.13.0 | 4.14 | New rules would change the result of existing `a11y check` steps. |
+| `@axe-core/playwright` (e2e) | 4.10.2 | 4.14 | Same reason for the e2e accessibility gate. |
+| React (web console) | 18.3 | 19.x | Needs a console migration. |
+| TypeScript | 5.9 | 6.x, 7.x | Major version, not migrated for 6.0. 7.x is the native compiler. |
+| `jsdom` (console tests) | 25.x | 26 to 31 | Test only. Newer versions change CSS serialisation and `Blob`/`Response` handling, which 5 tests depend on. |
+| `nwsapi` (console tests, via jsdom) | 2.2.27 | 2.2.28 | Test only. 2.2.28 mismatches escaped ids (`#1\ a\:b`). |
+| `vscode-languageclient`, `vscode-languageserver` | 9.x | 11.x | Need a newer VS Code than the extension's `engines.vscode` (1.82). |
+| `@types/node` | 20.x (extension), 22.x (e2e) | 26.x | Match the Node versions they run on. |
+
 ## Reporting a vulnerability
 
 Report it privately through the repository's **Security** tab, under **Report a vulnerability**, at [github.com/sumeetchhetri/gatf](https://github.com/sumeetchhetri/gatf/security/advisories/new). Don't open a public issue. Include the GATF version, how the console or CLI was started, and the smallest steps that show the problem. You'll get an answer within a week.
