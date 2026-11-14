@@ -61,6 +61,10 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 
 - **Export, relative locators:** `gatf export selenium-java` now exports `relative tag@… above|below|leftof|rightof|near <anchor>` with every verb, `??` and `if`, as Selenium's `RelativeLocator` from the anchor's first match (a plain or semantic anchor), where it wrote a TODO line. The Playwright export still writes a TODO, now saying that Playwright has no equivalent. See [Export scripts](../how-to/export-scripts.md).
 
+### Δ239
+
+- **Benchmarks:** `tools/bench/run.sh compare` runs GATF next to Playwright (UI), newman (API) and k6 (load) against one app on the same machine and writes a summary with the machine, the versions and the medians of 5 runs. The method and the numbers are on the website's [Benchmarks](pathname:///benchmarks) page; see [Compare GATF with other tools](../how-to/benchmark-and-tune.md#compare-gatf-with-other-tools).
+
 ## GATF 5.0.0
 
 The previous major release. Downloads (installers, distribution ZIP, jar and VS Code extension) are on the [5.0.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/5.0.0).
