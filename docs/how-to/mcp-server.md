@@ -42,7 +42,7 @@ Only protocol messages go to stdout. Logs and the output of runs go to stderr, s
 |---|---|---|
 | `list_tests` | Lists the project's UI scripts (with their `@tags` and subtests) and API test-case files | `dir`, `kind` (`ui` or `api`), `grep`, `limit` (200) |
 | `lint` | Parses and compiles a `.sel` script without running it. Returns `status` (`SUCCESS`/`FAILURE`), `error` and `diagnostics` (file, line, column, severity, message) | `file` (required), `config` |
-| `run` | Runs `gatf test` and returns the exit code, the end of the console output and the failed tests | `config`, `grep`, `grepInvert`, `tag`, `trace`, `retries`, `workers`, `shard`, `updateSnapshots`, `reporter`, `timeoutSec` (1800) |
+| `run` | Runs `gatf test` and returns the exit code, the end of the console output and the failed tests | `config`, `grep`, `grepInvert`, `tag`, `trace`, `retries`, `workers`, `shard`, `updateSnapshots`, `lastFailed` (`true`: only the previous run's failed tests, as `gatf test --last-failed`), `reporter`, `timeoutSec` (1800) |
 | `get_report` | Reads the newest `gatf-results.json`: the summary and the matching tests with errors, tags and attachments | `dir`, `status` (failed, flaky and soft failures by default; or `all`, `passed`, `skipped`, …), `grep`, `limit` (50) |
 | `summarise_trace` | Condenses a `*-trace.zip`: last actions, console errors, failed and slowest requests, passive checks, web vitals, screenshots | `path` (required), `limit` (10 per section) |
 | `record` | Records a script while a person drives a visible local browser: `start` returns a session id, `steps` the lines so far, `stop` the script, optionally saved and linted | `action`, `url`, `browser`, `sessionId`, `saveAs` |

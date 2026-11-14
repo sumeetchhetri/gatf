@@ -821,6 +821,9 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
         		selscript = context.getWorkflowContextHandler().templatize(selscript);
         		Object[] retvals = new Object[4];
         		SeleniumTest dyn = SeleniumCodeGeneratorAndUtil.getSeleniumTest(selscript, fcl.apply(null), context, retvals, configuration, false, null, null);
+        		String __rerun = !com.gatf.rerun.RerunScope.isRequested() ? null   // Δ235: --last-failed subtests (no-op otherwise)
+        				: com.gatf.rerun.RerunScope.bind(selscript, dyn.getClass().getName(), context.getResourceFile(selscript), configuration.browserContextMode());
+        		if (__rerun != null) com.gatf.log.GatfLogging.out().println("  " + __rerun);
         		tests.add(dyn);
         		testdata.add(retvals);
         		testClassNames.add(dyn.getClass().getName());

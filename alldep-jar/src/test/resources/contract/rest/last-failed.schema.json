@@ -1,0 +1,32 @@
+{
+  "type" : "object",
+  "properties" : {
+    "apiFiles" : {
+      "type" : "array",
+      "items" : {
+        "type" : "string"
+      }
+    },
+    "count" : {
+      "type" : "number"
+    },
+    "mode" : {
+      "type" : "string"
+    },
+    "pluginType" : {
+      "type" : "string"
+    },
+    "scripts" : {
+      "type" : "array"
+    },
+    "source" : {
+      "type" : "string"
+    },
+    "tests" : {
+      "type" : "array",
+      "items" : {
+        "type" : "string"
+      }
+    }
+  }
+}

@@ -93,6 +93,7 @@ public final class GatfMcpTools {
                         "workers", "integer", "parallel workers",
                         "shard", "string", "i/n",
                         "updateSnapshots", "boolean", "rewrite screenshot baselines",
+                        "lastFailed", "boolean", "run only the tests that failed in the previous run's gatf-results.json (gatf test --last-failed; \"warned\" also re-runs warned tests)",
                         "reporter", "string", "reporters (json is always added)",
                         "timeoutSec", "integer", "kill the run after this many seconds (default 1800)"),
                 this::run));

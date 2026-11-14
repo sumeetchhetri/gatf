@@ -51,6 +51,13 @@ public final class RunArgs {
             v.add("--shard"); v.add(shard);
         }
         if (Boolean.TRUE.equals(McpTool.bool(a, "updateSnapshots"))) v.add("--update-snapshots");
+        Object lf = a == null ? null : a.get("lastFailed");   // Δ235: true (or "warned") -> --last-failed[=warned]
+        if (lf != null) {
+            String s = String.valueOf(lf).trim().toLowerCase(java.util.Locale.ROOT);
+            if (s.equals("true") || s.equals("failed")) v.add("--last-failed");
+            else if (s.equals("warned")) v.add("--last-failed=warned");
+            else if (!s.equals("false")) throw new McpTool.ToolError("lastFailed must be true, false or \"warned\"");
+        }
         String rep = McpTool.str(a, "reporter");
         if (rep == null || rep.equalsIgnoreCase("none")) rep = "junit,json";
         if (!rep.toLowerCase(java.util.Locale.ROOT).contains("json")) rep += ",json";

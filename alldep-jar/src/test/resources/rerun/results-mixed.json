@@ -1,0 +1,17 @@
+{
+  "dir": "/p/out",
+  "summary": {"total": 11, "passed": 4, "failed": 4, "degraded": 1, "flaky": 1, "skipped": 1, "softFailures": 0, "durationMs": 900, "workers": 1, "shard": null},
+  "tests": [
+    {"suite": "users.xml", "name": "Create user", "title": "users.xml › Create user", "status": "passed", "attempts": 1, "durationMs": 10, "error": null, "softFailures": 0, "warnings": [], "tags": [], "attachments": []},
+    {"suite": "users.xml", "name": "Get user", "title": "users.xml › Get user", "status": "failed", "attempts": 1, "durationMs": 10, "error": "expected 200, got 404", "softFailures": 0, "warnings": [], "tags": [], "attachments": []},
+    {"suite": "users.xml", "name": "Get users", "title": "users.xml › Get users", "status": "flaky", "attempts": 2, "durationMs": 10, "error": null, "softFailures": 0, "warnings": [], "tags": [], "attachments": []},
+    {"suite": "orders.xml", "name": "List (page 2)", "title": "orders.xml › List (page 2)", "status": "failed", "attempts": 1, "durationMs": 10, "error": "boom", "softFailures": 0, "warnings": [], "tags": [], "attachments": []},
+    {"suite": "ui/login.sel", "name": "[chrome]", "title": "[chrome] › ui/login.sel", "status": "passed", "attempts": 1, "durationMs": 10, "error": null, "softFailures": 0, "warnings": [], "tags": [], "attachments": []},
+    {"suite": "ui/shop.sel", "name": "[chrome]", "title": "[chrome] › ui/shop.sel", "status": "failed", "attempts": 1, "durationMs": 10, "error": "no element", "softFailures": 0, "warnings": [], "tags": [], "attachments": []},
+    {"suite": "ui/shop.sel", "name": "[chrome] search (1)", "title": "[chrome] › ui/shop.sel › search (1)", "status": "passed", "attempts": 1, "durationMs": 10, "error": null, "softFailures": 0, "warnings": [], "tags": [], "attachments": []},
+    {"suite": "ui/shop.sel", "name": "[chrome] cart (1)", "title": "[chrome] › ui/shop.sel › cart (1)", "status": "failed", "attempts": 1, "durationMs": 10, "error": "no element", "softFailures": 0, "warnings": [], "tags": [], "attachments": []},
+    {"suite": "ui/shop.sel", "name": "[chrome] checkout", "title": "[chrome] › ui/shop.sel › checkout", "status": "skipped", "attempts": 1, "durationMs": 0, "error": null, "softFailures": 0, "warnings": [], "tags": [], "attachments": []},
+    {"suite": "ui/profile.sel", "name": "[chrome]", "title": "[chrome] › ui/profile.sel", "status": "degraded", "attempts": 1, "durationMs": 10, "error": null, "softFailures": 0, "warnings": ["slow avatar"], "tags": [], "attachments": []},
+    {"suite": "ui/about.sel", "name": "[chrome]", "title": "[chrome] › ui/about.sel", "status": "skipped", "attempts": 1, "durationMs": 0, "error": null, "softFailures": 0, "warnings": [], "tags": [], "attachments": []}
+  ]
+}

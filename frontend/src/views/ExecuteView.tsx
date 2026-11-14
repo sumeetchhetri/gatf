@@ -21,6 +21,7 @@ import { buildExecRows, visibleRows, dirState, execFilterError, execFilterQuery,
 import type { ExecFilter } from './execTree';
 import EnvPicker, { envQuery } from '../components/EnvPicker';
 import LiveLoadView from './LiveLoadView'; // Δ195
+import RerunFailedButton from '../components/RerunFailedButton'; // Δ235
 
 type Mode = 'api' | 'sel';
 type RunState = 'idle' | 'starting' | 'running' | 'paused' | 'done' | 'failed';
@@ -389,6 +390,22 @@ export default function ExecuteView({
       });
   };
 
+  // Δ235: Re-run failed started a run of the last report's failed tests: poll it like any run
+  const rerunStarted = (_pt: string, data: ExecStatus) => {
+    setErrored([]);
+    setFileStatus({});
+    setRunState('starting');
+    setStatusMsg('Re-running the failed tests…');
+    interpret(data);
+    const errStr = Array.isArray(data.error) ? '' : String(data.error ?? '');
+    const terminal = Array.isArray(data.error) || /completed/i.test(errStr) || /failed with Error|Unknown Error|in progress/i.test(errStr);
+    if (/in progress/i.test(errStr)) {
+      setRunState('failed');
+      setStatusMsg(errStr);
+    }
+    if (!terminal) startPolling();
+  };
+
   const stop = () => {
     api.execStop(pluginOf(mode)).finally(() => {
       stopPolling();
@@ -477,6 +494,9 @@ export default function ExecuteView({
               <button className="btn ghost" onClick={onOpenReports}>
                 Open Reports →
               </button>
+            )}
+            {(runState === 'done' || runState === 'failed') && (
+              <RerunFailedButton refreshKey={statusMsg} pluginType={pluginOf(mode)} query={envQuery(env)} disabled={busy} onStarted={rerunStarted} />
             )}
             <span className={'exec-status exec-' + runState}>
               {busy && <span className="spinner" />}

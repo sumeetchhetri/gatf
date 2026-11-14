@@ -43,7 +43,7 @@ Root of the web console server. Any request answers `302` with `Location: /app/`
 Read-only JSON API used by the React console; every call is a `GET` (any other method answers `405`) and the sub-resource is the path segment after `/api/`. `/api` and `/api/health` return the health object, an unknown segment answers `404`, and most sub-resources accept `config=<relative config file>` to pick the config they read.
 
 - Handler: `GatfApiHandler`
-- Query parameters: `after`, `base`, `config`, `crawl`, `file`, `full`, `limit`, `path`, `report`, `spec`
+- Query parameters: `after`, `base`, `config`, `crawl`, `file`, `full`, `limit`, `mode`, `path`, `report`, `spec`
 
 Sub-resources (`/api/<name>`):
 
@@ -52,6 +52,7 @@ Sub-resources (`/api/<name>`):
 | `health` | `GET /api/health` (same as `GET /api`) returns `{"ok": true, "service": "gatf", "api": "v1"}`; a liveness check for the console. |
 | `plugins` | `GET /api/plugins` lists every plugin a seleasy script can call (built-ins, `plugins.txt` entries and SDK plugin jars) with name, kind, summary, usage, args, examples and source, for script completion. |
 | `history` | `GET /api/history?limit=N` returns the newest `N` archived run results (default 10), newest first, as `dir` plus `runs` with id, time, summary and compact per-test status and duration. A non-numeric `limit` answers `400`. |
+| `last-failed` | `GET /api/last-failed?mode=failed\|warned` previews what *Re-run failed* would run: the failed (with `mode=warned`, also warned) tests of the output folder's `gatf-results.json`, as `source`, `mode`, `count`, `tests` (titles), `scripts`, `apiFiles` and `pluginType`. A missing or unreadable report answers `count` 0 with `error`; a bad `mode` answers `400`. |
 | `live` | `GET /api/live?file=<script>&after=<seq>` returns the newest screencast frame of a running script as `image/jpeg` with `X-Frame-Seq`, `X-Frame-Ts` and `X-Frame-Ended` headers, or `204` when there is nothing newer. Frames exist only when the config has `traceVideo` on; `file` is required and `after` must be numeric. |
 | `reports` | `GET /api/reports` returns the output directory (`dir`) and one row per run folder found under it (up to 4 levels deep) with name, url, size, modified, `type` (`API`, `Selenium`, `Load` or `Merged`), `label`, optional `dataUrl` and the folder's trace zips, newest first. |
 | `configs` | `GET /api/configs` lists the selectable config files: `gatf-config*.json` and `gatf-config*.xml` in the server root (source `root`) and every `.json` or `.xml` under `configs/` (source `configs`), sorted by name. |
@@ -114,10 +115,10 @@ Sub-resources (`/datasources/<name>`):
 
 ## /execute
 
-Starts, polls and stops a test run in the background, selected by the `pluginType` query parameter (`executor-api` runs the API suite; any other `executor-` value runs the selenium scripts, and a non-`executor-` value uses the generator config). `PUT` starts a run with a JSON array of test file names as the body (optional `grep`, `grepInvert`, `tag` filters, `config`, and `env`: the environment profile for the run), `GET` polls progress or collects the result, and `DELETE` interrupts the run. Only one run is tracked at a time.
+Starts, polls and stops a test run in the background, selected by the `pluginType` query parameter (`executor-api` runs the API suite; any other `executor-` value runs the selenium scripts, and a non-`executor-` value uses the generator config). `PUT` starts a run with a JSON array of test file names as the body (optional `grep`, `grepInvert`, `tag` filters, `config`, and `env`: the environment profile for the run; `lastFailed=failed|warned` runs only the failed tests of the output folder's `gatf-results.json`, the selection of `gatf test --last-failed`, and an empty body then runs that report's files), `GET` polls progress or collects the result, and `DELETE` interrupts the run. Only one run is tracked at a time. An `executor-` run also writes the CLI's `gatf-results.json` and `gatf-junit.xml` to the output folder.
 
 - Handler: `GatfPluginExecutionHandler`
-- Query parameters: `config`, `env`, `grep`, `grepInvert`, `pluginType`, `tag`
+- Query parameters: `config`, `env`, `grep`, `grepInvert`, `lastFailed`, `pluginType`, `tag`
 
 Values of `pluginType`:
 

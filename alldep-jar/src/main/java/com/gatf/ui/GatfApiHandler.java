@@ -89,6 +89,8 @@ public class GatfApiHandler implements GatfHttpHandler {
                 plugins(request, response);
             } else if (sub.equals("history")) {
                 history(request, response);
+            } else if (sub.equals("last-failed")) {
+                lastFailed(request, response);   // Δ235
             } else if (sub.equals("live")) {
                 live(request, response);
             } else if (sub.equals("reports")) {
@@ -237,6 +239,19 @@ public class GatfApiHandler implements GatfHttpHandler {
         out.put("dir", dir);
         out.put("runs", com.gatf.log.RunHistory.list(new File(dir), limit));
         writeJson(response, HttpStatus.OK_200, out);
+    }
+
+    // Δ235: GET /api/last-failed?mode=failed|warned -> what Re-run failed would run, from the out folder's gatf-results.json
+    private void lastFailed(GatfRequest request, GatfResponse response) throws Exception {
+        GatfExecutorConfig cfg = cfgFor(request);
+        String mode = request.getParameter("mode");
+        try {
+            com.gatf.rerun.FailedSelection.Mode.of(mode);
+        } catch (IllegalArgumentException e) {
+            writeJson(response, HttpStatus.BAD_REQUEST_400, err("mode must be failed or warned"));
+            return;
+        }
+        writeJson(response, HttpStatus.OK_200, com.gatf.rerun.LastFailed.preview(com.gatf.rerun.LastFailed.consoleReport(cfg, mojo.getRootDir()), mode));
     }
 
     private void config(GatfRequest request, GatfResponse response) throws Exception {
