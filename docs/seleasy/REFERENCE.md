@@ -1031,6 +1031,19 @@ Examples :-
 	}
 ```
 
+### Test lock (tests sharing a name never run at the same time)
+
+```sel
+	@lock {name} [{name}...]
+where
+	at script level the whole script holds the lock; directly inside a subtest, that subtest holds it while it runs
+Examples :-
+	@lock db
+	@lock db, mail-server
+```
+
+Names use letters, digits and `_ . : -`. In a suite run, a script waits for its locks before it starts and keeps them until its browser is closed (the single-script run and the debugger skip script-level locks); a subtest takes its own only while it runs (a name the script already holds is not taken twice), and only names that sort after the ones its script holds, so nested locks can't deadlock. Within one run, the same names on API cases (`"locks": ["db"]`) exclude those cases too, across workers, browser contexts and distributed nodes. See [Keep tests apart with locks](../how-to/filter-and-shard.md#keep-tests-apart-with-locks).
+
 ### Single line comment
 
 ```sel

@@ -48,6 +48,11 @@ public final class RunOverrides {
         RunOverrides.updateSnapshots = b;
     }
 
+    /** Δ236: --shuffle seed for this run (null = no shuffle); see com.gatf.order.RunOrder. */
+    public static void setShuffle(Long seed) {
+        com.gatf.order.RunOrder.set(seed);
+    }
+
     /** M7: --shard i/n (null = every file). Throws IllegalArgumentException for a malformed spec. */
     public static void setShard(String spec) {
         RunOverrides.shard = ShardSplitter.parse(spec);

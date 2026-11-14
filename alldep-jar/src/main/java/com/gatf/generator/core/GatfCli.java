@@ -96,12 +96,20 @@ public final class GatfCli {
     				RunOverrides.setShard(t.shard);                                              // M7: --shard i/n
     				RunOverrides.setUpdateSnapshots(t.updateSnapshots);                          // M9
     				RunConsole.setFailOnWarned(t.failOnWarned);                                  // 6.0.0: --fail-on-warned (Δ234)
+    				if (t.shuffle) {
+    					// Δ236: --shuffle [seed]: print the seed so the order can be replayed; --watch / --matrix child runs reuse it
+    					long seed = t.shuffleSeed != null ? t.shuffleSeed : com.gatf.order.Shuffler.newSeed();
+    					RunOverrides.setShuffle(seed);
+    					args = TestCommandArgs.pinShuffle(args, seed);
+    					System.out.println(com.gatf.order.RunOrder.describe(seed));
+    				}
     				// Δ173: --env NAME selects the environment profile (else GATF_ENV, else the config's defaultProfile)
     				com.gatf.executor.env.EnvProfiles.setCliEnv(t.env);
     				com.gatf.executor.perf.LoadConfigOverlay.useForRun(t.loadConfig, new java.io.File(System.getProperty("user.dir")));   // Δ168: --load-config
     				TestFilter.activate(f);
     				String note = f.isEmpty() ? null : f.describe();
     				if (RunOverrides.shard() != null) note = (note == null ? "" : note + ", ") + RunOverrides.shard().describe();
+    				if (com.gatf.order.RunOrder.seed() != null) note = (note == null ? "" : note + ", ") + "shuffle seed " + com.gatf.order.RunOrder.seed();   // Δ236
     				RunConsole.setFilterNote(note);
     				RunConsole.setShard(RunOverrides.shard() == null ? null : RunOverrides.shard().toString());
     				if (t.reporters != null) {

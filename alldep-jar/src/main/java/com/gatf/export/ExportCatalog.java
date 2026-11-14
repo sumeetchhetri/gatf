@@ -99,6 +99,7 @@ public final class ExportCatalog {
         d("??-", "WaitTillElementVisibleOrInvisibleCommand", MAPPED, "");
         d("??~", "WaitTillElementVisibleOrInvisibleCommand", MAPPED, "");
         d("@call", "ExecSubTestCommand", MAPPED, "");
+        d("@lock", "LockCommand", UNSUPPORTED, "");   // Δ236: a GATF run-time lock
         d("[", "ValueListCommand", UNSUPPORTED, "");
         d("]", "EndValueListCommand", UNSUPPORTED, "");   // Δ221: its own class (was ValueCommand)
         d("a11y", "A11yCommand", UNSUPPORTED, "");

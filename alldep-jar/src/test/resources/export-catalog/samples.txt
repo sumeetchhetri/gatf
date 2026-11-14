@@ -39,6 +39,7 @@ type	type 'abc' id@q
 ??-	??- id@a
 ??~	??~ css@'h1' text ='Welcome'
 @call	func "fill"⏎{⏎click id@x⏎}⏎@call "fill"
+@lock	@lock db
 [	[⏎a⏎b⏎]
 ]	[⏎a⏎b⏎]
 a11y	a11y check

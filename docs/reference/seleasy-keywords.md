@@ -52,6 +52,7 @@ Every statement keyword the seleasy parser recognises, from [`commands.json`](..
 | `??-` | prefix | no | yes |  | `WaitTillElementVisibleOrInvisibleCommand` |
 | `??~` | prefix | no | yes |  | `WaitTillElementVisibleOrInvisibleCommand` |
 | `@call` | prefix | yes | no |  | `ExecSubTestCommand` |
+| `@lock` | prefix | yes | no |  | `LockCommand` |
 | `[` | prefix | no | yes |  | `ValueListCommand` |
 | `]` | prefix | no | yes |  | `EndValueListCommand` |
 | `a11y` | prefix | yes | no |  | `A11yCommand` |

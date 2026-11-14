@@ -156,9 +156,11 @@ public class DistributedGatfListener {
 								while(true) {
 									Object entry = RuntimeReportUtil.getDLEntry();
 									if(entry!=null) {
+										synchronized (oos) {   // Δ236: lease requests share this stream
 										oos.writeInt(Command.LOAD_TESTS_RES.ordinal());
 										DistributedAcceptanceContext.ser(oos, entry);
 										oos.flush();
+										}
 									}
 									Thread.sleep(500);
 								}
@@ -167,9 +169,11 @@ public class DistributedGatfListener {
 								while((entry=RuntimeReportUtil.getDLEntry())!=null)
 								{
 									if(entry!=null) {
+										synchronized (oos) {   // Δ236: lease requests share this stream
 										oos.writeInt(Command.LOAD_TESTS_RES.ordinal());
 										DistributedAcceptanceContext.ser(oos, entry);
 										oos.flush();
+										}
 									}
 								}
 							}
@@ -199,7 +203,16 @@ public class DistributedGatfListener {
 					    throw new RuntimeException("Invalid java version found");
 					}
 					
-					DistributedTestStatus report = mojo.handleDistributedTests(context, tContext);
+					// Δ236: this node's test locks lease through the coordinator while the tests run
+					com.gatf.order.LeaseWire.Client leases = new com.gatf.order.LeaseWire.Client(ois, oos, Command.LEASE_REQ.ordinal(), Command.LEASE_RES.ordinal(), s -> logger.info(s));
+					com.gatf.order.TestLocks.Lease prevLease = com.gatf.order.TestLocks.useLease(leases);
+					DistributedTestStatus report;
+					try {
+						report = mojo.handleDistributedTests(context, tContext);
+					} finally {
+						com.gatf.order.TestLocks.useLease(prevLease);
+						leases.close();
+					}
 					mojo.shutdown();
 					Thread.sleep(2000);
 					
@@ -268,9 +281,11 @@ public class DistributedGatfListener {
                                         String sentry = context1.getNode() + "|" + entry;
                                         entry = sentry;
                                     }
+                                    synchronized (oos) {   // Δ236: lease requests share this stream
                                     oos.writeInt(Command.LOAD_TESTS_RES.ordinal());
                                     DistributedAcceptanceContext.ser(oos, entry);
                                     oos.flush();
+                                    }
                                 }
                                 Thread.sleep(500);
                             }
@@ -283,9 +298,11 @@ public class DistributedGatfListener {
                                         String sentry = context1.getNode() + "|" + entry;
                                         entry = sentry;
                                     }
+                                    synchronized (oos) {   // Δ236: lease requests share this stream
                                     oos.writeInt(Command.LOAD_TESTS_RES.ordinal());
                                     DistributedAcceptanceContext.ser(oos, entry);
                                     oos.flush();
+                                    }
                                 }
                             }
                         }
@@ -386,7 +403,14 @@ public class DistributedGatfListener {
                         DistributedTraces.Collector traceCol = protocol>=DistributedTraces.TRACE_PROTOCOL ? DistributedTraces.open(context.getNode(), "DRun-" + tContext.getIndex()) : null;
                         DistributedTestStatus report;
                         try {
-                            report = mojo.handleDistributedSeleniumTests(context, tests, tContext);
+                            com.gatf.order.LeaseWire.Client leases = new com.gatf.order.LeaseWire.Client(ois, oos, Command.LEASE_REQ.ordinal(), Command.LEASE_RES.ordinal(), s -> logger.info(s));   // Δ236
+                            com.gatf.order.TestLocks.Lease prevLease = com.gatf.order.TestLocks.useLease(leases);
+                            try {
+                                report = mojo.handleDistributedSeleniumTests(context, tests, tContext);
+                            } finally {
+                                com.gatf.order.TestLocks.useLease(prevLease);
+                                leases.close();
+                            }
                         } finally {
                             if(traceCol!=null) traceCol.close();
                         }

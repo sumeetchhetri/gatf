@@ -26,6 +26,7 @@ import java.util.List;
  *             [--trace off|on|retain-on-failure|on-first-retry] [--retries N] [--workers N|N%] [--shard i/n] [--forbid-only] [--update-snapshots]
  *             [--watch] [--changed git-range [--explain] [--coverage-run dir] [--source-maps dir]] [--env NAME]
  *             [--matrix spec.json|profiles=a,b;browsers=x,y] [--fail-on-warned] [--last-failed[=warned] [--from report]]
+ *             [--shuffle [seed]]
  * </pre>
  * The config defaults to gatf-config.json, else gatf-config.xml, in the working directory. Whether the suite is
  * API or UI comes from the config's isSeleniumExecutor, exactly as for -executor / -selenium. Pure parsing; no side
@@ -71,13 +72,17 @@ public final class TestCommandArgs {
     public String lastFailed;
     /** Δ235: --from &lt;report.json|junit.xml&gt;: the report --last-failed reads (default: the config's out/gatf-results.json). */
     public String from;
+    /** Δ236: --shuffle [seed]: run scripts, top-level @call runs and API cases in a seeded random order. */
+    public boolean shuffle;
+    /** Δ236: the seed given to --shuffle (null with a bare --shuffle: gatf test picks one and prints it). */
+    public Long shuffleSeed;
 
     public static final String USAGE =
             "gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--focus RE]... [--reporter junit,json,github,docs|none]\n"
           + "          [--trace off|on|retain-on-failure|on-first-retry] [--retries N] [--workers N|N%] [--shard i/n] [--forbid-only]\n"
           + "          [--update-snapshots] [--watch] [--changed <git-range> [--explain] [--coverage-run dir] [--source-maps dir]]\n"
           + "          [--env NAME] [--load-config file] [--matrix <spec.json|profiles=a,b;browsers=x,y>] [--fail-on-warned]\n"
-          + "          [--last-failed[=warned] [--from <gatf-results.json|gatf-junit.xml>]]";
+          + "          [--last-failed[=warned] [--from <gatf-results.json|gatf-junit.xml>]] [--shuffle [seed]]";
 
     /** Parses {@code args} (everything after "test"). Throws IllegalArgumentException with a usage message on error. */
     public static TestCommandArgs parse(String[] args, File cwd) {
@@ -114,6 +119,14 @@ public final class TestCommandArgs {
                 case "--matrix":                   a.matrix = val(args, i, s, v); break;          // Δ175: data-matrix run
                 case "--last-failed":              a.lastFailed = com.gatf.rerun.FailedSelection.Mode.of(v).name().toLowerCase(java.util.Locale.ROOT); continue;   // Δ235: a flag, =warned optional
                 case "--from":                     a.from = val(args, i, s, v); break;            // Δ235: the report --last-failed reads
+                case "--shuffle":                                                                   // Δ236: optional numeric seed
+                    a.shuffle = true;
+                    if (v != null) {
+                        a.shuffleSeed = com.gatf.order.Shuffler.parseSeed(v, s);
+                    } else if (i + 1 < args.length && args[i + 1].matches("[+-]?[0-9]+")) {
+                        a.shuffleSeed = com.gatf.order.Shuffler.parseSeed(args[++i], s);
+                    }
+                    continue;
                 default:
                     if (s.startsWith("-")) throw new IllegalArgumentException("Unknown option " + s + "\n" + USAGE);
                     if (a.config != null) throw new IllegalArgumentException("Only one config file may be given (got " + a.config + " and " + s + ")\n" + USAGE);
@@ -149,6 +162,26 @@ public final class TestCommandArgs {
             if (!a.focus.isEmpty()) throw new IllegalArgumentException("--last-failed and --focus can't be combined (use --grep / --tag to narrow it)");
         }
         return a;
+    }
+
+    /**
+     * Δ236: {@code args} with every {@code --shuffle [seed]} replaced by {@code --shuffle=<seed>}, so the child runs of
+     * --watch and --matrix replay the same order as the seed this run printed.
+     */
+    public static String[] pinShuffle(String[] args, long seed) {
+        List<String> out = new ArrayList<String>();
+        for (int i = 0; i < args.length; i++) {
+            String s = args[i];
+            if (s.equals("--shuffle")) {
+                if (i + 1 < args.length && args[i + 1].matches("[+-]?[0-9]+")) i++;
+                out.add("--shuffle=" + seed);
+            } else if (s.startsWith("--shuffle=")) {
+                out.add("--shuffle=" + seed);
+            } else {
+                out.add(s);
+            }
+        }
+        return out.toArray(new String[out.size()]);
     }
 
     private static String val(String[] args, int i, String opt, String inline) {

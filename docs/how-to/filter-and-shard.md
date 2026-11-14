@@ -55,6 +55,43 @@ In the web console, **Re-run failed** on the Reports view, and on the Execute vi
 
 `--workers N` (`-j N`, or `N%` of the CPU cores) overrides `numConcurrentExecutions` for one run. UI scripts run file-parallel on that many workers; with `browserContexts: worker` each worker reuses one browser ([browser contexts](browser-contexts.md)).
 
+## Shuffle the order
+
+`--shuffle` runs the tests in a random order, so a test that only passes after another one shows up. The seed is printed, and `--shuffle <seed>` replays the same order:
+
+```bash
+gatf test --shuffle          # Shuffle seed 4821 (replay this order with --shuffle 4821)
+gatf test --shuffle 4821     # the same order again
+```
+
+A number right after `--shuffle` is read as the seed, so put a config file whose name is only digits before `--shuffle`, or write the seed as `--shuffle=4821`.
+
+What moves: UI scripts; runs of adjacent top-level `@call` lines in a script (a statement between two calls keeps them apart); API test files, and the cases inside each file. What stays: the auth case runs first; cases with an explicit `sequence` keep their order and run after the others; a `relatedTestName` dependency still runs with its case; and a config that sets `isOrderByFileName` or `orderedFiles` keeps its API order. With `--grep` or `--shard`, what is left keeps its relative order (cases with duplicate names in one file aside), and `gatf-results.json` records the seed as `summary.shuffleSeed`.
+
+## Keep tests apart with locks
+
+Within one run, tests that share a lock name never run at the same time, on any worker, browser context, simulated user or distributed node of that run (separate `gatf test` processes, such as `--shard` slices on different machines, don't see each other's locks). In a `.sel` file, put `@lock` at script level (the whole script holds it) or directly in a subtest (only that subtest holds it):
+
+```sel
+open chrome
+@lock account
+goto "https://example.com/account"
+@call "change plan"
+subtest "change plan"
+{
+    @lock billing-api
+    click id@"plan"
+}
+```
+
+On an API case, list the names in `locks`:
+
+```json
+[{ "name": "reset-account", "url": "/account/reset", "method": "POST", "expectedResCode": 200, "locks": ["account"] }]
+```
+
+A test waits for its locks before it starts (the console says `[lock] … is waiting for lock 'account'`). Several names are taken in name order, and a subtest may only add names that sort after the script's (script `account`, then subtest `billing-api` is fine; script `shared-account`, then subtest `billing` would fail the subtest with `nested locks must be taken in name order`; put both on the script instead), so locks never deadlock. The single-script run from the web console and the debugger apply subtest locks but not script-level ones, and running one API case on its own from the web console ignores its `locks`. Lock names are checked when the suite loads: an invalid one stops the run before any request, even in a case that `--grep` would leave out. On a distributed run the coordinator grants each lock as a lease: a node that disconnects gives its locks back at once, and one that hangs loses them after `-Dgatf.lock.leaseSeconds` (60 by default) without renewal, after which another test may run while the hung one is still going.
+
 ## Shard across machines
 
 `--shard i/n` runs slice `i` of `n` (1-based). Files are split by a hash of their path, so every machine computes the same split. Merge the slices' output folders afterwards:

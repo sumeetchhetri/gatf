@@ -292,6 +292,7 @@ CSV rows. GATF discovers every file under `testCaseDir` (ordered by file name wh
 | `numberOfExecutions` | Performance mode: run N times and report timings |
 | `perfConfig` | Hand the case to a load tool: `type` (`wperfk`, the default choice; `vegeta`, `autocannon`, `wrk`, `wrk2`, or a plugins/ engine), `threads`, `connections`, `durationSeconds`, `rate`, `timeout`, `filePath` |
 | `relatedTestName` | Run another named case as a dependency |
+| `locks` | Lock names (`["db"]`): cases and seleasy tests (`@lock`) that share a name never run at the same time, across simulated users, workers and distributed nodes ([locks](how-to/filter-and-shard.md#keep-tests-apart-with-locks)) |
 | `executeOnCondition` | Velocity expression; when false the case is skipped (the condition is recorded as the reason) |
 | `preWaitMs`, `postWaitMs` | Delays around the call |
 | `preExecutionDataSourceHookName`, `postExecutionDataSourceHookName` | Run a data-source hook (e.g. SQL setup/cleanup) around the call |

@@ -269,6 +269,17 @@ public class TestCase implements Serializable {
 	/** Δ185: read-only database checks: run after the response is validated (API cases) or as the case itself (`caseType="db"`); each is a query on a configured data source with a row count and column checks, optionally polled `within` a window. A failure fails the case with `DbAssertionFailed`. */
 	private List<com.gatf.db.check.DbAssertion> dbAssertions;
 	
+	/** Δ236: named locks: cases (and seleasy tests with `@lock`) that share a name never run at the same time, across simulated users, workers and distributed nodes. Names use letters, digits and `_ . : -`. */
+	private List<String> locks;
+	
+	public List<String> getLocks() {
+		return locks;
+	}
+
+	public void setLocks(List<String> locks) {
+		this.locks = locks;
+	}
+	
 	public String getCaseType() {
 		return caseType;
 	}
@@ -1274,6 +1285,7 @@ public class TestCase implements Serializable {
 		this.stream = other.stream;   // Δ166
 		this.caseType = other.caseType;   // Δ185
 		this.dbAssertions = com.gatf.db.check.DbAssertion.copy(other.dbAssertions);   // Δ185
+		this.locks = other.locks==null ? null : new ArrayList<String>(other.locks);   // Δ236
 	}
 
 	@Override

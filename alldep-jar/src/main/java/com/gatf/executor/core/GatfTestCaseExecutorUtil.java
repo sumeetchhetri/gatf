@@ -360,10 +360,17 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
         this.context = context;
     }
 
+    // Δ236: --shuffle keeps the auth case first and cases with an explicit sequence in their order
+    private final Set<TestCase> shuffleFront = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<TestCase, Boolean>());
+    private final Set<TestCase> shufflePinned = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<TestCase, Boolean>());
+
     private void sortAndOrderTestCases(List<TestCase> allTestCases, GatfExecutorConfig configuration) {
         List<TestCase> pretestcases = new ArrayList<TestCase>();
         List<TestCase> posttestcases = new ArrayList<TestCase>();
+        shuffleFront.clear();   // Δ236
+        shufflePinned.clear();
         for (TestCase testCase : allTestCases) {
+            if (testCase.getSequence() > 0) shufflePinned.add(testCase);   // Δ236: an explicit sequence, before numbering
             if ((testCase.getUrl() != null && testCase.getUrl().equalsIgnoreCase(configuration.getAuthUrl())) || configuration.isSoapAuthTestCase(testCase)) {
                 pretestcases.add(testCase);
             }
@@ -390,6 +397,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
         allTestCases.clear();
         allTestCases.addAll(pretestcases);
         allTestCases.addAll(posttestcases);
+        shuffleFront.addAll(pretestcases);   // Δ236
 
         int sequence = 0;
         for (TestCase testCase : allTestCases) {
@@ -768,6 +776,16 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                 throw new ShardSplitter.EmptyShardException("No UI scripts in " + shard.describe() + " (" + configuration.getSeleniumScripts().length + " script(s) over " + shard.total + " shards)");
             }
             configuration.setSeleniumScripts(mine.toArray(new String[mine.size()]));
+        }
+
+        if (com.gatf.order.RunOrder.seed() != null && configuration.getRetryCounter() <= 1 && configuration.getSeleniumScripts() != null
+                && configuration.getSeleniumScripts().length > 1) {
+            // Δ236: `gatf test --shuffle [seed]`: scripts in seeded order (first round only: retries re-run failures as listed)
+            String tcDir = configuration.getTestCaseDir() == null ? null : context.getResourceFile(configuration.getTestCaseDir()).getAbsolutePath();
+            List<String> order = com.gatf.order.Shuffler.order(java.util.Arrays.asList(configuration.getSeleniumScripts()), com.gatf.order.RunOrder.seed(),
+                    p -> ShardSplitter.relativeTo(p, tcDir));
+            configuration.setSeleniumScripts(order.toArray(new String[order.size()]));
+            logger.info(com.gatf.order.RunOrder.describe(com.gatf.order.RunOrder.seed()));
         }
 
         if(configuration.getSeleniumScripts()==null || configuration.getSeleniumScripts().length==0) {
@@ -1249,9 +1267,12 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                 
                 long start = System.currentTimeMillis();
                 List<SeleniumTestSession> sessions = null;
+                com.gatf.order.TestLocks.Held scriptLocks = com.gatf.order.TestLocks.NONE;   // Δ236: `@lock` at script level, until the browser is gone
+                try {
                 try {
                 	System.out.println("[" +Thread.currentThread().getName()+"]=======================Started execution gatf test case " + dyn.getName() + "=======================");
                     summLst.put((String) retvals[0], new LinkedHashMap<String, List<Object[]>>());
+                    scriptLocks = dyn.lockScript();   // a lock failure is this script's failed result (FailureException)
                     sessions = dyn.execute(lp, path);
                 } catch (FailureException e) {
                     sessions = dyn.get__sessions__();
@@ -1264,6 +1285,9 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                 	System.out.println("[" +Thread.currentThread().getName()+"]=======================Completed execution gatf test case " + dyn.getName() + "=======================");
                 }
                 dyn.quitAll();
+                } finally {
+                    scriptLocks.close();
+                }
                 
                 List<ImmutableTriple<SeleniumTestResult, String, String>> failDetails = new ArrayList<>();
                 //Table table = TestFileReporter.start((String)retvals[0] + " [Time - " + (System.currentTimeMillis()-start)/1000 + " sec]", i==0, document, csvdoc);
@@ -1610,6 +1634,13 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
 
         Set<String> relativeFileNames = new HashSet<String>();
         List<TestCase> allTestCases = getAllTestCases(context, relativeFileNames, files);
+        for (TestCase tc : allTestCases) {
+            try {
+                com.gatf.order.TestLocks.names(tc.getLocks());   // Δ236: a bad lock name stops the run before it starts
+            } catch (IllegalArgumentException e) {
+                throw new RuntimeException("Test case " + tc.getName() + " (" + tc.getSourcefileName() + "): " + e.getMessage(), e);
+            }
+        }
         if (TestFilter.isActive()) {
             // Q5: `gatf test --grep/--tag` selection; relatedTestName dependencies of selected tests are kept
             allTestCases = TestFilter.active().select(allTestCases,
@@ -1656,6 +1687,19 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
             }
         }
         allTestCases = tempTestCases;
+
+        if (com.gatf.order.RunOrder.seed() != null && allTestCases.size() > 1) {
+            // Δ236: `gatf test --shuffle [seed]`: test files, then the cases in each file, in seeded order; the auth case
+            // stays first, explicit sequences keep their order, relatedTestName dependents already run with their case
+            long seed = com.gatf.order.RunOrder.seed();
+            if (configuration.isOrderByFileName() || (configuration.getOrderedFiles() != null && configuration.getOrderedFiles().length > 0)) {
+                logger.info("--shuffle: the API order is a workflow (isOrderByFileName / orderedFiles), so it is not shuffled");
+            } else {
+                allTestCases = com.gatf.order.Shuffler.apiOrder(allTestCases, seed, shuffleFront::contains, shufflePinned::contains,
+                        TestCase::getSourcefileName, TestCase::getName);
+                logger.info(com.gatf.order.RunOrder.describe(seed));
+            }
+        }
 
         int numberOfRuns = 1;
         if (compareEnabledOnlySingleTestCaseExec) {
@@ -2244,7 +2288,9 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                 logger.info(testCase.toString());
             }
 
-            success = handleTestCaseExecution(testCase, testCaseExecutorUtil, onlySingleTestCaseExec, dorep, isFetchFailureLogs, reportHandler);
+            try (com.gatf.order.TestLocks.Held locks = com.gatf.order.TestLocks.acquire(testCase.getLocks(), testCase.getName())) {   // Δ236: "locks"
+                success = handleTestCaseExecution(testCase, testCaseExecutorUtil, onlySingleTestCaseExec, dorep, isFetchFailureLogs, reportHandler);
+            }
 
             if (success) {
                 logger.info("Successfully ran acceptance test " + testCase.getName() + "/" + testCase.getDescription());
@@ -2571,7 +2617,10 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
             for (int i = 0; i < tests.size(); i++) {
                 SeleniumTest dyn = tests.get(i).copy(context, index + 1);
                 List<SeleniumTestSession> result = null;
+                com.gatf.order.TestLocks.Held scriptLocks = com.gatf.order.TestLocks.NONE;   // Δ236: `@lock` at script level
                 try {
+                try {
+                    scriptLocks = dyn.lockScript();   // a lock failure is this script's failed result (FailureException)
                     result = dyn.execute(lp, path);
                     lglist.add(result);
                 } catch (FailureException e) {
@@ -2582,6 +2631,9 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                     lglist.add(dyn.get__sessions__());
                 }
                 dyn.quitAll();
+                } finally {
+                    scriptLocks.close();
+                }
             }
             return lglist;
         }
