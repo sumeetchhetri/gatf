@@ -31,6 +31,7 @@ login → login.spec.ts  {statements=18, exported=18, todo=0, notes=5}
 | `goto`, `back`, `forward`, `refresh` | `page.goto` / `goBack` / `goForward` / `reload` | `driver.navigate()` |
 | `click`, `dblclick`, `hover`, `type`, `clear`, `select`, `upload`, `submit`, `scroll` | locator actions (`click`, `fill`, `selectOption`, `setInputFiles`, …) | `WebElement` actions after a wait |
 | `role@`, `label@`, `placeholder@`, `testid@`, `alt@`, `title@`, `text@=` | `getByRole`, `getByLabel`, `getByPlaceholder`, `getByTestId`, `getByAltText`, `getByTitle`, `getByText` | seleasy's own resolver, embedded in the class |
+| `relative tag@<t> above\|below\|leftof\|rightof\|near <anchor>` | not exported: a TODO (Playwright has no equivalent) | `RelativeLocator.with(By.tagName(…)).above` / `below` / `toLeftOf` / `toRightOf` / `near`, from the anchor's first match |
 | `??`, `??N`, `??+`, `??-`, `wait for`, `wait till visible`, `waitready` | web-first `expect(…)` | explicit waits polling up to the element timeout |
 | `??~` soft assertions | `expect.soft` | collected and reported at the end of the test |
 | `subtest`, `@call`, `func` | local async functions; a subtest runs as `test.step` | methods |

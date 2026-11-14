@@ -1,0 +1,36 @@
+// Δ237 export corpus (playwright): relative locators have no Playwright equivalent, so every relative line is a TODO that
+// names the reason (the Selenium Java export maps them: export-corpus/selenium-java/19-relative.sel).
+open chrome
+goto ${baseUrl}/index.html
+var anchorId 'header'
+click relative tag@input rightof label@Email
+dblclick relative tag@td near testid@total
+hover relative tag@button above css@.footer
+clear relative tag@input leftof role@button[name='Go']
+submit relative tag@form below text@=Checkout
+type 'abc' relative tag@input below label@'Email address'
+nowait type 'fast' relative tag@input below id@$v{anchorId}
+click! relative tag@a rightof text@Terms
+select text@IN relative tag@select rightof label@Country
+select last relative tag@select below xpath@//h2
+upload 'files/a.txt' relative tag@input below name@uploader
+?? relative tag@span near testid@total
+??10 relative tag@input rightof label@Email click
+??5 relative tag@input below placeholder@Search type 'shoes'
+?? relative tag@span near testid@total text ='42'
+?? relative tag@a below linktext@Help attr@href %help%
+??~ relative tag@em near alt@Logo text ='new'
+??+ relative tag@div below class@spinner
+wait for relative tag@li below role@heading[name=Orders]
+if relative tag@button rightof label@Email
+{
+    click relative tag@button rightof label@Email
+}
+else if relative tag@button leftof partiallinktext@More
+{
+    click id@more
+}
+ifnot relative tag@p above title@Close
+{
+    click id@close
+}

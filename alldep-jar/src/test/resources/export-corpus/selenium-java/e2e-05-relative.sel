@@ -1,0 +1,18 @@
+// Δ237 export e2e (selenium-java only): relative locators against the fixture page; run by ExportSeleniumCompileTest.
+open chrome
+goto ${baseUrl}/index.html
+emulate viewport 1200 800
+?? relative tag@h2 below role@heading[name=Welcome] text ='Orders (3)'
+?? relative tag@h1 above text@'Order placed' text ='Welcome'
+?? relative tag@span below id@profile text ='3'
+type 'rel@x.y' relative tag@input rightof id@email
+?? id@q attr@value ='rel@x.y'
+if relative tag@select rightof id@q
+{
+    click id@subscribe
+}
+?? id@subscribe selected ='true'
+??+ relative tag@div near id@no-such-anchor
+??5 relative tag@button below id@banner
+click relative tag@button below id@banner
+??+ relative tag@button below id@banner

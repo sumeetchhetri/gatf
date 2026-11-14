@@ -1,0 +1,34 @@
+// Q1 codegen keyword corpus - transpiled by CodegenGoldenTest only (never executed).
+// Δ237 relative locators (relative tag@<t> above|below|leftof|rightof|near <anchor>) with every verb, ?? and if,
+// plain and semantic anchors; the Selenium Java export maps them to RelativeLocator, Playwright keeps a TODO.
+open chrome
+goto https://example.com/
+click relative tag@input rightof label@Email
+dblclick relative tag@td near testid@total
+doubleclick relative tag@td below id@header
+hover relative tag@button above css@.footer
+clear relative tag@input leftof role@button[name='Go']
+submit relative tag@form below text@=Checkout
+type 'abc' relative tag@input below label@'Email address'
+sendkeys 'xyz' relative tag@textarea below name@comment
+select text@IN relative tag@select rightof label@Country
+select index@2 relative tag@select below xpath@//h2
+upload 'files/a.txt' relative tag@input below id@uploader
+?? relative tag@span near testid@total
+??10 relative tag@input rightof label@Email click
+?? relative tag@button below class@summary click
+??5 relative tag@input below placeholder@Search type 'shoes'
+?? relative tag@span near testid@total text ='42'
+?? relative tag@a below linktext@'Help' attr@href %help%
+??~ relative tag@em near alt@Logo text ='new'
+??+ relative tag@div below id@spinner
+wait for relative tag@li below role@heading[name=Orders]
+wait till visible relative tag@div near title@Close
+if relative tag@button rightof label@Email
+{
+    click relative tag@button rightof label@Email
+}
+ifnot relative tag@a above partiallinktext@More
+{
+    click id@more
+}

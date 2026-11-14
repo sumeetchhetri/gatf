@@ -107,7 +107,7 @@ A relative locator finds an element by where it is on the page, relative to an a
 relative tag@<target tag> above|below|leftof|rightof|near <anchor locator>
 ```
 
-The target is always a tag (`tag@input`, `tag@button`, `tag@span`); the anchor can be any locator, including a semantic one. It works everywhere a locator does: with every action, after `??`, and with a property check.
+The target is always a tag (`tag@input`, `tag@button`, `tag@span`); the anchor can be any locator, including a semantic one. It works with every action verb (`click`, `type`, `select`, `upload`, …), after `??`, with a property check and in an `if` condition; `#tv`, `hoverclick` and `ele-screenshot` take a one-word locator only.
 
 ```sel title="relative.sel"
 open chrome
@@ -116,10 +116,10 @@ type 'alice@example.com' relative tag@input rightof label@Email
 click relative tag@button below role@heading[name='Payment']
 ??10 relative tag@input rightof label@'Card number'
 ?? relative tag@span near testid@total text ="₹1,800"
-select 'IN' relative tag@select rightof label@Country
+select text@IN relative tag@select rightof label@Country
 ```
 
-Relative locators use Selenium's relative locators, so "near" means within 50 pixels and the directions compare the elements' boxes. They are not exported to Playwright or Selenium Java (the line becomes a TODO); prefer a semantic locator when one identifies the element.
+Relative locators use Selenium's relative locators, so "near" means within 50 pixels and the directions compare the elements' boxes. `gatf export selenium-java` keeps them: `RelativeLocator.with(By.tagName("input")).toRightOf(…)` from the anchor's first match, so a missing anchor still means "not found yet" ([Export scripts](export-scripts.md)). Playwright has no equivalent, so the Playwright export keeps the line as a TODO; prefer a semantic locator when one identifies the element.
 
 ## Test ids
 

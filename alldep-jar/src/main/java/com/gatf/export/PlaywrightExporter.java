@@ -622,6 +622,10 @@ public final class PlaywrightExporter implements Exporter {
         private String all(Locator l, int lineNo) {
             if (l == null) throw new Unmappable("no locator");
             if (l.unsupported != null) throw new Unmappable("locator " + l.raw + ": " + l.unsupported);
+            if (l.isRelative()) {   // Δ237
+                throw new Unmappable("relative locator: " + ExportCatalog.locatorPrefix("playwright", "relative").note
+                        + "; name the element with a semantic locator, or export to Selenium Java");
+            }
             String base = base(l, lineNo);
             if (l.semantic != null && !"role".equals(l.semantic.get("kind")) && !Boolean.TRUE.equals(l.semantic.get("includeHidden"))) {
                 return base + ".filter({ visible: true })";

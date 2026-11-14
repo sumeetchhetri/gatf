@@ -246,6 +246,42 @@ public final class ExportCatalog {
         o(sj, "timeout", PARTIAL, "first value only (the element timeout); the if-timeout and poll granularity are not exported");
     }
 
+    /**
+     * Δ237: the export decision for each find-expression prefix of FindCommand ({@code eval}, {@code browser-scope},
+     * {@code session-scope}, {@code relative}). They are not statement keywords, so commands.json does not list them;
+     * {@code ExportCatalogAuditTest} checks each decision against both exporters. Shared table, then per-backend overrides.
+     */
+    private static final Map<String, Entry> PREFIXES = new LinkedHashMap<String, Entry>();
+    private static final Map<String, Map<String, Entry>> PREFIX_OVERRIDES = new LinkedHashMap<String, Map<String, Entry>>();
+
+    private static void prefix(String backend, String prefix, Decision decision, String note) {
+        Map<String, Entry> m = backend == null ? PREFIXES : PREFIX_OVERRIDES.computeIfAbsent(backend, k -> new LinkedHashMap<String, Entry>());
+        if (backend != null && !PREFIXES.containsKey(prefix)) throw new IllegalStateException("override for prefix '" + prefix + "', which has no shared decision");
+        if (m.put(prefix, new Entry(prefix, "FindCommand", decision, note)) != null) throw new IllegalStateException("duplicate decision for prefix '" + prefix + "'");
+    }
+
+    static {
+        prefix(null, "eval", UNSUPPORTED, "a Java expression evaluated by the transpiled test");
+        prefix(null, "browser-scope", UNSUPPORTED, "multi-browser sessions");
+        prefix(null, "session-scope", UNSUPPORTED, "multi-browser sessions");
+        prefix(null, "relative", UNSUPPORTED, "no Playwright equivalent (its layout selectors are legacy and measure differently)");
+        prefix("selenium-java", "relative", MAPPED,
+                "RelativeLocator.with(By.tagName(t)).above / below / toLeftOf / toRightOf / near(the anchor's first match), as seleasy runs it");
+    }
+
+    /** Δ237: every find-expression prefix with its decision for {@code backend}. */
+    public static Map<String, Entry> locatorPrefixes(String backend) {
+        Map<String, Entry> out = new LinkedHashMap<String, Entry>(PREFIXES);
+        Map<String, Entry> o = PREFIX_OVERRIDES.get(backend);
+        if (o != null) out.putAll(o);
+        return Collections.unmodifiableMap(out);
+    }
+
+    /** Δ237: the decision for one find-expression prefix on {@code backend}, or null for a word that is not a prefix. */
+    public static Entry locatorPrefix(String backend, String prefix) {
+        return prefix == null ? null : locatorPrefixes(backend).get(prefix.toLowerCase(java.util.Locale.ROOT));
+    }
+
     private ExportCatalog() {}
 
     /** Backend ids with overrides. */

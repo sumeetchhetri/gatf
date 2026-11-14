@@ -158,6 +158,33 @@ class ExportCatalogAuditTest {
         p(sj, "var", "var v @myplugin x", Level.UNSUPPORTED, "Java expression value");
     }
 
+    /** Δ237: one statement per find-expression prefix (line 3 of {@link #script}). */
+    static final Map<String, String> PREFIX_SAMPLES = Map.of(
+            "eval", "click eval \"a\"==\"a\"",
+            "browser-scope", "click browser-scope b2 id@x",
+            "session-scope", "click session-scope s2 id@x",
+            "relative", "click relative tag@input rightof label@Email");
+
+    @Test
+    void everyLocatorPrefixDecisionMatchesWhatTheExporterDoes() {
+        List<String> problems = new ArrayList<String>();
+        for (String backend : Exporters.ids()) {
+            Map<String, ExportCatalog.Entry> prefixes = ExportCatalog.locatorPrefixes(backend);
+            assertEquals(new TreeSet<String>(PREFIX_SAMPLES.keySet()), new TreeSet<String>(prefixes.keySet()), backend + ": prefixes without a sample");
+            for (ExportCatalog.Entry e : prefixes.values()) {
+                String src = script("", PREFIX_SAMPLES.get(e.keyword));
+                ExportResult r = Exporters.export(backend, "t", src, new ExportOptions());
+                boolean todo = !at(r, 3, Level.UNSUPPORTED).isEmpty() && todoLine(r, PREFIX_SAMPLES.get(e.keyword));
+                if (e.decision == Decision.UNSUPPORTED && !todo) problems.add(backend + " prefix '" + e.keyword + "' is UNSUPPORTED but exported:\n" + r.content);
+                if (e.decision == Decision.MAPPED && !at(r, 3, Level.UNSUPPORTED).isEmpty()) problems.add(backend + " prefix '" + e.keyword + "' is MAPPED but became a TODO: " + r.report());
+            }
+        }
+        assertEquals(Decision.MAPPED, ExportCatalog.locatorPrefix(SeleniumJavaExporter.ID, "RELATIVE").decision);
+        assertEquals(Decision.UNSUPPORTED, ExportCatalog.locatorPrefix("playwright", "relative").decision);
+        assertTrue(ExportCatalog.locatorPrefix("playwright", "relative").note.contains("no Playwright equivalent"));
+        assertTrue(problems.isEmpty(), String.join("\n", problems));
+    }
+
     @Test
     void everyPartialDecisionHasATestForWhatItLeavesOut() {
         for (String backend : Exporters.ids()) {
