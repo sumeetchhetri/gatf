@@ -19,10 +19,12 @@
 // in-browser click did nothing — the gap was the click -> resolve -> navigate path. That path is
 // now pure (navResolve.ts, injectable resolver + hooks) so it is exercised here without a browser.
 //
-// The module is dependency-free TypeScript; we bundle it with the local esbuild to an ESM file and
+// The module is dependency-free TypeScript; we bundle it with a local bundler to an ESM file and
 // import it. Run: node tools/smoke/test-nav-wiring.mjs   (or via tools/smoke/run-smoke.sh)
+// Δ240b: the frontend's Vite 8 bundles with rolldown and no longer installs esbuild, so this test was always
+// "skipped"; it now uses the frontend's rolldown, or esbuild where one is installed (frontend or vscode-extension).
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -30,10 +32,19 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../..');
 const src = join(repo, 'frontend/src/editor/navResolve.ts');
-const esbuild = join(repo, 'frontend/node_modules/.bin/esbuild');
 const out = join(mkdtempSync(join(tmpdir(), 'navtest-')), 'navResolve.mjs');
 
-execFileSync(esbuild, [src, '--bundle', '--format=esm', '--platform=neutral', `--outfile=${out}`], {
+const bundlers = [
+  [join(repo, 'frontend/node_modules/.bin/esbuild'), [src, '--bundle', '--format=esm', '--platform=neutral', `--outfile=${out}`]],
+  [join(repo, 'frontend/node_modules/.bin/rolldown'), [src, '--format', 'esm', '--platform', 'neutral', '--file', out]],
+  [join(repo, 'vscode-extension/node_modules/.bin/esbuild'), [src, '--bundle', '--format=esm', '--platform=neutral', `--outfile=${out}`]],
+];
+const bundler = bundlers.find(([bin]) => existsSync(bin));
+if (!bundler) {
+  console.error('no bundler: run npm ci in frontend/ (rolldown) first');
+  process.exit(2);
+}
+execFileSync(bundler[0], bundler[1], {
   stdio: ['ignore', 'ignore', 'inherit'],
 });
 const { navTarget, stripEolComment, navigateForLine } = await import(pathToFileURL(out).href);

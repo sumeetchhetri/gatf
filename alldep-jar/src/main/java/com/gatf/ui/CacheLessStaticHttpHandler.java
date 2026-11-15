@@ -46,6 +46,9 @@ public class CacheLessStaticHttpHandler implements GatfHttpHandler {
 	protected final List<File> docRoots = new ArrayList<File>();
 	
 	private boolean isAuthMode = false;
+
+	/** Δ240b: see {@link #redirectBarePrefix()}. */
+	private boolean barePrefixRedirect = false;
 	
 	public CacheLessStaticHttpHandler(boolean isAuthMode, String docRoot) {
 		this.isAuthMode = isAuthMode;
@@ -77,10 +80,40 @@ public class CacheLessStaticHttpHandler implements GatfHttpHandler {
      */
     @Override
     public void service(GatfRequest request, GatfResponse response) throws Exception {
+        if (barePrefixRedirect && redirectToSlash(request, response)) {
+            return;
+        }
         String uri = relativeUri(request);
         if (uri == null || !handle(uri, request, response)) {
             ErrorPage.send(response, 404);
         }
+    }
+
+    /**
+     * Δ240b: the mount path without its slash ({@code /app}) answers {@code 301} to {@code /app/}, query kept, instead
+     * of 404. Opt-in per mount: the web console's {@code /app} mount uses it; the report files served through
+     * {@link GatfReportsHandler} keep their 404.
+     */
+    public CacheLessStaticHttpHandler redirectBarePrefix() {
+        this.barePrefixRedirect = true;
+        return this;
+    }
+
+    /** GET/HEAD of exactly the mount path: answers 301 to the path plus "/" and returns true. */
+    static boolean redirectToSlash(GatfRequest request, GatfResponse response) {
+        String cp = request.getContextPath();
+        if (cp == null || cp.isEmpty() || cp.equals("/") || !cp.equals(request.getRequestURI())) {
+            return false;
+        }
+        if (!Method.GET.equals(request.getMethod()) && !Method.HEAD.equals(request.getMethod())) {
+            return false;
+        }
+        String q = request.getQueryString();
+        String location = cp + "/" + (q == null || q.isEmpty() || q.indexOf('\r') >= 0 || q.indexOf('\n') >= 0 ? "" : "?" + q);
+        response.setStatus(301);
+        response.setHeader("Location", location);
+        response.setContentLength(0);
+        return true;
     }
 
     static String relativeUri(GatfRequest request) {
@@ -90,7 +123,8 @@ public class CacheLessStaticHttpHandler implements GatfHttpHandler {
         }
         String cp = request.getContextPath();
         if (cp != null && !cp.isEmpty()) {
-            // the prefix itself, without its slash ("/app"), was never served (Grizzly mapped it to an empty path): 404 as before
+            // the prefix itself, without its slash ("/app"), was never served (Grizzly mapped it to an empty path): 404 as
+            // before, unless the mount opted into redirectBarePrefix() (Δ240b), which answers before this
             if (uri.equals(cp) || !uri.startsWith(cp)) {
                 return null;
             }

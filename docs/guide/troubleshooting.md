@@ -79,10 +79,6 @@ With `autoWait`, an action waits until nothing covers the element. A modal, cook
 
 `gatf -validate-sel /full/path/to/script.sel gatf-config.xml /full/path/to/project` parses and compiles it and prints `SUCCESS` or `FAILURE`. Give full paths: a bare file name is looked up under `/workdir/`. It exits `0` on `SUCCESS` and `1` on `FAILURE`, so a CI step can run it as a gate.
 
-### `No func/subtest with that name found - #readfile`
-
-The statement is `readfile` without the `#` in 5.0.0.
-
 ### ``No func/subtest with that name found - clik; did you mean `click`?``
 
 The line starts with a word that is not a keyword, a func or a subtest, and is close to the keyword named. Fix the spelling, or declare the subtest or func if that is what you meant. `gatf -validate-sel` shows the same message without running the script.

@@ -34,7 +34,9 @@ import com.gatf.schedule.Scheduler;
  * Δ197: the signed webhook trigger, {@code POST /trigger/<scheduleId>}. Its authentication is the HMAC signature
  * (see {@link com.gatf.schedule.WebhookVerifier}), not the console login, so CI systems and git hosts can call it; it sets
  * no CORS headers. Bodies over 1 MiB answer 413. An unknown schedule, a schedule without a webhook, and a bad, missing,
- * stale or replayed signature all answer 401. TODO(Δ188): route through Δ188's shared request-auth helper at merge.
+ * stale or replayed signature all answer 401. The Δ188 guard already wraps this route ({@code UiGuard.guardAll}: Host rule
+ * only, Δ197a); the signature check stays in {@code WebhookVerifier}, which is stricter than
+ * {@code UiGuard.guardWebhook} (timestamp window, replay refusal, GitHub scheme), so it is not swapped for it (Δ240b).
  */
 public class GatfTriggerHandler implements GatfHttpHandler {
 

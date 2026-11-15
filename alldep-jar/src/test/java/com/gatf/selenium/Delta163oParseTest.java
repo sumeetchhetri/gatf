@@ -71,6 +71,22 @@ class Delta163oParseTest {
     }
 
     @Test
+    void hashReadfileCompiles() throws Exception {
+        // Δ240b: the 5.0.0 known issue said "`#readfile` does not compile"; parse alone (above) does not prove that, so
+        // run the whole -validate-sel path (transpile + ECJ) on both spellings
+        Path work = tmp.resolve("validate");
+        Files.createDirectories(work.resolve("tests"));
+        Files.copy(Paths.get("src/test/resources/codegen-corpus/gatf-config.xml"), work.resolve("gatf-config.xml"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        for (String kw : new String[] { "#readfile", "readfile" }) {
+            String name = (kw.startsWith("#") ? "hash" : "plain") + "-readfile.sel";
+            Files.write(work.resolve("tests").resolve(name), ("open chrome\n" + kw + " \"/tmp/x.txt\"\n{\n    exec @print(@line)\n}\n")
+                    .getBytes(StandardCharsets.UTF_8));
+            String res = Command.validateSel(new String[] { "-validate-sel", "tests" + File.separator + name, "gatf-config.xml", work.toString() }, null, false);
+            assertThat(res).as(kw).contains("\"SUCCESS\"");
+        }
+    }
+
+    @Test
     void hoverclickAwaitsTheClickTargetAfterTheHover() {
         CommandState st = new CommandState();
         st.autoWait = true;

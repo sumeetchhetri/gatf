@@ -38,9 +38,10 @@ import javax.crypto.spec.SecretKeySpec;
  * GitHub sends no timestamp, so a call is refused when its {@code X-GitHub-Delivery} id (required) or its signed body was
  * seen in the last 24 hours. A captured call older than that can be replayed: use the GATF scheme where that matters.
  *
- * <p>Signatures are compared in constant time ({@link MessageDigest#isEqual}). TODO(Δ188): when Δ188's shared
- * request-auth helper merges, the orchestrator routes the {@code /trigger} handler through it and keeps this class as the
- * HMAC check it calls.
+ * <p>Signatures are compared in constant time ({@link MessageDigest#isEqual}). The {@code /trigger} route already goes
+ * through Δ188's shared guard ({@code UiGuard.guardAll} gives it the Host rule, Δ197a); its authentication stays here,
+ * because {@code UiGuard.guardWebhook} checks a bare body HMAC with no timestamp, replay window or GitHub scheme
+ * (Δ240b: the old merge note is resolved).
  */
 public final class WebhookVerifier {
 

@@ -72,12 +72,14 @@ python3 tools/smoke/sel-lint.py --regen ${STRICT} "${LINT_FILES[@]}"
 note "lint passed (${#LINT_FILES[@]} scripts under ${SAMPLES})"
 
 # Editor logic unit test (seleasy cross-file nav wiring) — runs only when the frontend toolchain
-# is available (needs node + the local esbuild); skipped in a bare CI lint otherwise.
-if command -v node >/dev/null 2>&1 && [ -x frontend/node_modules/.bin/esbuild ]; then
+# is available (needs node + a local bundler: the frontend's rolldown, or esbuild); skipped in a bare CI lint otherwise.
+# Δ240b: Vite 8 dropped esbuild from frontend/node_modules, which made this stage skip on every machine.
+if command -v node >/dev/null 2>&1 && { [ -x frontend/node_modules/.bin/esbuild ] || [ -x frontend/node_modules/.bin/rolldown ] \
+    || [ -x vscode-extension/node_modules/.bin/esbuild ]; }; then
   node tools/smoke/test-nav-wiring.mjs
   note "nav-wiring test passed"
 else
-  note "nav-wiring test skipped (node/esbuild not present)"
+  note "nav-wiring test skipped (node or a bundler not present: npm ci in frontend/)"
 fi
 
 # M1 auto-wait probe (injected JS) against a mocked DOM — needs node only.

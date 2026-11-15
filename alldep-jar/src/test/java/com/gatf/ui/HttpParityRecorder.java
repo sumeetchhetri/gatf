@@ -135,6 +135,9 @@ final class HttpParityRecorder {
         l.add(get("/anything/else"));
         l.add(req("POST", "/"));
         l.add(get("/app"));
+        l.add(get("/app?tab=runs&x=1"));   // Δ240b: the bare-prefix redirect keeps the query
+        l.add(req("HEAD", "/app"));
+        l.add(req("POST", "/app"));        // Δ240b: only GET/HEAD redirect; other methods keep the 404
         l.add(get("/app/"));
         l.add(get("/app/index.html"));
         l.add(get("/app/assets/app.js"));

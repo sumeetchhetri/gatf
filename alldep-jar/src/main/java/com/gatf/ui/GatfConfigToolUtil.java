@@ -188,7 +188,9 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
         } catch (Exception e) {
         }
         if(new File(viewerDir, "index.html").exists()) {
-            server.addHttpHandler(new CacheLessStaticHttpHandler(false, viewerDir), "/app");
+            CacheLessStaticHttpHandler spaHandler = new CacheLessStaticHttpHandler(false, viewerDir);
+            spaHandler.redirectBarePrefix();   // Δ240b: /app -> 301 /app/ (query kept)
+            server.addHttpHandler(spaHandler, "/app");
         }
         
         Function<String, GatfPlugin> f = new Function<String, GatfPlugin>() {
