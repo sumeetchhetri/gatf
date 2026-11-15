@@ -31,7 +31,7 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 
 ### Δ238
 
-- **Dependencies:** every bundled library is on its newest stable version or the newest release of its major version, which fixes the open advisories in the PostgreSQL driver (42.7.15), Appium `java-client` (10.1.1), Jakarta Mail and BouncyCastle (1.87). The jar no longer carries a second, older copy of BouncyCastle, PDFBox is 2.0.37, and the ECJ compiler that compiles seleasy scripts is 3.46. Saxon 9.1 is gone: no repository has it any more. SOAP requests built from a WSDL are now serialised by the JDK's XML transformer. The content is the same, but the whitespace and the XML declaration differ. Versions kept back on purpose, with the reason, are in [Security](../security.md#dependency-updates).
+- **Dependencies:** every bundled library is on its newest stable version or the newest release of its major version, which fixes the open advisories in the PostgreSQL driver (42.7.15), Appium `java-client` (10.1.1), Jakarta Mail and BouncyCastle (1.87). The jar no longer carries a second, older copy of BouncyCastle, PDFBox is 2.0.37, and the ECJ compiler that compiles seleasy scripts is 3.46. Saxon 9.1 (2009, only in JBoss's deprecated repository) is no longer bundled. SOAP requests built from a WSDL are now serialised by the JDK's XML transformer. The content is the same, but the whitespace and the XML declaration differ. Versions kept back on purpose, with the reason, are in [Security](../security.md#dependency-updates).
 
 ### Δ234
 
