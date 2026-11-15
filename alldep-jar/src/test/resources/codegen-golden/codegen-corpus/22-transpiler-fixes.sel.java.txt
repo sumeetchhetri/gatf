@@ -119,8 +119,11 @@ if(!___ifcnt___1){/*GATF_LINE@<ROOT>/tests/22-transpiler-fixes.sel:19*/__set__cl
 ___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 1, "", new String[] {evaluate("second"), evaluate("")}, new String[]{"id", ""}, null, false, null, new String[]{}, null, null, null, null, true, 1000, false, "<ROOT>/tests/22-transpiler-fixes.sel", 19 ,"");
 ___ifcnt___1 = ___ce___!=null && !___ce___.isEmpty();
 GatfAssert.assertTrue("Element not found by selector id@'second' at line number 19 ", ___ifcnt___1);
+___ifcnt___1 = false;
+
 }
 catch(AssertionError ___e___4){
+___ifcnt___1 = true;
 /*GATF_LINE@<ROOT>/tests/22-transpiler-fixes.sel:21*/__set__cln__("<ROOT>/tests/22-transpiler-fixes.sel:21");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "", new String[] {evaluate("not-second"), evaluate("")}, new String[]{"id", ""}, null, false, null, new String[]{}, "click", null, null, "Element not found by selector id@'not-second' at line number 21 ", false, 1000, false, "<ROOT>/tests/22-transpiler-fixes.sel", 21 ,"");
 
 }
@@ -130,8 +133,11 @@ System.out.println(___e___3.getMessage());throw ___e___3;}
 ___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 1, "", new String[] {evaluate("third"), evaluate("")}, new String[]{"id", ""}, null, false, null, new String[]{}, null, null, null, null, true, 1000, false, "<ROOT>/tests/22-transpiler-fixes.sel", 23 ,"");
 ___ifcnt___1 = ___ce___!=null && !___ce___.isEmpty();
 GatfAssert.assertTrue("Element not found by selector id@'third' at line number 23 ", ___ifcnt___1);
+___ifcnt___1 = false;
+
 }
 catch(AssertionError ___e___6){
+___ifcnt___1 = true;
 /*GATF_LINE@<ROOT>/tests/22-transpiler-fixes.sel:25*/__set__cln__("<ROOT>/tests/22-transpiler-fixes.sel:25");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "", new String[] {evaluate("not-third"), evaluate("")}, new String[]{"id", ""}, null, false, null, new String[]{}, "click", null, null, "Element not found by selector id@'not-third' at line number 25 ", false, 1000, false, "<ROOT>/tests/22-transpiler-fixes.sel", 25 ,"");
 
 }

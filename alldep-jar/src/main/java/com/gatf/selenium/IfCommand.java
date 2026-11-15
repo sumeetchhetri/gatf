@@ -112,6 +112,7 @@ public class IfCommand extends Command {
             	}
             }
             //b.append("\n"+vrd+"=true;\n");
+            if(negation) b.append("\n"+vrd+" = false;\n");   // Δ240: every condition matched, so this negated branch is not taken
             if(!negation)
             {
                 if(!children.isEmpty())
@@ -127,6 +128,7 @@ public class IfCommand extends Command {
             b.append("\n}\ncatch(AssertionError "+state.evarname()+"){");
             if(negation)
             {
+                b.append("\n"+vrd+" = true;");   // Δ240: the negated branch is taken (set first: a body ending in break/continue)
                 if(!children.isEmpty())
                 {
                     b.append("\n");
