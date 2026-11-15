@@ -41,7 +41,7 @@ import com.gatf.log.RunConsole.Rec;
 import com.gatf.log.RunConsole.Status;
 
 /**
- * 6.0.0 (Sumeet): a test that passed but fired a {@code warn} checkpoint is WARNED, not passed and not failed. The run
+ * 6.0 (Sumeet): a test that passed but fired a {@code warn} checkpoint is WARNED, not passed and not failed. The run
  * exits 0 unless --fail-on-warned; JUnit passes it with {@code gatf.status=warned} (a failure when strict); the JSON
  * results count it and list its warnings.
  */

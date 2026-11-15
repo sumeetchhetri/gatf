@@ -195,7 +195,7 @@ describe('<SelDebugger>', () => {
     expect(await screen.findByText('x')).toBeInTheDocument();
   });
 
-  it('6.0.0: while the script runs (q=false) steps are off, Pause and Restart are on; q=true is paused again', async () => {
+  it('6.0: while the script runs (q=false) steps are off, Pause and Restart are on; q=true is paused again', async () => {
     m.dbg.mockResolvedValueOnce(initOk());
     render(<SelDebugger filePath="ui/a.sel" onExit={() => {}} />);
     await screen.findByText('Paused.');

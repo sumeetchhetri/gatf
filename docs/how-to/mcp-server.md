@@ -32,7 +32,7 @@ claude mcp add gatf -- gatf mcp --root /path/to/project
 }
 ```
 
-Without the installer, use `java` as the command and `-jar /path/to/gatf-alldep-6.0.0.jar mcp --root /path/to/project` as the arguments.
+Without the installer, use `java` as the command and `-jar /path/to/gatf-alldep-6.0.jar mcp --root /path/to/project` as the arguments.
 
 Only protocol messages go to stdout. Logs and the output of runs go to stderr, so they never corrupt the protocol stream.
 

@@ -2,7 +2,7 @@
   "name": "seleasy",
   "displayName": "seleasy (GATF)",
   "description": "Language support for GATF's seleasy UI-test DSL: syntax highlighting, completion, diagnostics, and a debugger that bridges to a running GATF server.",
-  "version": "0.1.0",
+  "version": "6.0.0",
   "publisher": "gatf",
   "license": "Apache-2.0",
   "repository": {

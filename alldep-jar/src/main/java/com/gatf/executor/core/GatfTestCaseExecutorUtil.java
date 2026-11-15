@@ -1251,7 +1251,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
             List<ImmutablePair<Method, Object[]>> reportList = new ArrayList<>();
             List<GatfRunTimeError> allErrors = new ArrayList<>();
             TestSuiteStats stats = new TestSuiteStats();
-            int tot = 0, fal = 0, succ = 0, skp = 0, warned = 0;   // 6.0.0: warned = passed with a warn checkpoint
+            int tot = 0, fal = 0, succ = 0, skp = 0, warned = 0;   // 6.0: warned = passed with a warn checkpoint
             Map<String, Map<String, Integer[]>> tstSummary = new HashMap<>();
             tstSummary.put((index+1)+"", new HashMap<>());
             Date time = new Date();
@@ -1307,7 +1307,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
 
                         SeleniumResult res = e.getValue();
                         String __traceRel = null, __traceAbs = null;   // Δ163o: also read by the subtest rows below
-                        // 6.0.0: warn checkpoints per owner row ("-" = the script): a passed owner with any is WARNED.
+                        // 6.0: warn checkpoints per owner row ("-" = the script): a passed owner with any is WARNED.
                         // Checkpoint rows stay in the PDF / CSV / HTML reports but are not tests: not counted, not in the console / CI.
                         Map<String, List<String>> __warns = SelReportRows.warnings(res.getSubTestResults(), v -> v.isStatus());
                         List<String> __sw = __warns.get(SelReportRows.SCRIPT_KEY);
@@ -1367,7 +1367,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                             	msg = res.getResult().getLogs().get("gatf").getAll().get(0).getMessage();
                             }
                             String fileName = runPrefix + "-" + (index + 1) + "-" + (runNum) + "-" + (findex + 1) + "-" + keykey.replaceAll("[^a-zA-Z0-9-_\\.]", "_");
-                            // 6.0.0: the sidecar / legacy page rows say WARNED for an owner that passed with warnings, PASS / WARNING for checkpoints
+                            // 6.0: the sidecar / legacy page rows say WARNED for an owner that passed with warnings, PASS / WARNING for checkpoints
                             summLst.get((String) retvals[0]).get(keykey).add(new Object[] {"-", fileName + ".html", SelReportRows.status(res.getResult().isStatus(), __sw),
                                     !res.getResult().isStatus() ? msg : StringUtils.EMPTY, tim});
                             // Q3: keep or drop the session's trace per traceMode (retain-on-failure drops passing scripts').
@@ -1419,7 +1419,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                         ttot++;
 
                         for (Map.Entry<String, SeleniumTestResult> e1 : SelReportRows.ordered(res.getSubTestResults())) {   // Δ163p: a checkpoint right after its subtest
-                            boolean __check = SelReportRows.isCheck(e1.getKey(), res.getSubTestResults().keySet());   // 6.0.0
+                            boolean __check = SelReportRows.isCheck(e1.getKey(), res.getSubTestResults().keySet());   // 6.0
                             List<String> __stw = __check ? null : __warns.get(e1.getKey());
                             if (e1.getValue() == null || e1.getValue().getSkipReason() != null) {
                                 // not run: never reached, or M6 skip / fixme / not-only (reason kept in the report text)
@@ -2490,7 +2490,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
         consoleSelResult(selFile, browserKey, subtest, res, tracePath, skipReason, null);
     }
 
-    /** 6.0.0: {@code warnings} = the row's warn checkpoint messages: a passed row with any is WARNED. */
+    /** 6.0: {@code warnings} = the row's warn checkpoint messages: a passed row with any is WARNED. */
     private static void consoleSelResult(String selFile, String browserKey, String subtest, SeleniumTestResult res, String tracePath, String skipReason,
             List<String> warnings) {
         if (!com.gatf.log.RunConsole.isActive()) return;

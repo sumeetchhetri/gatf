@@ -11,17 +11,17 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 
 | Area | Features | With tests | Gaps | Covered |
 |---|---|---|---|---|
-| Seleasy commands | 156 | 128 | 28 | 82.1 % |
-| CLI commands | 19 | 6 | 13 | 31.6 % |
-| CLI flags | 90 | 52 | 38 | 57.8 % |
-| Config fields | 209 | 88 | 121 | 42.1 % |
-| REST endpoints | 70 | 35 | 35 | 50.0 % |
+| Seleasy commands | 157 | 146 | 11 | 93.0 % |
+| CLI commands | 19 | 15 | 4 | 78.9 % |
+| CLI flags | 94 | 92 | 2 | 97.9 % |
+| Config fields | 209 | 89 | 120 | 42.6 % |
+| REST endpoints | 71 | 36 | 35 | 50.7 % |
 | SPA routes | 12 | 12 | 0 | 100.0 % |
 | Importers | 7 | 7 | 0 | 100.0 % |
 | Exporters | 2 | 2 | 0 | 100.0 % |
 | Plugins | 9 | 6 | 3 | 66.7 % |
-| Declared by cards | 357 | 357 | 0 | 100.0 % |
-| **Total** | 931 | 693 | 238 | 74.4 % |
+| Declared by cards | 366 | 366 | 0 | 100.0 % |
+| **Total** | 946 | 771 | 175 | 81.5 % |
 
 ## Seleasy commands
 
@@ -37,7 +37,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `#c` | `04-control-flow.sel` |
 | `#counter` | `04-control-flow.sel` |
 | `#file` | *gap* |
-| `#j` | *gap* |
+| `#j` | `Delta240SeleasyVerbsTest#javaControlStatementsPassThrough` |
 | `#mongo` | *gap* |
 | `#o` | *gap* |
 | `#optional` | *gap* |
@@ -45,18 +45,18 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `#p-sf` | *gap* |
 | `#provider` | *gap* |
 | `#provider-sf` | *gap* |
-| `#readfile` | `Delta163oParseTest` |
+| `#readfile` | `Delta163oParseTest`, `Delta163oParseTest#hashReadfileCompiles` |
 | `#sql` | *gap* |
 | `#tp` | `05-variables-code.sel`, `24-transpiler-fixes-3.sel` |
 | `#transient-provider` | *gap* |
-| `#transient-variable` | *gap* |
+| `#transient-variable` | `Delta240SeleasyVerbsTest#transientVariableTakesTheFirstMatchsSubSelector` |
 | `#tv` | `05-variables-code.sel`, `15-vars.sel`, `15-vars.sel` |
 | `/*` | `06-structure.sel`, `22-transpiler-fixes.sel` |
 | `//` | `01-navigation.sel`, `02-elements.sel`, `03-actions-dialogs.sel` |
 | `:` | `04-control-flow.sel`, `22-transpiler-fixes.sel` |
 | `:?` | `04-control-flow.sel`, `12-structure.sel`, `12-structure.sel` |
-| `:?!` | *gap* |
-| `<<<` | *gap* |
+| `:?!` | `Delta240IfChainBehaviourTest#shortNegatedFormsRunExactlyOneBlock`, `Delta240SeleasyVerbsTest#ifnotAndElseIfChainsCompile` |
+| `<<<` | `Delta240SeleasyVerbsTest#anUnknownCodeLanguageIsAParseError`, `Delta240SeleasyVerbsTest#embeddedJavaBlocksInBothFormsAreEmittedVerbatim` |
 | `<<<(` | `05-variables-code.sel` |
 | `>>>` | `05-variables-code.sel` |
 | `?` | `04-control-flow.sel`, `22-transpiler-fixes.sel`, `24-transpiler-fixes-3.sel` |
@@ -66,6 +66,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `??-` | `02-elements.sel`, `e2e-02-assertions.sel`, `e2e-02-assertions.sel` |
 | `??~` | `13-soft.sel`, `14-waits.sel`, `e2e-02-assertions.sel` |
 | `@call` | `17-hooks.sel`, `checkout.sel`, `hooks.sel` |
+| `@lock` | `TestLocksTest`, `LockShuffleCodegenTest`, `33-locks.sel` |
 | `[` | `08-plugins.sel` |
 | `]` | `08-plugins.sel` |
 | `a11y` | `19-a11y.sel` |
@@ -77,15 +78,15 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `barcode` | `Delta182CapturePinTest#everyLineParsesAndEmitsAsBefore`, `07-capture.sel` |
 | `beforeAll` | `17-hooks.sel`, `hooks.sel` |
 | `beforeEach` | `17-hooks.sel`, `hooks.sel`, `12-structure.sel` |
-| `begin code in` | *gap* |
-| `break` | *gap* |
+| `begin code in` | `Delta240SeleasyVerbsTest#embeddedJavaBlocksInBothFormsAreEmittedVerbatim` |
+| `break` | `Delta240SeleasyVerbsTest#breakAndContinueOutsideALoopAreParseErrorsNamingTheirOwnKeyword`, `Delta240SeleasyVerbsTest#loopOverEmitsAForOverTheMatchesWithBreakAndContinueInside` |
 | `canvas` | `Delta182ElementActionsPinTest#everyLineParsesAndEmitsAsBefore`, `02-elements.sel` |
 | `clear` | `Delta182ElementActionsPinTest#everyLineParsesAndEmitsAsBefore`, `02-elements.sel`, `12-autowait.sel`, `17-selenium.sel` |
 | `clock` | `21-clock.sel`, `13-network.sel`, `13-network.sel` |
 | `close` | `Delta182WindowBrowserPinTest#everyLineParsesAndEmitsAsBefore`, `01-navigation.sel`, `checkout.sel`, `14-waits.sel` |
 | `config` | `app-console-semantic.sel`, `app-console.sel`, `setup.sel` |
 | `confirm` | `Delta182DialogsPinTest#everyLineParsesAndEmitsAsBefore`, `03-actions-dialogs.sel` |
-| `continue` | *gap* |
+| `continue` | `Delta240SeleasyVerbsTest#breakAndContinueOutsideALoopAreParseErrorsNamingTheirOwnKeyword`, `Delta240SeleasyVerbsTest#loopOverEmitsAForOverTheMatchesWithBreakAndContinueInside` |
 | `db` | `DbAssertionsCaseTest#seleasyRuntimeQueriesIntoRowsAndAssertsReadOnly`, `DbCommandTest`, `29-db.sel` |
 | `db diff` | `DbDiffTest`, `DbStepsAcceptTest`, `DbFixtureCommandTest`, `32-db-fixtures.sel` |
 | `db restore` | `DbStepsAcceptTest#suiteSeedsRunsDiffAssertsOneInsertedRowAndTearsDown`, `DbFixtureCommandTest`, `32-db-fixtures.sel` |
@@ -98,12 +99,12 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `dsq` | *gap* |
 | `dynprops` | `Delta182DataVarsPinTest#everyLineParsesAndEmitsAsBefore`, `setup.sel` |
 | `ele-screenshot` | `Delta182CapturePinTest#everyLineParsesAndEmitsAsBefore`, `07-capture.sel`, `13-network.sel`, `13-network.sel` |
-| `else` | *gap* |
-| `else if` | *gap* |
+| `else` | `Delta240IfChainBehaviourTest#ifnotThenElseRunsExactlyOneBlock`, `Delta240IfChainBehaviourTest#positiveChainsStillRunExactlyOneBlock`, `Delta240SeleasyVerbsTest#longFormIfKeywordsAreTheirShortForms` |
+| `else if` | `Delta240IfChainBehaviourTest#positiveChainsStillRunExactlyOneBlock`, `Delta240IfChainBehaviourTest#theCorpus22ChainRunsExactlyOneBlock`, `Delta240SeleasyVerbsTest#ifnotAndElseIfChainsCompile` |
 | `else ifnot` | `22-transpiler-fixes.sel` |
 | `email` | `MailStepsTest`, `DocStepCommandTest`, `31-documents.sel` |
 | `emulate` | `20-emulate.sel`, `13-network.sel`, `13-network.sel` |
-| `end code` | *gap* |
+| `end code` | `Delta240SeleasyVerbsTest#embeddedJavaBlocksInBothFormsAreEmittedVerbatim` |
 | `excel` | `DocStepsTest`, `ExcelStepsTest`, `DocStepCommandTest`, `31-documents.sel` |
 | `exec` | `04-control-flow.sel`, `05-variables-code.sel` |
 | `execjs` | `Delta182JsPinTest#everyLineParsesAndEmitsAsBefore`, `05-variables-code.sel`, `15-vars.sel`, `15-vars.sel` |
@@ -121,13 +122,13 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `hoverclick` | `02-elements.sel`, `23-transpiler-fixes-2.sel`, `14-waits.sel` |
 | `http` | `Delta182MessagingPinTest#everyLineParsesAndEmitsAsBefore` |
 | `if` | `checkout.sel` |
-| `ifnot` | *gap* |
+| `ifnot` | `Delta240IfChainBehaviourTest#ifnotThenElseRunsExactlyOneBlock`, `Delta240IfChainBehaviourTest#mixedChainsRunExactlyOneBlock`, `Delta240SeleasyVerbsTest#longFormIfKeywordsAreTheirShortForms` |
 | `imgsave` | `Delta182CapturePinTest#everyLineParsesAndEmitsAsBefore`, `VisionLocatorsR2Test#imageClickLandsOnTheRegionCentreInCssPixelsAtDprTwo`, `VisionParseTest#screenLocatorsTranspileWithTheirOptions`, `07-capture.sel`, `30-image-ocr.sel` |
 | `import` | `Delta182StructurePinTest#everyLineParsesAndEmitsAsBefore`, `login-flow.sel`, `setup.sel` |
 | `include` | `Delta182StructurePinTest#everyLineParsesAndEmitsAsBefore`, `checkout.sel` |
 | `jsvar` | `Delta182DataVarsPinTest#everyLineParsesAndEmitsAsBefore`, `05-variables-code.sel`, `15-vars.sel`, `15-vars.sel` |
 | `layer` | `Delta182WindowBrowserPinTest#everyLineParsesAndEmitsAsBefore`, `09-settings.sel` |
-| `loop over` | *gap* |
+| `loop over` | `Delta240SeleasyVerbsTest#loopOverEmitsAForOverTheMatchesWithBreakAndContinueInside` |
 | `mail` | `Delta182MessagingPinTest#everyLineParsesAndEmitsAsBefore` |
 | `maximize` | `Delta182WindowBrowserPinTest#everyLineParsesAndEmitsAsBefore`, `01-navigation.sel`, `14-waits.sel`, `14-waits.sel` |
 | `mode` | `09-settings.sel` |
@@ -141,7 +142,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `pinch` | `Delta182MobilePinTest#everyLineParsesAndEmitsAsBefore`, `25-mobile-touch.sel` |
 | `printpdf` | `Delta182CapturePinTest#everyLineParsesAndEmitsAsBefore`, `10-printpdf.sel` |
 | `qrcode` | `Delta182CapturePinTest#everyLineParsesAndEmitsAsBefore`, `07-capture.sel` |
-| `readfile` | *gap* |
+| `readfile` | `Delta163oParseTest#hashReadfileCompiles` |
 | `readimgtext` | `Delta182CapturePinTest#everyLineParsesAndEmitsAsBefore`, `VisionParseTest#screenLocatorsTranspileWithTheirOptions`, `07-capture.sel`, `30-image-ocr.sel` |
 | `readqrbar` | `Delta182CapturePinTest#everyLineParsesAndEmitsAsBefore` |
 | `refresh` | `Delta182NavWaitExtractionTest#navigationKeywordsParseAndEmitAsBefore`, `01-navigation.sel`, `e2e-03-navigation.sel`, `e2e-03-navigation.sel` |
@@ -152,10 +153,10 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `screenshot` | `Delta182CapturePinTest#everyLineParsesAndEmitsAsBefore`, `07-capture.sel`, `17-hooks.sel`, `hooks.sel` |
 | `screenshot compare` | `18-visual.sel`, `24-transpiler-fixes-3.sel`, `13-network.sel` |
 | `scroll` | `Delta182ElementActionsPinTest#everyLineParsesAndEmitsAsBefore`, `01-navigation.sel`, `14-waits.sel`, `14-waits.sel` |
-| `scrolldown` | *gap* |
-| `scrollpagedown` | *gap* |
-| `scrollpageup` | *gap* |
-| `scrollup` | *gap* |
+| `scrolldown` | `Delta240SeleasyVerbsTest#scrollKeysPressTheirArrowAndPageKeys` |
+| `scrollpagedown` | `Delta240SeleasyVerbsTest#scrollKeysPressTheirArrowAndPageKeys` |
+| `scrollpageup` | `Delta240SeleasyVerbsTest#scrollKeysPressTheirArrowAndPageKeys` |
+| `scrollup` | `Delta240SeleasyVerbsTest#scrollKeysPressTheirArrowAndPageKeys` |
 | `select` | `02-elements.sel`, `06-structure.sel`, `12-autowait.sel` |
 | `setting` | `Delta182WindowBrowserPinTest#everyLineParsesAndEmitsAsBefore`, `09-settings.sel` |
 | `shake` | `Delta182MobilePinTest#everyLineParsesAndEmitsAsBefore`, `25-mobile-touch.sel` |
@@ -188,25 +189,25 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 
 | Feature | Tests |
 |---|---|
-| `ui` | *gap* |
-| `grid` | *gap* |
-| `tools` | *gap* |
-| `version` | *gap* |
-| `help` | *gap* |
+| `ui` | `Delta240LauncherScriptTest#uiStartsTheConfigToolWithItsDefaults` |
+| `grid` | `Delta240LauncherScriptTest#gridAndToolsStartTheirClassesWithTheRestOfTheArguments` |
+| `tools` | `Delta240LauncherScriptTest#gridAndToolsStartTheirClassesWithTheRestOfTheArguments` |
+| `version` | `Delta240LauncherScriptTest#versionInEveryFormPrintsTheVersionFileAndTheFirstJavaLine` |
+| `help` | `Delta240LauncherScriptTest#helpInEveryFormAndNoArgumentsPrintTheUsage` |
 | `-generator` | *gap* |
 | `-executor` | *gap* |
 | `test` | `ChangedCliTest`, `TestCommandArgsChangedTest`, `TestCommandArgsTest` |
-| `docs` | *gap* |
-| `import` | *gap* |
+| `docs` | `Delta240DocsCliFlagsTest` |
+| `import` | `Delta240ImportCliFlagsTest` |
 | `export` | `ExportCliTest`, `ExportSecretsTest` |
 | `plan` | `GenerateCliTest`, `PlanCliTest` |
 | `generate` | `AiKeyLeakTest`, `GenerateCliTest` |
 | `merge-reports` | `DistributedTracesTwoWorkerTest`, `CiReportsTest` |
 | `drift` | `DriftRequestTest`, `LiveDriftTest` |
-| `mcp` | *gap* |
+| `mcp` | `Delta240CliFlagsTest#mcpHelpAndItsShortFormGoToStderrAndExit0`, `Delta240CliFlagsTest#mcpRootInEveryFormServesThatFolder` |
 | `-configtool` | *gap* |
 | `-listener` | *gap* |
-| `-validate-sel` | *gap* |
+| `-validate-sel` | `GatfCliIT#validateSelExitsZeroForAValidScriptAndOneForABrokenOne`, `ValidateSelExitTest#failureAndGarbageExitOne` |
 
 ## CLI flags
 
@@ -216,81 +217,85 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `test:--coverage-run` | `ChangedCliTest`, `TestCommandArgsChangedTest` |
 | `test:--env` | `EnvProfileReportsTest` |
 | `test:--explain` | `ChangedCliTest`, `TestCommandArgsChangedTest` |
-| `test:--fail-on-degraded` | `TestCommandArgsTest`, `DegradedStatusTest` |
+| `test:--fail-on-degraded` | `TestCommandArgsTest`, `WarnedStatusTest` |
+| `test:--fail-on-warned` | `TestCommandArgsTest`, `WarnedStatusTest` |
 | `test:--focus` | `WatchFocusFilterTest` |
 | `test:--forbid-only` | `TestCommandArgsTest` |
+| `test:--from` | `LastFailedCliIT#lastFailedRunsExactlyTheTwoFailuresThenFindsNothing`, `TestCommandArgsLastFailedTest`, `LastFailedTest#fromAJunitFileAndTheFilterItBuilds` |
 | `test:--grep` | `TestCommandArgsTest`, `WatchPlannerTest` |
 | `test:--grep-invert` | `WatchPlannerTest` |
+| `test:--last-failed` | `LastFailedCliIT#aMissingReportExitsTwo`, `LastFailedCliIT#lastFailedRunsExactlyTheTwoFailuresThenFindsNothing`, `TestCommandArgsLastFailedTest`, `FailedSelectionTest`, `LastFailedTest` |
 | `test:--load-config` | `LoadConfigOverlayTest` |
 | `test:--matrix` | `MatrixRunnerTest`, `MatrixCliIT`, `TestCommandArgsMatrixTest` |
 | `test:--reporter` | `TestCommandArgsTest`, `WatchPlannerTest` |
 | `test:--retries` | `TestCommandArgsTest` |
 | `test:--shard` | `TestCommandArgsTest` |
+| `test:--shuffle` | `ShuffleLocksIT`, `ShuffleArgsTest`, `ShufflerTest`, `LockShuffleCodegenTest` |
 | `test:--source-maps` | `TestCommandArgsChangedTest` |
 | `test:--tag` | `WatchPlannerTest` |
 | `test:--trace` | `TestCommandArgsTest` |
 | `test:--update-snapshots` | `TestCommandArgsTest` |
 | `test:--watch` | `TestCommandArgsChangedTest`, `WatchPlannerTest` |
 | `test:--workers` | `TestCommandArgsTest`, `WatchPlannerTest` |
-| `test:-g` | *gap* |
+| `test:-g` | `Delta240CliFlagsTest#testShortGrepAndUpdateSnapshots` |
 | `test:-j` | `TestCommandArgsTest` |
 | `test:-t` | `TestCommandArgsTest`, `WatchPlannerTest` |
-| `test:-u` | *gap* |
+| `test:-u` | `Delta240CliFlagsTest#testShortGrepAndUpdateSnapshots` |
 | `docs:--ai` | `DataRowsAndIdsTest`, `SelSkeletonTest`, `ToolExportsTest` |
 | `docs:--azure-area-path` | `DataRowsAndIdsTest`, `SelSkeletonTest`, `ToolExportsTest` |
 | `docs:--data-rows` | `DataRowsAndIdsTest`, `SelSkeletonTest`, `ToolExportsTest` |
 | `docs:--export` | `DataRowsAndIdsTest`, `SelSkeletonTest`, `ToolExportsTest` |
-| `docs:--format` | *gap* |
+| `docs:--format` | `Delta240DocsCliFlagsTest#formatPicksXlsxCsvOrBoth` |
 | `docs:--ids` | `DataRowsAndIdsTest`, `SelSkeletonTest`, `ToolExportsTest` |
 | `docs:--no-views` | `DataRowsAndIdsTest`, `SelSkeletonTest`, `ToolExportsTest` |
-| `docs:--out` | *gap* |
-| `docs:--req-pattern` | *gap* |
-| `docs:--requirements` | *gap* |
-| `docs:--requirements-jql` | *gap* |
-| `docs:--results` | *gap* |
+| `docs:--out` | `Delta240DocsCliFlagsTest#outAndItsShortFormChooseTheFolderDefaultGatfDocs` |
+| `docs:--req-pattern` | `Delta240DocsCliFlagsTest#reqPatternChoosesWhichTagsAreRequirements` |
+| `docs:--requirements` | `Delta240DocsCliFlagsTest#requirementsFileAddsUncoveredRequirements` |
+| `docs:--requirements-jql` | `JiraRequirementsTest`, `Delta240DocsCliFlagsTest#requirementsJqlNeedsJiraSettingsFromTheEnvironment` |
+| `docs:--results` | `Delta240DocsCliFlagsTest#resultsGiveEachCaseItsStatus` |
 | `docs:--strict` | `DataRowsAndIdsTest`, `SelSkeletonTest`, `ToolExportsTest` |
 | `docs:--tm-ids` | `DataRowsAndIdsTest`, `SelSkeletonTest`, `ToolExportsTest` |
 | `docs:--to-sel` | `DataRowsAndIdsTest`, `SelSkeletonTest`, `ToolExportsTest` |
-| `docs:-o` | *gap* |
-| `import:--duration` | *gap* |
-| `import:--engine` | *gap* |
+| `docs:-o` | `Delta240DocsCliFlagsTest#outAndItsShortFormChooseTheFolderDefaultGatfDocs` |
+| `import:--duration` | `Delta240ImportCliFlagsTest#flowDefaultsToWperfkAndRejectsBadValues`, `Delta240ImportCliFlagsTest#flowLoadFlagsReachEveryStepsPerfConfig` |
+| `import:--engine` | `Delta240ImportCliFlagsTest#flowDefaultsToWperfkAndRejectsBadValues`, `Delta240ImportCliFlagsTest#flowLoadFlagsReachEveryStepsPerfConfig` |
 | `import:--env` | `ImportCliFidelityTest` |
-| `import:--filter` | *gap* |
-| `import:--force` | *gap* |
-| `import:--name` | *gap* |
-| `import:--negative` | *gap* |
-| `import:--out` | *gap* |
-| `import:--rate` | *gap* |
-| `import:--users` | *gap* |
-| `import:-f` | *gap* |
-| `import:-o` | *gap* |
+| `import:--filter` | `Delta240ImportCliFlagsTest#filterKeepsOnlyMatchingUrls` |
+| `import:--force` | `Delta240ImportCliFlagsTest#forceAndItsShortFormOverwriteOtherwiseExit1` |
+| `import:--name` | `Delta240ImportCliFlagsTest#nameSetsTheDefaultFileName` |
+| `import:--negative` | `Delta240ImportCliFlagsTest#negativeAddsNegativeOpenApiCases` |
+| `import:--out` | `Delta240ImportCliFlagsTest#outAndItsShortFormNameTheFile` |
+| `import:--rate` | `Delta240ImportCliFlagsTest#flowDefaultsToWperfkAndRejectsBadValues`, `Delta240ImportCliFlagsTest#flowLoadFlagsReachEveryStepsPerfConfig` |
+| `import:--users` | `Delta240ImportCliFlagsTest#flowDefaultsToWperfkAndRejectsBadValues`, `Delta240ImportCliFlagsTest#flowLoadFlagsReachEveryStepsPerfConfig` |
+| `import:-f` | `Delta240ImportCliFlagsTest#forceAndItsShortFormOverwriteOtherwiseExit1` |
+| `import:-o` | `Delta240ImportCliFlagsTest#outAndItsShortFormNameTheFile` |
 | `export:--force` | `ExportCliTest` |
 | `export:--out` | *gap* |
 | `export:--strict-locators` | `ExportCliTest` |
 | `export:-f` | *gap* |
 | `export:-o` | `ExportCliTest`, `ExportSecretsTest` |
 | `plan:--config` | `PlanCliTest` |
-| `plan:--coverage-run` | *gap* |
+| `plan:--coverage-run` | `Delta240CliFlagsTest#planCoverageRunIsReadAndANoteSaysWhenItCannotBe` |
 | `plan:--force` | `PlanCliTest` |
-| `plan:--help` | *gap* |
+| `plan:--help` | `Delta240CliFlagsTest#planHelpAndItsShortFormPrintTheUsageAndWriteNothing` |
 | `plan:--max-routes` | `PlanCliTest` |
-| `plan:--md` | *gap* |
+| `plan:--md` | `Delta240CliFlagsTest#planOutAndMdNameTheTwoFiles` |
 | `plan:--no-ai` | `GenerateCliTest`, `PlanCliTest` |
-| `plan:--out` | *gap* |
-| `plan:-f` | *gap* |
-| `plan:-h` | *gap* |
+| `plan:--out` | `Delta240CliFlagsTest#planOutAndMdNameTheTwoFiles` |
+| `plan:-f` | `Delta240CliFlagsTest#planForceShortFormOverwrites` |
+| `plan:-h` | `Delta240CliFlagsTest#planHelpAndItsShortFormPrintTheUsageAndWriteNothing` |
 | `plan:-o` | `PlanCliTest` |
-| `generate:--ai` | *gap* |
+| `generate:--ai` | `Delta240CliFlagsTest#generateOutAndForceShortFormAndAiAfterNoAi` |
 | `generate:--config` | `GenerateCliTest` |
 | `generate:--force` | `GenerateCliTest` |
-| `generate:--help` | *gap* |
+| `generate:--help` | `Delta240CliFlagsTest#generateHelpAndItsShortFormPrintTheUsageAndWriteNothing` |
 | `generate:--include-side-effects` | `GenerateCliTest` |
 | `generate:--no-ai` | `GenerateCliTest` |
-| `generate:--out` | *gap* |
-| `generate:-f` | *gap* |
-| `generate:-h` | *gap* |
+| `generate:--out` | `Delta240CliFlagsTest#generateOutAndForceShortFormAndAiAfterNoAi` |
+| `generate:-f` | `Delta240CliFlagsTest#generateOutAndForceShortFormAndAiAfterNoAi` |
+| `generate:-h` | `Delta240CliFlagsTest#generateHelpAndItsShortFormPrintTheUsageAndWriteNothing` |
 | `generate:-o` | `AiKeyLeakTest`, `GenerateCliTest` |
-| `merge-reports:--out` | *gap* |
+| `merge-reports:--out` | `Delta240CliFlagsTest#mergeReportsOutInEveryFormDefaultMergedReport` |
 | `merge-reports:-o` | `DistributedTracesTwoWorkerTest`, `CiReportsTest`, `ReportMergerTest` |
 | `drift:--base` | `DriftRequestTest` |
 | `drift:--fail-on-drift` | `DriftRequestTest` |
@@ -298,10 +303,10 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `drift:--out` | `DriftRequestTest` |
 | `drift:-h` | `DriftRequestTest` |
 | `drift:-o` | `DriftRequestTest` |
-| `mcp:--help` | *gap* |
-| `mcp:--root` | *gap* |
-| `mcp:-h` | *gap* |
-| `mcp:-r` | *gap* |
+| `mcp:--help` | `Delta240CliFlagsTest#mcpHelpAndItsShortFormGoToStderrAndExit0` |
+| `mcp:--root` | `Delta240CliFlagsTest#mcpRootInEveryFormServesThatFolder` |
+| `mcp:-h` | `Delta240CliFlagsTest#mcpHelpAndItsShortFormGoToStderrAndExit0` |
+| `mcp:-r` | `Delta240CliFlagsTest#mcpRootInEveryFormServesThatFolder` |
 
 ## Config fields
 
@@ -452,7 +457,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `SeleniumDriverConfig.platform` | *gap* |
 | `SeleniumDriverConfig.driverName` | *gap* |
 | `SeleniumDriverConfig.path` | `CommandTest` |
-| `SeleniumDriverConfig.arguments` | *gap* |
+| `SeleniumDriverConfig.arguments` | `DriverArgsTest`, `DriverInitCodegenArgsTest`, `LocalChromeLaunchIT` |
 | `SeleniumDriverConfig.url` | *gap* |
 | `SeleniumDriverConfig.capabilities` | `CommandTest` |
 | `SeleniumDriverConfig.properties` | *gap* |
@@ -523,7 +528,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 |---|---|
 | `/` | *gap* |
 | `/api` | `GatfServerContractIT`, `GatfUiEndpointsIT`, `RestContractIT` |
-| `/app` | `GatfUiEndpointsIT`, `app-a11y-163p.spec.ts`, `app-bugfixes-163n.spec.ts`, `app-bugfixes-163o.spec.ts` |
+| `/app` | `CacheLessStaticHttpHandlerTest#barePrefixRedirectsOnlyWhenTheMountOptsIn`, `GatfUiEndpointsIT`, `HttpParityTest#everyRecordedRequestAnswersAsOnGrizzly`, `app-a11y-163p.spec.ts`, `app-bugfixes-163n.spec.ts`, `app-bugfixes-163o.spec.ts` |
 | `/configure` | `GatfServerContractIT`, `GatfServerWriteIT`, `GatfUiEndpointsIT`, `OutDirPreservedIT` |
 | `/crawl` | `GatfUiEndpointsIT` |
 | `/datasources` | `DataSourceConsoleTest#listNeverCarriesThePassword`, `GatfDataSourceHandlerIT#everyRouteNeedsTheLogin`, `GatfDataSourceHandlerIT#listsWithoutPasswords` |
@@ -540,10 +545,11 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `/schedules` | `GatfScheduleTriggerIT` |
 | `/testcasefiles` | `GatfServerContractIT`, `GatfUiEndpointsIT`, `OutDirPreservedIT`, `app-bugfixes-163n.spec.ts` |
 | `/testcases` | `GatfUiEndpointsIT`, `app-bugfixes-163n.spec.ts`, `app-bugfixes-163o.spec.ts`, `app-bugfixes-163p.spec.ts` |
-| `/trigger` | `GatfScheduleTriggerIT` |
+| `/trigger` | `GatfScheduleTriggerIT`, `HttpParityTest#triggerRouteIsBehindTheSharedGuard` |
 | `/api#health` | `GatfServerContractIT` |
 | `/api#plugins` | *gap* |
 | `/api#history` | *gap* |
+| `/api#last-failed` | `LastFailedTest#consoleForConsoleAndPreview`, `LastFailedConsoleIT#reRunFailedFromTheConsoleRunsExactlyTheTwoFailures` |
 | `/api#live` | *gap* |
 | `/api#reports` | *gap* |
 | `/api#configs` | `GatfServerContractIT` |
@@ -1001,6 +1007,15 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `trace.degraded-distributed-merge` | `Delta221ReportDegradedTest`, `DegradedSummaryTest` |
 | `trace.degraded-distributed-merge.ui` | `degraded.test.ts`, `ReportViewer.test.tsx` |
 | `trace.cpu-coverage-follow-window` | `Delta221ProfilerFollowsWindowTest` |
+| `cli.exit.browser-start-failure-fails-the-script` | `BrowserStartFailureCliIT#aMissingChromeBinaryFailsTheScriptAndTheRun`, `BrowserStartFailureCliIT#anUnreachableGridFailsTheScriptAndTheRun`, `BrowserStartFailureReportTest`, `BrowserStartFailureTest` |
+| `cli.exit.nothing-executed-exits-2` | `BrowserStartFailureCliIT#aRunThatExecutesNothingExitsTwo`, `ValidateSelExitTest#aFinishedRunExitsOneWhenATestFailedOrNothingRan` |
+| `rerun.subtests.independent-only` | `RerunScopeTest`, `RerunSubtestSkipTest#onlyTheSelectedSubtestRunsAndTheOthersAreSkippedWithTheRerunReason` |
+| `rerun.merged-report` | `LastFailedTest#afterTheRunTheResultsAreMergedAndMarked`, `LastFailedTest#theMergedReportNeverUnmasksASecret`, `RerunReportTest` |
+| `rerun.console-button` | `LastFailedConsoleIT`, `RerunFailedButton.test.tsx` |
+| `rerun.mcp-run-lastFailed` | `RunArgsLastFailedTest` |
+| `api-case:locks` | `ShuffleLocksIT`, `DistributedLocksIT`, `LeaseWireTest` |
+| `export.selenium-java.relative-locators` | `Delta237RelativeExportTest`, `ExportSeleniumCompileTest`, `SeleniumJavaGoldenTest`, `ExportParserParityTest`, `34-relative.sel` |
+| `export.playwright.relative-locator-todo` | `Delta237RelativeExportTest#playwrightKeepsATodoNamingTheReason`, `ExportCatalogAuditTest#everyLocatorPrefixDecisionMatchesWhatTheExporterDoes`, `ExportGoldenTest` |
 | `build.supply-chain-pins` | `SupplyChainPinsTest` |
 | `mail.properties-config` | `MailStepsTest`, `MailPluginInitTest` |
 
@@ -1010,7 +1025,6 @@ The unmapped features, as ids (`tools/feature-matrix/allowlist.json`):
 
 ```text
 command:#file
-command:#j
 command:#mongo
 command:#o
 command:#optional
@@ -1020,74 +1034,13 @@ command:#provider
 command:#provider-sf
 command:#sql
 command:#transient-provider
-command:#transient-variable
-command::?!
-command:<<<
-command:begin code in
-command:break
-command:continue
 command:dsq
-command:else
-command:else if
-command:end code
-command:ifnot
-command:loop over
-command:readfile
-command:scrolldown
-command:scrollpagedown
-command:scrollpageup
-command:scrollup
-cli:ui
-cli:grid
-cli:tools
-cli:version
-cli:help
 cli:-generator
 cli:-executor
-cli:docs
-cli:import
-cli:mcp
 cli:-configtool
 cli:-listener
-cli:-validate-sel
-flag:test:-g
-flag:test:-u
-flag:docs:--format
-flag:docs:--out
-flag:docs:--req-pattern
-flag:docs:--requirements
-flag:docs:--requirements-jql
-flag:docs:--results
-flag:docs:-o
-flag:import:--duration
-flag:import:--engine
-flag:import:--filter
-flag:import:--force
-flag:import:--name
-flag:import:--negative
-flag:import:--out
-flag:import:--rate
-flag:import:--users
-flag:import:-f
-flag:import:-o
 flag:export:--out
 flag:export:-f
-flag:plan:--coverage-run
-flag:plan:--help
-flag:plan:--md
-flag:plan:--out
-flag:plan:-f
-flag:plan:-h
-flag:generate:--ai
-flag:generate:--help
-flag:generate:--out
-flag:generate:-f
-flag:generate:-h
-flag:merge-reports:--out
-flag:mcp:--help
-flag:mcp:--root
-flag:mcp:-h
-flag:mcp:-r
 config:GatfExecutorConfig.baseUrl
 config:GatfExecutorConfig.outFilesDir
 config:GatfExecutorConfig.authEnabled
@@ -1195,7 +1148,6 @@ config:GatfTestDataSourceHook.executeOnShutdown
 config:SeleniumDriverConfig.version
 config:SeleniumDriverConfig.platform
 config:SeleniumDriverConfig.driverName
-config:SeleniumDriverConfig.arguments
 config:SeleniumDriverConfig.url
 config:SeleniumDriverConfig.properties
 config:MailSimulatorConfig.enabled

@@ -32,7 +32,7 @@ export interface TrendPoint {
   time: number;
   passed: number;
   failed: number;
-  warned: number; // 6.0.0
+  warned: number; // 6.0
   flaky: number;
   skipped: number;
   durationMs: number;

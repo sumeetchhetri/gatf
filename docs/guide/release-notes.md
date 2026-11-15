@@ -5,13 +5,13 @@ sidebar_position: 6
 
 # Release notes
 
-## GATF 6.0.0
+## GATF 6.0
 
-The current release. Downloads are on the [6.0.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/6.0.0).
+The current release. Downloads are on the [6.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/6.0).
 
 Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), SLO-gated, open-model and elastic load, environment profiles, secrets, data matrices, schedules and notifications, database testing on SQL, NoSQL, search and key-value stores, desktop automation, documents and screen-region locators, a BiDi-first browser layer that works with new Chrome versions without a release, and an HTTP/2 web console server. New features, behaviour changes and upgrade notes are in the [Tier 4 + 5 release notes](../release-notes/tier-4-5.md).
 
-### 6.0.0: behaviour changes to check first
+### 6.0: behaviour changes to check first
 
 - **`sleep` checks its argument.** `sleep ${delay}` now waits for the variable's value, read when the step runs; it used to compile to `sleep 0`. A literal that is not a whole number of milliseconds (`sleep 1e3`, `sleep -5`, `sleep soon`, or a value too large for a long) is now a parse error with its line and column, where it also became `sleep 0`. A variable whose value is not a whole number fails the step. See [`sleep`](../seleasy/REFERENCE.md#sleep-for-milliseconds).
 - **`expectedNodes` comparisons now compare.** A plain-path entry with an operator (`name,==,alice`, `count,>,0`, `id,regex,…`) used to check only that the node existed, so a wrong expected value passed. It now compares the value, for JSON, gRPC, XML, SOAP and form-text responses, with every operator. Suites that passed can fail. Also fixed with it: `isnull`, `isnotnull`, `isblank` and `isnotblank` now read the node (before, `isnull` always passed and `isnotnull` always failed); `<`, `>`, `<=` and `>=` compare numbers numerically and use the sign of a string comparison (before, `"a" < "c"` failed); a value keeps its commas (`csv,==,a,b`); a bare `#responseHeader[name]` or `#responseCookie[name]` checks that it exists; `==` and `!=` compare numbers as numbers (`1.5` equals `1.50`); header, cookie and operator entries are checked on responses without a body (a 204 or no `Content-Type`), which used to pass whatever they said; a form-text response with a single pair or a value containing `=` is read; `path,==` with no value and `path,isnull,x` fail as malformed. Opt out while you fix suites: `"assertLegacyExistsOnly": true` in the config, or `-Dgatf.assert.legacyExistsOnly=true`. See [Assert response values](../how-to/response-assertions.md).
@@ -21,7 +21,7 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 
 - **`logicalValidations` fail the case on more paths.** A false expression used to pass a case whose response had no body (a 204 or no `Content-Type`); it now fails it, as it already failed other cases. A data-provider case whose first row failed and a later row passed was reported as a flaky pass in the console summary, `gatf-junit.xml` and `gatf-results.json`; it is now one failed test (each row's own report is unchanged). The failure names the expression and the value of each variable in it (secrets masked): `Logical Validation failed for ($role == "admin") with $role = "viewer"`. See [Check variables with `logicalValidations`](../how-to/response-assertions.md#check-variables-with-logicalvalidations).
 
-### 6.0.0: fixes
+### 6.0: fixes
 
 - **seleasy, relative locators:** `relative tag@… <direction> <anchor>` now works with every action and with a property check: `click relative tag@input rightof label@Email` used to fail with "No selector condition specified", and `?? relative … click` or `?? relative … text ='x'` silently dropped the click or the check. See [Locators](../how-to/locators.md#relative-locators).
 - **Web console, tables:** column labels line up with their values (number columns were right-aligned under left-aligned labels; some tables centred their labels).
@@ -72,6 +72,10 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 ### Δ240b
 
 - **Web console address:** `http://127.0.0.1:9080/app` (no trailing slash) now redirects to `/app/`, keeping any query such as `?token=…`; it answered `404`. The 5.0.0 known issue "`#readfile` does not compile" is gone: `#readfile` and `readfile` both compile (fixed in 6.0).
+
+### Δ229
+
+- **Release numbers have two parts.** This release is **6.0**, and the next ones are 7.0 and 8.0; a patch release, if one is ever needed, is 6.0.1. The assets are `gatf-alldep-6.0.jar`, `gatf.zip` and `seleasy-6.0.vsix`, an install goes to `~/.gatf/versions/6.0`, and `gatf version` prints `gatf 6.0`. The VS Code extension's own version needs three parts (VS Code requires it), so the Extensions view lists 6.0 with a trailing `.0`. See [Install](getting-started/install.md).
 
 ## GATF 5.0.0
 

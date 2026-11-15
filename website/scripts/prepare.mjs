@@ -16,7 +16,8 @@
 // Runs before every start/build (npm prestart/prebuild). It writes only git-ignored files:
 //   1. versioned_docs/version-<v>/ + versioned_sidebars/: each released docs version (versions.json), materialised from
 //      a git ref: by default ("auto" in version-refs.json) the newest release tag of that line (5.0 -> the highest
-//      5.0.x tag, e.g. 5.0.1), so a patch release refreshes its docs with no extra tag. version-refs.json may instead
+//      5.0.x tag, e.g. 5.0.1; Δ229: 6.0 -> the 6.0 tag, or a later 6.0.x), so a patch release refreshes its docs with
+//      no extra tag. version-refs.json may instead
 //      name any ref, and GATF_DOCS_REF_<v with . as _> (e.g. GATF_DOCS_REF_5_0) overrides both. When there is no such
 //      ref (or no git), the working-tree ../docs is used and a warning says so. "next" is
 //      ../docs itself, read in place. No docs are copied into the repository.
@@ -28,6 +29,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmToPrism, emitModule } from './tm2prism.mjs';
+import { newestOfLine } from '../../tools/release/version.mjs';
 
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = path.resolve(SITE, '..');
@@ -46,15 +48,11 @@ function git(args, opts = {}) {
   return execFileSync('git', ['-C', REPO, ...args], { stdio: ['ignore', 'pipe', 'ignore'], ...opts });
 }
 
-/** Pure: the highest X.Y.Z tag of a version line ("5.0" -> "5.0.1" over "5.0.0"), or null. */
+/** Pure: the newest release tag of a version line, or null: "5.0" -> "5.0.1" over "5.0.0"; Δ229 (D-15: releases are
+ *  X.Y, a patch release X.Y.Z): "6.0" -> the tag "6.0" itself, or "6.0.1" once that exists. tools/release/version.mjs
+ *  is the comparator. */
 export function newestPatchTag(version, tags) {
-  const re = new RegExp('^' + version.replace(/\./g, '\\.') + '\\.(\\d+)$');
-  let best = null;
-  for (const t of tags) {
-    const m = re.exec(t.trim());
-    if (m && (!best || Number(m[1]) > best.n)) best = { tag: t.trim(), n: Number(m[1]) };
-  }
-  return best ? best.tag : null;
+  return newestOfLine(version, tags.map((t) => t.trim()));
 }
 
 function listTags() {
@@ -112,7 +110,7 @@ export function main(env = process.env) {
   fs.mkdirSync(path.join(SITE, 'versioned_sidebars'), { recursive: true });
   for (const v of versions) {
     const configured = env[refEnvName(v)] || refs[v] || 'auto';
-    const ref = configured === 'auto' ? newestPatchTag(v, listTags()) || `${v}.x (no release tag yet)` : configured;
+    const ref = configured === 'auto' ? newestPatchTag(v, listTags()) || `${v} or ${v}.x (no release tag yet)` : configured;
     meta.versions[v] = materialise(v, ref);
     fs.writeFileSync(
       path.join(SITE, 'versioned_sidebars', `version-${v}-sidebars.json`),

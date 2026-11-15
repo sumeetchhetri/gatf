@@ -175,7 +175,7 @@ public class FindCommand extends Command {
             	}
             	checkSemantic(cmdDetails);   // M3: a semantic anchor is validated like a plain find
             	relative = parts[2].trim();
-            	if(parts.length>4) {   // 6.0.0: a property check after a relative locator (`?? relative … text ="x"`) was dropped
+            	if(parts.length>4) {   // 6.0: a property check after a relative locator (`?? relative … text ="x"`) was dropped
             		subselector = state.unsanitize(parts[4].trim());
             		parseOper(parts, 5, cmdDetails);
             	}
@@ -234,7 +234,7 @@ public class FindCommand extends Command {
 	            }
             }
         }
-        /** The comparison after the property ({@code text ="x"}, {@code attr@v %x%}, …) from {@code parts[nxindx]} on; 6.0.0: shared with relative locators. */
+        /** The comparison after the property ({@code text ="x"}, {@code attr@v %x%}, …) from {@code parts[nxindx]} on; 6.0: shared with relative locators. */
         private void parseOper(String[] parts, int nxindx, Object[] cmdDetails) {
             if(parts.length>nxindx) {
                 oper = state.unsanitize(parts[nxindx].trim()) + (parts.length>nxindx+1?state.unsanitize(parts[nxindx+1].trim()):"");

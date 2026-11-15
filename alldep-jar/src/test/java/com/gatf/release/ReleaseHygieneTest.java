@@ -44,6 +44,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Δ181: the release/CI follow-ups from Δ163d–m, each pinned by a check on the files CI and the release run: actions on
  * v5+ (Node 20 deprecation), v-prefixed release tags, one distribution zip, Dependabot on selenium.version, and the
  * smoke script on sample-project/tests. The two shell scripts are run for real when bash (and zip) are present.
+ * Δ229: X.Y release tags (6.0), the release comparator and the X.0 rename check (tools/release/x0-rename.mjs).
  */
 class ReleaseHygieneTest {
 
@@ -101,19 +102,49 @@ class ReleaseHygieneTest {
         assertTrue(wf.contains("gh release edit \"$PUSHED\" --repo \"$GITHUB_REPOSITORY\" --tag \"$TAG\""), "one release per version");
         assertFalse(wf.contains("TAG=\"${{ github.event.inputs.tag }}\""), "the dispatch input reaches the shell through env, not inline");
 
+        // Δ229 (D-15): releases are X.Y (6.0), a patch release X.Y.Z (6.0.1); both forms and their v aliases trigger
+        for (String f : new String[] { "[0-9]+.[0-9]+", "v[0-9]+.[0-9]+" }) assertTrue(wf.contains("- '" + f + "'"), f);
+        assertTrue(wf.contains("npm version \"${{ steps.tag.outputs.semver }}\""), "the extension is versioned X.Y.0 for tag X.Y");
+        String site = read(".github/workflows/docs-site.yml");
+        assertTrue(site.contains("- '[0-9]+.[0-9]+'") && site.contains("- '[0-9]+.[0-9]+.[0-9]+'"), "the docs site deploys on both forms");
+        assertTrue(site.contains("node ../tools/release/version.mjs newest $(git tag --list '[0-9]*.[0-9]*')"), "latest tag by the tested comparator");
+
         Assumptions.assumeTrue(has("bash"), "bash not on PATH");
         File repo = REPO.toFile();
-        String[][] ok = { { "5.1.0", "", "5.1.0", "5.1.0" }, { "v5.1.0", "", "5.1.0", "v5.1.0" },
-                { "", "refs/tags/v12.0.3", "12.0.3", "v12.0.3" }, { "", "refs/tags/5.0.1", "5.0.1", "5.0.1" },
-                { "v6.0.0", "refs/tags/5.0.0", "6.0.0", "v6.0.0" } };
+        // { input, GITHUB_REF, tag, pushed, semver }
+        String[][] ok = { { "5.1.0", "", "5.1.0", "5.1.0", "5.1.0" }, { "v5.1.0", "", "5.1.0", "v5.1.0", "5.1.0" },
+                { "", "refs/tags/v12.0.3", "12.0.3", "v12.0.3", "12.0.3" }, { "", "refs/tags/5.0.1", "5.0.1", "5.0.1", "5.0.1" },
+                { "7.0", "refs/tags/5.0.0", "7.0", "7.0", "7.0.0" }, { "", "refs/tags/v7.0", "7.0", "v7.0", "7.0.0" },
+                { "v5.1", "", "5.1", "v5.1", "5.1.0" }, { "", "refs/tags/6.0.1", "6.0.1", "6.0.1", "6.0.1" },
+                { "10.0", "", "10.0", "10.0", "10.0.0" } };
         for (String[] c : ok) {
             String r = run(repo, "bash", "tools/release/release-tag.sh", c[0], c[1]);
-            assertEquals("0\ntag=" + c[2] + "\npushed=" + c[3] + "\n", r, Arrays.toString(c));
+            assertEquals("0\ntag=" + c[2] + "\npushed=" + c[3] + "\nsemver=" + c[4] + "\n", r, Arrays.toString(c));
         }
-        for (String bad : new String[] { "v5.1", "5.1.0-rc1", "vv5.1.0", "V5.1.0", "5.1.0\nrm -rf x", "", "refs/heads/master", "x5.1.0" }) {
+        for (String bad : new String[] { "5", "v5", "05.0", "6.00", "7.0.0.1", "6.0-rc1", "5.1.0-rc1", "vv5.1.0", "V5.1.0",
+                "5.1.0\nrm -rf x", "6.0\nrm -rf x", "", "refs/heads/master", "x5.1.0", "6.0." }) {
             String r = run(repo, "bash", "tools/release/release-tag.sh", bad, "");
             assertTrue(r.startsWith("1\n") && r.contains("not a version tag"), "[" + bad + "] -> " + r);
         }
+    }
+
+    /** Δ229: the release comparator (6.0 < 6.0.1 < 6.1 < 7.0) and the X.0 rename script, by their node tests. */
+    @Test
+    void releaseVersionComparatorAndRenameScript() throws Exception {
+        Assumptions.assumeTrue(has("node"), "node not on PATH");
+        String r = run(REPO.toFile(), "node", "--test", "tools/release/version.test.mjs", "tools/release/x0-rename.test.mjs");
+        assertTrue(r.startsWith("0\n") && r.contains("# fail 0"), r);
+    }
+
+    /** Δ229: once the tree is renamed (the parent pom says 6.0), nothing outside history spells the release with
+     *  three parts again (x0-rename.mjs --check). Before the rename (the merge applies the script last, TIER6.md) the check is skipped. */
+    @Test
+    void noSixZeroZeroOutsideHistoryOnceRenamed() throws Exception {
+        Assumptions.assumeTrue(Pattern.compile("<artifactId>gatf-parent</artifactId>\\s*<version>6\\.0</version>").matcher(read("pom.xml")).find(),
+                "tree not renamed to 6.0 yet");
+        Assumptions.assumeTrue(has("node") && has("git"), "node/git not on PATH");
+        String r = run(REPO.toFile(), "node", "tools/release/x0-rename.mjs", "--check");
+        assertTrue(r.startsWith("0\n"), r);
     }
 
     @Test

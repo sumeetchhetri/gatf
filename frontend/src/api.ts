@@ -155,7 +155,7 @@ export interface TestSuiteStats {
   totalTestCount: number;
   failedTestCount: number;
   skippedTestCount: number;
-  warnedTestCount?: number; // 6.0.0: UI tests that passed with a warn checkpoint
+  warnedTestCount?: number; // 6.0: UI tests that passed with a warn checkpoint
   totalRuns: number;
   failedRuns: number;
   totalSuiteRuns: number;
@@ -242,7 +242,7 @@ export interface RunSummary {
   total: number;
   passed: number;
   failed: number;
-  warned?: number; // 6.0.0
+  warned?: number; // 6.0
   flaky: number;
   skipped: number;
   softFailures?: number;
@@ -610,7 +610,7 @@ export interface DbgResponse {
   t?: string; // current file (heartbeat)
   z?: string; // Δ163o: the ended session's kept trace.zip URL (retain-on-failure / on)
   o?: boolean; // Δ163o: the debuggee has really paused at least once (false while it is still starting)
-  q?: boolean; // 6.0.0: the debuggee is stopped now (false while it runs after Continue / Step / Restart)
+  q?: boolean; // 6.0: the debuggee is stopped now (false while it runs after Continue / Step / Restart)
   m?: string; // error message
   [k: string]: unknown;
 }

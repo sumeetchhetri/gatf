@@ -25,7 +25,7 @@ export function SummaryTiles({ s }: { s: RunSummary }) {
     ['Total', s.total, ''],
     ['Passed', s.passed, 'st-pass'],
     ['Failed', s.failed, 'st-fail'],
-    ...(s.warned ? [['Warned', s.warned, 'st-warn'] as [string, number, string]] : []), // 6.0.0: shown when any
+    ...(s.warned ? [['Warned', s.warned, 'st-warn'] as [string, number, string]] : []), // 6.0: shown when any
     ['Flaky', s.flaky, 'st-warn'],
     ['Skipped', s.skipped, ''],
     ['Duration', fmtMs(s.durationMs), ''],

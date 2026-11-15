@@ -154,7 +154,7 @@ class CommandTest {
     }
 
     /**
-     * 6.0.0 (Sumeet): a relative locator is four words. `click relative …` failed with "No selector condition specified",
+     * 6.0 (Sumeet): a relative locator is four words. `click relative …` failed with "No selector condition specified",
      * `?? relative … click` silently dropped the click and `?? relative … text ="x"` dropped the check.
      */
     @Test

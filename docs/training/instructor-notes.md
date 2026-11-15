@@ -22,7 +22,7 @@ Each module is a 30 minute lesson followed by its 20 to 40 minute lab. Demo the 
 
 - Check every machine: `gatf version`, `java -version` (21), and Chrome for modules 2, 5, 5b and 5c. Tesseract (with `eng.traineddata`) is optional, for the OCR part of module 5b.
 - Run `gatf tools install wperfk` on every machine for module 3: on a locked-down network the download can fail, and the lab then needs the engine copied by hand ([offline install](../load-tools.md#offline--air-gapped-install)).
-- Run all the labs once on the room's network from the repository folder: `java tools/training/TrainingLabs.java check --ui --jar ~/.gatf/versions/6.0.0/lib/gatf.jar`. It starts its own training shop, runs every solution and every start state, and prints one line per lab.
+- Run all the labs once on the room's network from the repository folder: `java tools/training/TrainingLabs.java check --ui --jar ~/.gatf/versions/6.0/lib/gatf.jar`. It starts its own training shop, runs every solution and every start state, and prints one line per lab.
 - Have the partner key ready for module 4: the training shop's default is `partner-key-7f3a9c`. Set `TRAINING_PARTNER_KEY` before `serve` to use your own. Module 6b's webhook inbox takes `TRAINING_HOOK_TOKEN` the same way (default `hook-token-51c2e8`).
 - Modules 3b and 6b run the web console (`gatf ui`): give each learner their own port if they share a machine. The console writes the config it runs back with every default filled in, so learners should keep their work in git.
 

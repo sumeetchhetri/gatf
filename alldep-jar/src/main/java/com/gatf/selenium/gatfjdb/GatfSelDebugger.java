@@ -72,7 +72,7 @@ public class GatfSelDebugger {
 	private Stack<String> selFiles = new Stack<>();
 	private String selscript;
 	private String srcCode;
-	// 6.0.0: where the debuggee is paused, set by a breakpoint/step event or by Pause, and cleared on every resume. It was
+	// 6.0: where the debuggee is paused, set by a breakpoint/step event or by Pause, and cleared on every resume. It was
 	// the last event, kept after Continue / Step: a Restart sent while the debuggee ran (the UI still showed the old
 	// line as paused) asked a running thread for its frames → IncompatibleThreadStateException.
 	private volatile Location ploc;
@@ -462,7 +462,7 @@ public class GatfSelDebugger {
     	setState(-4);
     }
     
-    /** 6.0.0: Pause stops the debuggee where it is and shows that line, so Step and Restart work from it. */
+    /** 6.0: Pause stops the debuggee where it is and shows that line, so Step and Restart work from it. */
     public synchronized void suspend() {
     	activity.incrementAndGet();
     	if(pthr == null) {
@@ -530,7 +530,7 @@ public class GatfSelDebugger {
     	activity.incrementAndGet();
     	awaitFirstPause();
     	if(running != 1) return "The debug session has ended";
-    	// 6.0.0: a restart while the debuggee runs stops it first (as Pause does). The current seleasy statement finishes,
+    	// 6.0: a restart while the debuggee runs stops it first (as Pause does). The current seleasy statement finishes,
     	// then the subtest replays from its first line. Before, it used the last pause's thread, which was running.
     	boolean selfSuspended = false;
     	if(pthr == null) {

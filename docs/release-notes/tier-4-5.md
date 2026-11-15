@@ -1,4 +1,4 @@
-# GATF 6.0.0 release notes (Tier 4 + 5, Δ164–Δ221)
+# GATF 6.0 release notes (Tier 4 + 5, Δ164–Δ221)
 
 Tiers 4 and 5 widen GATF where Playwright doesn't compete:
 - API protocols beyond REST;

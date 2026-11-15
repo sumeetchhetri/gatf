@@ -43,7 +43,7 @@ class TestCommandArgsTest {
         assertThat(a.forbidOnly).isNull();
     }
 
-    /** 6.0.0: --fail-on-warned is a flag; null leaves it to -Dgatf.failOnWarned. */
+    /** 6.0: --fail-on-warned is a flag; null leaves it to -Dgatf.failOnWarned. */
     @Test
     void failOnWarnedIsAFlag() {
         assertThat(TestCommandArgs.parse(new String[] { "cfg.xml" }, new File(".")).failOnWarned).isNull();
