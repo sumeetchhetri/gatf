@@ -186,7 +186,6 @@
     "config:SeleniumDriverConfig.version",
     "config:SeleniumDriverConfig.platform",
     "config:SeleniumDriverConfig.driverName",
-    "config:SeleniumDriverConfig.arguments",
     "config:SeleniumDriverConfig.url",
     "config:SeleniumDriverConfig.properties",
     "config:MailSimulatorConfig.enabled",

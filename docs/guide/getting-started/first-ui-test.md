@@ -57,7 +57,7 @@ UI suites use their own config. Create `gatf-config-ui.json`:
 - `isSeleniumExecutor` makes this a UI suite; `seleniumScripts` lists the scripts to run, relative to `testCaseDir`. A UI config without `seleniumScripts` stops with `Please provide Selenium scripts for execution`.
 - `autoWait` and `webFirstAssertions` make actions wait until elements are ready and retry assertions for up to 5 seconds. New projects should switch both on.
 - `enableTrace` records a trace (screenshots, DOM, network, console) you can replay.
-- `arguments` holds the Chrome switch for headless mode. Remove the `seleniumDriverConfigs` block to watch the browser. In 5.0.0 a local `open chrome` passes this string to Chrome as a **single** switch, so put only one switch here.
+- `arguments` holds the Chrome switches, separated by spaces (here headless mode). Remove the `seleniumDriverConfigs` block to watch the browser. See [Browser switches](../../how-to/browser-switches-and-binary.md) for quoting.
 
 ## 3. Run it
 

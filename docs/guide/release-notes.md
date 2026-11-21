@@ -46,6 +46,9 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 
 - **Data providers are enabled unless they say `"enabled": false`.** A provider with no `enabled` key (JSON) or `<enabled>` element (XML) used to be disabled, so its cases ran once without rows; it is now enabled, and the web console's provider form shows it checked. A provider with `"enabled": false` stays off, and a case that uses it (`repeatScenarioProviderName`, a provider validation, the `$_DPA_` template accessor, or a seleasy `#provider` loop) now fails with `provider <name> is disabled` instead of running without its rows. To keep a provider off, set `"enabled": false`: a provider that had no `enabled` key is now loaded at start-up, so one whose file or database is gone now stops the run until you fix it or switch it off. See [Data providers](concepts/data-providers.md).
 
+### Δ233
+- **Local Chrome, Edge and Firefox switches:** a driver config's `arguments` reach the browser as separate switches, and a quoted value (`--user-agent="GATF agent"`) stays one switch. `open edge` now applies its `arguments` (they were dropped). `GATF_CHROME_BINARY` / `-Dgatf.chrome.binary` applies to every local Chrome, the debugger and the recorder included, and never to a device cloud. See [Browser switches and a custom Chrome binary](../how-to/browser-switches-and-binary.md).
+
 ## GATF 5.0.0
 
 The previous major release. Downloads (installers, distribution ZIP, jar and VS Code extension) are on the [5.0.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/5.0.0).
@@ -60,6 +63,8 @@ Found while writing these docs; the workarounds are in [Troubleshooting](trouble
 
 - For a local `open chrome`, the driver config's `arguments` reach Chrome as one switch, so only the first switch takes effect.
 - `GATF_CHROME_BINARY` is not applied to a plain local `open chrome`.
+
+- A UI run whose browser fails to start prints `No tests were executed.` and exits `0`.
 - A data provider without `"enabled": true` is disabled.
 
 - `logicalValidations` do not fail a plain test case.

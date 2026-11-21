@@ -46,6 +46,7 @@ One task per page, with examples you can copy, the options that matter, and what
 - [Performance budgets and security checks](budgets-and-security-checks.md)
 - [Record scripts and crawl an application](record-and-crawl.md)
 - [Debug scripts](debug-scripts.md)
+- [Browser switches and a custom Chrome binary](browser-switches-and-binary.md): quoted `arguments`, `GATF_CHROME_BINARY`
 - [AI healer, planner and generator](ai-healer-and-planner.md)
 
 ## Running and reporting

@@ -57,11 +57,11 @@ SELENIUM_REMOTE_URL=http://127.0.0.1:9 gatf test gatf-config.xml; echo "exit $?"
 
 The usual causes:
 
-- **`Running as root without --no-sandbox is not supported`** (Linux containers running as root): Chrome needs `--no-sandbox`. A local `open chrome` in 5.0.0 passes the config's `arguments` to Chrome as one switch, so `"arguments": "--headless=new --no-sandbox"` does not work. Run as a non-root user, or run the browser on a Selenium Grid (`export SELENIUM_REMOTE_URL=http://localhost:4444`; see [Browser modes](../browser-modes.md)).
+- **`Running as root without --no-sandbox is not supported`** (Linux containers running as root): Chrome needs `--no-sandbox`: add it to the driver config, `"arguments": "--headless=new --no-sandbox"`, or run as a non-root user.
 - **`This version of ChromeDriver only supports Chrome version …`**: a chromedriver on `PATH` or in the driver config's `path` does not match Chrome. Remove it and let Selenium Manager pick the right one, or point `path` at a matching driver.
 - **Downloads blocked**: Selenium Manager downloads Chrome for Testing and chromedriver from Google's servers. Behind a proxy or offline, install Chrome and a matching chromedriver yourself.
 
-`GATF_CHROME_BINARY` selects another Chrome binary for `open chrome-dkr` and Grid-style sessions; a plain local `open chrome` in 5.0.0 uses the Chrome that Selenium Manager finds.
+`GATF_CHROME_BINARY` selects another Chrome binary for every local Chrome (not a Grid or device cloud); a wrong path fails with `Could not start a new session` and names the path. See [Browser switches and a custom Chrome binary](../how-to/browser-switches-and-binary.md).
 
 ### `Run aborted: Please provide Selenium scripts for execution`
 

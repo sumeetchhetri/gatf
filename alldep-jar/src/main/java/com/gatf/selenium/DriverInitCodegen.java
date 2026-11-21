@@ -85,6 +85,25 @@ final class DriverInitCodegen {
 				&& SeleniumGrid.explicitRemoteUrl() == null && SeleniumGrid.withGridRequest() == null;
 	}
 
+	/** Δ233: the argv expression for addArguments. Quote-free arguments keep the Δ163n whitespace split (output
+	 *  unchanged); with quotes, one string literal per switch (DriverArgs), so --b="x y" is the one switch --b=x y. */
+	static String argvExpr(String userArgs, String plainArgs, String... managed) {
+		if(DriverArgs.splitsLikeWhitespace(userArgs)) {
+			return "java.util.Arrays.asList(\""+argLit(plainArgs)+"\".trim().split(\"\\\\s+\"))";
+		}
+		StringBuilder e = new StringBuilder("java.util.Arrays.asList(");
+		List<String> sw = DriverArgs.withManaged(userArgs, managed);
+		for(int i = 0; i < sw.size(); i++) {
+			e.append(i > 0 ? ", " : "").append('"').append(argLit(sw.get(i))).append('"');
+		}
+		return e.append(")").toString();
+	}
+
+	/** Δ233: esc() plus CR/LF, which esc() leaves raw (a line break inside a Java string literal does not compile). */
+	static String argLit(String s) {
+		return esc(s).replace("\r", "\\r").replace("\n", "\\n");
+	}
+
 	static void append(StringBuilder b, SeleniumDriverConfig config, String rUrl, Object[] fileLineDetails) {
             if(config.getName().startsWith("chrome")) {
                 b.append("org.openqa.selenium.chrome.ChromeOptions ___dc___ = new org.openqa.selenium.chrome.ChromeOptions();\n");
@@ -107,7 +126,10 @@ final class DriverInitCodegen {
                 }
                 // Δ163n: one argv entry per flag. addArguments("--a --b") handed Chrome ONE malformed switch ("Ignoring switch with
                 // invalid name: ignore-certificate-errors --remote-allow-origins"), so no flag after the first was ever applied
-                b.append("___dc___.addArguments(java.util.Arrays.asList(\""+esc(__cargs)+"\".trim().split(\"\\\\s+\")));\n");
+                // Δ233: quote-aware (--b="x y" stays one switch); quote-free arguments emit exactly what they did
+                b.append("___dc___.addArguments("+(config.getName().equals("chrome")
+                		? argvExpr(config.getArguments(), __cargs, "--ignore-certificate-errors", "--remote-allow-origins=*")
+                		: argvExpr(config.getArguments(), __cargs, "--ignore-certificate-errors", "--remote-allow-origins=*", "--disable-dev-shm-usage", "--no-sandbox"))+");\n");
                 
                 
                 if(config.getProperties()!=null)
@@ -145,7 +167,8 @@ final class DriverInitCodegen {
                 		: withManagedArgs(config.getArguments(), "--disable-dev-shm-usage");
                 if(StringUtils.isNotBlank(__fargs))
                 {
-                	b.append("___dc___.addArguments(java.util.Arrays.asList(\""+esc(__fargs)+"\".trim().split(\"\\\\s+\")));\n");   // Δ163n: one argv entry per flag
+                	b.append("___dc___.addArguments("+(config.getName().equals("firefox") ? argvExpr(config.getArguments(), __fargs)
+                			: argvExpr(config.getArguments(), __fargs, "--disable-dev-shm-usage"))+");\n");   // Δ163n: one argv entry per flag; Δ233: quote-aware
                 }
                 if(config.getProperties()!=null)
                 {
@@ -228,6 +251,10 @@ final class DriverInitCodegen {
                     {
                         b.append("___dc___.setCapability(\""+esc(e.getKey())+"\", \""+esc(e.getValue())+"\");\n");
                     }
+                }
+                if(StringUtils.isNotBlank(config.getArguments()))   // Δ233: edge silently dropped its arguments
+                {
+                	b.append("___dc___.addArguments("+argvExpr(config.getArguments(), config.getArguments())+");\n");
                 }
                 b.append("___dc___.setCapability(CapabilityType.ACCEPT_INSECURE_CERTS, true);\n");
                 b.append("String __bkey__ = addWdm(\""+config.getName().toLowerCase().trim()+"\", ___dc___);\n");
