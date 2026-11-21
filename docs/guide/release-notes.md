@@ -65,6 +65,10 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 
 - **Benchmarks:** `tools/bench/run.sh compare` runs GATF next to Playwright (UI), newman (API) and k6 (load) against one app on the same machine and writes a summary with the machine, the versions and the medians of 5 runs. The method and the numbers are on the website's [Benchmarks](pathname:///benchmarks) page; see [Compare GATF with other tools](../how-to/benchmark-and-tune.md#compare-gatf-with-other-tools).
 
+### Δ240
+
+- **seleasy, negated if chains (behaviour change):** an `ifnot` / `?!` / `else ifnot` / `:?!` block now ends the chain when it runs: the `else` / `else if` branches after it are skipped, as they are after an `if` block that ran. Before, `ifnot id@x { … } else { … }` ran both blocks when `x` was absent and neither when it was present, and a negated `else if` let the branches after it run too. Also: `gatf import curl|postman` now applies `--filter` (only `har` and `flow` did), and `continue` outside a loop says "Continue is allowed only within a loop block" (it said "Break").
+
 ## GATF 5.0.0
 
 The previous major release. Downloads (installers, distribution ZIP, jar and VS Code extension) are on the [5.0.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/5.0.0).

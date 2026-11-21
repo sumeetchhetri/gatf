@@ -46,6 +46,6 @@ A browser's network export (or a GATF trace's `network.har`):
 gatf import har recording.har --filter 'api\.example\.com'
 ```
 
-`--filter` keeps only requests whose URL matches the regular expression. `gatf import flow network.har` turns the same recording into a load test instead; see [Load testing](load-testing.md#from-a-ui-flow).
+`--filter` keeps only requests whose URL matches the regular expression. It works the same for `curl` and `postman` imports. `gatf import flow network.har` turns the same recording into a load test instead; see [Load testing](load-testing.md#from-a-ui-flow).
 
 All flags: [CLI reference](../reference/cli.md#gatf-import). The console's **Import** view does the same, including multi-file OpenAPI specs with `$ref`s to other files.

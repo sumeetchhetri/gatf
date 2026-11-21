@@ -25,7 +25,7 @@ public class ContinueCommand extends Command {
         }
         String javacode() {
             if(state.loopCounter==0) {
-                throwParseError(null, new RuntimeException("Break is allowed only within a loop block"));
+                throwParseError(null, new RuntimeException("Continue is allowed only within a loop block"));   // Δ240: said "Break"
             }
             return "\ncontinue;";
         }

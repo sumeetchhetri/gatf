@@ -93,6 +93,7 @@ public final class Importers {
                     reqs = pi.read(source, res);
                     if (postmanEnv != null) pi.environment(postmanEnv, res);
                 } else reqs = new HarImporter(filter).read(source, res);
+                if (!t.equals("har")) reqs = filtered(reqs, filter, res);   // Δ240: --filter was ignored for curl and postman
                 ImportSecrets.scrub(reqs, res);   // Δ189: literal credentials never reach the generated file
                 res.testCases = toTestCases(reqs, res);
                 if (res.testCases.isEmpty()) {
@@ -102,6 +103,24 @@ public final class Importers {
                 return res;
             }
         }
+    }
+
+    /** Δ240: {@code --filter} for curl and postman, applied as {@link HarImporter} does (a regex find on the request URL). */
+    static List<ApiRequest> filtered(List<ApiRequest> reqs, String filter, ImportResult res) {
+        if (filter == null || filter.isBlank()) return reqs;
+        java.util.regex.Pattern p;
+        try {
+            p = java.util.regex.Pattern.compile(filter);
+        } catch (java.util.regex.PatternSyntaxException e) {
+            throw new ImportException("--filter is not a valid regular expression: " + e.getDescription());
+        }
+        List<ApiRequest> keep = new ArrayList<ApiRequest>();
+        for (ApiRequest r : reqs) {
+            String u = r.fullUrl != null ? r.fullUrl : (r.baseUrl == null ? "" : r.baseUrl) + (r.url == null ? "" : r.url);
+            if (p.matcher(u).find()) keep.add(r);
+        }
+        if (keep.size() < reqs.size()) res.stat("filtered", reqs.size() - keep.size());
+        return keep;
     }
 
     /**

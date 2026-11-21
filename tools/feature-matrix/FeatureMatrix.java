@@ -60,7 +60,10 @@ public class FeatureMatrix {
     static final String PAGE = "docs/reference/feature-matrix.md";
 
     /** Seeded by Δ186 from that day's gaps. Ratchet: only ever lower it, together with the allowlist. */
-    public static final int ALLOWLIST_CEILING = 237;   // Δ230: cli:-validate-sel has tests (lowered with the list)
+    public static final int ALLOWLIST_CEILING = 176;   // Δ230 + Δ233 + Δ240: gaps closed (lowered with the list)
+
+    /** Δ240: the share of features with tests may not fall below this (the 6.0 release gate). Ratchet: only ever raise it. */
+    public static final double MIN_TESTED_PERCENT = 80.0;
 
     /** kind -> area title, in page order. A kind outside this map is a feature a card declares in its fragment. */
     static final Map<String, String> AREAS = new LinkedHashMap<>();
@@ -655,6 +658,11 @@ public class FeatureMatrix {
         }
         if (allowlist.size() > ALLOWLIST_CEILING) {
             problems.add(ALLOWLIST + ": " + allowlist.size() + " entries, ceiling " + ALLOWLIST_CEILING + " (the allowlist may only shrink)");
+        }
+        long tested = features.keySet().stream().filter(tests::containsKey).count();
+        if (!features.isEmpty() && tested * 100.0 / features.size() < MIN_TESTED_PERCENT) {
+            problems.add("features with tests: " + tested + " of " + features.size() + " (" + pct((int) tested, features.size())
+                    + "), below the " + MIN_TESTED_PERCENT + " % floor (FeatureMatrix.MIN_TESTED_PERCENT)");
         }
     }
 
