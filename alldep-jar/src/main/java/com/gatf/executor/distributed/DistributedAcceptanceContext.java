@@ -40,7 +40,10 @@ public class DistributedAcceptanceContext implements Serializable {
 		LOAD_TESTS_RES,
 		SELENIUM_REQ,
 		SELENIUM_RES,
-		INVALID
+		INVALID,
+		/** Δ236: node → coordinator: a test-lock lease request (LeaseWire); appended so earlier ordinals keep their values. */
+		LEASE_REQ,
+		LEASE_RES
 	}
 	
 	private String node = null;

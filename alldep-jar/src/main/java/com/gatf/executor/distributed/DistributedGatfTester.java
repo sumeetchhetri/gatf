@@ -53,6 +53,12 @@ public class DistributedGatfTester {
 		{
 			return node;
 		}
+		
+		/** Δ236: this connection's holder id in the coordinator's lease table (never taken from the node). */
+		public String leaseHolder()
+		{
+			return "node:" + node + "#" + System.identityHashCode(this);
+		}
 	}
 	
 	/** H8 (Δ162): nodes already reported as refusing protocol v2 (logged once per node). */
@@ -170,8 +176,13 @@ public class DistributedGatfTester {
 							logger.info("Waiting for GATF tests Results from node " + connection.node);
 							
 							Command command = Command.values()[connection.ois.readInt()];;
-							while(command==Command.LOAD_TESTS_RES)
+							while(command==Command.LOAD_TESTS_RES || command==Command.LEASE_REQ)   // Δ236: lease requests arrive while the node runs
 							{
+								if(command==Command.LEASE_REQ) {
+									com.gatf.order.LeaseWire.serve(connection.ois, connection.oos, Command.LEASE_RES.ordinal(), connection.leaseHolder(), com.gatf.order.LeaseTable.COORDINATOR);
+									command = Command.values()[connection.ois.readInt()];
+									continue;
+								}
 								Object lentry = DistributedAcceptanceContext.unser(connection.ois, RuntimeReportUtil.LoadTestEntry.class);
 								RuntimeReportUtil.addEntry(lentry);
 								command = Command.values()[connection.ois.readInt()];;
@@ -199,6 +210,7 @@ public class DistributedGatfTester {
 							e.printStackTrace();
 							logger.info("Failure occurred while waiting for GATF tests Results from node " + connection.node);
 						} finally {
+							com.gatf.order.LeaseTable.COORDINATOR.dropHolder(connection.leaseHolder());   // Δ236: a closed node gives its locks back
 							if(fClient!=null)
 							{
 								try {
@@ -276,8 +288,13 @@ public class DistributedGatfTester {
 								logger.info("Waiting for GATF Selenium tests Results from node " + connection.node);
 								
 								Command command = Command.values()[connection.ois.readInt()];;
-	                            while(command==Command.LOAD_TESTS_RES)
+	                            while(command==Command.LOAD_TESTS_RES || command==Command.LEASE_REQ)   // Δ236: lease requests arrive while the node runs
 	                            {
+	                                if(command==Command.LEASE_REQ) {
+	                                    com.gatf.order.LeaseWire.serve(connection.ois, connection.oos, Command.LEASE_RES.ordinal(), connection.leaseHolder(), com.gatf.order.LeaseTable.COORDINATOR);
+	                                    command = Command.values()[connection.ois.readInt()];
+	                                    continue;
+	                                }
 	                                Object lentry = DistributedAcceptanceContext.unser(connection.ois, RuntimeReportUtil.LoadTestEntry.class);
 	                                RuntimeReportUtil.addEntry(lentry);
 	                                command = Command.values()[connection.ois.readInt()];
@@ -329,6 +346,7 @@ public class DistributedGatfTester {
 								e.printStackTrace();
 								logger.info("Failure occurred while waiting for GATF Selenium tests Results from node " + connection.node);
 							} finally {
+								com.gatf.order.LeaseTable.COORDINATOR.dropHolder(connection.leaseHolder());   // Δ236: a closed node gives its locks back
 								if(fClient!=null)
 								{
 									try {

@@ -1,0 +1,19 @@
+// Q1 codegen keyword corpus - transpiled by CodegenGoldenTest only (never executed).
+// Δ236 test locks: script-level and subtest-level @lock, one or several names, comma or space separated, quoted;
+// subtest names sort after the script's (nested locks are taken in name order).
+open chrome
+@lock shared-account
+@lock db, mail-server
+goto https://shop.test/account
+@call "change plan"
+@call "send receipt"
+subtest "change plan"
+{
+    @lock tenant-billing
+    click id@"plan"
+}
+subtest "send receipt"
+{
+    @lock "mail-server" ui.audit:v2
+    ?? css@"#receipt"
+}

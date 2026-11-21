@@ -598,6 +598,7 @@ public final class SelParser {
         if (lc.startsWith("subtest ")) return subtest(mk, cmd.substring(8), line, "subtest", Kind.SUBTEST);
         if (lc.startsWith("func ")) return subtest(mk, cmd.substring(5), line, "func", Kind.FUNC);
         if (lc.startsWith("@call ")) return call(mk, cmd.substring(6), line);
+        if (lc.startsWith("@lock ")) return unsupported(line, "@lock", "a GATF test lock (use the target runner's serial mode)");   // Δ236
         if (lc.startsWith("require ")) return unsupported(line, "require", "Java import");
         if (lc.startsWith("import ")) return unsupported(line, "import", "subtests from another script (export that script too)");
         if (lc.startsWith("include ")) return unsupported(line, "include", "inline include of another script");

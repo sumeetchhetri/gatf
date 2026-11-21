@@ -1269,7 +1269,41 @@ public abstract class SeleniumTest {
 		state.outPath = path;
 	}
 
-	@SuppressWarnings("unchecked")
+	/** Δ236: the script's `@lock` names (generated only when the script has one), else null. */
+	public String[] __locks__() {
+		return null;
+	}
+
+	/** Δ236: the `@lock` names of subtest method {@code stName} (generated only when a subtest has one), else null. */
+	protected String[] __subtest_locks__(String stName) {
+		return null;
+	}
+
+	/** Δ236: the script-level names this test holds, so its subtests don't wait on them from another thread. */
+	private volatile java.util.Set<String> ___held_locks___ = java.util.Collections.emptySet();
+
+	/**
+	 * Δ236: takes this script's `@lock`s for the calling thread (the runner releases them once the browser is gone). If
+	 * they can't be taken (interrupted, a lease error on a distributed node), the script gets a failed result of its own
+	 * and a {@link FailureException} is thrown, so the runner reports it without executing the script.
+	 */
+	public com.gatf.order.TestLocks.Held lockScript() {
+		String[] names = __locks__();
+		if (names == null || names.length == 0) return com.gatf.order.TestLocks.NONE;
+		try {
+			com.gatf.order.TestLocks.Held h = com.gatf.order.TestLocks.acquire(java.util.Arrays.asList(names), getName());
+			___held_locks___ = new java.util.HashSet<String>(h.names());
+			return h;
+		} catch (Throwable e) {
+			if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+			RuntimeException why = new RuntimeException("Could not take the script's test locks " + java.util.Arrays.toString(names) + ": " + e, e);
+			if (state.sessions.isEmpty()) addTest(null, "-");   // no browser session yet: one to carry the result
+			setSession(null, -1, true);
+			pushResult(new SeleniumTestResult(this, why));
+			throw new FailureException(why);
+		}
+	}
+
 	protected List<WebElement> ___invoke_sub_test_dyn___(Class<?> claz, String stName, String __sfname__, WebDriver ___cw___,
 			WebDriver ___ocw___, SearchContext ___sc___1, LoggingPreferences ___lp___) throws Throwable {
 		if(com.gatf.rerun.RerunScope.skips(claz.getName(), __sfname__)) {
@@ -1277,6 +1311,28 @@ public abstract class SeleniumTest {
 			__skip_subtest__(com.gatf.rerun.RerunScope.subtestName(claz.getName(), __sfname__), __sfname__, com.gatf.rerun.RerunScope.REASON);
 			return null;
 		}
+		String[] names = __subtest_locks__(stName);   // Δ236: `@lock` in the subtest, around each run of it
+		if (names == null || names.length == 0) {
+			return ___invoke_sub_test_dyn_0___(claz, stName, __sfname__, ___cw___, ___ocw___, ___sc___1, ___lp___);
+		}
+		java.util.List<String> need = new java.util.ArrayList<String>(java.util.Arrays.asList(names));
+		need.removeAll(___held_locks___);
+		for (String n : need) {   // the subtest may run on another thread (browser contexts): keep the script's order rule
+			for (String h : ___held_locks___) {
+				if (h.compareTo(n) > 0) {
+					throw new IllegalStateException(getName() + " / " + __sfname__ + " asks for lock '" + n + "' while its script holds '" + h
+							+ "': nested locks must be taken in name order (take '" + n + "' at script level too)");
+				}
+			}
+		}
+		try (com.gatf.order.TestLocks.Held h = com.gatf.order.TestLocks.acquire(need, getName() + " / " + __sfname__)) {
+			return ___invoke_sub_test_dyn_0___(claz, stName, __sfname__, ___cw___, ___ocw___, ___sc___1, ___lp___);
+		}
+	}
+
+	@SuppressWarnings("unchecked")
+	private List<WebElement> ___invoke_sub_test_dyn_0___(Class<?> claz, String stName, String __sfname__, WebDriver ___cw___,
+			WebDriver ___ocw___, SearchContext ___sc___1, LoggingPreferences ___lp___) throws Throwable {
 		Method method = claz.getDeclaredMethod(stName, new Class[] { String.class, WebDriver.class, WebDriver.class,
 				SearchContext.class, LoggingPreferences.class });
 		if(state._dynTstObj.get()!=null) {

@@ -53,6 +53,10 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 
 - **Re-run failed tests:** `gatf test --last-failed` runs only the tests that failed in the previous run (`--from <gatf-results.json|gatf-junit.xml>` for another report, `--last-failed=warned` to include warned tests), down to the failed subtests when `browserContexts: subtest` isolates them, and marks them `"rerun": true` in the merged `gatf-results.json`. Nothing failed exits 0; no readable report exits 2. The web console's Execute and Reports views have a **Re-run failed** button and the MCP `run` tool a `lastFailed` argument. Behaviour change: an Execute-view run now also writes `gatf-results.json` and `gatf-junit.xml` to the output folder, as a CLI run does. See [Re-run only what failed](../how-to/filter-and-shard.md#re-run-only-what-failed).
 
+### Δ236
+
+- **Shuffled runs and test locks (new, opt-in).** `gatf test --shuffle [seed]` runs UI scripts, adjacent top-level `@call`s and API test files and cases in a seeded random order and prints the seed (also `summary.shuffleSeed` in `gatf-results.json`); `--shuffle <seed>` replays it. `@lock <name>` in seleasy (script or subtest level) and `"locks": ["name"]` on API cases keep tests that share a name from running at the same time within a run, across workers, browser contexts, simulated users and distributed nodes (the coordinator grants leases; a distributed node and its coordinator must both run 6.0 to use locks). Runs without these flags behave as before. See [Shuffle the order](../how-to/filter-and-shard.md#shuffle-the-order) and [Keep tests apart with locks](../how-to/filter-and-shard.md#keep-tests-apart-with-locks).
+
 ## GATF 5.0.0
 
 The previous major release. Downloads (installers, distribution ZIP, jar and VS Code extension) are on the [5.0.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/5.0.0).

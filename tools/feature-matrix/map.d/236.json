@@ -1,0 +1,31 @@
+{
+  "features": [
+    {
+      "id": "flag:test:--shuffle",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/generator/core/ShuffleArgsTest.java",
+        "alldep-jar/src/test/java/com/gatf/order/ShufflerTest.java",
+        "alldep-jar/src/test/java/com/gatf/executor/core/ShuffleLocksIT.java",
+        "alldep-jar/src/test/java/com/gatf/selenium/LockShuffleCodegenTest.java"
+      ]
+    },
+    {
+      "id": "command:@lock",
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/selenium/LockShuffleCodegenTest.java",
+        "alldep-jar/src/test/java/com/gatf/order/TestLocksTest.java",
+        "alldep-jar/src/test/resources/codegen-corpus/tests/33-locks.sel"
+      ]
+    },
+    {
+      "id": "api-case:locks",
+      "kind": "workflow",
+      "declared": true,
+      "tests": [
+        "alldep-jar/src/test/java/com/gatf/executor/core/ShuffleLocksIT.java",
+        "alldep-jar/src/test/java/com/gatf/executor/distributed/DistributedLocksIT.java",
+        "alldep-jar/src/test/java/com/gatf/order/LeaseWireTest.java"
+      ]
+    }
+  ]
+}

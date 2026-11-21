@@ -443,6 +443,7 @@ public class Command {
         kw(STARTS_LC, "subtest ", SubTestCommand::parse),
         kw(STARTS_LC, "func ", SubTestCommand::parseFunc),
         kw(STARTS_LC, "@call ", ExecSubTestCommand::parse),
+        kw(STARTS_LC, "@lock ", LockCommand::parse),   // Δ236: named test locks
         // `@<name>` (ExecSubTestCommand) stays disabled
         kw(STARTS_LC, "require ", RequireCommand::parse),
         kw(STARTS_LC, "import ", ImportCommand::parse),
@@ -1527,6 +1528,7 @@ public class Command {
         b.append("public int concurrentExecutionNum() {\n");
         b.append("return " + state.concExec+";\n");
         b.append("}\n");
+        b.append(LockCommand.classMethods(children, state.allSubTests));   // Δ236: `@lock` (nothing when unused)
         b.append("public void _execute(LoggingPreferences ___lp___) throws Exception {\n");
         b.append("WebDriver ___ocw___ = null;\n");
         // M6: beforeAll runs before the first top-level statement, afterAll after the last (and on failure)
@@ -1545,8 +1547,12 @@ public class Command {
         }
         int subtestcount = 0;
         state.isSTGenPhase = false;
-        for (Command c : children) {
-            if((c instanceof RequireCommand) || (c instanceof BrowserCommand) || (c instanceof ModeCommand) || (c instanceof ConfigPropsCommand) || (c instanceof SubTestCommand)) {
+        // Δ236: under `gatf test --shuffle`, each run of adjacent top-level @call statements runs in seeded order (not in integration mode)
+        List<Command> top = state.modeExecType==2 ? children : com.gatf.order.Shuffler.permuteRuns(children, c -> c instanceof ExecSubTestCommand,
+                c -> c instanceof CommentCommand || c instanceof NoopCommand || c instanceof MultiCommentCommand || c instanceof EndMultiCommentCommand || c instanceof LockCommand,
+                c -> c.name, com.gatf.order.RunOrder.seed());
+        for (Command c : top) {
+            if((c instanceof RequireCommand) || (c instanceof BrowserCommand) || (c instanceof ModeCommand) || (c instanceof ConfigPropsCommand) || (c instanceof SubTestCommand) || (c instanceof LockCommand)) {
                 continue;
             }
             String cc = null;

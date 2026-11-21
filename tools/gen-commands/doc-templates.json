@@ -35,6 +35,7 @@
     "??-": "expect:{check}",
     "??~": "expect:{check} (soft check: the test continues)",
     "@call": "Perform \"{name}\"",
+    "@lock": "pre:Runs alone among the tests that hold lock {rest}",
     "[": "",
     "]": "",
     "a11y": "expect:The page passes the accessibility check {rest}",

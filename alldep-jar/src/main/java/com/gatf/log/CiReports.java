@@ -202,6 +202,7 @@ final class CiReports {
                 .append(", \"durationMs\": ").append(totalMs)
                 .append(", \"workers\": ").append(RunConsole.workers())
                 .append(", \"shard\": ").append(js(RunConsole.shard()))
+                .append(com.gatf.order.RunOrder.seed() == null ? "" : ", \"shuffleSeed\": " + com.gatf.order.RunOrder.seed())   // Δ236: replay with --shuffle <seed>
                 .append(envJson()).append("},\n  \"tests\": [");
         for (int i = 0; i < recs.size(); i++) {
             Rec r = recs.get(i);

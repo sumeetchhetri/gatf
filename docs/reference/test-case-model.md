@@ -66,6 +66,7 @@ One API test case: a request, the assertions on its response, and the variables 
 | `stream` | [`StreamSpec`](#streamspec) | *(unset)* | A WebSocket (`type: ws`) or server-sent events (`type: sse`) conversation on the case's URL and headers instead of one HTTP request; the transcript is the response content. |
 | `caseType` | `String` | *(unset)* | `db` makes this a pure database case: no HTTP call, its `dbAssertions` are the whole case (data-quality and migration checks). Unset: a normal API case. |
 | `dbAssertions` | [`List<DbAssertion>`](#dbassertion) | *(unset)* | Read-only database checks: run after the response is validated (API cases) or as the case itself (`caseType="db"`); each is a query on a configured data source with a row count and column checks, optionally polled `within` a window. A failure fails the case with `DbAssertionFailed`. |
+| `locks` | `List<String>` | *(unset)* | Named locks: cases (and seleasy tests with `@lock`) that share a name never run at the same time, across simulated users, workers and distributed nodes. Names use letters, digits and `_ . : -`. |
 
 Also accepted when reading a file (setter names that differ from the field):
 
