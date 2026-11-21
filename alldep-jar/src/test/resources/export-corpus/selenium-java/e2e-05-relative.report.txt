@@ -1,0 +1,10 @@
+e2e-05-relative → E2e05RelativeTest.java  {statements=15, exported=15, todo=0, notes=6}
+  environment (names only):
+    ${baseUrl} → GATF_BASEURL
+  6 note(s) on behaviour that differs:
+   ~ #2 open chrome — the browser is created by newDriver() (ChromeDriver), or on a Grid with SELENIUM_REMOTE_URL
+   ~ #4 emulate viewport 1200 800 — emulate viewport sets the window size; the page viewport is smaller by the browser's own chrome
+   ~ #5 ?? relative tag@h2 below role@heading[name=Welcome] text ='Orders (3)' — assertions re-read the value until the element timeout passes it (web-first); seleasy re-checks only with webFirstAssertions
+   ~ #8 type 'rel@x.y' relative tag@input rightof id@email — before an action the element must be displayed and enabled (Selenium's elementToBeClickable); seleasy's actionability probe also checks that it is stable and receives the pointer
+   ~ #10 if relative tag@select rightof id@q — an if condition is checked at once with findElements; seleasy may poll for it briefly first
+   ~ #15 ??+ relative tag@div near id@no-such-anchor — ??+ / wait till visible wait until the element is no longer found, ??- / ?? / wait for until it is found; neither checks visibility (as seleasy)

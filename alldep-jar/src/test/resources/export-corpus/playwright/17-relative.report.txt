@@ -1,0 +1,31 @@
+17-relative → 17-relative.spec.ts  {statements=28, exported=3, todo=25, notes=1}
+  environment (names only):
+    ${baseUrl} → GATF_BASEURL
+  25 unsupported (exported as TODO(gatf-export) comments):
+   ! #6 click relative tag@input rightof label@Email — relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #7 dblclick relative tag@td near testid@total — relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #8 hover relative tag@button above css@.footer — relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #9 clear relative tag@input leftof role@button[name='Go'] — relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #10 submit relative tag@form below text@=Checkout — relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #11 type 'abc' relative tag@input below label@'Email address' — relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #12 nowait type 'fast' relative tag@input below id@$v{anchorId} — relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #13 click! relative tag@a rightof text@Terms — relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #14 select text@IN relative tag@select rightof label@Country — relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #15 select last relative tag@select below xpath@//h2 — relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #16 upload 'files/a.txt' relative tag@input below name@uploader — relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #17 ?? relative tag@span near testid@total — relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #18 ??10 relative tag@input rightof label@Email click — relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #19 ??5 relative tag@input below placeholder@Search type 'shoes' — relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #20 ?? relative tag@span near testid@total text ='42' — relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #21 ?? relative tag@a below linktext@Help attr@href %help% — relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #22 ??~ relative tag@em near alt@Logo text ='new' — relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #23 ??+ relative tag@div below class@spinner — relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #24 wait for relative tag@li below role@heading[name=Orders] — relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #25 if relative tag@button rightof label@Email — if/else chain: relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #27 click relative tag@button rightof label@Email — inside the unsupported block at line 25
+   ! #29 else if relative tag@button leftof partiallinktext@More — part of the unsupported if/else chain at line 25
+   ! #31 click id@more — inside the unsupported block at line 25
+   ! #33 ifnot relative tag@p above title@Close — if/else chain: relative locator: no Playwright equivalent (its layout selectors are legacy and measure differently); name the element with a semantic locator, or export to Selenium Java
+   ! #35 click id@close — inside the unsupported block at line 33
+  1 note(s) on behaviour that differs:
+   ~ #3 open chrome — the browser is chosen by the Playwright project, not the script

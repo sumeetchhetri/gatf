@@ -714,30 +714,61 @@ public final class SeleniumJavaExporter implements Exporter {
             if (l.unsupported != null) throw new Unmappable("locator " + l.raw + ": " + l.unsupported);
             use("Loc");
             String what = Jv.str(l.raw);
+            if (l.isRelative()) return relative(l, what, lineNo);
             if (l.semantic != null) return semantic(l, what, lineNo);
+            imports.add("org.openqa.selenium.By");
+            if (l.kind().equals("active")) {
+                use("active");
+                return "active()";
+            }
+            return "by(" + what + ", " + by(l, lineNo) + ")";
+        }
+
+        /** The {@code By} of a plain (not semantic, not relative) find expression. */
+        private String by(Locator l, int lineNo) {
             String v = l.value;
             boolean lit = isLiteral(v);
             imports.add("org.openqa.selenium.By");
             switch (l.kind()) {
-                case "id": return "by(" + what + ", By.id(" + tpl(v, lineNo) + "))";
-                case "name": return "by(" + what + ", By.name(" + tpl(v, lineNo) + "))";
-                case "class": case "classname": return "by(" + what + ", By.className(" + tpl(v, lineNo) + "))";
-                case "tag": case "tagname": return "by(" + what + ", By.tagName(" + tpl(v, lineNo) + "))";
+                case "id": return "By.id(" + tpl(v, lineNo) + ")";
+                case "name": return "By.name(" + tpl(v, lineNo) + ")";
+                case "class": case "classname": return "By.className(" + tpl(v, lineNo) + ")";
+                case "tag": case "tagname": return "By.tagName(" + tpl(v, lineNo) + ")";
                 case "xpath":
                     noteOnce("xpath-fallback", lineNo, "xpath@ uses By.xpath only; seleasy also retries an XPath the browser rejects with its own evaluator");
-                    return "by(" + what + ", By.xpath(" + tpl(v, lineNo) + "))";
-                case "css": case "cssselector": return "by(" + what + ", By.cssSelector(" + tpl(v, lineNo) + "))";
+                    return "By.xpath(" + tpl(v, lineNo) + ")";
+                case "css": case "cssselector": return "By.cssSelector(" + tpl(v, lineNo) + ")";
                 case "text":
-                    if (lit) return "by(" + what + ", By.xpath(" + Jv.str("//*[contains(text(), " + Jv.xpathLiteral(v) + ")]") + "))";
+                    if (lit) return "By.xpath(" + Jv.str("//*[contains(text(), " + Jv.xpathLiteral(v) + ")]") + ")";
                     use("xpathLiteral");
-                    return "by(" + what + ", By.xpath(\"//*[contains(text(), \" + xpathLiteral(" + tpl(v, lineNo) + ") + \")]\"))";
-                case "linktext": return "by(" + what + ", By.linkText(" + tpl(v, lineNo) + "))";
-                case "partiallinktext": return "by(" + what + ", By.partialLinkText(" + tpl(v, lineNo) + "))";
-                case "active":
-                    use("active");
-                    return "active()";
+                    return "By.xpath(\"//*[contains(text(), \" + xpathLiteral(" + tpl(v, lineNo) + ") + \")]\")";
+                case "linktext": return "By.linkText(" + tpl(v, lineNo) + ")";
+                case "partiallinktext": return "By.partialLinkText(" + tpl(v, lineNo) + ")";
                 default: throw new Unmappable("no Selenium locator for " + l.raw);
             }
+        }
+
+        /**
+         * Δ237: {@code relative tag@<t> above|below|leftof|rightof|near <anchor>} → Selenium's RelativeLocator, as
+         * seleasy runs it (SeleniumTest.getElements): the anchor's first match is the reference element and no anchor
+         * means no match (a By anchor would make Selenium throw instead, which breaks waits and conditions). A
+         * semantic anchor is the exporter's semantic() locator.
+         */
+        private String relative(Locator l, String what, int lineNo) {
+            String anchor = loc(l.anchor, lineNo);
+            String dir;
+            switch (l.relation) {
+                case "above": dir = "above"; break;
+                case "below": dir = "below"; break;
+                case "leftof": dir = "toLeftOf"; break;
+                case "rightof": dir = "toRightOf"; break;
+                case "near": dir = "near"; break;
+                default: throw new Unmappable("relative direction " + l.relation);
+            }
+            imports.add("org.openqa.selenium.By");
+            imports.add("org.openqa.selenium.support.locators.RelativeLocator");
+            use("relative");
+            return "relative(" + what + ", " + anchor + ", anchorElement -> RelativeLocator.with(By.tagName(" + tpl(l.value, lineNo) + "))." + dir + "(anchorElement))";
         }
 
         private String semantic(Locator l, String what, int lineNo) {
@@ -1020,7 +1051,8 @@ public final class SeleniumJavaExporter implements Exporter {
             if (helpers.contains("actionable") || helpers.contains("now")) helpers.add("find");
             if (helpers.contains("find")) helpers.add("pause");
             if (helpers.contains("semantic") || helpers.contains("type") || helpers.contains("focus") || helpers.contains("waitReady")) helpers.add("js");
-            if (helpers.contains("all") || helpers.contains("gone") || helpers.contains("find") || helpers.contains("active")) helpers.add("Loc");
+            if (helpers.contains("all") || helpers.contains("gone") || helpers.contains("find") || helpers.contains("active")
+                    || helpers.contains("relative")) helpers.add("Loc");
             if (helpers.contains("Loc")) {
                 imports.add("org.openqa.selenium.WebElement");
                 imports.add("java.util.List");
@@ -1079,6 +1111,21 @@ public final class SeleniumJavaExporter implements Exporter {
                 b.append("\n    /** seleasy's 'active': the focused element. */\n")
                         .append("    private Loc active() {\n")
                         .append("        return new Loc(\"active\", () -> java.util.Collections.singletonList(driver.switchTo().activeElement()), false);\n")
+                        .append("    }\n");
+            }
+            if (helpers.contains("relative")) {   // Δ237
+                imports.add("org.openqa.selenium.By");
+                imports.add("java.util.function.Function");
+                b.append("\n    /**\n")
+                        .append("     * seleasy's relative locator: the elements Selenium's RelativeLocator finds from the anchor's first match\n")
+                        .append("     * (none while the anchor is missing); a strict anchor must match one element.\n")
+                        .append("     */\n")
+                        .append("    private Loc relative(String what, Loc anchor, Function<WebElement, By> from) {\n")
+                        .append("        return new Loc(what, () -> {\n")
+                        .append("            List<WebElement> a = anchor.finder.find();\n")
+                        .append("            if (a.size() > 1 && anchor.strict) throw new AssertionError(\"Strict locator \" + anchor.what + \" matched \" + a.size() + \" elements\");\n")
+                        .append("            return a.isEmpty() ? a : driver.findElements(from.apply(a.get(0)));\n")
+                        .append("        }, false);\n")
                         .append("    }\n");
             }
             if (helpers.contains("semantic")) semanticRuntime(b);

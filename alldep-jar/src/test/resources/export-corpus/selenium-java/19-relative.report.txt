@@ -1,0 +1,14 @@
+19-relative → Sel19RelativeTest.java  {statements=28, exported=28, todo=0, notes=10}
+  environment (names only):
+    ${baseUrl} → GATF_BASEURL
+  10 note(s) on behaviour that differs:
+   ~ #3 open chrome — the browser is created by newDriver() (ChromeDriver), or on a Grid with SELENIUM_REMOTE_URL
+   ~ #6 click relative tag@input rightof label@Email — before an action the element must be displayed and enabled (Selenium's elementToBeClickable); seleasy's actionability probe also checks that it is stable and receives the pointer
+   ~ #7 dblclick relative tag@td near testid@total — testid@ reads TEST_ID_ATTRIBUTE (data-testid); change it if the project sets seleasy's testIdAttribute
+   ~ #12 nowait type 'fast' relative tag@input below id@$v{anchorId} — nowait / '!' skips the displayed / enabled wait, as seleasy skips its actionability probe
+   ~ #15 select last relative tag@select below xpath@//h2 — xpath@ uses By.xpath only; seleasy also retries an XPath the browser rejects with its own evaluator
+   ~ #16 upload 'files/a.txt' relative tag@input below name@uploader — file paths are resolved from the working directory of the test run, not the script's folder
+   ~ #17 ?? relative tag@span near testid@total — ??+ / wait till visible wait until the element is no longer found, ??- / ?? / wait for until it is found; neither checks visibility (as seleasy)
+   ~ #20 ?? relative tag@span near testid@total text ='42' — assertions re-read the value until the element timeout passes it (web-first); seleasy re-checks only with webFirstAssertions
+   ~ #21 ?? relative tag@a below linktext@Help attr@href %help% — seleasy compares expected.contains(actual), e.g. %'ok' passes when 'ok' starts with the element text; exported literally
+   ~ #25 if relative tag@button rightof label@Email — an if condition is checked at once with findElements; seleasy may poll for it briefly first

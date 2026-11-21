@@ -54,6 +54,8 @@ import com.gatf.export.SelScript;
  * <p>Δ160a: the export corpus is compared too (with the codegen corpus' gatf-config), except 10-unsupported.sel,
  * which holds deliberately invalid statements.
  *
+ * <p>Δ237: a relative locator compares its anchor as the locator, plus its target tag and direction.
+ *
  * <p>Comparable statements: comments, braces, value lists, code-block bodies and plugin / var data blocks are not
  * statements on either side; a {@code ^dynprop} line (resolved from config at parse time) is skipped. Δ145b: a line
  * holding an unquoted {@code * /} outside a block comment (e.g. {@code route **}{@code /api/x}) is an ordinary
@@ -83,6 +85,8 @@ class ExportParserParityTest {
         String prop, propName, op, opValue;
         Integer timeoutSec;
         boolean noWait, soft, negated;
+        /** Δ237: a relative locator's target tag and direction ({@link #by} / {@link #value} then hold its anchor). */
+        String relTag, relation;
 
         Stmt(int line, int depth, String kind) {
             this.line = line;
@@ -172,6 +176,10 @@ class ExportParserParityTest {
             if (m.by != null && r.by != null && (!m.by.equalsIgnoreCase(r.by) || !String.valueOf(m.value).equals(String.valueOf(r.value)))) {
                 problems.add(at + "locator " + m.by + "@" + m.value + " (export) != " + r.by + "@" + r.value + " (real)");
             }
+            if ((m.relation != null || r.relation != null) && m.by != null && r.by != null
+                    && (!String.valueOf(m.relation).equalsIgnoreCase(String.valueOf(r.relation)) || !String.valueOf(m.relTag).equals(String.valueOf(r.relTag)))) {
+                problems.add(at + "relative tag@" + m.relTag + " " + m.relation + " (export) != tag@" + r.relTag + " " + r.relation + " (real)");
+            }
             if (m.text != null && r.text != null && !m.text.equals(r.text)) problems.add(at + "value [" + m.text + "] (export) != [" + r.text + "] (real)");
             if (m.selectBy != null && r.selectBy != null && !m.selectBy.equalsIgnoreCase(r.selectBy)) problems.add(at + "select " + m.selectBy + " (export) != " + r.selectBy + " (real)");
             if (m.prop != null || r.prop != null) {
@@ -209,7 +217,12 @@ class ExportParserParityTest {
             boolean locatorStmt = s.kind == SelScript.Kind.WAIT || (s.kind == SelScript.Kind.ASSERT && !s.assertion.pageLevel)
                     || s.kind == SelScript.Kind.IF || s.kind == SelScript.Kind.ELSE_IF || s.kind == SelScript.Kind.ELEMENT_VAR
                     || (s.kind == SelScript.Kind.ACTION && s.verb != null && s.verb.matches("click|dblclick|hover|clear|submit|type|upload|select"));
-            if (locatorStmt && l != null && l.raw.indexOf('@') > 0) { st.by = l.by; st.value = l.value; }
+            if (locatorStmt && l != null && l.isRelative()) {   // Δ237: the real FindCommand keeps the anchor in by / classifier
+                st.by = l.anchor.by;
+                st.value = l.anchor.value;
+                st.relTag = l.value;
+                st.relation = l.relation;
+            } else if (locatorStmt && l != null && l.raw.indexOf('@') > 0) { st.by = l.by; st.value = l.value; }
             if (s.kind == SelScript.Kind.ACTION && s.verb != null && s.verb.matches("type|chord|upload")) st.text = s.text;
             if (s.kind == SelScript.Kind.ACTION && "select".equals(s.verb) && s.args.get("mode") != null && s.text != null) {
                 st.selectBy = s.args.get("mode");
@@ -251,6 +264,8 @@ class ExportParserParityTest {
                     if (cond != null) {
                         Object by = field(cond, "by"), classifier = field(cond, "classifier");
                         if (by != null && !String.valueOf(by).isEmpty()) { st.by = String.valueOf(by); st.value = String.valueOf(classifier); }
+                        Object rel = field(cond, "relative");   // Δ237: relative tag@<classifier1> <relative> <by>@<classifier>
+                        if (rel != null && !String.valueOf(rel).isEmpty()) { st.relation = String.valueOf(rel); st.relTag = str(field(cond, "classifier1")); }
                         Object sub = field(cond, "subselector"), oper = field(cond, "oper"), operval = field(cond, "operval"), pre = field(cond, "precond");
                         if (oper != null) {
                             String sb = String.valueOf(sub);

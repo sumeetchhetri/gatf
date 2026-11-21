@@ -125,7 +125,10 @@ public final class SelScript {
         }
     }
 
-    /** A find expression: {@code <by>@<value>}, or {@code active} / {@code this} / {@code current}. */
+    /**
+     * A find expression: {@code <by>@<value>}, or {@code active} / {@code this} / {@code current}; Δ237: or a relative
+     * locator ({@link #isRelative()}), whose {@link #by} is {@code relative}.
+     */
     public static final class Locator {
         /** The token as written, e.g. {@code role@button[name=Save]}. */
         public final String raw;
@@ -137,13 +140,31 @@ public final class SelScript {
         public final Map<String, Object> semantic;
         /** Why this locator cannot be exported, or null. */
         public final String unsupported;
+        /**
+         * Δ237: for {@code relative tag@<t> above|below|leftof|rightof|near <anchor>} ({@link #by} is {@code relative},
+         * {@link #value} the target tag): the direction in lower case, else null.
+         */
+        public final String relation;
+        /** Δ237: the anchor of a relative locator (a plain or semantic find expression), else null. */
+        public final Locator anchor;
 
         Locator(String raw, String by, String value, Map<String, Object> semantic, String unsupported) {
+            this(raw, by, value, semantic, unsupported, null, null);
+        }
+
+        Locator(String raw, String by, String value, Map<String, Object> semantic, String unsupported, String relation, Locator anchor) {
             this.raw = raw;
             this.by = by;
             this.value = value;
             this.semantic = semantic;
             this.unsupported = unsupported;
+            this.relation = relation;
+            this.anchor = anchor;
+        }
+
+        /** Δ237: true for a relative locator ({@link #relation} and {@link #anchor} set). */
+        public boolean isRelative() {
+            return relation != null && anchor != null;
         }
 
         /** The strategy in lower case. */

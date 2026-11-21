@@ -57,6 +57,10 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 
 - **Shuffled runs and test locks (new, opt-in).** `gatf test --shuffle [seed]` runs UI scripts, adjacent top-level `@call`s and API test files and cases in a seeded random order and prints the seed (also `summary.shuffleSeed` in `gatf-results.json`); `--shuffle <seed>` replays it. `@lock <name>` in seleasy (script or subtest level) and `"locks": ["name"]` on API cases keep tests that share a name from running at the same time within a run, across workers, browser contexts, simulated users and distributed nodes (the coordinator grants leases; a distributed node and its coordinator must both run 6.0 to use locks). Runs without these flags behave as before. See [Shuffle the order](../how-to/filter-and-shard.md#shuffle-the-order) and [Keep tests apart with locks](../how-to/filter-and-shard.md#keep-tests-apart-with-locks).
 
+### Δ237
+
+- **Export, relative locators:** `gatf export selenium-java` now exports `relative tag@… above|below|leftof|rightof|near <anchor>` with every verb, `??` and `if`, as Selenium's `RelativeLocator` from the anchor's first match (a plain or semantic anchor), where it wrote a TODO line. The Playwright export still writes a TODO, now saying that Playwright has no equivalent. See [Export scripts](../how-to/export-scripts.md).
+
 ## GATF 5.0.0
 
 The previous major release. Downloads (installers, distribution ZIP, jar and VS Code extension) are on the [5.0.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/5.0.0).

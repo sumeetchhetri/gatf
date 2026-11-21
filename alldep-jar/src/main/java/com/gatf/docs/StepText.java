@@ -292,6 +292,10 @@ public final class StepText {
         if (by.equals("active")) return "the focused element";
         if (by.equals("this") || by.equals("current")) return "the current element";
         if (l.unsupported != null && l.raw != null && l.raw.indexOf('@') < 0) return l.raw;
+        if (l.isRelative()) {   // Δ237: relative tag@input rightof label@Email → the input right of "Email" (label)
+            String rel = l.relation.equals("leftof") ? "left of" : l.relation.equals("rightof") ? "right of" : l.relation;
+            return "the " + v + " " + rel + " " + locator(l.anchor);
+        }
         switch (by) {
             case "id": return "#" + v;
             case "text": return "text \"" + v.replaceFirst("^[=~]", "") + "\"";

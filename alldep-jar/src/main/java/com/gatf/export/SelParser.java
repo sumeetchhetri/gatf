@@ -666,6 +666,7 @@ public final class SelParser {
     /** One find-expression token. Never throws: an unusable locator carries its reason. */
     static Locator locator(String token) {
         if (token == null || token.isEmpty()) return new Locator("", "", "", null, "missing locator");
+        if (token.indexOf(RELATIVE_JOIN) > 0) return relativeLocator(token);
         int at = token.indexOf('@');
         if (at < 0) {
             String lc = token.toLowerCase(Locale.ROOT);
@@ -705,6 +706,39 @@ public final class SelParser {
         return new Locator(token, by, value, sem, null);
     }
 
+    /** Δ237: joins the four words of a relative locator, as WaitTillElementVisibleOrInvisibleCommand.RELATIVE_JOIN. */
+    static final String RELATIVE_JOIN = "\u0001";
+    private static final List<String> RELATIONS = Arrays.asList("above", "below", "leftof", "rightof", "near");
+
+    /**
+     * Δ237: as WaitTillElementVisibleOrInvisibleCommand.joinRelative: the four words of {@code relative tag@<t> <dir>
+     * <anchor>} starting at token {@code at} become one token, so the verb / value positions see a single locator. A
+     * shorter {@code relative} stays a word, which {@link #isLocatorPrefix} turns into a TODO.
+     */
+    static List<String> joinRelative(List<String> t, int at) {
+        if (at < 0 || t.size() < at + 4 || !t.get(at).equalsIgnoreCase("relative")) return t;
+        List<String> out = new ArrayList<String>(t.subList(0, at));
+        out.add(String.join(RELATIVE_JOIN, t.subList(at, at + 4)));
+        out.addAll(t.subList(at + 4, t.size()));
+        return out;
+    }
+
+    /** Δ237: a joined relative locator, checked as FindCommand checks it (tag target, known direction, plain or semantic anchor). */
+    private static Locator relativeLocator(String token) {
+        String[] q = token.split(RELATIVE_JOIN, -1);
+        String raw = String.join(" ", q);
+        if (q.length != 4) return new Locator(raw, "relative", "", null, "relative locator needs relative tag@<t> <direction> <anchor>");
+        Locator target = locator(q[1]);
+        String rel = q[2].toLowerCase(Locale.ROOT);
+        Locator anchor = locator(q[3]);
+        String why = null;
+        if (!target.kind().matches("tag|tagname") || target.value.isEmpty()) why = "the relative target must be tag@<element name>, not " + q[1];
+        else if (!RELATIONS.contains(rel)) why = "relative direction '" + q[2] + "' is not above, below, leftof, rightof or near";
+        else if (anchor.raw.indexOf('@') < 0) why = "the relative anchor must be <by>@<value>, not " + q[3];
+        else if (anchor.unsupported != null) why = "relative anchor " + anchor.raw + ": " + anchor.unsupported;
+        return new Locator(raw, "relative", target.value, null, why, rel, anchor);
+    }
+
     private static boolean isLocatorPrefix(String tok) {
         String t = tok.toLowerCase(Locale.ROOT);
         return t.equals("eval") || t.equals("browser-scope") || t.equals("session-scope") || t.equals("relative");
@@ -734,7 +768,7 @@ public final class SelParser {
                 // seleasy ignores an unparsable wait time too
             }
         }
-        List<String> p = mk.tokens(val);
+        List<String> p = joinRelative(mk.tokens(val), 0);   // Δ237
         if (p.isEmpty()) return s.unsupported("no locator");
         if (isLocatorPrefix(p.get(0))) return s.unsupported(p.get(0) + " find expression (eval / scope / relative)");
         if (p.size() > 1) {
@@ -831,7 +865,7 @@ public final class SelParser {
             s.keyword = verb;
             if (verb.equals("randomize")) return s.unsupported("randomize (random test data)");
             String rest = cmd.substring(m.start(3));
-            List<String> t = mk.tokens(rest);
+            List<String> t = joinRelative(mk.tokens(rest), 1);   // Δ237
             if (t.size() < 2) return s.unsupported(verb + " acts on the current element (no locator)");
             if (t.size() > 2) return s.unsupported(verb + ": extra parts after the locator");
             if (isLocatorPrefix(t.get(1))) return s.unsupported(t.get(1) + " find expression (eval / scope / relative)");
@@ -845,7 +879,7 @@ public final class SelParser {
         }
         if (lc.startsWith("select ")) {
             s.keyword = "select";
-            List<String> t = mk.tokens(cmd.substring(7));
+            List<String> t = joinRelative(mk.tokens(cmd.substring(7)), 1);   // Δ237
             if (t.size() != 2) return s.unsupported("select needs <mode>@<value> and a locator");
             if (isLocatorPrefix(t.get(1))) return s.unsupported(t.get(1) + " find expression (eval / scope / relative)");
             s.target = locator(t.get(1));
@@ -856,7 +890,7 @@ public final class SelParser {
             s.keyword = "click";
             Matcher c = CLICK_ANY.matcher(cmd);
             if (!c.matches() || c.group(2) == null) return s.unsupported("click acts on the current element (no locator)");
-            List<String> t = mk.tokens(c.group(2));
+            List<String> t = joinRelative(mk.tokens(c.group(2)), 0);   // Δ237
             return simpleAction(s, "click" + (c.group(1) == null ? "" : c.group(1).toLowerCase(Locale.ROOT)), t);
         }
         for (String v : new String[] { "doubleclick", "dblclick", "hover", "clear", "submit" }) {
@@ -866,7 +900,7 @@ public final class SelParser {
             }
             if (lc.startsWith(v + " ")) {
                 s.keyword = v;
-                return simpleAction(s, v.equals("doubleclick") ? "dblclick" : v, mk.tokens(cmd.substring(v.length())));
+                return simpleAction(s, v.equals("doubleclick") ? "dblclick" : v, joinRelative(mk.tokens(cmd.substring(v.length())), 0));   // Δ237
             }
         }
         if (lc.startsWith("hoverclick ")) {
@@ -880,7 +914,7 @@ public final class SelParser {
         }
         if (lc.startsWith("upload ")) {
             s.keyword = "upload";
-            List<String> t = mk.tokens(cmd.substring(7));
+            List<String> t = joinRelative(mk.tokens(cmd.substring(7)), 1);   // Δ237
             if (t.size() != 2) return s.unsupported("upload needs a file and a locator");
             s.target = locator(t.get(1));
             actionVerb(s, "upload", t.get(0));
@@ -953,7 +987,7 @@ public final class SelParser {
         s.negated = not;
         Masked m = mask(mk.unmask(cond));
         if (m.text.indexOf('&') >= 0) return s.unsupported("compound condition (&)");
-        List<String> t = m.tokens(m.text);
+        List<String> t = joinRelative(m.tokens(m.text), 0);   // Δ237
         if (t.isEmpty()) return s.unsupported("empty condition");
         if (isLocatorPrefix(t.get(0))) return s.unsupported(t.get(0) + " condition (eval / scope / relative)");
         if (t.size() > 1) return s.unsupported("condition with a property assertion");

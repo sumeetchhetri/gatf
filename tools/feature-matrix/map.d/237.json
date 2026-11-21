@@ -1,0 +1,6 @@
+{
+  "features": [
+    { "id": "export.selenium-java.relative-locators", "kind": "backend", "declared": true, "tests": ["Delta237RelativeExportTest", "ExportParserParityTest", "SeleniumJavaGoldenTest", "ExportSeleniumCompileTest", "alldep-jar/src/test/resources/codegen-corpus/tests/34-relative.sel"] },
+    { "id": "export.playwright.relative-locator-todo", "kind": "backend", "declared": true, "tests": ["Delta237RelativeExportTest#playwrightKeepsATodoNamingTheReason", "ExportCatalogAuditTest#everyLocatorPrefixDecisionMatchesWhatTheExporterDoes", "ExportGoldenTest"] }
+  ]
+}
