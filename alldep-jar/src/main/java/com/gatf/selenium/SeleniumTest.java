@@ -4845,17 +4845,27 @@ public abstract class SeleniumTest {
 		DRV_FEATURES.put(sessionId, new ConcurrentHashMap<String, String>());
 	}
 	
+	/** 6.0: polls {@code status} until it says "complete" or {@code capMs} pass; true when it completed. */
+	static boolean awaitReadyState(java.util.function.Supplier<String> status, long capMs, long pollMs) {
+		long end = System.currentTimeMillis() + capMs;
+		while (true) {
+			String st = status.get();
+			if (st != null && st.equalsIgnoreCase("complete")) return true;
+			if (System.currentTimeMillis() >= end) return false;
+			try {
+				Thread.sleep(pollMs);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				return false;
+			}
+		}
+	}
+
 	protected void waitForReady(WebDriver driver) {
 		if (driver instanceof JavascriptExecutor) {
-			int counter = 0;
-			while(counter++<60) {
-				String status = (String)((JavascriptExecutor)driver).executeScript("return document.readyState");
-				try {
-					Thread.sleep(1000);
-				} catch (InterruptedException e) {
-				}
-				if(status.equalsIgnoreCase("complete")) break;
-			}
+			// 6.0: check first, then poll every 50 ms (same 60 s cap). It used to sleep a full second before the first check,
+			// so every goto and refresh cost at least 1 s even on a page that was already complete.
+			awaitReadyState(() -> (String)((JavascriptExecutor)driver).executeScript("return document.readyState"), 60_000L, 50L);
 			
 			if(state.possibleInvXpathExprs.size()>0) {
 				initJs(driver);
