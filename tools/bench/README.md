@@ -18,3 +18,12 @@ jfr summary api.jfr
 ```
 
 Compare builds only on the same idle machine; `out/` is ignored by git.
+
+## Compared with other tools (Δ239)
+
+```bash
+tools/bench/run.sh compare [ui] [api] [load] [--runs 5] [--label "..."] [--quick] [--require-all] [--publish]
+node --test tools/bench/compare/lib.test.mjs
+```
+
+`compare/compare.mjs` runs GATF next to Playwright (UI), newman (API) and k6 (load) against `compare/fixture.mjs`, and writes `summary.json` + `summary.md` to `out/<timestamp>/compare`. Both sides of each suite come from one spec in `compare/lib.mjs`; the Playwright and k6 twins are in `compare/suites/`. Playwright and newman are installed at the versions pinned in `compare.mjs` into `out/.tools` (no lockfile is committed, so their dependency trees stay out of the repository's scans); k6 and Chrome come from the machine. Options and variables are in `docs/how-to/benchmark-and-tune.md`; `--publish` writes the table into `website/src/pages/benchmarks.md`.

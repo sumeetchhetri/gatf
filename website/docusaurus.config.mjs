@@ -162,6 +162,7 @@ const config = {
           items: [
             { label: 'Downloads', to: '/downloads' },
             { label: 'Release notes', to: '/release-notes' },
+            { label: 'Benchmarks', to: '/benchmarks' },
           ],
         },
         {

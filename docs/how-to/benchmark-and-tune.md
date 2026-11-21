@@ -36,6 +36,41 @@ node tools/bench/spa-bench.mjs 10000
 
 To compare builds, run `tools/bench/run.sh --jar old.jar --out out/old` and `tools/bench/run.sh --jar new.jar --out out/new` on the same idle machine and compare the medians. Numbers from different machines are not comparable. In `soak`, look at `slopeKbPerRunSecondHalf` (heap growth per run once caches are warm) and `leftoverPoolThreads` (should stay `0`).
 
+## Compare GATF with other tools
+
+`run.sh compare` runs GATF next to the tool you might use instead for the same job, against one fixture app on the same machine. Each tool runs once as a warm-up, then 5 timed runs, and the summary gives the medians:
+
+| Suite | GATF | Other tool | Metric |
+|---|---|---|---|
+| `ui` | 5 seleasy tests, headless Chrome | Playwright, the same steps | Wall clock of the whole command |
+| `api` | 500 JSON cases with value checks | newman, the same requests and checks | Wall clock of the whole command |
+| `load` | a `perfConfig` case on wperfk, 10 connections, 15 s | k6, 10 VUs, 15 s | Requests per second, p50 and p99 latency |
+
+```bash
+tools/bench/run.sh compare --label "my laptop"
+```
+
+You need JDK 21, Node 20 or later, Google Chrome and `k6` on `PATH`. Playwright and newman are installed at pinned versions into `tools/bench/out/.tools` on the first run. A tool that can't run leaves a row with the reason instead of a number, and a run counts only if all its checks passed. The summary is `tools/bench/out/<timestamp>/compare/summary.md`, with `summary.json` and one log per run beside it.
+
+| Option | Effect |
+|---|---|
+| `ui`, `api`, `load` | Run only these suites (default: all three) |
+| `--runs N` | Timed runs per tool (default `5`) |
+| `--label "…"` | The label the numbers carry. Without it, a run in a container says `container, indicative` |
+| `--api-cases N`, `--ui-tests N` | Suite sizes (default `500` and `5`) |
+| `--load-seconds N`, `--load-connections N`, `--load-threads N` | Load shape (default `15`, `10` and `2`) |
+| `--quick` | A smoke check of the harness: 1 run, small suites |
+| `--require-all` | Exit `1` if any tool was skipped or had no valid run |
+| `--publish` | Write the table into the website's Benchmarks page (needs all three suites at their default sizes, at least 5 runs and no `--quick`) |
+
+| Variable | Effect |
+|---|---|
+| `BENCH_CHROME` | One Chrome binary for both UI tools: GATF gets it as `GATF_CHROME_BINARY`, Playwright as `executablePath` |
+| `BENCH_CHROMEDRIVER` | The chromedriver GATF uses, when Selenium Manager can't fetch one |
+| `BENCH_K6`, `BENCH_WPERFK` | Paths to `k6` and `wperfk` (GATF otherwise downloads wperfk itself) |
+| `BENCH_JAVA_OPTS` | Extra JVM options for the GATF runs |
+| `BENCH_PLAYWRIGHT_VERSION`, `BENCH_NEWMAN_VERSION` | Other pinned versions to install |
+
 ## Runtime settings
 
 These are JVM system properties: pass them to `java`, or set them in `JAVA_TOOL_OPTIONS`.
