@@ -127,6 +127,51 @@ class CacheLessStaticHttpHandlerTest {
         }
     }
 
+    /**
+     * Δ240b: {@code /app} without its slash answered 404. A mount that opts in answers GET/HEAD of the bare prefix with
+     * 301 to the prefix plus "/", query kept; other methods, and mounts that did not opt in (report files), keep the 404.
+     */
+    @Test
+    void barePrefixRedirectsOnlyWhenTheMountOptsIn() throws Exception {
+        Files.writeString(dir.resolve("index.html"), "<html>spa</html>");
+        int port;
+        try (ServerSocket s = new ServerSocket(0)) {
+            port = s.getLocalPort();
+        }
+        GatfHttpServer server = GatfHttpServer.create("127.0.0.1", port);
+        server.addHttpHandler(new CacheLessStaticHttpHandler(false, dir.toString()).redirectBarePrefix(), "/app");
+        server.addHttpHandler(new CacheLessStaticHttpHandler(false, dir.toString()), "/r");
+        server.start();
+        try {
+            String get = raw(port, "GET /app?tab=runs&q=a%20b HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n");
+            assertTrue(get.startsWith("HTTP/1.1 301"), get);
+            assertTrue(get.contains("\r\nLocation: /app/?tab=runs&q=a%20b\r\n"), get);
+            String head = raw(port, "HEAD /app HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n");
+            assertTrue(head.startsWith("HTTP/1.1 301") && head.contains("\r\nLocation: /app/\r\n"), head);
+            String post = raw(port, "POST /app HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            assertTrue(post.startsWith("HTTP/1.1 404"), post);
+            String other = raw(port, "GET /r HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n");
+            assertTrue(other.startsWith("HTTP/1.1 404"), other);
+            // the slash form and the files under it are served as before
+            HttpClient c = HttpClient.newHttpClient();
+            for (String p : new String[] {"/app/", "/app/index.html"}) {
+                HttpResponse<String> r = c.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + p)).build(),
+                        HttpResponse.BodyHandlers.ofString());
+                assertEquals(200, r.statusCode(), p);
+                assertEquals("<html>spa</html>", r.body(), p);
+            }
+            // a client that follows redirects lands on the SPA from the bare prefix
+            HttpClient follow = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
+            HttpResponse<String> r = follow.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/app?x=1")).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, r.statusCode());
+            assertEquals("/app/", r.uri().getPath());
+            assertEquals("x=1", r.uri().getQuery());
+        } finally {
+            server.shutdownNow();
+        }
+    }
+
     /** Sends one request and reads until the server closes or goes quiet for a second. */
     private static String raw(int port, String req) throws Exception {
         try (Socket s = new Socket("127.0.0.1", port)) {

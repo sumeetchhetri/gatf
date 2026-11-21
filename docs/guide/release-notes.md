@@ -69,6 +69,10 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 
 - **seleasy, negated if chains (behaviour change):** an `ifnot` / `?!` / `else ifnot` / `:?!` block now ends the chain when it runs: the `else` / `else if` branches after it are skipped, as they are after an `if` block that ran. Before, `ifnot id@x { … } else { … }` ran both blocks when `x` was absent and neither when it was present, and a negated `else if` let the branches after it run too. Also: `gatf import curl|postman` now applies `--filter` (only `har` and `flow` did), and `continue` outside a loop says "Continue is allowed only within a loop block" (it said "Break").
 
+### Δ240b
+
+- **Web console address:** `http://127.0.0.1:9080/app` (no trailing slash) now redirects to `/app/`, keeping any query such as `?token=…`; it answered `404`. The 5.0.0 known issue "`#readfile` does not compile" is gone: `#readfile` and `readfile` both compile (fixed in 6.0).
+
 ## GATF 5.0.0
 
 The previous major release. Downloads (installers, distribution ZIP, jar and VS Code extension) are on the [5.0.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/5.0.0).
@@ -89,3 +93,5 @@ Found while writing these docs; the workarounds are in [Troubleshooting](trouble
 
 - `logicalValidations` do not fail a plain test case.
 - `#readfile` does not compile; write `readfile`.
+
+- `-validate-sel` exits `0` on `FAILURE`.

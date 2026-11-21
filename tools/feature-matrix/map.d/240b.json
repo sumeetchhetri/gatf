@@ -1,0 +1,8 @@
+{
+  "features": [
+    { "id": "rest:/app", "tests": ["CacheLessStaticHttpHandlerTest#barePrefixRedirectsOnlyWhenTheMountOptsIn", "HttpParityTest#everyRecordedRequestAnswersAsOnGrizzly"] },
+    { "id": "rest:/trigger", "tests": ["HttpParityTest#triggerRouteIsBehindTheSharedGuard"] },
+    { "id": "command:#readfile", "tests": ["Delta163oParseTest#hashReadfileCompiles"] },
+    { "id": "command:readfile", "tests": ["Delta163oParseTest#hashReadfileCompiles"] }
+  ]
+}

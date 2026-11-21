@@ -1240,10 +1240,6 @@ public abstract class SeleniumTest {
 					}
 				}
 				sess.___dqs___.set(indx, true);
-				if(d instanceof HasDevTools) {
-					//DevTools devTools = ((HasDevTools)d).getDevTools();
-					//devTools.disconnectSession();
-				}
 			}
 		}
 	}
@@ -4905,53 +4901,11 @@ public abstract class SeleniumTest {
 			throw new RuntimeException("Only one inspection allowed at a time, no nested or simultaneous interceptions allowed.");
 		}
 		
-		//final String murl = url.indexOf("?")!=-1?url.substring(0, url.indexOf("?")):url;
 		// Δ212: re-init only a session whose features run over CDP (a BiDi session never has a CDP session to find)
 		if(com.gatf.selenium.cdp.CdpClients.available(driver) && com.gatf.selenium.trace.BrowserProtocol.usesCdp(__effective__(driver))) {
 			if(!com.gatf.selenium.cdp.CdpClients.isOpen(driver) && !com.gatf.selenium.cdp.CdpClients.failed(driver)) {   // verifier M2: no retry loop
 				initBrowser(driver, state.logconsole, state.logdebug, state.lognw, state.hasNetapixCommand);
 			}
-			/*List<RequestPattern> lrp = new ArrayList<>();
-			lrp.add(new RequestPattern(Optional.of("*"), Optional.empty(), Optional.of(RequestStage.RESPONSE)));
-			devTools.send(Fetch.enable(Optional.of(lrp), Optional.empty()));
-
-			devTools.send(Fetch.enable(Optional.of(lrp), Optional.empty()));*/
-
-			
-
-			/*devTools.addListener(Network.requestWillBeSent(), requestSent -> {
-				if (requestSent.getType().get().equals(ResourceType.XHR)) {
-					String rurl = requestSent.getRequest().getUrl();
-					rurl = rurl.indexOf("?")!=-1?rurl.substring(0, rurl.indexOf("?")):rurl;
-					if(requestSent.getRequest().getMethod().equalsIgnoreCase(method) && rurl.equalsIgnoreCase(murl)) {
-						System.out.println("Matched inspection request [" + method + "@" + murl + "] on CDP session " + devTools.getCdpSession().toString());
-						NETWORK_INSPECTION.get(sessionId)[2] = requestSent.getRequestId().toString();
-					}
-				}
-			});
-			devTools.addListener(Network.responseReceived(), responseReceived -> {
-				if(NETWORK_INSPECTION.containsKey(sessionId) && responseReceived.getRequestId().toString().equals(NETWORK_INSPECTION.get(sessionId)[2])) {
-					org.openqa.selenium.devtools.latest.network.model.Response response = responseReceived.getResponse();
-					System.out.println("Matched inspection request [" + method + "@" + murl + "] on CDP session " + devTools.getCdpSession().toString());
-					Headers headers = response.getHeaders();
-					String mimeType = null;
-					Map<String, Object> headerMap = new HashMap<>();
-					for(Map.Entry<String, Object> he: headers.entrySet()) {
-						if(he.getKey().equalsIgnoreCase("content-type")) {
-							mimeType = he.getValue().toString();
-							if(mimeType.indexOf(";")!=-1) {
-								mimeType = mimeType.substring(0, mimeType.indexOf(";"));
-							}
-						}
-						headerMap.put(he.getKey(), he.getValue().toString());
-					}
-					GetResponseBodyResponse grsp = devTools.send(Network.getResponseBody(responseReceived.getRequestId()));
-					NETWORK_INSPECTION.get(sessionId)[3] = new Object[] {response.getStatus(), headerMap, mimeType, grsp.getBody()};
-				}
-			});
-			devTools.send(Network.enable(Optional.empty(), Optional.empty(), Optional.empty()));*/
-
-			//devTools.send(Fetch.enable(Optional.of(lrp), Optional.empty()));
 			System.out.println("==========Starting network inspection on CDP session");
 		}
 		__netapixWindow__(driver, true);   // Δ212: after any re-init, on the session's current transport
@@ -5022,7 +4976,6 @@ public abstract class SeleniumTest {
 			}
 			
 			if(driver instanceof HasDevTools) {
-				//DevTools devTools = ((HasDevTools)driver).getDevTools();
 				System.out.println("==========Closing network inspection on CDP session");
 			}
 			

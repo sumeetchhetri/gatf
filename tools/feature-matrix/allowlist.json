@@ -12,7 +12,6 @@
     "command:#sql",
     "command:#transient-provider",
     "command:dsq",
-    "command:readfile",
     "cli:-generator",
     "cli:-executor",
     "cli:-configtool",

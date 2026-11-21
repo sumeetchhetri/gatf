@@ -64,7 +64,7 @@ Sub-resources (`/api/<name>`):
 
 ## /app
 
-Static React console (Vite build extracted from the packaged `gatf-viewer` resources into an `app` folder under the server root). Served with no-cache headers, `GET` only, and not token-gated even when `auth.props` is present; the console's own calls to the other routes carry the token. It applies the `Host` rule only, so a link from another site still opens it; opening `/app/?token=<token>` stores the token for the console and removes it from the address bar.
+Static React console (Vite build extracted from the packaged `gatf-viewer` resources into an `app` folder under the server root). Served with no-cache headers, `GET` only, and not token-gated even when `auth.props` is present; the console's own calls to the other routes carry the token. It applies the `Host` rule only, so a link from another site still opens it; opening `/app/?token=<token>` stores the token for the console and removes it from the address bar. `/app` without the slash answers `301` with `Location: /app/` (query kept), for `GET` and `HEAD`.
 
 - Handler: `CacheLessStaticHttpHandler`
 

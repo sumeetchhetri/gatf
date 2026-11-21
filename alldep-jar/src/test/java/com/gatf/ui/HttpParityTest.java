@@ -62,7 +62,7 @@ class HttpParityTest {
         Function<String, GatfPlugin> f = t -> t.startsWith("executor") ? new GatfTestCaseExecutorUtil() : new GatfTestGeneratorUtil();
         server = GatfHttpServer.create("127.0.0.1", 0);
         GatfConfigToolUtil.handleRootContext(server, mojo);
-        server.addHttpHandler(new CacheLessStaticHttpHandler(false, ROOT.resolve("app").toString()), "/app");
+        server.addHttpHandler(new CacheLessStaticHttpHandler(false, ROOT.resolve("app").toString()).redirectBarePrefix(), "/app");
         server.addHttpHandler(new GatfConfigurationHandler(mojo, f), "/configure");
         server.addHttpHandler(new GatfReportsHandler(mojo, f), "/reports");
         server.addHttpHandler(new GatfMiscHandler(mojo), "/misc");
@@ -201,6 +201,23 @@ class HttpParityTest {
                     + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n");
             assertTrue(ws.startsWith("HTTP/1.1 ") && ws.toLowerCase().contains("\r\nconnection: close\r\n"), p + ": " + ws);
         }
+    }
+
+    /**
+     * Δ240b (the TODO(Δ188) notes): the webhook route is behind the shared Δ188 guard. A foreign Host is refused by
+     * the guard before the HMAC check; a foreign Origin is not (CI posts have none), and the unsigned call then fails the
+     * signature check (401).
+     */
+    @Test
+    void triggerRouteIsBehindTheSharedGuard() throws Exception {
+        String body = "{}";
+        String evilHost = raw("POST /trigger/deploy HTTP/1.1\r\nHost: evil.example\r\nContent-Type: application/json\r\nContent-Length: 2\r\n"
+                + "Connection: close\r\n\r\n" + body);
+        assertTrue(evilHost.startsWith("HTTP/1.1 403"), evilHost);
+        String evilOrigin = raw("POST /trigger/deploy HTTP/1.1\r\nHost: 127.0.0.1:" + server.getPort() + "\r\nOrigin: http://evil.example\r\n"
+                + "Content-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n" + body);
+        assertTrue(!evilOrigin.startsWith("HTTP/1.1 403"), evilOrigin);
+        assertTrue(!evilOrigin.toLowerCase().contains("access-control-allow-origin"), evilOrigin);
     }
 
     /** The Δ217 flake scenario, now over HTTP/2: the JDK client's default (h2c) with 48 requests in flight, twice. */
