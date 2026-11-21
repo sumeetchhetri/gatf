@@ -95,4 +95,21 @@ class RecordSessionTest {
         assertThat(js).contains("__gatfCandidates(el,\"data-qa\")").doesNotContain(RecordSession.CAND_CALL);
         assertThat(RecordSession.jsString("a\"b\\c</")).isEqualTo("\"a\\\"b\\\\c\\u003c/\"");
     }
+    /** Δ233: the recorder's Chrome takes the configured binary, but never headless-shell (it needs a visible window). */
+    @Test
+    void recorderChromeTakesTheConfiguredBinaryButNotHeadlessShell() {
+        assertThat(binary(RecordSession.chromeOptions("/opt/chrome/chrome"))).isEqualTo("/opt/chrome/chrome");
+        assertThat(binary(RecordSession.chromeOptions(" headless-shell "))).isNull();
+        assertThat(binary(RecordSession.chromeOptions(null))).isNull();
+        RecordSession s = new RecordSession("t", null, "chrome", "data-qa");   // not started: the state getters
+        assertThat(s.getId()).isNotBlank();
+        assertThat(s.getBrowser()).isEqualTo("chrome");
+        assertThat(s.isRunning()).isFalse();
+        assertThat(s.getError()).isNull();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Object binary(org.openqa.selenium.chrome.ChromeOptions o) {
+        return ((Map<String, Object>) o.asMap().get("goog:chromeOptions")).get("binary");
+    }
 }
