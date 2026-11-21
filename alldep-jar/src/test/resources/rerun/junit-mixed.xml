@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="gatf" tests="6" failures="2" skipped="1" time="1.000">
+  <testsuite name="users.xml" tests="3" failures="1" skipped="0" time="0.030">
+    <testcase name="Create user" classname="users.xml" time="0.010"/>
+    <testcase name="Get user" classname="users.xml" time="0.010">
+      <failure message="expected 200, got 404">expected 200, got 404</failure>
+    </testcase>
+    <testcase name="Get users" classname="users.xml" time="0.010">
+      <flakyFailure message="failed 1 time(s) before passing"/>
+    </testcase>
+  </testsuite>
+  <testsuite name="ui\profile.sel" tests="3" failures="1" skipped="1" time="0.030">
+    <testcase name="[chrome]" classname="ui\profile.sel" time="0.010">
+      <properties><property name="gatf.status" value="warned"/></properties>
+    </testcase>
+    <testcase name="[chrome] edit (1)" classname="ui\profile.sel" time="0.010">
+      <error message="crash">trace</error>
+    </testcase>
+    <testcase name="[chrome] delete" classname="ui\profile.sel" time="0.000"><skipped/></testcase>
+    <testcase name="[chrome] strict (1)" classname="ui\profile.sel" time="0.000">
+      <failure type="degraded" message="w">w</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

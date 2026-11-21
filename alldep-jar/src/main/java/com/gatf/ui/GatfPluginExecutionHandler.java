@@ -127,23 +127,41 @@ public class GatfPluginExecutionHandler implements GatfHttpHandler {
 				}
 			}
 			else if(request.getMethod().equals(Method.PUT)) {
-				final List<String> files = WorkflowContextHandler.OM.readValue(request.getInputStream(), 
+				List<String> files = WorkflowContextHandler.OM.readValue(request.getInputStream(), 
 						TypeFactory.defaultInstance().constructCollectionType(List.class, String.class));
 				// Execute view: the CLI's --grep / --grep-invert / --tag selection for this run (null = everything)
-				final TestFilter filter;
+				TestFilter filter;
 				try {
 					filter = TestFilter.fromQuery(request.getParameter("grep"), request.getParameter("grepInvert"), request.getParameter("tag"));
 				} catch (IllegalArgumentException e) {
 					out.put("error", "Execution failed with Error - " + e.getMessage());
 					throw new RuntimeException(WorkflowContextHandler.OM.writeValueAsString(out));
 				}
+				// Δ235: Re-run failed (Execute view / Reports): `lastFailed=failed|warned` narrows the run to the failed tests of the
+				// out folder's gatf-results.json, the same selection as `gatf test --last-failed`; no files = the report's files
+				com.gatf.rerun.LastFailed rerun = null;
+				if(StringUtils.isNotBlank(request.getParameter("lastFailed")) && gatfConfig instanceof GatfExecutorConfig && !isStarted.get() && !isDone.get()) {
+					try {
+						rerun = com.gatf.rerun.LastFailed.forConsole(com.gatf.rerun.LastFailed.consoleReport((GatfExecutorConfig) gatfConfig, mojo.getRootDir()), request.getParameter("lastFailed"));
+					} catch (IllegalArgumentException e) {
+						out.put("error", "Execution failed with Error - " + e.getMessage());
+						throw new RuntimeException(WorkflowContextHandler.OM.writeValueAsString(out));
+					}
+					filter = rerun.narrow(filter);
+					if(files == null || files.isEmpty()) files = rerun.files(pluginType.equals("executor-api"));
+				}
+				final List<String> runFiles = files;
+				final TestFilter runFilter = filter;
+				final com.gatf.rerun.LastFailed runRerun = rerun;
 				
 				if(!isStarted.get() && !isDone.get()) {
 					// Δ173: the Execute view's environment profile (blank = GATF_ENV, else the config's defaultProfile);
 					// an unknown name fails here, before the run starts
 					if(gatfConfig instanceof GatfExecutorConfig) {
 						try {
-							com.gatf.executor.env.EnvProfiles.apply((GatfExecutorConfig) gatfConfig, request.getParameter("env"));
+							String envName = request.getParameter("env");
+							if(StringUtils.isBlank(envName) && runRerun != null) envName = runRerun.env();   // Δ235: the failed run's profile
+							com.gatf.executor.env.EnvProfiles.apply((GatfExecutorConfig) gatfConfig, envName);
 						} catch (IllegalArgumentException e) {
 							out.put("error", "Execution failed with Error - " + e.getMessage());
 							throw new RuntimeException(WorkflowContextHandler.OM.writeValueAsString(out));
@@ -159,12 +177,16 @@ public class GatfPluginExecutionHandler implements GatfHttpHandler {
 					_executorThread = new Thread(new Runnable() {
 						public void run() {
 							GatfPlugin executorMojo = f.apply(pluginType);
+							// Δ235: a console run writes the CLI's gatf-results.json / gatf-junit.xml too, so Re-run failed has a report
+							final boolean ciReports = pluginType.startsWith("executor-") && !com.gatf.log.RunConsole.isActive();
     						try {
-    							TestFilter.activateForThread(filter);   // E12: this run only (this thread), not a concurrent Play
+    							TestFilter.activateForThread(runFilter);   // E12: this run only (this thread), not a concurrent Play
+    							if(runRerun != null) com.gatf.rerun.RerunScope.requestForThread(runRerun.subtestRows());   // Δ235
+    							if(ciReports) com.gatf.log.RunConsole.activate();
     							if(pluginType.equals("executor-api")) {
-    								executorMojo.doExecute(config, files);
+    								executorMojo.doExecute(config, runFiles);
     							} else {
-    								executorMojo.doSeleniumTest(config, files);
+    								executorMojo.doSeleniumTest(config, runFiles);
     							}
 								initializeMojoProps(executorMojo, mojo);
 							} catch (Throwable e) {
@@ -205,6 +227,15 @@ public class GatfPluginExecutionHandler implements GatfHttpHandler {
 								}
 							} finally { 
 								TestFilter.activateForThread(null);
+								if(ciReports) {
+									try {
+										com.gatf.log.RunConsole.finish();   // Δ235: writes the CI reports; never changes the run's outcome
+									} catch (RuntimeException e) {
+										System.out.println("CI reports not written: " + e.getMessage());
+									}
+									if(runRerun != null) runRerun.afterRun(com.gatf.log.RunConsole.reportDir(), System.out);
+								}
+								if(runRerun != null) com.gatf.rerun.RerunScope.requestForThread(null);
 								try { executorMojo.shutdown(); } finally { RunGate.exit(RunGate.CONSOLE); }   // Δ197
 							}
     						

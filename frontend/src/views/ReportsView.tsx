@@ -22,6 +22,7 @@ import RunTrends from '../components/RunTrends';
 import CoverageReportView from './CoverageReportView';
 import TraceabilityView from '../components/TraceabilityView';
 import { fmtBytes } from '../util';
+import RerunFailedButton from '../components/RerunFailedButton'; // Δ235
 
 function fmtDate(ms: number): string {
   if (!ms) return '';
@@ -137,6 +138,14 @@ export default function ReportsView({
             Traceability
           </button>
           {docsMsg && <span className="muted small">{docsMsg}</span>}
+          {/* Δ235: the last run's failed tests only (gatf test --last-failed); refreshes the list when it ends */}
+          <RerunFailedButton
+            refreshKey={latest}
+            onDone={() => {
+              load();
+              loadLatest();
+            }}
+          />
           <button
             className="btn ghost small"
             onClick={() => {

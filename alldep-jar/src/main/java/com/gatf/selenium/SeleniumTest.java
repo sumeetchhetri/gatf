@@ -1272,6 +1272,11 @@ public abstract class SeleniumTest {
 	@SuppressWarnings("unchecked")
 	protected List<WebElement> ___invoke_sub_test_dyn___(Class<?> claz, String stName, String __sfname__, WebDriver ___cw___,
 			WebDriver ___ocw___, SearchContext ___sc___1, LoggingPreferences ___lp___) throws Throwable {
+		if(com.gatf.rerun.RerunScope.skips(claz.getName(), __sfname__)) {
+			// Δ235: --last-failed runs only the failed subtests of this script: the others are skipped, as an `only` marker does
+			__skip_subtest__(com.gatf.rerun.RerunScope.subtestName(claz.getName(), __sfname__), __sfname__, com.gatf.rerun.RerunScope.REASON);
+			return null;
+		}
 		Method method = claz.getDeclaredMethod(stName, new Class[] { String.class, WebDriver.class, WebDriver.class,
 				SearchContext.class, LoggingPreferences.class });
 		if(state._dynTstObj.get()!=null) {
@@ -1370,6 +1375,7 @@ public abstract class SeleniumTest {
 
 		/** M6: report text for a skipped subtest. */
 		public static String skipMessage(String reason) {
+			if(com.gatf.rerun.RerunScope.REASON.equals(reason)) return "Skipped (" + reason + ")";   // Δ235
 			return "fixme".equals(reason) ? "Skipped (fixme)" : "only".equals(reason) ? "Skipped (another subtest is marked only)" : "Skipped";
 		}
 

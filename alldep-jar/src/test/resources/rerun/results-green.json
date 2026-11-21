@@ -1,0 +1,7 @@
+{
+  "summary": {"total": 2, "passed": 1, "failed": 0, "degraded": 0, "flaky": 1, "skipped": 0},
+  "tests": [
+    {"suite": "users.xml", "name": "Create user", "title": "users.xml › Create user", "status": "passed"},
+    {"suite": "users.xml", "name": "Get users", "title": "users.xml › Get users", "status": "flaky"}
+  ]
+}

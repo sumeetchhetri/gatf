@@ -25,7 +25,7 @@ import java.util.List;
  *   gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--focus RE]... [--reporter junit,json,github,docs|none]
  *             [--trace off|on|retain-on-failure|on-first-retry] [--retries N] [--workers N|N%] [--shard i/n] [--forbid-only] [--update-snapshots]
  *             [--watch] [--changed git-range [--explain] [--coverage-run dir] [--source-maps dir]] [--env NAME]
- *             [--matrix spec.json|profiles=a,b;browsers=x,y] [--fail-on-warned]
+ *             [--matrix spec.json|profiles=a,b;browsers=x,y] [--fail-on-warned] [--last-failed[=warned] [--from report]]
  * </pre>
  * The config defaults to gatf-config.json, else gatf-config.xml, in the working directory. Whether the suite is
  * API or UI comes from the config's isSeleniumExecutor, exactly as for -executor / -selenium. Pure parsing; no side
@@ -67,12 +67,17 @@ public final class TestCommandArgs {
     public String matrix;
     /** 6.0.0: --fail-on-warned: a warned test (passed, a warn checkpoint fired) fails the run (null = -Dgatf.failOnWarned). Δ234: renamed from --fail-on-degraded, kept as an alias. */
     public Boolean failOnWarned;
+    /** Δ235: --last-failed[=failed|warned]: run only the previous run's failed (and, with =warned, warned) tests; null = off. */
+    public String lastFailed;
+    /** Δ235: --from &lt;report.json|junit.xml&gt;: the report --last-failed reads (default: the config's out/gatf-results.json). */
+    public String from;
 
     public static final String USAGE =
             "gatf test [config] [--grep RE]... [--grep-invert RE]... [--tag T]... [--focus RE]... [--reporter junit,json,github,docs|none]\n"
           + "          [--trace off|on|retain-on-failure|on-first-retry] [--retries N] [--workers N|N%] [--shard i/n] [--forbid-only]\n"
           + "          [--update-snapshots] [--watch] [--changed <git-range> [--explain] [--coverage-run dir] [--source-maps dir]]\n"
-          + "          [--env NAME] [--load-config file] [--matrix <spec.json|profiles=a,b;browsers=x,y>] [--fail-on-warned]";
+          + "          [--env NAME] [--load-config file] [--matrix <spec.json|profiles=a,b;browsers=x,y>] [--fail-on-warned]\n"
+          + "          [--last-failed[=warned] [--from <gatf-results.json|gatf-junit.xml>]]";
 
     /** Parses {@code args} (everything after "test"). Throws IllegalArgumentException with a usage message on error. */
     public static TestCommandArgs parse(String[] args, File cwd) {
@@ -107,6 +112,8 @@ public final class TestCommandArgs {
                 case "--explain":                  a.explain = v == null || Boolean.parseBoolean(v.trim()); continue;   // a flag
                 case "--env":                      a.env = com.gatf.executor.env.EnvProfiles.checkName(val(args, i, s, v), "--env"); break;   // Δ173
                 case "--matrix":                   a.matrix = val(args, i, s, v); break;          // Δ175: data-matrix run
+                case "--last-failed":              a.lastFailed = com.gatf.rerun.FailedSelection.Mode.of(v).name().toLowerCase(java.util.Locale.ROOT); continue;   // Δ235: a flag, =warned optional
+                case "--from":                     a.from = val(args, i, s, v); break;            // Δ235: the report --last-failed reads
                 default:
                     if (s.startsWith("-")) throw new IllegalArgumentException("Unknown option " + s + "\n" + USAGE);
                     if (a.config != null) throw new IllegalArgumentException("Only one config file may be given (got " + a.config + " and " + s + ")\n" + USAGE);
@@ -132,6 +139,15 @@ public final class TestCommandArgs {
         if (a.watch && !a.focus.isEmpty()) throw new IllegalArgumentException("--focus can't be combined with --watch (watch sets it for each re-run)");
         if (a.matrix != null && a.matrix.trim().isEmpty()) throw new IllegalArgumentException("--matrix needs a spec file or profiles=..;browsers=..\n" + USAGE);
         if (a.matrix != null && a.watch) throw new IllegalArgumentException("--matrix and --watch can't be combined");
+        // Δ235: --last-failed narrows one normal run; --focus would OR with its selection, the others plan their own runs
+        if (a.from != null && a.lastFailed == null) throw new IllegalArgumentException("--from only applies with --last-failed\n" + USAGE);
+        if (a.from != null && a.from.trim().isEmpty()) throw new IllegalArgumentException("--from needs a report file\n" + USAGE);
+        if (a.lastFailed != null) {
+            if (a.watch) throw new IllegalArgumentException("--last-failed and --watch can't be combined (watch re-runs failures itself: press f)");
+            if (a.matrix != null) throw new IllegalArgumentException("--last-failed and --matrix can't be combined");
+            if (a.changed != null) throw new IllegalArgumentException("--last-failed and --changed can't be combined");
+            if (!a.focus.isEmpty()) throw new IllegalArgumentException("--last-failed and --focus can't be combined (use --grep / --tag to narrow it)");
+        }
         return a;
     }
 

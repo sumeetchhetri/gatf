@@ -49,6 +49,10 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 ### Δ233
 - **Local Chrome, Edge and Firefox switches:** a driver config's `arguments` reach the browser as separate switches, and a quoted value (`--user-agent="GATF agent"`) stays one switch. `open edge` now applies its `arguments` (they were dropped). `GATF_CHROME_BINARY` / `-Dgatf.chrome.binary` applies to every local Chrome, the debugger and the recorder included, and never to a device cloud. See [Browser switches and a custom Chrome binary](../how-to/browser-switches-and-binary.md).
 
+### Δ235
+
+- **Re-run failed tests:** `gatf test --last-failed` runs only the tests that failed in the previous run (`--from <gatf-results.json|gatf-junit.xml>` for another report, `--last-failed=warned` to include warned tests), down to the failed subtests when `browserContexts: subtest` isolates them, and marks them `"rerun": true` in the merged `gatf-results.json`. Nothing failed exits 0; no readable report exits 2. The web console's Execute and Reports views have a **Re-run failed** button and the MCP `run` tool a `lastFailed` argument. Behaviour change: an Execute-view run now also writes `gatf-results.json` and `gatf-junit.xml` to the output folder, as a CLI run does. See [Re-run only what failed](../how-to/filter-and-shard.md#re-run-only-what-failed).
+
 ## GATF 5.0.0
 
 The previous major release. Downloads (installers, distribution ZIP, jar and VS Code extension) are on the [5.0.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/5.0.0).

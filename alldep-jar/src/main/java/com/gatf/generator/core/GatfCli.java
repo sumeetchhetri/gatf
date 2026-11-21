@@ -87,6 +87,7 @@ public final class GatfCli {
     		{
     			// Q7: `gatf test [config] [--grep ..] [--tag ..] [--reporter ..] [--trace ..] [--retries N] [--workers N]`
     			TestCommandArgs t = null;
+    			com.gatf.rerun.LastFailed lastFailed = null;   // Δ235
     			try {
     				t = TestCommandArgs.parse(java.util.Arrays.copyOfRange(args, 1, args.length), new java.io.File(System.getProperty("user.dir")));
     				TestFilter f = new TestFilter(t.grep, t.grepInvert, t.tags);   // invalid regex -> IllegalArgumentException
@@ -121,6 +122,24 @@ public final class GatfCli {
     						RunConsole.setFilterNote(note == null ? plan.note : note + ", " + plan.note);
     					}
     				}
+    				if (t != null && t.lastFailed != null) {
+    					// Δ235: `--last-failed[=warned] [--from report]`: only the earlier run's failed tests (read before out/ is cleaned)
+    					lastFailed = com.gatf.rerun.LastFailed.plan(t.config, t.from, t.lastFailed, new java.io.File(System.getProperty("user.dir")), System.out, System.err);
+    					if (lastFailed.done) {
+    						exitCode = lastFailed.exitCode;   // nothing failed (0) or no readable report (2): nothing runs
+    						t = null;
+    					} else {
+    						f = lastFailed.apply(f);
+    						TestFilter.activate(f);
+    						RunConsole.setFilterNote(note == null ? lastFailed.note() : note + ", " + lastFailed.note());
+    						String rep = com.gatf.rerun.LastFailed.reporters(System.getProperty("gatf.reporters"));   // the merge needs the JSON
+    						if (rep != null) System.setProperty("gatf.reporters", rep);
+    						if (t.env == null && System.getenv(com.gatf.executor.env.EnvProfiles.ENV_VAR) == null && lastFailed.env() != null) {
+    							com.gatf.executor.env.EnvProfiles.setCliEnv(lastFailed.env());   // the earlier run's profile, unless one is chosen
+    							System.out.println("  --last-failed: environment profile " + lastFailed.env() + " (from the earlier run)");
+    						}
+    					}
+    				}
     			} catch (IllegalArgumentException e) {
     				System.err.println("gatf test: " + e.getMessage());
     				t = null;
@@ -139,6 +158,7 @@ public final class GatfCli {
     				}
     			} else if (t != null) {
     				exitCode = runSuite(new String[] { "-executor", t.config });
+    				if (lastFailed != null) lastFailed.afterRun(RunConsole.reportDir(), GatfLogging.out());   // Δ235: merged, rerun: true
     				if (t.reporters != null && t.reporters.toLowerCase().contains("docs")) {
     					postRunDocs(t.config);
     				}
@@ -229,7 +249,8 @@ public final class GatfCli {
 					"java -jar gatf-plugin-{version}.jar -validate-sel {file-name/relative/to/workdir} [{config-file} [{workdir, default /workdir}]]   (exits 1 when the script does not validate)\n" + 
 					"java -jar gatf-plugin-{version}.jar -listener\n" +
 					"Exit codes: 0 = every test passed; 1 = invalid usage, a failed or aborted run (a browser that cannot start fails its script); " +
-					"2 = the run finished but executed no test (Δ230); 3 = the tests passed but an slo threshold was breached (Δ169).\n");
+					"2 = the run finished but executed no test (Δ230), or gatf test --last-failed found no readable report (Δ235); " +
+					"3 = the tests passed but an slo threshold was breached (Δ169).\n");
     	}
     	
 		System.exit(showHelp ? 1 : exitCode);   // non-zero on invalid usage, an aborted run, or any failed test

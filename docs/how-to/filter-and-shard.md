@@ -20,6 +20,37 @@ gatf test --tag smoke
 gatf test --grep 'users\.xml' --grep-invert 'slow'
 ```
 
+## Re-run only what failed
+
+`gatf test --last-failed` runs only the tests that failed in the previous run. It reads that run's `gatf-results.json` in the output folder, or the report you pass with `--from` (a `gatf-results.json` or a JUnit file such as `gatf-junit.xml`):
+
+```bash
+gatf test                        # 2 of 4 API cases fail
+gatf test --last-failed          # runs just those 2
+gatf test --last-failed --from ci-artifacts/gatf-junit.xml
+```
+
+```text
+Re-running 2 failed tests (2 API cases) from /home/you/project/out/gatf-results.json
+
+Running GATF API tests, filter: --last-failed (2 tests)
+  ok  1 shop.xml › orders (120ms)
+  ok  2 shop.xml › cart (5ms)
+
+  2 passed (748ms)
+  Re-run results merged into the earlier report: /home/you/project/out/gatf-results.json
+```
+
+- API cases are matched by file and name, UI scripts by path. A failed case's `relatedTestName` dependencies come with it.
+- A UI script re-runs whole, unless the config has `browserContexts: subtest` (each subtest in its own browser context, see [browser contexts](browser-contexts.md)). Then only the failed subtests, and the ones that never ran after the failure, are called. The others are reported as skipped, `not re-run (--last-failed)`; hooks and `func`s still run. `-Dgatf.lastFailed.subtests=false` re-runs whole scripts even then.
+- Flaky tests passed on a retry and are not re-run. Neither are warned tests, unless you add `--last-failed=warned`.
+- `gatf-results.json` keeps the whole suite: each re-run test replaces its earlier entry and is marked `"rerun": true`, and the summary is recounted. It is written even with `--reporter none`. `gatf-junit.xml` holds only the re-run tests. The exit code is the re-run's.
+- Without `--env` (or `GATF_ENV`), the re-run uses the environment profile of the earlier run.
+- Nothing failed: it prints `no failed tests in <report>` and exits `0`. No report, or one it cannot read: exit `2`.
+- `--grep` and `--tag` narrow the re-run further. `--watch`, `--matrix`, `--changed` and `--focus` can't be combined with it.
+
+In the web console, **Re-run failed** on the Reports view, and on the Execute view after a run ends, makes the same selection from the output folder's `gatf-results.json`. Execute-view runs write that file too. The MCP `run` tool takes `lastFailed: true`.
+
 ## Run in parallel
 
 `--workers N` (`-j N`, or `N%` of the CPU cores) overrides `numConcurrentExecutions` for one run. UI scripts run file-parallel on that many workers; with `browserContexts: worker` each worker reuses one browser ([browser contexts](browser-contexts.md)).

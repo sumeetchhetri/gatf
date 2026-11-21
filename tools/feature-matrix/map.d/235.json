@@ -1,0 +1,65 @@
+{
+  "features": [
+    {
+      "id": "flag:test:--last-failed",
+      "tests": [
+        "TestCommandArgsLastFailedTest",
+        "LastFailedCliIT#lastFailedRunsExactlyTheTwoFailuresThenFindsNothing",
+        "LastFailedCliIT#aMissingReportExitsTwo",
+        "FailedSelectionTest",
+        "LastFailedTest"
+      ]
+    },
+    {
+      "id": "flag:test:--from",
+      "tests": [
+        "TestCommandArgsLastFailedTest",
+        "LastFailedTest#fromAJunitFileAndTheFilterItBuilds",
+        "LastFailedCliIT#lastFailedRunsExactlyTheTwoFailuresThenFindsNothing"
+      ]
+    },
+    {
+      "id": "rest:/api#last-failed",
+      "tests": [
+        "LastFailedConsoleIT#reRunFailedFromTheConsoleRunsExactlyTheTwoFailures",
+        "LastFailedTest#consoleForConsoleAndPreview"
+      ]
+    },
+    {
+      "id": "rerun.subtests.independent-only",
+      "kind": "workflow",
+      "declared": true,
+      "tests": [
+        "RerunScopeTest",
+        "RerunSubtestSkipTest#onlyTheSelectedSubtestRunsAndTheOthersAreSkippedWithTheRerunReason"
+      ]
+    },
+    {
+      "id": "rerun.merged-report",
+      "kind": "workflow",
+      "declared": true,
+      "tests": [
+        "RerunReportTest",
+        "LastFailedTest#afterTheRunTheResultsAreMergedAndMarked",
+        "LastFailedTest#theMergedReportNeverUnmasksASecret"
+      ]
+    },
+    {
+      "id": "rerun.console-button",
+      "kind": "workflow",
+      "declared": true,
+      "tests": [
+        "LastFailedConsoleIT",
+        "frontend/src/components/RerunFailedButton.test.tsx"
+      ]
+    },
+    {
+      "id": "rerun.mcp-run-lastFailed",
+      "kind": "workflow",
+      "declared": true,
+      "tests": [
+        "RunArgsLastFailedTest"
+      ]
+    }
+  ]
+}

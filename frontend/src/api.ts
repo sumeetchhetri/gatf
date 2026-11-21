@@ -1141,6 +1141,10 @@ export const api = {
   dataSources: () => getJson<DataSourcesIndex>('/datasources'),
   dataSourceTest: (name: string) => dsCall<DataSourceTestResult>('/datasources/test', { name }),
   dataSourceQuery: (req: DataSourceQueryRequest) => dsCall<DataSourceQueryResult>('/datasources/query', req),
+  // ---- Δ235 Re-run failed: GET /api/last-failed previews the out folder's failed tests; PUT /execute?lastFailed= runs them ----
+  lastFailed: (mode: LastFailedMode = 'failed') => getJson<LastFailedPreview>('/api/last-failed?mode=' + mode),
+  rerunFailed: (pluginType: string, mode: LastFailedMode = 'failed', query = '') =>
+    execFetch('PUT', pluginType, [], '&lastFailed=' + mode + query),
 };
 
 // Δ188: adopt a ?token= from the console URL before the first call (see urlToken.ts).
@@ -1358,4 +1362,17 @@ export interface LiveLoadHello {
 /** Δ195: the live load feed URL (EventSource sends no headers, so the token rides in the query like debugStreamUrl). */
 export function loadLiveUrl(): string {
   return withTok('/loadlive');
+}
+
+/** Δ235: what Re-run failed would run (`gatf test --last-failed`), from the out folder's gatf-results.json. */
+export type LastFailedMode = 'failed' | 'warned';
+export interface LastFailedPreview {
+  source: string;
+  mode?: LastFailedMode;
+  count: number;
+  tests?: string[];
+  scripts?: string[];
+  apiFiles?: string[];
+  pluginType?: string | null;
+  error?: string;
 }
