@@ -1,0 +1,9 @@
+{
+  "features": [
+    { "id": "config:GatfExecutorConfig.browserContexts", "tests": ["LaunchKeysTest#fiveIdenticalScriptsShareOneBrowser", "LaunchKeysTest#theKeyAdoptedUnderIsTheKeyLookedUpWith", "LaunchKeysTest#realDifferencesStillGetAnotherBrowser", "WorkerPoolTest#eachWorkerLaunchesOnceAndRunsEveryScriptInAFreshContext"] },
+    { "id": "command:??", "tests": ["WebFirstPollTest#theBenchWelcomeCheckPassesWithin300MsOfTheTextAppearing", "WebFirstPollTest#aMissingElementStillFailsAtTheConfiguredLength", "WebFirstPollTest#aPauseMidWaitDoesNotUseUpTheSearchBudget", "WebFirstPollTest#webFirstRetriesOfAFoundElementAreNotCountedAndNextResumes"] },
+    { "id": "command:??-", "tests": ["WebFirstPollTest#aMissingElementStillFailsAtTheConfiguredLength"] },
+    { "id": "command:??+", "tests": ["WebFirstPollTest#retriesAt100Then200Ms"] },
+    { "id": "command:timeout", "tests": ["WebFirstPollTest#neverWaitsLongerThanTheGranularityOrWhatIsLeft", "WebFirstPollTest#budgetIsTheLegacyTotalAndSafeAtTheEdges"] }
+  ]
+}
