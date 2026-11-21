@@ -226,6 +226,11 @@ public class Command {
         // Δ163n: 25 call sites pass null; GatfSelCodeParseError dereferences o, so the user saw an NPE message
         // ("Cannot load from object array because o is null") instead of the reason, on no line. Use this command's line.
         if(o==null) o = fileLineDetails;
+        if(o==null) {   // Δ240d: no statement and no line either (SpotBugs, Δ238): a parse error without a location, not an NPE
+            Object[] none = new Object[6];
+            if(e!=null) throw new GatfSelCodeParseError("Error parsing command", none, e);
+            throw new GatfSelCodeParseError("Error parsing command", none);
+        }
         if(e!=null) {
             if(o!=null) {
                 throw new GatfSelCodeParseError("Error parsing command at line "+o[1]+" in file "+o[2]+" ("+o[0].toString().trim()+")", o, e);
@@ -1547,10 +1552,8 @@ public class Command {
         }
         int subtestcount = 0;
         state.isSTGenPhase = false;
-        // Δ236: under `gatf test --shuffle`, each run of adjacent top-level @call statements runs in seeded order (not in integration mode)
-        List<Command> top = state.modeExecType==2 ? children : com.gatf.order.Shuffler.permuteRuns(children, c -> c instanceof ExecSubTestCommand,
-                c -> c instanceof CommentCommand || c instanceof NoopCommand || c instanceof MultiCommentCommand || c instanceof EndMultiCommentCommand || c instanceof LockCommand,
-                c -> c.name, com.gatf.order.RunOrder.seed());
+        // Δ240d: `--shuffle` reorders files only; @call statements keep their order (a later call may depend on an earlier one). Δ236 permuted them.
+        List<Command> top = children;
         for (Command c : top) {
             if((c instanceof RequireCommand) || (c instanceof BrowserCommand) || (c instanceof ModeCommand) || (c instanceof ConfigPropsCommand) || (c instanceof SubTestCommand) || (c instanceof LockCommand)) {
                 continue;

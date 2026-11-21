@@ -20,8 +20,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | Importers | 7 | 7 | 0 | 100.0 % |
 | Exporters | 2 | 2 | 0 | 100.0 % |
 | Plugins | 9 | 6 | 3 | 66.7 % |
-| Declared by cards | 366 | 366 | 0 | 100.0 % |
-| **Total** | 946 | 771 | 175 | 81.5 % |
+| Declared by cards | 368 | 368 | 0 | 100.0 % |
+| **Total** | 948 | 773 | 175 | 81.5 % |
 
 ## Seleasy commands
 
@@ -54,12 +54,12 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `/*` | `06-structure.sel`, `22-transpiler-fixes.sel` |
 | `//` | `01-navigation.sel`, `02-elements.sel`, `03-actions-dialogs.sel` |
 | `:` | `04-control-flow.sel`, `22-transpiler-fixes.sel` |
-| `:?` | `04-control-flow.sel`, `12-structure.sel`, `12-structure.sel` |
+| `:?` | `Delta240dSeleasyFixesTest#elseIfBodiesAndNestedChainsPropagateTheirFailures`, `04-control-flow.sel`, `12-structure.sel`, `12-structure.sel` |
 | `:?!` | `Delta240IfChainBehaviourTest#shortNegatedFormsRunExactlyOneBlock`, `Delta240SeleasyVerbsTest#ifnotAndElseIfChainsCompile` |
 | `<<<` | `Delta240SeleasyVerbsTest#anUnknownCodeLanguageIsAParseError`, `Delta240SeleasyVerbsTest#embeddedJavaBlocksInBothFormsAreEmittedVerbatim` |
 | `<<<(` | `05-variables-code.sel` |
 | `>>>` | `05-variables-code.sel` |
-| `?` | `04-control-flow.sel`, `22-transpiler-fixes.sel`, `24-transpiler-fixes-3.sel` |
+| `?` | `Delta240dSeleasyFixesTest#aFailingHardAssertionInAPositiveIfBodyFailsTheScript`, `Delta240dSeleasyFixesTest#randomIfNestingCompilesAndRunsAsWritten`, `04-control-flow.sel`, `22-transpiler-fixes.sel`, `24-transpiler-fixes-3.sel` |
 | `?!` | `12-structure.sel`, `12-structure.sel`, `17-selenium.sel` |
 | `??` | `02-elements.sel`, `13-soft.sel`, `14-semantic.sel` |
 | `??+` | `02-elements.sel`, `e2e-01-semantic.sel`, `e2e-02-assertions.sel` |
@@ -99,8 +99,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `dsq` | *gap* |
 | `dynprops` | `Delta182DataVarsPinTest#everyLineParsesAndEmitsAsBefore`, `setup.sel` |
 | `ele-screenshot` | `Delta182CapturePinTest#everyLineParsesAndEmitsAsBefore`, `07-capture.sel`, `13-network.sel`, `13-network.sel` |
-| `else` | `Delta240IfChainBehaviourTest#ifnotThenElseRunsExactlyOneBlock`, `Delta240IfChainBehaviourTest#positiveChainsStillRunExactlyOneBlock`, `Delta240SeleasyVerbsTest#longFormIfKeywordsAreTheirShortForms` |
-| `else if` | `Delta240IfChainBehaviourTest#positiveChainsStillRunExactlyOneBlock`, `Delta240IfChainBehaviourTest#theCorpus22ChainRunsExactlyOneBlock`, `Delta240SeleasyVerbsTest#ifnotAndElseIfChainsCompile` |
+| `else` | `Delta240IfChainBehaviourTest#ifnotThenElseRunsExactlyOneBlock`, `Delta240IfChainBehaviourTest#positiveChainsStillRunExactlyOneBlock`, `Delta240SeleasyVerbsTest#longFormIfKeywordsAreTheirShortForms`, `Delta240dSeleasyFixesTest#theFourDeepShapeCompilesAndRunsOneBranchPerLevel` |
+| `else if` | `Delta240IfChainBehaviourTest#positiveChainsStillRunExactlyOneBlock`, `Delta240IfChainBehaviourTest#theCorpus22ChainRunsExactlyOneBlock`, `Delta240SeleasyVerbsTest#ifnotAndElseIfChainsCompile`, `Delta240dSeleasyFixesTest#elseIfBodiesAndNestedChainsPropagateTheirFailures`, `35-if-body.sel` |
 | `else ifnot` | `22-transpiler-fixes.sel` |
 | `email` | `MailStepsTest`, `DocStepCommandTest`, `31-documents.sel` |
 | `emulate` | `20-emulate.sel`, `13-network.sel`, `13-network.sel` |
@@ -121,8 +121,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `hover` | `02-elements.sel`, `12-autowait.sel`, `17-selenium.sel` |
 | `hoverclick` | `02-elements.sel`, `23-transpiler-fixes-2.sel`, `14-waits.sel` |
 | `http` | `Delta182MessagingPinTest#everyLineParsesAndEmitsAsBefore` |
-| `if` | `checkout.sel` |
-| `ifnot` | `Delta240IfChainBehaviourTest#ifnotThenElseRunsExactlyOneBlock`, `Delta240IfChainBehaviourTest#mixedChainsRunExactlyOneBlock`, `Delta240SeleasyVerbsTest#longFormIfKeywordsAreTheirShortForms` |
+| `if` | `Delta240dSeleasyFixesTest#anAssertionErrorInAPositiveIfBodyFailsTheScriptAndStopsTheBody`, `Delta240dSeleasyFixesTest#randomIfNestingCompilesAndRunsAsWritten`, `Delta240dSeleasyFixesTest#theFourDeepShapeCompilesAndRunsOneBranchPerLevel`, `35-if-body.sel`, `checkout.sel` |
+| `ifnot` | `Delta240IfChainBehaviourTest#ifnotThenElseRunsExactlyOneBlock`, `Delta240IfChainBehaviourTest#mixedChainsRunExactlyOneBlock`, `Delta240SeleasyVerbsTest#longFormIfKeywordsAreTheirShortForms`, `Delta240dSeleasyFixesTest#negatedBodiesStillPropagate`, `Delta240dSeleasyFixesTest#theFourDeepShapeCompilesAndRunsOneBranchPerLevel` |
 | `imgsave` | `Delta182CapturePinTest#everyLineParsesAndEmitsAsBefore`, `VisionLocatorsR2Test#imageClickLandsOnTheRegionCentreInCssPixelsAtDprTwo`, `VisionParseTest#screenLocatorsTranspileWithTheirOptions`, `07-capture.sel`, `30-image-ocr.sel` |
 | `import` | `Delta182StructurePinTest#everyLineParsesAndEmitsAsBefore`, `login-flow.sel`, `setup.sel` |
 | `include` | `Delta182StructurePinTest#everyLineParsesAndEmitsAsBefore`, `checkout.sel` |
@@ -153,10 +153,10 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `screenshot` | `Delta182CapturePinTest#everyLineParsesAndEmitsAsBefore`, `07-capture.sel`, `17-hooks.sel`, `hooks.sel` |
 | `screenshot compare` | `18-visual.sel`, `24-transpiler-fixes-3.sel`, `13-network.sel` |
 | `scroll` | `Delta182ElementActionsPinTest#everyLineParsesAndEmitsAsBefore`, `01-navigation.sel`, `14-waits.sel`, `14-waits.sel` |
-| `scrolldown` | `Delta240SeleasyVerbsTest#scrollKeysPressTheirArrowAndPageKeys` |
-| `scrollpagedown` | `Delta240SeleasyVerbsTest#scrollKeysPressTheirArrowAndPageKeys` |
-| `scrollpageup` | `Delta240SeleasyVerbsTest#scrollKeysPressTheirArrowAndPageKeys` |
-| `scrollup` | `Delta240SeleasyVerbsTest#scrollKeysPressTheirArrowAndPageKeys` |
+| `scrolldown` | `Delta240SeleasyVerbsTest#scrollKeysPressTheirArrowAndPageKeys`, `Delta240dSeleasyFixesTest#scrollKeysPressAndReleaseTheirKey`, `36-keys-relative.sel` |
+| `scrollpagedown` | `Delta240SeleasyVerbsTest#scrollKeysPressTheirArrowAndPageKeys`, `Delta240dSeleasyFixesTest#scrollKeysPressAndReleaseTheirKey`, `36-keys-relative.sel` |
+| `scrollpageup` | `Delta240SeleasyVerbsTest#scrollKeysPressTheirArrowAndPageKeys`, `Delta240dSeleasyFixesTest#scrollKeysPressAndReleaseTheirKey`, `36-keys-relative.sel` |
+| `scrollup` | `Delta240SeleasyVerbsTest#scrollKeysPressTheirArrowAndPageKeys`, `Delta240dSeleasyFixesTest#scrollKeysPressAndReleaseTheirKey`, `36-keys-relative.sel` |
 | `select` | `02-elements.sel`, `06-structure.sel`, `12-autowait.sel` |
 | `setting` | `Delta182WindowBrowserPinTest#everyLineParsesAndEmitsAsBefore`, `09-settings.sel` |
 | `shake` | `Delta182MobilePinTest#everyLineParsesAndEmitsAsBefore`, `25-mobile-touch.sel` |
@@ -230,7 +230,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `test:--reporter` | `TestCommandArgsTest`, `WatchPlannerTest` |
 | `test:--retries` | `TestCommandArgsTest` |
 | `test:--shard` | `TestCommandArgsTest` |
-| `test:--shuffle` | `ShuffleLocksIT`, `ShuffleArgsTest`, `ShufflerTest`, `LockShuffleCodegenTest` |
+| `test:--shuffle` | `ShuffleLocksIT`, `ShuffleArgsTest`, `ShufflerTest`, `LockShuffleCodegenTest`, `LockShuffleCodegenTest#shuffleKeepsTheCallOrderInsideAScript` |
 | `test:--source-maps` | `TestCommandArgsChangedTest` |
 | `test:--tag` | `WatchPlannerTest` |
 | `test:--trace` | `TestCommandArgsTest` |
@@ -1018,6 +1018,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `export.playwright.relative-locator-todo` | `Delta237RelativeExportTest#playwrightKeepsATodoNamingTheReason`, `ExportCatalogAuditTest#everyLocatorPrefixDecisionMatchesWhatTheExporterDoes`, `ExportGoldenTest` |
 | `build.supply-chain-pins` | `SupplyChainPinsTest` |
 | `mail.properties-config` | `MailStepsTest`, `MailPluginInitTest` |
+| `seleasy.relative-locator-direction-case` | `Delta240dSeleasyFixesTest#relativeDirectionsAreLowerCasedAtParseTime`, `Delta240dSeleasyFixesTest#theRuntimeAppliesEveryDirectionInAnyCase`, `36-keys-relative.sel` |
+| `seleasy.parse-error-without-location` | `Delta240dSeleasyFixesTest#throwParseErrorWithoutALocationIsAParseError` |
 
 ## Gap list
 

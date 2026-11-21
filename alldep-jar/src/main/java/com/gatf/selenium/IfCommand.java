@@ -113,18 +113,7 @@ public class IfCommand extends Command {
             }
             //b.append("\n"+vrd+"=true;\n");
             if(negation) b.append("\n"+vrd+" = false;\n");   // Δ240: every condition matched, so this negated branch is not taken
-            if(!negation)
-            {
-                if(!children.isEmpty())
-                {
-                    b.append("\n");
-                    for (Command c : children) {
-                    	b.append(genDebugInfo(c));
-                        b.append(c.javacode());
-                        b.append("\n");
-                    }
-                }
-            }
+            // Δ240d: a positive body no longer runs here, inside the lookup's try: its AssertionErrors were swallowed
             b.append("\n}\ncatch(AssertionError "+state.evarname()+"){");
             if(negation)
             {
@@ -142,9 +131,20 @@ public class IfCommand extends Command {
             }
             else
             {
-                //b.append("\n"+vrd+"=false;\n");
+                b.append("\n"+vrd+" = false;");   // Δ240d: a condition did not match (an earlier one of `a & b` may have set the flag)
             }
             b.append("}\ncatch(Exception "+ex+"){\nSystem.out.println("+ex+".getMessage());throw "+ex+";}\n");
+            if(!negation && !children.isEmpty())
+            {
+                // Δ240d: the body runs after the lookup, outside its try: a failure in it fails the script as it would outside the if
+                b.append("if("+vrd+"){\n");
+                for (Command c : children) {
+                	b.append(genDebugInfo(c));
+                    b.append(c.javacode());
+                    b.append("\n");
+                }
+                b.append("}\n");
+            }
             return b.toString();
         }
         String javacode() {

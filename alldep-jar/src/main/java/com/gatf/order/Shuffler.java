@@ -122,37 +122,6 @@ public final class Shuffler {
         return out;
     }
 
-    /**
-     * Permutes each maximal run of adjacent {@code unit} items (top-level {@code @call}s), leaving every other item
-     * where it is: a non-unit, non-{@code transparent} item is a barrier, and {@code transparent} items (comments,
-     * blank lines) keep their slots inside a run. {@code seed == null} returns {@code items} itself (no shuffle).
-     */
-    public static <T> List<T> permuteRuns(List<T> items, Predicate<T> unit, Predicate<T> transparent,
-            Function<T, String> key, Long seed) {
-        if (seed == null || items == null || items.size() < 2) return items;
-        List<T> out = new ArrayList<T>(items);
-        int i = 0, run = 0;
-        while (i < out.size()) {
-            if (!unit.test(out.get(i))) { i++; continue; }
-            List<Integer> slots = new ArrayList<Integer>();
-            int j = i;
-            while (j < out.size() && (unit.test(out.get(j)) || transparent.test(out.get(j)))) {
-                if (unit.test(out.get(j))) slots.add(j);
-                j++;
-            }
-            if (slots.size() > 1) {
-                List<T> units = new ArrayList<T>(slots.size());
-                for (int s : slots) units.add(out.get(s));
-                List<Ranked<T>> r = rank(units, seed, key, "run" + run + "\u0000");
-                Collections.sort(r);
-                for (int s = 0; s < slots.size(); s++) out.set(slots.get(s), r.get(s).item);
-            }
-            run++;
-            i = j;
-        }
-        return out;
-    }
-
     private static <T> List<Ranked<T>> rank(List<T> items, long seed, Function<T, String> key, String prefix) {
         Map<String, Integer> seen = new HashMap<String, Integer>();
         List<Ranked<T>> r = new ArrayList<Ranked<T>>(items.size());

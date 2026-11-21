@@ -72,7 +72,7 @@ public final class TestCommandArgs {
     public String lastFailed;
     /** Δ235: --from &lt;report.json|junit.xml&gt;: the report --last-failed reads (default: the config's out/gatf-results.json). */
     public String from;
-    /** Δ236: --shuffle [seed]: run scripts, top-level @call runs and API cases in a seeded random order. */
+    /** Δ236: --shuffle [seed]: run scripts and API cases in a seeded random order (Δ240d: @calls in a script keep their order). */
     public boolean shuffle;
     /** Δ236: the seed given to --shuffle (null with a bare --shuffle: gatf test picks one and prints it). */
     public Long shuffleSeed;

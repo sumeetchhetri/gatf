@@ -72,14 +72,15 @@ public class RobotCommand extends FindCommandImpl {
         }
         RobotCommand(String val, Object[] cmdDetails, CommandState state) {
             super(cmdDetails, state);
+            // Δ240d: the scroll keys press and release their key (`key`); a press-only `keypress` left the key held down
             if(val.equals("scrollup")) {
-                val = "keypress " + KeyEvent.VK_UP;
+                val = "key " + KeyEvent.VK_UP;
             } else if(val.equals("scrollpageup")) {
-                val = "keypress " + KeyEvent.VK_PAGE_UP;
+                val = "key " + KeyEvent.VK_PAGE_UP;
             } else if(val.equals("scrolldown")) {
-                val = "keypress " + KeyEvent.VK_DOWN;
+                val = "key " + KeyEvent.VK_DOWN;
             } else if(val.equals("scrollpagedown")) {
-                val = "keypress " + KeyEvent.VK_PAGE_DOWN;
+                val = "key " + KeyEvent.VK_PAGE_DOWN;
             }
             String[] t = val.trim().split("[\t ]+");
             int tl = t.length, counter = 0;

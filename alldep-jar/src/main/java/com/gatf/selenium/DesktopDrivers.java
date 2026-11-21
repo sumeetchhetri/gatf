@@ -123,7 +123,7 @@ final class DesktopDrivers {
     static List<WebElement> find(WebDriver d, SearchContext sc, String by, String classifier, String finder1, String relative) {
         DesktopSession s = (DesktopSession) d;
         DesktopPlatform p = s.desktopPlatform();
-        if (relative != null && finder1 != null && RELATIVE.contains(relative)) {
+        if (relative != null && finder1 != null && RELATIVE.contains(relative.toLowerCase(java.util.Locale.ROOT))) {   // Δ240d: as getElements, for classes compiled before the parse-time lower-casing
             throw DesktopPlatform.stepError("locator", s.where(), DesktopLocators.relative(p, relative).getMessage());
         }
         DesktopLocators.Locator l;

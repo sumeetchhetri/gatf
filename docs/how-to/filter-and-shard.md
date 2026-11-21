@@ -66,7 +66,7 @@ gatf test --shuffle 4821     # the same order again
 
 A number right after `--shuffle` is read as the seed, so put a config file whose name is only digits before `--shuffle`, or write the seed as `--shuffle=4821`.
 
-What moves: UI scripts; runs of adjacent top-level `@call` lines in a script (a statement between two calls keeps them apart); API test files, and the cases inside each file. What stays: the auth case runs first; cases with an explicit `sequence` keep their order and run after the others; a `relatedTestName` dependency still runs with its case; and a config that sets `isOrderByFileName` or `orderedFiles` keeps its API order. With `--grep` or `--shard`, what is left keeps its relative order (cases with duplicate names in one file aside), and `gatf-results.json` records the seed as `summary.shuffleSeed`.
+What moves: UI scripts; API test files, and the cases inside each file. What stays: the `@call` lines inside a script run in the order they are written (a later call may depend on an earlier one); the auth case runs first; cases with an explicit `sequence` keep their order and run after the others; a `relatedTestName` dependency still runs with its case; and a config that sets `isOrderByFileName` or `orderedFiles` keeps its API order. With `--grep` or `--shard`, what is left keeps its relative order (cases with duplicate names in one file aside), and `gatf-results.json` records the seed as `summary.shuffleSeed`.
 
 ## Keep tests apart with locks
 

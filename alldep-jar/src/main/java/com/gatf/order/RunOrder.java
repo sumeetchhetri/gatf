@@ -17,7 +17,7 @@ package com.gatf.order;
 
 /**
  * Δ236: this JVM's {@code --shuffle} seed (null = no shuffle). Set once by {@code gatf test}; read by the API and UI
- * runners, by seleasy codegen (adjacent top-level {@code @call}s) and by gatf-results.json.
+ * runners and by gatf-results.json. Δ240d: seleasy codegen no longer reads it: {@code @call}s in a script keep their order.
  */
 public final class RunOrder {
 

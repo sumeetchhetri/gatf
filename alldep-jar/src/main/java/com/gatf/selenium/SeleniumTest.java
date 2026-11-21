@@ -2128,7 +2128,7 @@ public abstract class SeleniumTest {
 		}
 		
 		if(el!=null && el.size()>0 && relative!=null && finder1!=null) {
-			switch (relative) {
+			switch (relative.toLowerCase(java.util.Locale.ROOT)) {   // Δ240d: FindCommand lower-cases at parse time; classes compiled before it did not
 				case "leftof":
 					el = RelativeLocator.with(getBy(d, finder1)).toLeftOf(el.get(0)).findElements(sc);
 					break;

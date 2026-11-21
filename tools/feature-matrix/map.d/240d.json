@@ -1,0 +1,17 @@
+{
+  "features": [
+    { "id": "command:if", "tests": ["Delta240dSeleasyFixesTest#anAssertionErrorInAPositiveIfBodyFailsTheScriptAndStopsTheBody", "Delta240dSeleasyFixesTest#theFourDeepShapeCompilesAndRunsOneBranchPerLevel", "Delta240dSeleasyFixesTest#randomIfNestingCompilesAndRunsAsWritten", "alldep-jar/src/test/resources/codegen-corpus/tests/35-if-body.sel"] },
+    { "id": "command:?", "tests": ["Delta240dSeleasyFixesTest#aFailingHardAssertionInAPositiveIfBodyFailsTheScript", "Delta240dSeleasyFixesTest#randomIfNestingCompilesAndRunsAsWritten"] },
+    { "id": "command:else if", "tests": ["Delta240dSeleasyFixesTest#elseIfBodiesAndNestedChainsPropagateTheirFailures", "alldep-jar/src/test/resources/codegen-corpus/tests/35-if-body.sel"] },
+    { "id": "command::?", "tests": ["Delta240dSeleasyFixesTest#elseIfBodiesAndNestedChainsPropagateTheirFailures"] },
+    { "id": "command:ifnot", "tests": ["Delta240dSeleasyFixesTest#negatedBodiesStillPropagate", "Delta240dSeleasyFixesTest#theFourDeepShapeCompilesAndRunsOneBranchPerLevel"] },
+    { "id": "command:else", "tests": ["Delta240dSeleasyFixesTest#theFourDeepShapeCompilesAndRunsOneBranchPerLevel"] },
+    { "id": "command:scrollup", "tests": ["Delta240dSeleasyFixesTest#scrollKeysPressAndReleaseTheirKey", "alldep-jar/src/test/resources/codegen-corpus/tests/36-keys-relative.sel"] },
+    { "id": "command:scrolldown", "tests": ["Delta240dSeleasyFixesTest#scrollKeysPressAndReleaseTheirKey", "alldep-jar/src/test/resources/codegen-corpus/tests/36-keys-relative.sel"] },
+    { "id": "command:scrollpageup", "tests": ["Delta240dSeleasyFixesTest#scrollKeysPressAndReleaseTheirKey", "alldep-jar/src/test/resources/codegen-corpus/tests/36-keys-relative.sel"] },
+    { "id": "command:scrollpagedown", "tests": ["Delta240dSeleasyFixesTest#scrollKeysPressAndReleaseTheirKey", "alldep-jar/src/test/resources/codegen-corpus/tests/36-keys-relative.sel"] },
+    { "id": "seleasy.relative-locator-direction-case", "kind": "backend", "declared": true, "tests": ["Delta240dSeleasyFixesTest#relativeDirectionsAreLowerCasedAtParseTime", "Delta240dSeleasyFixesTest#theRuntimeAppliesEveryDirectionInAnyCase", "alldep-jar/src/test/resources/codegen-corpus/tests/36-keys-relative.sel"] },
+    { "id": "seleasy.parse-error-without-location", "kind": "backend", "declared": true, "tests": ["Delta240dSeleasyFixesTest#throwParseErrorWithoutALocationIsAParseError"] },
+    { "id": "flag:test:--shuffle", "tests": ["LockShuffleCodegenTest#shuffleKeepsTheCallOrderInsideAScript"] }
+  ]
+}

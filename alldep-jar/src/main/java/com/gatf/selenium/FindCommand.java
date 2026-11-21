@@ -174,7 +174,7 @@ public class FindCommand extends Command {
             		throwError(cmdDetails, new RuntimeException("Invalid selector, should confirm to `{id|name|class|classname|tag|tagname|xpath|text||partiallinktext|linktext|jquery|jq|$|css|cssselector|role|label|placeholder|testid|alt|title}@expr`"));
             	}
             	checkSemantic(cmdDetails);   // M3: a semantic anchor is validated like a plain find
-            	relative = parts[2].trim();
+            	relative = parts[2].trim().toLowerCase(java.util.Locale.ROOT);   // Δ240d: one spelling for codegen, runtime and exporters (`Above` acted on the anchor)
             	if(parts.length>4) {   // 6.0: a property check after a relative locator (`?? relative … text ="x"`) was dropped
             		subselector = state.unsanitize(parts[4].trim());
             		parseOper(parts, 5, cmdDetails);
