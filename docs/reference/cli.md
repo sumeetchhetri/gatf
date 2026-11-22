@@ -139,7 +139,7 @@ gatf docs [config...] [-o <dir>] [--format xlsx|csv|both] [--requirements <file.
 `gatf import <type> <file|-> [options]` converts an external artifact (Playwright spec, JMeter plan, cURL commands, Postman collection, HAR, OpenAPI/Swagger, or a run's `network.har` as a load test) into a GATF test file and lists what could not be carried over. `-` reads the input from stdin. Refuses to overwrite an existing output without `--force`; exits 1 on error.
 
 ```text
-gatf import <playwright|jmeter|curl|postman|har|openapi|flow> <file|-> [-o <out-file>] [--name <suite>] [--filter <url-regex>] [--negative] [--force]
+gatf import <playwright|jmeter|curl|postman|har|openapi|flow> <file|-> [-o <out-file>] [--name <suite>] [--filter <regex>] [--negative] [--force]
           postman: [--env <environment.json>] (a Postman environment export; its values join the collection variables)
           flow (a run's network.har → load test): [--users N] [--duration S] [--rate R] [--engine wperfk|vegeta|autocannon|wrk|wrk2] (default wperfk)
 ```
@@ -149,7 +149,7 @@ gatf import <playwright|jmeter|curl|postman|har|openapi|flow> <file|-> [-o <out-
 | `--duration` | Load-test duration for the `flow` import type (a run's `network.har` converted to a load test); passed through as given. Ignored by the other types. |
 | `--engine` | Load tool for the `flow` import type: `wperfk`, `vegeta`, `autocannon`, `wrk` or `wrk2`; defaults to `wperfk`. |
 | `--env` | For the `postman` type: a Postman environment export whose enabled values are merged into the collection variables (an environment value wins). Secret values are not carried over. |
-| `--filter` | Regular expression on the request URL; only matching requests are imported. |
+| `--filter` | Regular expression, found anywhere in the full request URL (for `playwright`, in the test title, with its `describe` titles joined by ` / `); only matching requests or tests are imported, and the rest are counted as `filtered`. Every type applies it. |
 | `--force` | Overwrites the output file (and any side files) if it already exists; without it an existing file exits 1. |
 | `--name` | Suite name for the generated file. Defaults to the input file name without extension, or `imported-<type>` for stdin. |
 | `--negative` | For the `openapi` and `swagger` types, also generates negative test cases. Ignored by the other types. |

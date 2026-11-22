@@ -33,7 +33,7 @@ import com.gatf.secret.Redactor;
  * <ul>
  *  <li>The response validator checks them for every case without a data provider (a provider row is checked by the
  *  scenario executor, with the row's values). It used to key this on {@code repeatScenarios == null}: the executor
- *  resets that to null for a case without a provider, but a case run outside it (unit-level, the auth case) keeps the
+ *  resets that to null for a case without a provider (since Δ240e: and without inline rows), but a case run outside it (unit-level, the auth case) keeps the
  *  model's default empty list and skipped the check.</li>
  *  <li>A failure names the expression and the value of each variable it references, masked by {@link Redactor}.</li>
  *  <li>A data-provider case reaches the console summary (and so {@code gatf-junit.xml} / {@code gatf-results.json}) as

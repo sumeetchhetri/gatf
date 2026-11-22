@@ -159,6 +159,19 @@ public class PlaywrightImporter {
     private int unit, actions, tests, depth;
     private final List<String> describe = new ArrayList<String>();
 
+    /** Δ240e: {@code --filter}: only tests whose title (describe titles joined by {@code " / "}) it finds a match in. */
+    private final Pattern filter;
+    private int filtered;
+
+    public PlaywrightImporter() {
+        this(null);
+    }
+
+    /** Δ240e: @param filter optional regex on the test title; null or blank = every test */
+    public PlaywrightImporter(String filter) {
+        this.filter = Importers.filterPattern(filter);
+    }
+
     public ImportResult importSource(String src, String suiteName) {
         res = new ImportResult();
         res.type = "playwright";
@@ -176,10 +189,16 @@ public class PlaywrightImporter {
         Ctx root = new Ctx(null);
         int before = tests;
         for (int[] s : top) topLevel(s[0], s[1], root);
+        if (filtered > 0 && tests == before) {   // Δ240e: every test was filtered out (not a file without test() wrappers)
+            throw new ImportException("nothing to import: --filter matched none of the " + filtered + " test(s)");
+        }
         if (tests == before && hooks.isEmpty() && subtests.isEmpty()) {
             // no test() wrapper — translate the whole file as one subtest
             Def d = new Def();
             d.name = name(suiteName == null || suiteName.isBlank() ? "imported" : suiteName);
+            if (filter != null && !filter.matcher(d.name).find()) {   // Δ240e: the whole file is one test, titled by the suite name
+                throw new ImportException("nothing to import: --filter matched none of the 1 test(s) (a file without test() is one test named " + d.name + ")");
+            }
             Ctx c = new Ctx(root);
             c.vars.put("page", PAGE);
             for (int[] s : top) if (!isDeclaration(s[0])) statement(s[0], s[1], c, d.body, "  ");
@@ -202,6 +221,7 @@ public class PlaywrightImporter {
         res.stat("actions", actions);
         res.stat("hooks", hooks.size());
         res.stat("unsupported", res.unsupported.size());
+        if (filtered > 0) res.stat("filtered", filtered);   // Δ240e
         return res;
     }
 
@@ -520,10 +540,11 @@ public class PlaywrightImporter {
             return;
         }
         FnDef fn = arrow(args.get(args.size() - 1)[0], args.get(args.size() - 1)[1]);
-        tests++;
         String title = t.get(args.get(0)[0]).text;
         List<String> full = new ArrayList<String>(describe);
         full.add(title);
+        if (filter != null && !filter.matcher(String.join(" / ", full)).find()) { filtered++; return; }   // Δ240e
+        tests++;
         Def d = new Def();
         d.name = name(String.join(" / ", full));
         if (head.equals("only") || head.equals("skip") || head.equals("fixme")) d.marker = head;

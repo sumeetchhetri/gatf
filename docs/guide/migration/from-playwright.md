@@ -9,6 +9,7 @@ sidebar_position: 2
 
 ```bash
 gatf import playwright login.spec.ts
+gatf import playwright login.spec.ts --filter 'walk-in'   # only the tests whose title matches
 ```
 
 ```text

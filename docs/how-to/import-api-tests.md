@@ -46,6 +46,6 @@ A browser's network export (or a GATF trace's `network.har`):
 gatf import har recording.har --filter 'api\.example\.com'
 ```
 
-`--filter` keeps only requests whose URL matches the regular expression. It works the same for `curl` and `postman` imports. `gatf import flow network.har` turns the same recording into a load test instead; see [Load testing](load-testing.md#from-a-ui-flow).
+`--filter` keeps only requests whose full URL the regular expression matches (anywhere in it), and the summary counts the rest as `filtered`. It works the same for every type: `curl`, `postman`, `openapi`/`swagger` (the spec's server URL plus each operation's path, with its example values filled in) and `jmeter` (each sampler's URL, with a GET's arguments as its query); for `playwright` it matches the test title instead. A filter that matches nothing is an error (`nothing to import`). `gatf import flow network.har` turns the same recording into a load test instead; see [Load testing](load-testing.md#from-a-ui-flow).
 
 All flags: [CLI reference](../reference/cli.md#gatf-import). The console's **Import** view does the same, including multi-file OpenAPI specs with `$ref`s to other files.

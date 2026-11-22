@@ -67,6 +67,10 @@ public final class OpenApiImporter {
     private Loc bodySchema;
     /** canonical folder relative-file {@code $ref}s must stay inside (uploaded bundles); null = unrestricted (CLI). */
     private String confineTo;
+    /** Δ240e: {@code --filter}: only operations whose full URL it finds a match in are imported; null = all. */
+    private String filter;
+    /** Δ240e: the spec's server origin (null when it has none): what {@code --filter} sees in front of each case's URL. */
+    private String specBase;
 
     private final Map<String, JsonNode> docs = new HashMap<String, JsonNode>();
     private ImportResult res;
@@ -81,6 +85,12 @@ public final class OpenApiImporter {
         this.baseDir = baseDir;
         this.specRef = specRef;
         this.negative = negative;
+    }
+
+    /** Δ240e: {@code gatf import --filter}, applied as for HAR (a regex find on the full URL); null or blank = all. */
+    public OpenApiImporter filter(String filter) {
+        this.filter = filter;
+        return this;
     }
 
     /** Only follow relative-file {@code $ref}s that resolve inside {@code dir} (an uploaded bundle's temp folder). */
@@ -109,6 +119,9 @@ public final class OpenApiImporter {
         r.kind = "xml";
         r.fileName = Importers.safeName(suite) + ".xml";
         List<ApiRequest> reqs = read(source, r);
+        int all = reqs.size();
+        reqs = Importers.filtered(reqs, filter, r, specBase);   // Δ240e: on the full URL (the spec's origin + the case's URL)
+        if (all > 0 && reqs.isEmpty()) throw new ImportException("nothing to import: --filter matched none of the " + all + " operation case(s)");
         r.testCases = Importers.toTestCases(reqs, r);
         if (r.testCases.isEmpty()) {
             throw new IllegalArgumentException("nothing to import: the spec has no GET/POST/PUT/DELETE/PATCH operation");
@@ -155,6 +168,7 @@ public final class OpenApiImporter {
         if (!title.isEmpty()) r.stat("title", title);
 
         String[] base = v2 ? baseV2(root) : serverBase(root.path("servers"), root);
+        specBase = base[0];   // Δ240e
         if (base[0] != null) r.stat("baseUrl", base[0]);
         else r.stat("baseUrl", "(set baseUrl in gatf-config)");
 

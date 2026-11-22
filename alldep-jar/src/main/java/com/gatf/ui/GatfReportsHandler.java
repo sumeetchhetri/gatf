@@ -175,11 +175,9 @@ public class GatfReportsHandler implements GatfHttpHandler {
     	} catch (Exception e) {
     		GatfConfigToolUtil.handleError(e, response, null);
 		} finally {
-		    if(lock.isLocked()) {
-                try {
-                    lock.unlock();
-                } catch (Exception e) {
-                }
+		    // Δ240e: executeTest releases its lock on every path (try/finally); this only guards a hold by this thread
+		    if(lock.isHeldByCurrentThread()) {
+		        lock.unlock();
 		    }
 		}
     }
@@ -226,6 +224,8 @@ public class GatfReportsHandler implements GatfHttpHandler {
                 GatfPlugin executorMojo = f.apply("executor-api");
 
                 lock.lock();
+                TestCaseExecutorUtil testCaseExecutorUtil = null;
+                try {   // Δ240e: released on every path; an exception (no context, no auth case) used to keep it held
                 
                 if(mojo!=null && mojo.getContext()!=null) {
                     context = mojo.getContext();
@@ -244,7 +244,7 @@ public class GatfReportsHandler implements GatfHttpHandler {
                 executorMojo.getAllTestCases(context, null, null);
                 authTestCase = executorMojo.getAuthTestCase();
                 
-                TestCaseExecutorUtil testCaseExecutorUtil = TestCaseExecutorUtil.getSingleConnection(context);
+                testCaseExecutorUtil = TestCaseExecutorUtil.getSingleConnection(context);
                 testCaseExecutorUtil.setSingleExecutionContext(true);
                 
                 boolean isAuthExec = false;
@@ -364,7 +364,9 @@ public class GatfReportsHandler implements GatfHttpHandler {
                     }
                 }
                 
-                lock.unlock();
+                } finally {
+                    lock.unlock();   // Δ240e
+                }
                 
                 testCaseExecutorUtil.shutdown();
             }
@@ -570,6 +572,7 @@ public class GatfReportsHandler implements GatfHttpHandler {
                 GatfPlugin executorMojo = f.apply("executor-"+(testcaseFileName.toLowerCase().endsWith(".sel")?"sel":"api"));
                 
                 lock.lock();
+                try {   // Δ240e: released on every path, the debug and .sel returns and any exception included
                 
                 if(testcaseFileName.toLowerCase().endsWith(".sel")) {
                     gatfConfig.setSeleniumScripts(new String[]{testcaseFileName});
@@ -706,7 +709,9 @@ public class GatfReportsHandler implements GatfHttpHandler {
                     context = null;
                 }
                 
-                lock.unlock();
+                } finally {
+                    lock.unlock();   // Δ240e
+                }
             }
             
             if(!testcaseFileName.toLowerCase().endsWith(".sel")) {

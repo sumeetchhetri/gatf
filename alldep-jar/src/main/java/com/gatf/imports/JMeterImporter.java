@@ -80,6 +80,18 @@ public class JMeterImporter {
         else res.markPartial(src);
     }
 
+    /** Δ240e: {@code --filter}: only samplers whose full URL (with a GET's query args) it finds a match in. */
+    private final java.util.regex.Pattern filter;
+
+    public JMeterImporter() {
+        this(null);
+    }
+
+    /** Δ240e: @param filter optional regex on the request URL, as for HAR; null or blank = every sampler */
+    public JMeterImporter(String filter) {
+        this.filter = Importers.filterPattern(filter);
+    }
+
     public ImportResult importSource(String jmx, String suiteName) throws Exception {
         ImportResult res = new ImportResult();
         this.res = res;
@@ -100,10 +112,16 @@ public class JMeterImporter {
         userDefinedVariables(doc);
 
         NodeList samplers = doc.getElementsByTagName("HTTPSamplerProxy");
-        int seq = 0, headerCount = 0, assertCount = 0, captureCount = 0;
+        int seq = 0, headerCount = 0, assertCount = 0, captureCount = 0, filtered = 0;
         for (int i = 0; i < samplers.getLength(); i++) {
             Element sampler = (Element) samplers.item(i);
             seen.add(sampler);
+            if (filter != null && !filter.matcher(filterUrl(sampler)).find()) {   // Δ240e: not a source, and its own children are not reported
+                filtered++;
+                Element own = followingHashTree(sampler);
+                if (own != null) { List<Element> kids = new ArrayList<Element>(); collect(own, kids); seen.addAll(kids); }
+                continue;
+            }
             int src = res.source();
             String where = location(sampler);
             if (isDisabled(sampler)) { res.skipped(src, where, "disabled sampler '" + attr(sampler, "testname") + "'", "skipped (enabled=false in the plan)"); continue; }
@@ -113,9 +131,6 @@ public class JMeterImporter {
             tc.setName(name.isEmpty() ? ("Request " + (seq + 1)) : name);
             tc.setSecure(false);
 
-            String protocol = childProp(sampler, "HTTPSampler.protocol");
-            String domain = childProp(sampler, "HTTPSampler.domain");
-            String port = childProp(sampler, "HTTPSampler.port");
             String path = childProp(sampler, "HTTPSampler.path");
             String method = childProp(sampler, "HTTPSampler.method");
             tc.setMethod(method.isEmpty() ? "GET" : method.toUpperCase(Locale.ROOT));
@@ -123,29 +138,10 @@ public class JMeterImporter {
                 res.skipped(src, where, tc.getMethod() + " " + path, "GATF API tests support GET/POST/PUT/DELETE/PATCH only — skipped");
                 continue;
             }
-            if (domain.isEmpty() && path.matches("(?i)^https?://.*")) {   // a full URL in the path field
-                String[] p = ApiRequest.splitUrl(path);
-                tc.setBaseUrl(p[0]);
-                path = p[1];
-                domain = null;
-            }
-            if (domain != null && domain.isEmpty()) {
-                // HTTP Request Defaults in scope → fallback scheme/domain/port
-                Element def = inScopeDefaults(sampler);
-                if (def != null) {
-                    domain = childProp(def, "HTTPSampler.domain");
-                    if (protocol.isEmpty()) protocol = childProp(def, "HTTPSampler.protocol");
-                    if (port.isEmpty()) port = childProp(def, "HTTPSampler.port");
-                }
-            }
-
-            if (domain != null && !domain.isEmpty()) {
-                String scheme = protocol.isEmpty() ? "https" : protocol;
-                String base = scheme + "://" + domain + (port.isEmpty() || port.equals("80") || port.equals("443") ? "" : ":" + port);
-                tc.setBaseUrl(base);
-            }
+            String[] bp = baseAndPath(sampler);   // Δ240e: shared with filterUrl (no change in what the case gets)
+            if (bp[0] != null) tc.setBaseUrl(bp[0]);
             // no domain in the plan → relative path, GATF supplies baseUrl from config
-            tc.setUrl(path.isEmpty() ? "/" : path);
+            tc.setUrl(bp[1]);
 
             // body: raw post body, or reconstructed form/query args (Δ189: encoded when the plan says so; multipart parts)
             boolean raw = "true".equalsIgnoreCase(childProp(sampler, "HTTPSampler.postBodyRaw"));
@@ -191,6 +187,8 @@ public class JMeterImporter {
             locs.add(where);
         }
 
+        if (filtered > 0) res.stat("filtered", filtered);   // Δ240e
+        if (filtered > 0 && cases.isEmpty()) throw new ImportException("nothing to import: --filter matched none of the " + filtered + " HTTP sampler(s)");
         ImportSecrets.scrubCases(cases, srcs, locs, res);   // Δ189 (verifier): literal credentials never reach the file
         sweep(doc);
         res.stat("requests", cases.size());
@@ -771,6 +769,51 @@ public class JMeterImporter {
             }
         }
         return out;
+    }
+
+    /**
+     * Δ240e: {base URL (null = GATF's baseUrl from config), path} for a sampler: a full URL in the path field, else
+     * protocol/domain/port from the sampler or the HTTP Request Defaults in scope.
+     */
+    private String[] baseAndPath(Element sampler) {
+        String protocol = childProp(sampler, "HTTPSampler.protocol");
+        String domain = childProp(sampler, "HTTPSampler.domain");
+        String port = childProp(sampler, "HTTPSampler.port");
+        String path = childProp(sampler, "HTTPSampler.path");
+        String base = null;
+        if (domain.isEmpty() && path.matches("(?i)^https?://.*")) {   // a full URL in the path field
+            String[] p = ApiRequest.splitUrl(path);
+            base = p[0];
+            path = p[1];
+            domain = null;
+        }
+        if (domain != null && domain.isEmpty()) {
+            // HTTP Request Defaults in scope → fallback scheme/domain/port
+            Element def = inScopeDefaults(sampler);
+            if (def != null) {
+                domain = childProp(def, "HTTPSampler.domain");
+                if (protocol.isEmpty()) protocol = childProp(def, "HTTPSampler.protocol");
+                if (port.isEmpty()) port = childProp(def, "HTTPSampler.port");
+            }
+        }
+        if (domain != null && !domain.isEmpty()) {
+            String scheme = protocol.isEmpty() ? "https" : protocol;
+            base = scheme + "://" + domain + (port.isEmpty() || port.equals("80") || port.equals("443") ? "" : ":" + port);
+        }
+        return new String[] { base, path.isEmpty() ? "/" : path };
+    }
+
+    /** Δ240e: the URL {@code --filter} is matched against: base + path, plus a GET's form args as its query string. */
+    private String filterUrl(Element sampler) {
+        String[] bp = baseAndPath(sampler);
+        String url = (bp[0] == null ? "" : bp[0]) + bp[1];
+        String method = childProp(sampler, "HTTPSampler.method");
+        boolean raw = "true".equalsIgnoreCase(childProp(sampler, "HTTPSampler.postBodyRaw"));
+        if (!raw && (method.isEmpty() || method.equalsIgnoreCase("GET"))) {
+            String q = extractBody(sampler, null, 0, location(sampler));   // no parts, no source: reports nothing
+            if (q != null && !q.isEmpty()) url += (url.indexOf('?') >= 0 ? "&" : "?") + q;
+        }
+        return url;
     }
 
     // the <hashTree> immediately following an element = that element's children/config in a .jmx

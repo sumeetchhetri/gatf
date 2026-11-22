@@ -2127,12 +2127,13 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
     }
 
     private boolean handleTestCaseExecution(TestCase testCase, TestCaseExecutorUtil testCaseExecutorUtil, boolean onlySingleTestCaseExec, boolean dorep, boolean isFetchFailureLogs,
-            ReportHandler reportHandler) throws Exception {
+            ReportHandler reportHandler, RowVerdicts rows) throws Exception {   // Δ240e: rows = console results grouped per title (null = direct)
         boolean success = true;
 
         AcceptanceTestContext context = testCaseExecutorUtil.getContext();
 
-        List<Map<String, String>> sceanrios = testCase.getRepeatScenariosOrig();
+        // Δ240e: a copy, so provider rows added below and failed rows removed below never change the case's own list
+        List<Map<String, String>> sceanrios = testCase.getRepeatScenariosOrig() == null ? null : new ArrayList<Map<String, String>>(testCase.getRepeatScenariosOrig());
         if (testCase.getRepeatScenarioProviderName() != null) {
             // actual repeat scenario map
             List<Map<String, String>> sceanriosp = context.getProviderTestDataMap(testCase.getRepeatScenarioProviderName());
@@ -2156,7 +2157,9 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
             }
             testCase.setRepeatScenarios(sceanrios);
         } else {
-            testCase.setRepeatScenarios(null);
+            // Δ240e: inline repeatScenarios (no provider) run once per row; this was null, so the scenario executor NPE'd
+            // and the case reached no report, only a log line
+            testCase.setRepeatScenarios(sceanrios != null && !sceanrios.isEmpty() ? sceanrios : null);
             testCase.setNumberOfExecutions(1);
         }
 
@@ -2165,6 +2168,13 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
         boolean scenarioRows = false;   // Δ231: data-provider rows reach the console once, as one test
         // Δ232: a case whose repeatScenarioProviderName is a disabled provider fails instead of running once without its rows
         String disabledProvider = context.disabledProviderMessage(testCase.getRepeatScenarioProviderName());
+        GatfExecutorConfig authCfg = context.getGatfExecutorConfig();
+        if (disabledProvider == null && authCfg != null && authCfg.isAuthEnabled() && authCfg.getAuthDataProvider() != null
+                && testCase.getSimulationNumber() >= 0 && authCfg.getAuthUrl() != null && authCfg.getAuthUrl().equals(testCase.getUrl())) {
+            // Δ240e: the auth case takes its credentials from authDataProvider: a disabled one fails it like a case's own (Δ232)
+            disabledProvider = context.disabledProviderMessage(authCfg.getAuthDataProvider());
+        }
+        try {   // Δ240e: an executor that throws (or returns nothing) fails the case instead of dropping it
         if (disabledProvider != null) {
             reports = com.gatf.executor.dataprovider.ProviderEnablement.failedReport(testCase, disabledProvider);
         } else if (testCase.getPerfConfig()==null && testCase.getNumberOfExecutions() != null && testCase.getNumberOfExecutions() > 1) {
@@ -2175,6 +2185,16 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
         	scenarioRows = true;   // Δ231
         } else {
             reports = context.getSingleTestCaseExecutor().execute(testCase, testCaseExecutorUtil);
+        }
+        } catch (RuntimeException | AssertionError e) {   // Δ240e: GatfAssert failures (e.g. an unknown provider in the URL) are Errors
+            logger.error("Executor failed for " + testCase.getName() + "\n" + ExceptionUtils.getStackTrace(e));
+            reports = com.gatf.executor.dataprovider.ProviderEnablement.failedReport(testCase, "the case could not be executed: " + e);
+            reports.get(0).setErrorText(ExceptionUtils.getStackTrace(e));
+            scenarioRows = false;
+        }
+        if (reports == null || reports.isEmpty() || reports.get(0) == null) {   // Δ240e
+            reports = com.gatf.executor.dataprovider.ProviderEnablement.failedReport(testCase, "the case could not be executed: its executor returned no report");
+            scenarioRows = false;
         }
 
         if (reports != null) {
@@ -2190,7 +2210,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
 
                 if ((isPerfTest && index == 0) || !isPerfTest) {
                     reportHandler.addTestCaseReport(testCaseReport);
-                    if (!scenarioRows) consoleApiResult(testCaseReport);   // Δ231: rows are reported once, after the loop
+                    if (!scenarioRows) consoleApiResult(testCaseReport, rows);   // Δ231: rows are reported once, after the loop
                 }
 
                 if (context.getGatfExecutorConfig().isGenerateExecutionLogs() && ((isPerfTest && index > 0) || !isPerfTest)) {
@@ -2230,7 +2250,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
             }
             // Δ231: one console/JUnit/JSON-summary result per data-provider case, failed if any row failed (rows share one
             // title, so reporting each made a failing row followed by a passing one read as a flaky pass)
-            if (scenarioRows) consoleApiResult(com.gatf.executor.validator.LogicalValidations.consoleVerdict(reports));
+            if (scenarioRows) consoleApiResult(com.gatf.executor.validator.LogicalValidations.consoleVerdict(reports), rows);
         }
         return success;
     }
@@ -2274,6 +2294,12 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
 
     private boolean executeSingleTestCase(TestCase testCase, TestCaseExecutorUtil testCaseExecutorUtil, boolean onlySingleTestCaseExec, boolean dorep, boolean isFetchFailureLogs,
             ReportHandler reportHandler) {
+        return executeSingleTestCase(testCase, testCaseExecutorUtil, onlySingleTestCaseExec, dorep, isFetchFailureLogs, reportHandler, null);
+    }
+
+    // Δ240e: rows (nullable) collects the console results of cases run once per parent row, one entry per title
+    private boolean executeSingleTestCase(TestCase testCase, TestCaseExecutorUtil testCaseExecutorUtil, boolean onlySingleTestCaseExec, boolean dorep, boolean isFetchFailureLogs,
+            ReportHandler reportHandler, RowVerdicts rows) {
         boolean success = false;
         try {
 
@@ -2298,7 +2324,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
             }
 
             try (com.gatf.order.TestLocks.Held locks = com.gatf.order.TestLocks.acquire(testCase.getLocks(), testCase.getName())) {   // Δ236: "locks"
-                success = handleTestCaseExecution(testCase, testCaseExecutorUtil, onlySingleTestCaseExec, dorep, isFetchFailureLogs, reportHandler);
+                success = handleTestCaseExecution(testCase, testCaseExecutorUtil, onlySingleTestCaseExec, dorep, isFetchFailureLogs, reportHandler, rows);
             }
 
             if (success) {
@@ -2311,6 +2337,8 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                     List<TestCase> relatedTests = relTstcs.get(testCase.getRelatedTestName());
                     if (relatedTests != null && relatedTests.size() > 0) {
                         if (testCase.getRepeatScenarios() != null && testCase.getRepeatScenarios().size() > 0) {
+                            // Δ240e: the related cases run once per row but reach the console once each (first failing row)
+                            RowVerdicts group = rows != null ? rows : new RowVerdicts();
                             for (Map<String, String> scenarioMap : testCase.getRepeatScenarios()) {
                                 for (TestCase rTc : relatedTests) {
                                     TestCase rTcCopy = new TestCase(rTc);
@@ -2321,14 +2349,15 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                                     } else {
                                         rTcCopy.setCarriedOverVariables(scenarioMap);
                                     }
-                                    executeSingleTestCase(rTcCopy, testCaseExecutorUtil, onlySingleTestCaseExec, dorep, isFetchFailureLogs, reportHandler);
+                                    executeSingleTestCase(rTcCopy, testCaseExecutorUtil, onlySingleTestCaseExec, dorep, isFetchFailureLogs, reportHandler, group);
                                 }
                             }
+                            if (rows == null) for (TestCaseReport v : group.verdicts()) consoleApiResult(v);   // Δ240e
                         } else {
                             for (TestCase rTc : relatedTests) {
                                 rTc.setBaseUrl(testCase.getBaseUrl());
                                 rTc.setSimulationNumber(testCase.getSimulationNumber());
-                                executeSingleTestCase(rTc, testCaseExecutorUtil, onlySingleTestCaseExec, dorep, isFetchFailureLogs, reportHandler);
+                                executeSingleTestCase(rTc, testCaseExecutorUtil, onlySingleTestCaseExec, dorep, isFetchFailureLogs, reportHandler, rows);   // Δ240e
                             }
                         }
                     }
@@ -2468,6 +2497,12 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
     }
 
     // ---- CLI reporter hooks (no-ops unless GatfCli activated RunConsole) --------------------------------------------
+
+    // Δ240e: into the per-title group when the case runs once per parent row, else straight to the console
+    private static void consoleApiResult(TestCaseReport r, RowVerdicts rows) {
+        if (rows != null) rows.add(r);
+        else consoleApiResult(r);
+    }
 
     private static void consoleApiResult(TestCaseReport r) {
         if (!com.gatf.log.RunConsole.isActive() || r == null || r.getTestCase() == null) return;
