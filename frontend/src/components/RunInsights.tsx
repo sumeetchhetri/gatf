@@ -25,7 +25,7 @@ const STATUSES: TestStatus[] = ['passed', 'failed', 'warned', 'flaky', 'skipped'
 const BAR_COLOR: Record<TestStatus, string> = {
   passed: 'var(--green)',
   failed: 'var(--red)',
-  warned: 'var(--warn)', // 6.0.0
+  warned: 'var(--warn)', // 6.0
   flaky: 'var(--amber, #d97706)',
   skipped: 'var(--muted)',
 };

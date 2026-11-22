@@ -79,7 +79,7 @@ public class WaitTillElementVisibleOrInvisibleCommand extends FindCommandImpl {
 			} catch (Exception e) {
 			}
             String[] parts = val.trim().split("[\t ]+");
-            // 6.0.0: a relative locator is four words (`relative tag@x rightof label@y`); join them into one token so the
+            // 6.0: a relative locator is four words (`relative tag@x rightof label@y`); join them into one token so the
             // verb / value positions below see a single locator (it was read as the locator `relative`: "No selector
             // condition specified" for `click relative …`, and a silently dropped action for `?? relative … click`)
             if(forced && parts.length>1 && !parts[0].equalsIgnoreCase("actions")) {
@@ -179,7 +179,7 @@ public class WaitTillElementVisibleOrInvisibleCommand extends FindCommandImpl {
                 cond = new FindCommand(unjoinRelative(parts[0]), cmdDetails, state);
             }
         }
-        /** 6.0.0: joins the four words of a relative locator starting at {@code at} into one token (see the constructor). */
+        /** 6.0: joins the four words of a relative locator starting at {@code at} into one token (see the constructor). */
         static final String RELATIVE_JOIN = "\u0001";
         static String[] joinRelative(String[] parts, int at) {
             if(at<0 || parts.length<at+4 || !parts[at].equalsIgnoreCase("relative")) return parts;

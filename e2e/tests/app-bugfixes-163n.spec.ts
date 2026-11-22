@@ -51,7 +51,7 @@ test.describe('Δ163n reported bugs', () => {
     await page.setViewportSize({ width: 1400, height: 900 });
     await page.goto('/app/');
     await openInTree(page, 'b1-a-very-long-file-name');
-    // 6.0.0: the list widens over the editor while the pointer rests on it; move away to see the resting layout
+    // 6.0: the list widens over the editor while the pointer rests on it; move away to see the resting layout
     const content = (await page.locator('.tf-content').boundingBox())!;
     await page.mouse.move(content.x + content.width / 2, content.y + content.height / 2);
     await expect(page.locator('.tf-list')).not.toHaveClass(/\bwide\b/);
@@ -63,7 +63,7 @@ test.describe('Δ163n reported bugs', () => {
     await expect(row.locator('.tf-item-name')).toHaveCSS('text-overflow', 'ellipsis');
     const nm = await row.locator('.tf-item-name').evaluate((e) => [e.scrollWidth, e.clientWidth]);
     expect(nm[0]).toBeGreaterThan(nm[1]); // really truncated
-    // 6.0.0: resting on the list widens it over the editor until the long name fits; the editor does not move
+    // 6.0: resting on the list widens it over the editor until the long name fits; the editor does not move
     await page.mouse.move(list.x + 60, list.y + 80);
     await expect(page.locator('.tf-list')).toHaveClass(/\bwide\b/);
     await expect.poll(async () => row.locator('.tf-item-name').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
@@ -343,7 +343,7 @@ test.describe('Δ163n bug 5: restart the current subtest in the debugger (needs 
     await expect(page.locator('.dbg .exec-status')).toContainText(/completed/, { timeout: 120_000 });
   });
 
-  // 6.0.0 (Sumeet): after Continue / Step the old line stayed "paused", and Restart then asked the running debuggee for
+  // 6.0 (Sumeet): after Continue / Step the old line stayed "paused", and Restart then asked the running debuggee for
   // its frames: IncompatibleThreadStateException. Restart while running now stops the script after the current step.
   test('restart while the subtest runs: steps are off, Restart is on, and the replay pauses on its first statement', async ({ page, request }) => {
     test.setTimeout(300_000);

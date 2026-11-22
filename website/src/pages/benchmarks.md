@@ -40,7 +40,7 @@ Each tool runs the way its users run it by default, so the pairs differ in these
 
 **Machine:** Intel(R) Xeon(R) Processor @ 2.30GHz × 2 · 8 GB · Linux 6.18.44-fc-v880 x64
 
-**Versions:** GATF 6.0.0 · Java openjdk 21.0.13.1 · Node v22.23.5 · Chrome Google Chrome for Testing 153.0.8010.12 · Playwright 1.65.1 · newman 6.2.3 · k6 n/a · wperfk 0.1-alpha [epoll]
+**Versions:** GATF 6.0 · Java openjdk 21.0.13.1 · Node v22.23.5 · Chrome Google Chrome for Testing 153.0.8010.12 · Playwright 1.65.1 · newman 6.2.3 · k6 n/a · wperfk 0.1-alpha [epoll]
 
 **Workload:** UI: 5 tests (sign in, add 3 items, check the counter), headless Chrome, serial, trace off; API: 500 requests (half GET with 2 value checks, half POST with 2 value checks), serial; Load: GET /api/health, 10 connections / VUs, 15 s, no rate limit; all against one Node fixture app on 127.0.0.1, on the same machine as the tools
 

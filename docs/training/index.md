@@ -83,7 +83,7 @@ Each lab folder has:
 Run your work with `gatf test` from the `start` folder, as in any GATF project. When you think you are done, let the lab check it:
 
 ```bash
-java tools/training/TrainingLabs.java verify foundations-api --jar ~/.gatf/versions/6.0.0/lib/gatf.jar
+java tools/training/TrainingLabs.java verify foundations-api --jar ~/.gatf/versions/6.0/lib/gatf.jar
 ```
 
 ```text

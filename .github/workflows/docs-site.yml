@@ -1,8 +1,9 @@
 name: Docs site (website/, GitHub Pages)
 
 # Δ205: builds the Docusaurus site in website/ on every PR that can change it, and deploys it to GitHub Pages on push
-# to master and on a release tag (e.g. 5.0.1). A released docs version (5.0) is built from the docs at the newest tag
-# of its line (5.0.x, see website/scripts/prepare.mjs). A broken link fails the build. Not part of the Maven build.
+# to master and on a release tag (e.g. 6.0, 6.0.1 or 5.0.1). A released docs version (6.0) is built from the docs at the
+# newest tag of its line (6.0, 6.0.x; see website/scripts/prepare.mjs). Δ229 (D-15): releases are X.Y, a patch release
+# X.Y.Z. A broken link fails the build. Not part of the Maven build.
 on:
   pull_request:
     paths:
@@ -13,6 +14,7 @@ on:
   push:
     branches: [master]
     tags:
+      - '[0-9]+.[0-9]+'
       - '[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
 
@@ -35,7 +37,7 @@ jobs:
           # tagged commit, so tagging an older commit can't roll the live site back. The tag's docs reach the site
           # through the version snapshot (website/version-refs.json). PRs and branch pushes build their own commit.
           ref: ${{ startsWith(github.ref, 'refs/tags/') && github.event.repository.default_branch || '' }}
-          fetch-depth: 0 # tags: released docs versions (X.Y.Z) and the newest release for the Downloads page
+          fetch-depth: 0 # tags: released docs versions (X.Y, X.Y.Z) and the newest release for the Downloads page
 
       - uses: actions/setup-node@v5
         with:
@@ -68,8 +70,9 @@ jobs:
             export GATF_SITE_URL="$PAGES_ORIGIN"
             export GATF_SITE_BASE="${PAGES_BASE_PATH}/"
           fi
-          # Downloads name the newest release tag, if there is one (else the config default).
-          latest=$(git tag --list '[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+          # Downloads name the newest release tag, if there is one (else the config default). Δ229: X.Y or X.Y.Z, by
+          # tools/release/version.mjs (6.0 < 6.0.1 < 6.1 < 7.0; git's version sort agrees, the script is the tested rule)
+          latest=$(node ../tools/release/version.mjs newest $(git tag --list '[0-9]*.[0-9]*') || true)
           if [ -n "$latest" ]; then
             export GATF_RELEASE_VERSION="$latest"
           fi

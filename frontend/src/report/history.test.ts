@@ -57,7 +57,7 @@ describe('run history', () => {
     expect(trend([{ ...r, summary: { ...r.summary!, warned: 1 } }])[0].warned).toBe(1);
   });
 
-  it('6.0.0: carries the warned count (0 for results written before it)', () => {
+  it('6.0: carries the warned count (0 for results written before it)', () => {
     const r = run(11, { a: 'passed' });
     expect(trend([r])[0].warned).toBe(0);
     expect(trend([{ ...r, summary: { ...r.summary!, warned: 2 } }])[0]).toMatchObject({ passed: 1, warned: 2 });

@@ -113,6 +113,14 @@ test('a released docs version follows the newest patch tag of its line', () => {
   assert.equal(newestPatchTag('5.0', []), null);
 });
 
+test('Δ229: an X.Y release tag is its line\'s newest until a patch tag follows', () => {
+  assert.equal(newestPatchTag('6.0', ['5.0.0', '5.0.1', '6.0']), '6.0', 'the X.Y tag itself');
+  assert.equal(newestPatchTag('6.0', ['6.0', '6.0.1', '6.1', '7.0']), '6.0.1', 'a patch release wins, never the next line');
+  assert.equal(newestPatchTag('6.0', [' 6.0\n', 'v6.0.2', '6.0-rc1', '06.0', '6.00']), '6.0', 'trimmed; aliases and look-alikes ignored');
+  assert.equal(newestPatchTag('6.0', ['6.1', '7.0']), null);
+  assert.equal(newestPatchTag('5.0', ['5.0', '5.0.1']), '5.0.1');
+});
+
 test('CNAME validation and ref env names', () => {
   assert.ok(validCname('gatf.example.org'));
   assert.ok(validCname('docs.gatf.dev'));

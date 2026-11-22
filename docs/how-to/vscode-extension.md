@@ -9,10 +9,10 @@ The extension lets you write and debug `.sel` scripts in VS Code: syntax highlig
 
 ## Install
 
-Download `seleasy-6.0.0.vsix` from the [6.0.0 release](https://github.com/sumeetchhetri/gatf/releases/tag/6.0.0), then:
+Download `seleasy-6.0.vsix` from the [6.0 release](https://github.com/sumeetchhetri/gatf/releases/tag/6.0), then:
 
 ```bash
-code --install-extension seleasy-6.0.0.vsix
+code --install-extension seleasy-6.0.vsix
 ```
 
 Or in VS Code: **Extensions › ⋯ › Install from VSIX…**. Files ending in `.sel` open as seleasy.

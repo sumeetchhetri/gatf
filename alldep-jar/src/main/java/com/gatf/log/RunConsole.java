@@ -47,7 +47,7 @@ import org.apache.logging.log4j.Logger;
 public final class RunConsole {
 
     /**
-     * 6.0.0: WARNED = passed, but a {@code warn} checkpoint fired in it. It is not a failure: the run exits 0 unless
+     * 6.0: WARNED = passed, but a {@code warn} checkpoint fired in it. It is not a failure: the run exits 0 unless
      * {@code --fail-on-warned} (or {@code -Dgatf.failOnWarned=true}); it does not count as passed in the pass rate.
      */
     public enum Status { PASSED, FAILED, SKIPPED, WARNED }
@@ -72,7 +72,7 @@ public final class RunConsole {
     // LongAdder: load / multi-user runs report thousands of results per second from many threads; there we only
     // count (no lock, no per-result log I/O) so the reporter cannot perturb the load being measured
     private static final LongAdder passed = new LongAdder(), failed = new LongAdder(), skipped = new LongAdder(), warned = new LongAdder();
-    /** 6.0.0: --fail-on-warned (null = -Dgatf.failOnWarned, default false). */
+    /** 6.0: --fail-on-warned (null = -Dgatf.failOnWarned, default false). */
     private static volatile Boolean failOnWarned;
     // Q4/Q6: per-test records (functional runs only). A selenium retry round re-reports failed scripts under the
     // same key, so the final status is the LAST attempt: failed-then-passed = FLAKY (passes the run, as in Playwright).
@@ -94,7 +94,7 @@ public final class RunConsole {
         int worker;
         // M12: the test's @tags (file header tags + its own), for the report's tag filter
         final List<String> tags = new ArrayList<String>();
-        // 6.0.0: the warn checkpoint messages of the LAST attempt (a WARNED test has at least one)
+        // 6.0: the warn checkpoint messages of the LAST attempt (a WARNED test has at least one)
         final List<String> warnings = new ArrayList<String>();
         Rec(String suite, String name, String title) { this.suite = suite; this.name = name; this.title = title; }
         Status last() { return attempts.get(attempts.size() - 1); }
@@ -129,7 +129,7 @@ public final class RunConsole {
     /** True once any test result has been reported in this run. */
     public static boolean hasResults() { return passed.sum() + failed.sum() + skipped.sum() + warned.sum() > 0; }
 
-    /** 6.0.0: {@code --fail-on-warned}: warned tests fail the run (exit 1); null = {@code -Dgatf.failOnWarned}. */
+    /** 6.0: {@code --fail-on-warned}: warned tests fail the run (exit 1); null = {@code -Dgatf.failOnWarned}. */
     public static void setFailOnWarned(Boolean b) { failOnWarned = b; }
 
     public static boolean failOnWarned() {
@@ -225,7 +225,7 @@ public final class RunConsole {
         result(suite, name, title, status, millis, error, detail, attachments, softFailures, null);
     }
 
-    /** As above, plus {@code warnings}: 6.0.0, the warn checkpoint messages of a WARNED test. */
+    /** As above, plus {@code warnings}: 6.0, the warn checkpoint messages of a WARNED test. */
     public static void result(String suite, String name, String title, Status status, long millis, String error, String detail,
             List<String> attachments, int softFailures, List<String> warnings) {
         if (!active) return;

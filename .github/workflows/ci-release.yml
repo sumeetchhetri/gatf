@@ -5,15 +5,18 @@ name: Release (jar, distribution zip, installers, VS Code extension, Docker imag
 # are always the bare 5.0.0 (the workflow adds that tag on the same commit), which the installers, the website and the
 # docs version snapshots expect. Assets: jar, distribution zip, installers and the VS Code extension (.vsix). Works whether the release already exists (made in the UI) or not (made here); assets are uploaded with
 # --clobber, so a re-run replaces them. The Docker Hub push is last and optional: it never blocks the release.
+# Δ229 (D-15): releases are X.Y (6.0, 7.0); a patch release is X.Y.Z (6.0.1); both forms, and their v aliases, trigger.
 on:
   push:
     tags:
+      - '[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+'
       - '[0-9]+.[0-9]+.[0-9]+'
       - 'v[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing tag to (re)build the release for, e.g. 5.0.0 or v5.0.0'
+        description: 'Existing tag to (re)build the release for, e.g. 6.0, v6.0, 6.0.1 or 5.0.0'
         required: true
 
 permissions:
@@ -34,7 +37,7 @@ jobs:
         path: .release-tools
         sparse-checkout: tools/release
 
-    - name: Resolve the tag (X.Y.Z or vX.Y.Z; outputs the canonical X.Y.Z)
+    - name: Resolve the tag (X.Y, X.Y.Z or their v forms; outputs the canonical bare tag and its semver)
       id: tag
       env:
         INPUT_TAG: ${{ github.event.inputs.tag }}
@@ -74,7 +77,7 @@ jobs:
       run: |
         TAG="${{ steps.tag.outputs.tag }}"
         POM=$(tr -d '\r' < pom.xml | sed -n 's:.*<version>\(.*\)</version>.*:\1:p' | head -1)
-        [ "$POM" = "$TAG" ] || { echo "pom.xml version $POM does not match tag $TAG: run node tools/release/bump-version.mjs $TAG --tag first" >&2; exit 1; }
+        [ "$POM" = "$TAG" ] || { echo "pom.xml version $POM does not match tag $TAG: tag the pom version (X.Y and X.Y.0 are one release: use the pom's spelling), or run node tools/release/bump-version.mjs $TAG --tag first" >&2; exit 1; }
 
     - name: Build the jar (Docker image builds the checked-out tree, tests skipped; CI ran them on master)
       run: |
@@ -99,7 +102,8 @@ jobs:
         cd vscode-extension
         cp ../LICENSE .
         npm ci
-        npm version "$TAG" --no-git-tag-version --allow-same-version
+        # Δ229: the extension's version must be semver, so tag X.Y packages as version X.Y.0; the file keeps the tag
+        npm version "${{ steps.tag.outputs.semver }}" --no-git-tag-version --allow-same-version
         npx --yes @vscode/vsce@3.2.1 package --no-dependencies -o "/tmp/seleasy-$TAG.vsix"
 
     - name: Create the release if it does not exist yet

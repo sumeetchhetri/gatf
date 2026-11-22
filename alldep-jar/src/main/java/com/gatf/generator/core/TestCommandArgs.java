@@ -66,7 +66,7 @@ public final class TestCommandArgs {
     public String loadConfig;
     /** Δ175: --matrix &lt;spec&gt;: run once per matrix row (profiles × browsers × data rows), see MatrixSpec; null = a normal run. */
     public String matrix;
-    /** 6.0.0: --fail-on-warned: a warned test (passed, a warn checkpoint fired) fails the run (null = -Dgatf.failOnWarned). Δ234: renamed from --fail-on-degraded, kept as an alias. */
+    /** 6.0: --fail-on-warned: a warned test (passed, a warn checkpoint fired) fails the run (null = -Dgatf.failOnWarned). Δ234: renamed from --fail-on-degraded, kept as an alias. */
     public Boolean failOnWarned;
     /** Δ235: --last-failed[=failed|warned]: run only the previous run's failed (and, with =warned, warned) tests; null = off. */
     public String lastFailed;
@@ -109,7 +109,7 @@ public final class TestCommandArgs {
                 case "--watch":                    a.watch = v == null || Boolean.parseBoolean(v.trim()); continue;   // M15: a flag
                 case "--forbid-only":              a.forbidOnly = v == null || Boolean.parseBoolean(v.trim()); continue;   // a flag: no value argument
                 case "--fail-on-degraded":   // Δ234: deprecated 6.0 pre-release alias of --fail-on-warned
-                case "--fail-on-warned":           a.failOnWarned = v == null || Boolean.parseBoolean(v.trim()); continue;   // 6.0.0: a flag
+                case "--fail-on-warned":           a.failOnWarned = v == null || Boolean.parseBoolean(v.trim()); continue;   // 6.0: a flag
                 case "--changed":                  a.changed = val(args, i, s, v); break;          // Δ156: test-impact selection
                 case "--coverage-run":             a.coverageRun = val(args, i, s, v); break;
                 case "--source-maps":              a.sourceMaps = val(args, i, s, v); break;

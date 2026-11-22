@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '21' }
-      - run: curl -fsSL -o gatf.jar https://github.com/sumeetchhetri/gatf/releases/download/6.0.0/gatf-alldep-6.0.0.jar
+      - run: curl -fsSL -o gatf.jar https://github.com/sumeetchhetri/gatf/releases/download/6.0/gatf-alldep-6.0.jar
       - run: java -jar gatf.jar test gatf-config.json --tag smoke --reporter junit,json,github
       - uses: actions/upload-artifact@v4
         if: always()

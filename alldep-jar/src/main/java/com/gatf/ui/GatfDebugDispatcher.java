@@ -63,7 +63,7 @@ final class GatfDebugDispatcher {
 							if(dsS==null) { dsW.write("data: {\"s\":true,\"r\":false}\n\n"); dsW.flush(); break; }
 							boolean dsR=dsS.getRunning(); int dsP=dsS.getPrevLine(); int dsN=dsS.getNextLine(); int dsV=dsS.getState(); String dsT=dsS.getCurrFile();
 							boolean dsO = dsS.isPausedOnce();   // Δ163o
-							boolean dsQ = dsS.isPaused();   // 6.0.0: stopped right now (the line stays shown while it runs)
+							boolean dsQ = dsS.isPaused();   // 6.0: stopped right now (the line stays shown while it runs)
 							boolean dsCh = dsFirst || dsP!=dsLp || dsN!=dsLn || dsV!=dsLv || dsR!=dsLr || dsO!=dsLo || dsQ!=dsLq || (dsT==null?dsLt!=null:!dsT.equals(dsLt));
 							if(dsCh) {
 								Map<String, Object> dsOut = new HashMap<>();

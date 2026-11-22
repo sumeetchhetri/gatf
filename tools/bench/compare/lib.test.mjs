@@ -150,7 +150,7 @@ function sample() {
   return {
     label: 'container, indicative', startedAt: '2026-11-27T06:00:00Z', runs: 5,
     machine: { cpuModel: 'CPU X', cpus: 2, memGb: 8, os: 'Linux 6 x64' },
-    versions: { GATF: '6.0.0', k6: null }, workload: 'w',
+    versions: { GATF: '6.0', k6: null }, workload: 'w',
     suites: [
       { id: 'api', title: 'API, 500 requests', primary: 'wallMs', sides: [
         { tool: 'GATF', status: 'ok', note: '', metrics: { wallMs: { median: 1500.4, min: 1400, max: 1600, runs: [1400, 1500.4, 1600, 1550, 1450] } } },

@@ -238,7 +238,7 @@ public final class ReportMerger {
                     break;
                 case "flaky": s.flaky++; flaky.add(String.valueOf(t.get("title"))); break;
                 case "degraded": t.put("status", "warned");   // Δ234: a gatf-results.json from a 6.0 pre-release build
-                case "warned": s.warned++; break;   // 6.0.0: passed with a warn checkpoint
+                case "warned": s.warned++; break;   // 6.0: passed with a warn checkpoint
                 default: s.skipped++;
             }
         }

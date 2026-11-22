@@ -54,7 +54,7 @@ class SelReportRowsTest {
         assertThat(SelReportRows.name("null [top]", keys)).isEqualTo("(whole script) › check: top");
     }
 
-    /** 6.0.0: warnings per owner (the script's under "-"); a passed owner with any is WARNED. */
+    /** 6.0: warnings per owner (the script's under "-"); a passed owner with any is WARNED. */
     @Test
     void warnCheckpointsMakeTheirOwnerWarned() {
         Map<String, Boolean> rows = new LinkedHashMap<>();

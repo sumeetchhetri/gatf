@@ -95,7 +95,7 @@ public final class GatfCli {
     				RunOverrides.set(t.traceMode, t.retries, t.workers, t.forbidOnly);          // invalid --trace -> IllegalArgumentException
     				RunOverrides.setShard(t.shard);                                              // M7: --shard i/n
     				RunOverrides.setUpdateSnapshots(t.updateSnapshots);                          // M9
-    				RunConsole.setFailOnWarned(t.failOnWarned);                                  // 6.0.0: --fail-on-warned (Δ234)
+    				RunConsole.setFailOnWarned(t.failOnWarned);                                  // 6.0: --fail-on-warned (Δ234)
     				if (t.shuffle) {
     					// Δ236: --shuffle [seed]: print the seed so the order can be replayed; --watch / --matrix child runs reuse it
     					long seed = t.shuffleSeed != null ? t.shuffleSeed : com.gatf.order.Shuffler.newSeed();
