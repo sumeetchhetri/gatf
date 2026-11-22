@@ -229,10 +229,20 @@ class CdpClientTest {
 
     @Test
     void aRefusedConnectionIsAClosedCdpException() throws Exception {
-        URI dead = server.uri();
-        server.close();
-        assertThatThrownBy(() -> CdpClient.open(dead, java.util.Collections.emptyMap(), Duration.ofSeconds(2)))
-                .isInstanceOfSatisfying(CdpException.class, e -> assertThat(e.closed()).isTrue());
+        // Δ240f: independent of the JVM proxy settings (JAVA_TOOL_OPTIONS / http.proxyHost with a nonProxyHosts that
+        // misses 127.*: the attempt went to the proxy instead) and of port reuse (a freed port can be taken by
+        // another listener): the port stays bound by a socket that never listens, so every connect is refused
+        java.net.ProxySelector jvm = java.net.ProxySelector.getDefault();
+        try (java.net.Socket hold = new java.net.Socket()) {
+            hold.bind(new java.net.InetSocketAddress(java.net.InetAddress.getLoopbackAddress(), 0));
+            URI dead = URI.create("ws://127.0.0.1:" + hold.getLocalPort() + "/devtools/browser/fake");
+            java.net.ProxySelector.setDefault(java.net.ProxySelector.of(null));   // DIRECT, whatever the environment says
+            assertThatThrownBy(() -> CdpClient.open(dead, java.util.Collections.emptyMap(), Duration.ofSeconds(2)))
+                    .isInstanceOfSatisfying(CdpException.class, e -> assertThat(e.closed()).isTrue())
+                    .hasMessageContaining("cannot open " + dead).hasMessageContaining("ConnectException");
+        } finally {
+            java.net.ProxySelector.setDefault(jvm);
+        }
     }
 
     @Test

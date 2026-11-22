@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.gatf.secret.Redactor;
+import com.gatf.secret.SecretFixture;
 import com.gatf.simulators.EmailGateway;
 
 /**
@@ -54,12 +55,16 @@ class MailStepsTest {
         pop3 = TestDocs.freePort();
         gw = new EmailGateway();
         gw.start(new Object[] {USER, PASSWORD, false, smtp, imap, pop3});
+        // Δ240f: start from an empty Redactor; a URL another test resolved as a secret (NotifyAcceptanceTest's
+        // hook URL) masks every 12-character slice of it, "//127.0.0.1:" included, in these messages
+        SecretFixture.clear();
         Redactor.register(PASSWORD);   // as Secrets.resolve does for ${secret:...}
     }
 
     @AfterEach
     void stop() {
         gw.stop();
+        SecretFixture.clear();   // Δ240f: leave no registered value to the next test
     }
 
     private DocSteps.Outcome run(String kind, String verb, Object input, String... kv) {

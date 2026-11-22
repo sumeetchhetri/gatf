@@ -112,6 +112,10 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 - **`gatf merge-reports`:** a script whose browser did not start stays a JUnit error in the merged `gatf-junit.xml` (an `errors` attribute, as in each shard's own file; it was counted under `failures`), and `summary.shuffleSeed` is kept when every shard used the same seed (`summary.shuffleSeeds` lists them when they differ). See [Filter and shard](../how-to/filter-and-shard.md).
 - **Web console, Reports:** re-running a case that fails before it is sent (no suite run yet, no login case) no longer leaves later re-runs waiting for good.
 
+### Δ240f
+
+- **Notification emails keep their results.** A scheduled run that wrote `gatf-results.json` / `gatf-junit.xml` in its first milliseconds, when the run started just after a full second, could send its email without them: the file system stamps files from a clock that trails the system clock by a few ms, so the file looked older than the run. A results file now counts when it is stamped no more than 0.1 s before the second the run started in.
+
 ## GATF 5.0.0
 
 The previous major release. Downloads (installers, distribution ZIP, jar and VS Code extension) are on the [5.0.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/5.0.0).
