@@ -132,7 +132,8 @@ class ReleaseHygieneTest {
     @Test
     void releaseVersionComparatorAndRenameScript() throws Exception {
         Assumptions.assumeTrue(has("node"), "node not on PATH");
-        String r = run(REPO.toFile(), "node", "--test", "tools/release/version.test.mjs", "tools/release/x0-rename.test.mjs");
+        String r = run(REPO.toFile(), "node", "--test", "--test-reporter=tap", "tools/release/version.test.mjs", "tools/release/x0-rename.test.mjs");
+        // TAP pinned: newer Node defaults to the spec reporter ("ℹ fail 0"), so "# fail 0" was never printed there
         assertTrue(r.startsWith("0\n") && r.contains("# fail 0"), r);
     }
 
