@@ -158,7 +158,7 @@
       "patterns": [
         {
           "name": "support.function.directive.seleasy",
-          "match": "@(call|printprovjson|printProv|print|driver|window|element|sc|index|line|cntxtparam)\\b"
+          "match": "@(call|lock|printprovjson|printProv|print|driver|window|element|sc|index|line|cntxtparam)\\b"
         }
       ]
     },

@@ -109,7 +109,7 @@ def build_grammar(cmds):
         "jq|jquery|cssvalue|attr|active|relative|near|above|below|leftof|rightof"
     )
     atdirs = (
-        "call|printprovjson|printProv|print|driver|window|element|sc|index|line|cntxtparam"
+        "call|lock|printprovjson|printProv|print|driver|window|element|sc|index|line|cntxtparam"   # lock: Δ236
     )
 
     patterns = [{"include": "#" + n} for n in (

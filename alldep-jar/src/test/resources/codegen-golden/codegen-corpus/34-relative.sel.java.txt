@@ -1,0 +1,170 @@
+package com.gatf.selenium;
+import java.io.Serializable;
+import com.gatf.selenium.SeleniumException;
+import org.openqa.selenium.remote.DesiredCapabilities;
+import org.openqa.selenium.logging.LoggingPreferences;
+import org.openqa.selenium.remote.CapabilityType;
+import org.openqa.selenium.logging.Logs;
+import java.util.List;
+import org.openqa.selenium.SearchContext;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.TakesScreenshot;
+import org.openqa.selenium.OutputType;
+import com.gatf.executor.core.AcceptanceTestContext;
+import com.gatf.selenium.SeleniumTest;
+import com.gatf.selenium.SeleniumTest.Util;
+import com.gatf.selenium.SeleniumTestSession;
+import org.openqa.selenium.Dimension;
+import org.openqa.selenium.Point;
+import org.openqa.selenium.By;
+import org.openqa.selenium.support.ui.WebDriverWait;
+import org.openqa.selenium.support.ui.Select;
+import org.openqa.selenium.interactions.Actions;
+import java.util.function.Function;
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import org.apache.commons.io.FileUtils;
+import java.io.File;
+import groovy.lang.Binding;
+import groovy.lang.GroovyShell;
+import org.jruby.embed.LocalVariableBehavior;
+import org.jruby.embed.ScriptingContainer;
+import org.python.util.PythonInterpreter;
+import org.python.core.*;
+import java.util.Map;
+import com.gatf.GatfAssert;
+import com.gatf.GatfAssert.Assert;
+import org.openqa.selenium.Keys;
+import ru.yandex.qatools.ashot.AShot;
+import ru.yandex.qatools.ashot.shooting.ShootingStrategies;
+
+@SuppressWarnings({"unused", "unchecked", "serial"})
+/*GATF_ST_CLASS_START_*/public class STC_<N> extends SeleniumTest implements Serializable {
+public STC_<N>(AcceptanceTestContext ___cxt___, int index) {
+/*GATF_ST_CLASS_INIT_*/super("<ROOT>/tests/34-relative.sel", ___cxt___, index);
+}
+public void close() {
+/*GATF_ST_CLASS_CLOSE_*/if(get___d___()!=null)get___d___().close();
+}
+public SeleniumTest copy(AcceptanceTestContext ctx, int index) {
+return new STC_<N>(ctx, index);}
+public void setupDriverchrome(LoggingPreferences ___lp___) throws Exception {
+boolean logconsole = false, logdebug = false, lognw = false;
+/*GATF_ST_DRIVER_INIT_CHROME*/org.openqa.selenium.chrome.ChromeOptions ___dc___ = new org.openqa.selenium.chrome.ChromeOptions();
+___dc___.setCapability(org.openqa.selenium.chrome.ChromeOptions.LOGGING_PREFS, ___lp___);
+___dc___.setCapability(CapabilityType.ACCEPT_INSECURE_CERTS, true);
+___dc___.addArguments(java.util.Arrays.asList(" --ignore-certificate-errors --remote-allow-origins=*".trim().split("\\s+")));
+Map<String, Object> __prefs = new java.util.HashMap<String, Object>();
+___dc___.setExperimentalOption("prefs", __prefs);
+String __bkey__ = addWdm("chrome", ___dc___);
+{ WebDriver __wd__ = __workerDriver__(__bkey__); set___d___(__wd__ != null ? __wd__ : __workerAdopt__(__bkey__, __localDriver__(__bkey__, ___dc___, () -> new org.openqa.selenium.chrome.ChromeDriver(___dc___)))); }
+initBrowser(get___d___(), logconsole, logdebug, lognw, false);
+
+}
+public List<SeleniumTestSession> execute(LoggingPreferences ___lp___, String outPath) throws Exception {
+this.setOutPath(outPath);
+/*GATF_ST_START_*/addTest(null, "chrome");
+
+
+setSession(null, 0, true);
+quit();
+/*GATF_OP_LINE@<ROOT>/tests/34-relative.sel:4*/__set__cln__("<ROOT>/tests/34-relative.sel:4");setupDriverchrome(___lp___);
+_execute(___lp___);
+return get__sessions__();
+}
+public int concurrentExecutionNum() {
+return 0;
+}
+public void _execute(LoggingPreferences ___lp___) throws Exception {
+WebDriver ___ocw___ = null;
+try {
+SearchContext ___sc___1 = get___d___();
+WebDriver ___cw___ = get___d___();
+___ocw___ = ___cw___;
+List<WebElement> ___ce___ = null;
+// Q1 codegen keyword corpus - transpiled by CodegenGoldenTest only (never executed).
+// Δ237 relative locators (relative tag@<t> above|below|leftof|rightof|near <anchor>) with every verb, ?? and if,
+// plain and semantic anchors; the Selenium Java export maps them to RelativeLocator, Playwright keeps a TODO.
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:5*/__set__cln__("<ROOT>/tests/34-relative.sel:5");navigateTo(___cw___, evaluate("https://example.com/"));
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:6*/__set__cln__("<ROOT>/tests/34-relative.sel:6");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "rightof", new String[] {evaluate("Email"), evaluate("input")}, new String[]{"label", "tag"}, null, false, null, new String[]{}, "click", null, null, "Element not found by selector label@'Email' at line number 6 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 6 ,"");
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:7*/__set__cln__("<ROOT>/tests/34-relative.sel:7");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "near", new String[] {evaluate("total"), evaluate("td")}, new String[]{"testid", "tag"}, null, false, null, new String[]{}, "doubleclick", null, null, "Element not found by selector testid@'total' at line number 7 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 7 ,"");
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:8*/__set__cln__("<ROOT>/tests/34-relative.sel:8");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "below", new String[] {evaluate("header"), evaluate("td")}, new String[]{"id", "tag"}, null, false, null, new String[]{}, "doubleclick", null, null, "Element not found by selector id@'header' at line number 8 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 8 ,"");
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:9*/__set__cln__("<ROOT>/tests/34-relative.sel:9");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "above", new String[] {evaluate(".footer"), evaluate("button")}, new String[]{"css", "tag"}, null, false, null, new String[]{}, "hover", null, null, "Element not found by selector css@'.footer' at line number 9 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 9 ,"");
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:10*/__set__cln__("<ROOT>/tests/34-relative.sel:10");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "leftof", new String[] {evaluate("button[name='Go']"), evaluate("input")}, new String[]{"role", "tag"}, null, false, null, new String[]{}, "clear", null, null, "Element not found by selector role@'button[name='Go']' at line number 10 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 10 ,"");
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:11*/__set__cln__("<ROOT>/tests/34-relative.sel:11");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "below", new String[] {evaluate("=Checkout"), evaluate("form")}, new String[]{"text", "tag"}, null, false, null, new String[]{}, "submit", null, null, "Element not found by selector text@'=Checkout' at line number 11 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 11 ,"");
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:12*/__set__cln__("<ROOT>/tests/34-relative.sel:12");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "below", new String[] {evaluate("Email address"), evaluate("input")}, new String[]{"label", "tag"}, null, false, null, new String[]{}, "type", null, evaluate("abc"), "Element not found by selector label@'Email address' at line number 12 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 12 ,"");
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:13*/__set__cln__("<ROOT>/tests/34-relative.sel:13");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "below", new String[] {evaluate("comment"), evaluate("textarea")}, new String[]{"name", "tag"}, null, false, null, new String[]{}, "sendkeys", null, evaluate("xyz"), "Element not found by selector name@'comment' at line number 13 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 13 ,"");
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:14*/__set__cln__("<ROOT>/tests/34-relative.sel:14");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "rightof", new String[] {evaluate("Country"), evaluate("select")}, new String[]{"label", "tag"}, evaluate("text"), false, evaluate("IN"), new String[]{}, "select", null, null, "Element not found by selector label@'Country' at line number 14 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 14 ,"");
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:15*/__set__cln__("<ROOT>/tests/34-relative.sel:15");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "below", new String[] {evaluate("//h2"), evaluate("select")}, new String[]{"xpath", "tag"}, evaluate("index"), false, evaluate("2"), new String[]{}, "select", null, null, "Element not found by selector xpath@'//h2' at line number 15 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 15 ,"");
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:16*/__set__cln__("<ROOT>/tests/34-relative.sel:16");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "below", new String[] {evaluate("uploader"), evaluate("input")}, new String[]{"id", "tag"}, null, false, null, new String[]{}, "upload", null, evaluate("files/a.txt"), "Element not found by selector id@'uploader' at line number 16 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 16 ,"");
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:17*/__set__cln__("<ROOT>/tests/34-relative.sel:17");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "near", new String[] {evaluate("total"), evaluate("span")}, new String[]{"testid", "tag"}, null, false, null, new String[]{}, null, null, null, "Element not found by selector testid@'total' at line number 17 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 17 ,"");
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:18*/__set__cln__("<ROOT>/tests/34-relative.sel:18");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 10, "rightof", new String[] {evaluate("Email"), evaluate("input")}, new String[]{"label", "tag"}, null, false, null, new String[]{}, "click", null, null, "Element not found by selector label@'Email' at line number 18 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 18 ,"");
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:19*/__set__cln__("<ROOT>/tests/34-relative.sel:19");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "below", new String[] {evaluate("summary"), evaluate("button")}, new String[]{"class", "tag"}, null, false, null, new String[]{}, "click", null, null, "Element not found by selector class@'summary' at line number 19 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 19 ,"");
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:20*/__set__cln__("<ROOT>/tests/34-relative.sel:20");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 5, "below", new String[] {evaluate("Search"), evaluate("input")}, new String[]{"placeholder", "tag"}, null, false, null, new String[]{}, "type", null, evaluate("shoes"), "Element not found by selector placeholder@'Search' at line number 20 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 20 ,"");
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:21*/__set__cln__("<ROOT>/tests/34-relative.sel:21");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "near", new String[] {evaluate("total"), evaluate("span")}, new String[]{"testid", "tag"}, evaluate("text"), false, evaluate("42"), new String[]{}, null, "=", null, "Element not found by selector testid@'total' at line number 21 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 21 ,"");
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:22*/__set__cln__("<ROOT>/tests/34-relative.sel:22");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "below", new String[] {evaluate("Help"), evaluate("a")}, new String[]{"linktext", "tag"}, evaluate("attr@href"), false, evaluate("help"), new String[]{}, null, "%help%", null, "Element not found by selector linktext@'Help' at line number 22 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 22 ,"");
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:23*/__set__cln__("<ROOT>/tests/34-relative.sel:23");try {
+___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "near", new String[] {evaluate("Logo"), evaluate("em")}, new String[]{"alt", "tag"}, evaluate("text"), false, evaluate("new"), new String[]{}, null, "=", null, "Element not found by selector alt@'Logo' at line number 23 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 23 ,"");
+} catch (RuntimeException ___sf___) {
+__soft_fail__(___sf___);
+}
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:24*/__set__cln__("<ROOT>/tests/34-relative.sel:24");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "below", new String[] {evaluate("spinner"), evaluate("div")}, new String[]{"id", "tag"}, null, false, null, new String[]{}, null, null, null, "Element not found by selector id@'spinner' at line number 24 ", false, 1000, true, "<ROOT>/tests/34-relative.sel", 24 ,"");
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:25*/__set__cln__("<ROOT>/tests/34-relative.sel:25");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "below", new String[] {evaluate("heading[name=Orders]"), evaluate("li")}, new String[]{"role", "tag"}, null, false, null, new String[]{}, null, null, null, "Element not found by selector role@'heading[name=Orders]' at line number 25 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 25 ,"");
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:26*/__set__cln__("<ROOT>/tests/34-relative.sel:26");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "near", new String[] {evaluate("Close"), evaluate("div")}, new String[]{"title", "tag"}, null, false, null, new String[]{}, null, null, null, "Element not found by selector title@'Close' at line number 26 ", false, 1000, true, "<ROOT>/tests/34-relative.sel", 26 ,"");
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:27*/__set__cln__("<ROOT>/tests/34-relative.sel:27");boolean ___ifcnt___1 = false;try{
+___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 1, "rightof", new String[] {evaluate("Email"), evaluate("button")}, new String[]{"label", "tag"}, null, false, null, new String[]{}, null, null, null, null, true, 1000, false, "<ROOT>/tests/34-relative.sel", 27 ,"");
+___ifcnt___1 = ___ce___!=null && !___ce___.isEmpty();
+GatfAssert.assertTrue("Element not found by selector label@'Email' at line number 27 ", ___ifcnt___1);
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:29*/__set__cln__("<ROOT>/tests/34-relative.sel:29");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "rightof", new String[] {evaluate("Email"), evaluate("button")}, new String[]{"label", "tag"}, null, false, null, new String[]{}, "click", null, null, "Element not found by selector label@'Email' at line number 29 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 29 ,"");
+
+
+}
+catch(AssertionError ___e___2){}
+catch(Exception ___e___1){
+System.out.println(___e___1.getMessage());throw ___e___1;}
+
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:31*/__set__cln__("<ROOT>/tests/34-relative.sel:31");boolean ___ifcnt___2 = false;try{
+___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 1, "above", new String[] {evaluate("More"), evaluate("a")}, new String[]{"partiallinktext", "tag"}, null, false, null, new String[]{}, null, null, null, null, true, 1000, false, "<ROOT>/tests/34-relative.sel", 31 ,"");
+___ifcnt___2 = ___ce___!=null && !___ce___.isEmpty();
+GatfAssert.assertTrue("Element not found by selector partiallinktext@'More' at line number 31 ", ___ifcnt___2);
+___ifcnt___2 = false;
+
+}
+catch(AssertionError ___e___4){
+___ifcnt___2 = true;
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:33*/__set__cln__("<ROOT>/tests/34-relative.sel:33");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "", new String[] {evaluate("more"), evaluate("")}, new String[]{"id", ""}, null, false, null, new String[]{}, "click", null, null, "Element not found by selector id@'more' at line number 33 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 33 ,"");
+
+}
+catch(Exception ___e___3){
+System.out.println(___e___3.getMessage());throw ___e___3;}
+
+pushResult(new SeleniumTestResult(get___d___(), this, ___lp___));
+}
+catch(Throwable ___e___5)
+{pushResult(new SeleniumTestResult(get___d___(), this, ___e___5, getOutDir() + java.io.File.separator + "<UUID>.png", ___lp___, null));
+}}
+}

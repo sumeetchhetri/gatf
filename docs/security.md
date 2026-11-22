@@ -141,7 +141,7 @@ Excluded:
 - BouncyCastle's retired `-jdk15on` artifacts, from tabula. The `-jdk18on` line supplies the same classes.
 - A second copy of the mail classes: `org.eclipse.angus:jakarta.mail`, from greenmail. simple-java-mail's `angus-mail` stays.
 - A second copy of the JAX-RS 2.1 API: `jakarta.ws.rs-api`, from jersey-common.
-- Saxon 9.1, from soap-builder. No repository has 9.1.0.8 any more. GATF code never calls Saxon, but Saxon used to be the JAXP default `TransformerFactory`, so the JDK's transformer now serialises SOAP requests built from a WSDL. The XML is the same, but the indentation and the XML declaration differ (`standalone="no"`).
+- Saxon 9.1, from soap-builder. 9.1.0.8 dates from 2009 and is only in JBoss's deprecated repository, not on Maven Central. GATF code never calls Saxon, but Saxon used to be the JAXP default `TransformerFactory`, so the JDK's transformer now serialises SOAP requests built from a WSDL. The XML is the same, but the indentation and the XML declaration differ (`standalone="no"`).
 
 ### Dependency updates
 

@@ -5,9 +5,9 @@ sidebar_position: 7
 
 # Run GATF in CI
 
-`gatf test` exits `0` when every test passed, was flaky or was [warned](reports.md#warned-tests-in-ci) (passed, but a `warn` checkpoint fired) and `1` when a test failed, the run aborted or the command line was invalid, so any CI system can gate on it. Add `--fail-on-warned` to fail the run on a warned test too. A load run with [SLO thresholds](slo-thresholds.md) exits `3` when its tests passed but a threshold was breached. Each run writes, in the out folder:
+`gatf test` exits `0` when every test passed, was flaky or was [warned](reports.md#warned-tests-in-ci) (passed, but a `warn` checkpoint fired) `1` when a test failed (a UI script whose browser could not start fails), the run aborted or the command line was invalid, and `2` when the run finished without executing any test (or `--last-failed` found no readable report), so any CI system can gate on it. Add `--fail-on-warned` to fail the run on a warned test too. A load run with [SLO thresholds](slo-thresholds.md) exits `3` when its tests passed but a threshold was breached. Each run writes, in the out folder:
 
-- `gatf-junit.xml`: JUnit XML (flaky tests carry `<flakyFailure>`; warned tests pass with the property `gatf.status=warned` and their warnings in `<system-out>`, or carry `<failure type="warned">` under `--fail-on-warned`; screenshots and traces of failures are attached with the `[[ATTACHMENT|path]]` convention Jenkins and GitLab show);
+- `gatf-junit.xml`: JUnit XML (flaky tests carry `<flakyFailure>`; warned tests pass with the property `gatf.status=warned` and their warnings in `<system-out>`, or carry `<failure type="warned">` under `--fail-on-warned`; a script whose browser could not start is an `<error type="BrowserStartFailure">`; screenshots and traces of failures are attached with the `[[ATTACHMENT|path]]` convention Jenkins and GitLab show);
 - `gatf-results.json`: every test with status, duration, worker, warnings, tags and attachments;
 - on GitHub Actions, an `::error` annotation per failure and a `::warning` per flaky or warned test.
 

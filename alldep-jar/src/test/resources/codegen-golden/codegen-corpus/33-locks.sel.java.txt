@@ -1,0 +1,166 @@
+package com.gatf.selenium;
+import java.io.Serializable;
+import com.gatf.selenium.SeleniumException;
+import org.openqa.selenium.remote.DesiredCapabilities;
+import org.openqa.selenium.logging.LoggingPreferences;
+import org.openqa.selenium.remote.CapabilityType;
+import org.openqa.selenium.logging.Logs;
+import java.util.List;
+import org.openqa.selenium.SearchContext;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.TakesScreenshot;
+import org.openqa.selenium.OutputType;
+import com.gatf.executor.core.AcceptanceTestContext;
+import com.gatf.selenium.SeleniumTest;
+import com.gatf.selenium.SeleniumTest.Util;
+import com.gatf.selenium.SeleniumTestSession;
+import org.openqa.selenium.Dimension;
+import org.openqa.selenium.Point;
+import org.openqa.selenium.By;
+import org.openqa.selenium.support.ui.WebDriverWait;
+import org.openqa.selenium.support.ui.Select;
+import org.openqa.selenium.interactions.Actions;
+import java.util.function.Function;
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import org.apache.commons.io.FileUtils;
+import java.io.File;
+import groovy.lang.Binding;
+import groovy.lang.GroovyShell;
+import org.jruby.embed.LocalVariableBehavior;
+import org.jruby.embed.ScriptingContainer;
+import org.python.util.PythonInterpreter;
+import org.python.core.*;
+import java.util.Map;
+import com.gatf.GatfAssert;
+import com.gatf.GatfAssert.Assert;
+import org.openqa.selenium.Keys;
+import ru.yandex.qatools.ashot.AShot;
+import ru.yandex.qatools.ashot.shooting.ShootingStrategies;
+
+@SuppressWarnings({"unused", "unchecked", "serial"})
+/*GATF_ST_CLASS_START_*/public class STC_<N> extends SeleniumTest implements Serializable {
+public STC_<N>(AcceptanceTestContext ___cxt___, int index) {
+/*GATF_ST_CLASS_INIT_*/super("<ROOT>/tests/33-locks.sel", ___cxt___, index);
+}
+public void close() {
+/*GATF_ST_CLASS_CLOSE_*/if(get___d___()!=null)get___d___().close();
+}
+public SeleniumTest copy(AcceptanceTestContext ctx, int index) {
+return new STC_<N>(ctx, index);}
+public void setupDriverchrome(LoggingPreferences ___lp___) throws Exception {
+boolean logconsole = false, logdebug = false, lognw = false;
+/*GATF_ST_DRIVER_INIT_CHROME*/org.openqa.selenium.chrome.ChromeOptions ___dc___ = new org.openqa.selenium.chrome.ChromeOptions();
+___dc___.setCapability(org.openqa.selenium.chrome.ChromeOptions.LOGGING_PREFS, ___lp___);
+___dc___.setCapability(CapabilityType.ACCEPT_INSECURE_CERTS, true);
+___dc___.addArguments(java.util.Arrays.asList(" --ignore-certificate-errors --remote-allow-origins=*".trim().split("\\s+")));
+Map<String, Object> __prefs = new java.util.HashMap<String, Object>();
+___dc___.setExperimentalOption("prefs", __prefs);
+String __bkey__ = addWdm("chrome", ___dc___);
+{ WebDriver __wd__ = __workerDriver__(__bkey__); set___d___(__wd__ != null ? __wd__ : __workerAdopt__(__bkey__, __localDriver__(__bkey__, ___dc___, () -> new org.openqa.selenium.chrome.ChromeDriver(___dc___)))); }
+initBrowser(get___d___(), logconsole, logdebug, lognw, false);
+
+}
+public List<SeleniumTestSession> execute(LoggingPreferences ___lp___, String outPath) throws Exception {
+this.setOutPath(outPath);
+/*GATF_ST_START_*/addTest(null, "chrome");
+addSubTest("change plan");
+
+addSubTest("send receipt");
+
+
+
+setSession(null, 0, true);
+quit();
+/*GATF_OP_LINE@<ROOT>/tests/33-locks.sel:4*/__set__cln__("<ROOT>/tests/33-locks.sel:4");setupDriverchrome(___lp___);
+_execute(___lp___);
+return get__sessions__();
+}
+public int concurrentExecutionNum() {
+return 0;
+}
+public String[] __locks__() {
+return new String[] {"db", "mail-server", "shared-account"};
+}
+protected String[] __subtest_locks__(String ___st___) {
+switch(___st___) {
+case "__st__1": return new String[] {"tenant-billing"};
+case "__st__2": return new String[] {"mail-server", "ui.audit:v2"};
+}
+return null;
+}
+public void _execute(LoggingPreferences ___lp___) throws Exception {
+WebDriver ___ocw___ = null;
+try {
+SearchContext ___sc___1 = get___d___();
+WebDriver ___cw___ = get___d___();
+___ocw___ = ___cw___;
+List<WebElement> ___ce___ = null;
+// Q1 codegen keyword corpus - transpiled by CodegenGoldenTest only (never executed).
+// Δ236 test locks: script-level and subtest-level @lock, one or several names, comma or space separated, quoted;
+// subtest names sort after the script's (nested locks are taken in name order).
+/*GATF_LINE@<ROOT>/tests/33-locks.sel:7*/__set__cln__("<ROOT>/tests/33-locks.sel:7");navigateTo(___cw___, evaluate("https://shop.test/account"));
+
+if(matchesSessionId(null, -1)) {
+/*GATF_LINE@<ROOT>/tests/33-locks.sel:8*/__set__cln__("<ROOT>/tests/33-locks.sel:8");___ce___ = ___invoke_sub_test_dyn___(getClass(), "__st__1", "change plan (1)", ___cw___, ___ocw___, ___sc___1, ___lp___);
+}
+
+if(matchesSessionId(null, -1)) {
+___sc___1 = get___d___();
+___cw___ = get___d___();
+___ocw___ = ___cw___;
+/*GATF_LINE@<ROOT>/tests/33-locks.sel:9*/__set__cln__("<ROOT>/tests/33-locks.sel:9");___ce___ = ___invoke_sub_test_dyn___(getClass(), "__st__2", "send receipt (1)", ___cw___, ___ocw___, ___sc___1, ___lp___);
+}
+
+pushResult(new SeleniumTestResult(get___d___(), this, ___lp___));
+}
+catch(Throwable ___e___1)
+{pushResult(new SeleniumTestResult(get___d___(), this, ___e___1, getOutDir() + java.io.File.separator + "<UUID>.png", ___lp___, null));
+}}
+List<WebElement> __st__1(String __sfname__, WebDriver ___cw___, WebDriver ___ocw___, SearchContext ___sc___1, LoggingPreferences ___lp___) throws Throwable {
+List<WebElement> ___ce___ = null;
+/*GATF_ST_LINE@<ROOT>/tests/33-locks.sel:10*/__set__cln__("<ROOT>/tests/33-locks.sel:10");String ___vd___1 = get__subtestname__();
+set__subtestname__("change plan", __sfname__);
+
+try {
+/*GATF_ST_LINE@<ROOT>/tests/33-locks.sel:12*/__set__cln__("<ROOT>/tests/33-locks.sel:12");
+/*GATF_ST_LINE@<ROOT>/tests/33-locks.sel:13*/__set__cln__("<ROOT>/tests/33-locks.sel:13");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "", new String[] {evaluate("plan"), evaluate("")}, new String[]{"id", ""}, null, false, null, new String[]{}, "click", null, null, "Element not found by selector id@'plan' at line number 13 ", false, 1000, false, "<ROOT>/tests/33-locks.sel", 13 ,"");
+
+
+pushResult(new SeleniumTestResult(get___d___(), this, ___lp___));
+}
+catch(Throwable ___e___2)
+{pushResult(new SeleniumTestResult(get___d___(), this, ___e___2, getOutDir() + java.io.File.separator + "<UUID>.png", ___lp___, "change plan"));if(!(___e___2 instanceof WarnSubTestException) && !(___e___2 instanceof PassSubTestException)) throw ___e___2;
+
+}
+finally {
+reset__subtestname__(___vd___1);
+
+}
+/*GATF_ST_LINE_END@<ROOT>/tests/33-locks.sel*/return ___ce___;
+}
+List<WebElement> __st__2(String __sfname__, WebDriver ___cw___, WebDriver ___ocw___, SearchContext ___sc___1, LoggingPreferences ___lp___) throws Throwable {
+List<WebElement> ___ce___ = null;
+/*GATF_ST_LINE@<ROOT>/tests/33-locks.sel:15*/__set__cln__("<ROOT>/tests/33-locks.sel:15");String ___vd___2 = get__subtestname__();
+set__subtestname__("send receipt", __sfname__);
+
+try {
+/*GATF_ST_LINE@<ROOT>/tests/33-locks.sel:17*/__set__cln__("<ROOT>/tests/33-locks.sel:17");
+/*GATF_ST_LINE@<ROOT>/tests/33-locks.sel:18*/__set__cln__("<ROOT>/tests/33-locks.sel:18");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "", new String[] {evaluate("#receipt"), evaluate("")}, new String[]{"css", ""}, null, false, null, new String[]{}, null, null, null, "Element not found by selector css@'#receipt' at line number 18 ", false, 1000, false, "<ROOT>/tests/33-locks.sel", 18 ,"");
+
+
+pushResult(new SeleniumTestResult(get___d___(), this, ___lp___));
+}
+catch(Throwable ___e___3)
+{pushResult(new SeleniumTestResult(get___d___(), this, ___e___3, getOutDir() + java.io.File.separator + "<UUID>.png", ___lp___, "send receipt"));if(!(___e___3 instanceof WarnSubTestException) && !(___e___3 instanceof PassSubTestException)) throw ___e___3;
+
+}
+finally {
+reset__subtestname__(___vd___2);
+
+}
+/*GATF_ST_LINE_END@<ROOT>/tests/33-locks.sel*/return ___ce___;
+}
+}
