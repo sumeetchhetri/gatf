@@ -17,6 +17,8 @@ every element is optional unless noted, and the smallest useful config is just `
 test-case dir whose *.sel all run, a single .sel, or a list file with one script per line). The runnable
 [`sample-project/`](https://github.com/sumeetchhetri/gatf/tree/master/sample-project) configs are a better starting point than this exhaustive list.
 
+Relative paths: on the command line (`gatf test`, `-executor`, `-selenium`, `-validate-sel`) `testCaseDir` and `outFilesDir` are relative to `testCasesBasePath` / `outFilesBasePath`, and those default to the config file's folder (a relative base path resolves against that folder too), so `gatf test /abs/path/gatf-config.json` and `gatf test gatf-config.json` from that folder run the same suite. For a config given by a relative path, if neither base path is set and `testCaseDir` exists only under the working directory, the working directory is used, with a one-line note. As before, a file not found under the base path is also looked up from the working directory. `-validate-sel` reads the config from its `workdir` first. The web console uses the project folder it serves. Loading a project in the console never writes the config; only **Save** in the Config view does.
+
 <details>
 <summary>Sample executor config (XML, all options)</summary>
 

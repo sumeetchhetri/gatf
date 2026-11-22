@@ -141,12 +141,12 @@ class GatfCliIT {
     }
 
     @Test
-    void testRejectsAnInvalidGrepAndExitsOneWhenNothingMatches() throws Exception {
+    void testRejectsAnInvalidGrepAndExitsTwoWhenNothingMatches() throws Exception {
         Run bad = cli(PROJECT.toFile(), "test", "gatf-config.json", "--grep", "([");
         assertThat(bad.exit).isEqualTo(1);
         assertThat(bad.err).contains("gatf test:");
         Run none = cli(PROJECT.toFile(), "test", "gatf-config.json", "--grep", "no-such-test-anywhere");
-        assertThat(none.exit).as("%s%n%s", none.out, none.err).isEqualTo(1);
+        assertThat(none.exit).as("Δ240c: nothing matched = nothing ran%n%s%n%s", none.out, none.err).isEqualTo(2);
     }
 
     @Test
@@ -157,7 +157,7 @@ class GatfCliIT {
 
     @Test
     void validateSelExitsZeroForAValidScriptAndOneForABrokenOne() throws Exception {
-        // DELTA-187 finding CLI1: a bare file name is resolved under /workdir even when a workdir is given
+        // DELTA-187 finding CLI1 (fixed in Δ240c, see ConfigPathsCliIT): a bare file name now resolves under the given workdir
         Run ok = cli(PROJECT.toFile(), "-validate-sel", PROJECT.resolve("ok.sel").toString(), "gatf-config.json", PROJECT.toString());
         assertThat(ok.exit).as("%s%n%s", ok.out, ok.err).isZero();
         Run broken = cli(PROJECT.toFile(), "-validate-sel", PROJECT.resolve("broken.sel").toString(), "gatf-config.json", PROJECT.toString());

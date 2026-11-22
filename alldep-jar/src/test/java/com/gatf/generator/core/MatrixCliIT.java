@@ -151,6 +151,14 @@ class MatrixCliIT {
     }
 
     @Test
+    void aFilterThatMatchesNoTestInAnyRowExitsTwo() throws Exception {
+        // Δ240c: every row ran nothing, so the matrix ran nothing: exit 2, not 1
+        Path p = project("nomatch");
+        Run r = cli(p.toFile(), "test", "gatf-config.json", "--matrix", "profiles=dev,staging", "--grep", "no-such-test-anywhere");
+        assertThat(r.exit).as("%s%n%s", r.out, r.err).isEqualTo(2);
+    }
+
+    @Test
     void shardsSplitTheRowsAndMergeReportsJoinsThem() throws Exception {
         Path a = project("shard1"), b = project("shard2");
         Run r1 = cli(a.toFile(), "test", "gatf-config.json", "--matrix", "profiles=dev,staging,prod", "--shard", "1/2");

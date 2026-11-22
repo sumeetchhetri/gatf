@@ -200,6 +200,9 @@ public final class MatrixRunner {
         boolean anyFail = s.failed > 0 || s.junitFailures > 0 || s.total == 0 || crashed > 0;
         for (int rc : o.exitCodes.values()) if (rc != 0 && rc != 3) anyFail = true;
         o.exitCode = anyFail ? 1 : slo > 0 ? 3 : 0;
+        if (!o.exitCodes.isEmpty() && !o.exitCodes.containsValue(1) && o.exitCodes.values().stream().allMatch(rc -> rc == 2)) {
+            o.exitCode = 2;   // Δ240c: every row ran nothing (e.g. a --grep that matches no test): "nothing ran", not a failure
+        }
         return o;
     }
 

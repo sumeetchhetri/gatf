@@ -384,6 +384,18 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 
     protected static void sanitizeAndSaveGatfConfig(GatfExecutorConfig gatfConfig, GatfConfigToolMojoInt mojo, boolean isChanged, File targetFile) throws IOException
 	{
+		sanitizeGatfConfig(gatfConfig, mojo, isChanged, targetFile, true);
+	}
+
+	// Δ240c: loading a project (GET /configure, every handler that reads the config) sanitizes IN MEMORY only;
+	// the file is written only by an explicit Save (POST /configure) or when a brand-new config is created.
+	protected static void sanitizeGatfConfigInMemory(GatfExecutorConfig gatfConfig, GatfConfigToolMojoInt mojo) throws IOException
+	{
+		sanitizeGatfConfig(gatfConfig, mojo, false, null, false);
+	}
+
+    private static void sanitizeGatfConfig(GatfExecutorConfig gatfConfig, GatfConfigToolMojoInt mojo, boolean isChanged, File targetFile, boolean persist) throws IOException
+	{
 		// Base paths default to the server root IN MEMORY only: persisting them pinned this machine's absolute
 		// path into the project's config, so a copied/cloned project kept using the original checkout.
 		if(gatfConfig.getTestCasesBasePath()==null) {
@@ -510,7 +522,7 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 			gatfConfig.setGatfJarPath(tmp);
 		}
 		
-		if(isChanged)
+		if(isChanged && persist)
 		{
 			synchronized (mojo) {
 				// never persist the server's own root dir as an absolute base path (keeps project configs portable;
@@ -691,14 +703,20 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 						? new File(mojo.getRootDir(), "gatf-config.json")
 						: new File(mojo.getRootDir(), "gatf-config.xml"));
 			synchronized (mojo) {
-				gatfConfig = GatfTestCaseExecutorUtil.getConfig(new FileInputStream(loadFile), loadFile.getName().toLowerCase().endsWith(".xml"));
+				try (FileInputStream in = new FileInputStream(loadFile)) {   // Δ240c: closed (was leaked)
+					gatfConfig = GatfTestCaseExecutorUtil.getConfig(in, loadFile.getName().toLowerCase().endsWith(".xml"));
+				}
 			}
 		}
 		if(gatfConfig == null) {
 			throw new RuntimeException("Invalid configuration present");
 		}
-		File saveFile = selected != null ? selected : new File(mojo.getRootDir(), "gatf-config.json");
-		sanitizeAndSaveGatfConfig(gatfConfig, mojo, config!=null, saveFile);
+		if(config == null) {
+			sanitizeGatfConfigInMemory(gatfConfig, mojo);   // Δ240c: a load never writes the file
+		} else {
+			File saveFile = selected != null ? selected : new File(mojo.getRootDir(), "gatf-config.json");
+			sanitizeAndSaveGatfConfig(gatfConfig, mojo, true, saveFile);   // explicit Save
+		}
 		return gatfConfig;
 	}
 
@@ -732,8 +750,10 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 		{
 			gatfConfig.setResourcepath(mojo.getRootDir() + "/generated");
 		}
-		synchronized (mojo) {
-			FileUtils.writeStringToFile(new File(mojo.getRootDir(), "gatf-generator.xml"),  GatfTestGeneratorUtil.getConfigStr(gatfConfig), "UTF-8");
+		if(config != null) {   // Δ240c: only an explicit Save writes gatf-generator.xml (a load fills defaults in memory)
+			synchronized (mojo) {
+				FileUtils.writeStringToFile(new File(mojo.getRootDir(), "gatf-generator.xml"),  GatfTestGeneratorUtil.getConfigStr(gatfConfig), "UTF-8");
+			}
 		}
 		return gatfConfig;
 	}

@@ -116,6 +116,8 @@ public final class LastFailed {
         List<File> bases = new ArrayList<File>();
         if (cfg != null && cfg.getOutFilesBasePath() != null) {
             File b = new File(cfg.getOutFilesBasePath());
+            // Δ240c: a relative base resolves against the config's folder, as the run does (cwd kept as a later candidate)
+            if (!b.isAbsolute() && cfgFile.getAbsoluteFile().getParentFile() != null) bases.add(new File(cfgFile.getAbsoluteFile().getParentFile(), cfg.getOutFilesBasePath()));
             bases.add(b.isAbsolute() ? b : new File(cwd, cfg.getOutFilesBasePath()));
         }
         if (cfgFile != null && cfgFile.getAbsoluteFile().getParentFile() != null) bases.add(cfgFile.getAbsoluteFile().getParentFile());

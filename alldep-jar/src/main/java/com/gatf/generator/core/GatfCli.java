@@ -257,7 +257,7 @@ public final class GatfCli {
 					"java -jar gatf-plugin-{version}.jar -validate-sel {file-name/relative/to/workdir} [{config-file} [{workdir, default /workdir}]]   (exits 1 when the script does not validate)\n" + 
 					"java -jar gatf-plugin-{version}.jar -listener\n" +
 					"Exit codes: 0 = every test passed; 1 = invalid usage, a failed or aborted run (a browser that cannot start fails its script); " +
-					"2 = the run finished but executed no test (Δ230), or gatf test --last-failed found no readable report (Δ235); " +
+					"2 = the run finished but executed no test (Δ230), a --grep/--tag/--focus filter or the tests a --last-failed report names matched no test (Δ240c), or gatf test --last-failed found no readable report (Δ235); an empty --shard and --last-failed with nothing failed exit 0; " +
 					"3 = the tests passed but an slo threshold was breached (Δ169).\n");
     	}
     	
@@ -317,6 +317,11 @@ public final class GatfCli {
     				GatfLogging.out().println("  " + c.getMessage());
     				return RunConsole.finish() > 0 ? 1 : 0;
     			}
+    			if (c instanceof com.gatf.executor.core.NoTestMatchedException) {
+    				// Δ240c: a --grep / --tag / --focus / --last-failed selection that names no test in the suite: "nothing ran"
+    				GatfLogging.out().println("  " + c.getMessage() + " (exit 2: nothing ran)");
+    				return EXIT_NOTHING_RAN;
+    			}
     			if (c.getCause() == c) break;
     		}
     		// Failed tests explain the exception: print the summary, not "aborted". Nothing ran (e.g. no test matched the
@@ -330,7 +335,7 @@ public final class GatfCli {
      * Δ163o (#1): a finished run's exit code: 1 when a test failed; Δ230: {@link #EXIT_NOTHING_RAN} (2) when the run
      * completed but executed nothing (every test skipped before it was recorded), so CI does not go green with no tests.
      * A browser that cannot start is a failed script (exit 1) since Δ230. An empty shard does not get here (it exits 0
-     * from the EmptyShardException path); a filter that matches nothing aborts the run (exit 1).
+     * from the EmptyShardException path); a filter that matches nothing exits 2 too (Δ240c, NoTestMatchedException).
      */
     static int suiteExit(int failed, long total) {
         return failed > 0 ? 1 : total == 0 ? EXIT_NOTHING_RAN : 0;
