@@ -298,9 +298,12 @@ JVM flags go in `GATF_JAVA_OPTS` (for example `GATF_JAVA_OPTS="-Dgatf.log.level=
 | `--update-snapshots` / `-u` | Rewrite the baselines of every `screenshot compare` instead of comparing (config `updateSnapshots`) |
 | `--shard i/n` | Run only shard i of n (1-based): files are split deterministically by a path hash, so every machine gets the same split. `relatedTestName` prerequisites come along. An empty shard exits 0 |
 | `--watch` | Keep running: after the first run, a save re-runs the changed scripts / API case files plus the last failures. A change to anything else (config, properties, a library script others import) re-runs everything, failures first. Enter re-runs everything (failures first; the rest only once they pass), `f` + Enter only the failures, `q` + Enter quits |
+| `--last-failed[=warned]` | Run only the tests that failed in the previous run (`=warned`: warned ones too), down to failed subtests under `browserContexts: subtest`; `--from <gatf-results.json\|gatf-junit.xml>` reads another report. Nothing failed exits 0, no readable report exits 2 |
+| `--shuffle [seed]` | Run UI scripts and API test files in a seeded random order and print the seed; `--shuffle <seed>` replays it. The `@call`s in a script and the cases in a file keep their order |
+| `--fail-on-warned` | A warned test (passed, but a `warn` checkpoint fired) fails the run (`-Dgatf.failOnWarned=true`) |
 | `--changed RANGE` | Test-impact selection (UI suites): run only the scripts a git range (`main...HEAD`, `HEAD~1..HEAD`, or `HEAD` for uncommitted work) can reach, from the coverage index of an earlier run with trace coverage on, recorded by this version or later, which notes whether each script passed (`--coverage-run dir`, default the newest run folder; `--source-maps dir` = the build output with external `.map` files). Anything unmapped or unsafe (CSS, a file no script maps to, incomplete or stale coverage, a script that failed in that run) runs everything and says why. `--explain` prints the selection with a reason per script and runs nothing |
 
-Both `--opt value` and `--opt=value` work. If nothing matches, the run stops with `No API tests match …` or `No UI scripts match …` and exit code 1.
+Both `--opt value` and `--opt=value` work. If a filter matches nothing, the run stops with `No API tests match …` or `No UI scripts match …` and exit code 2.
 
 **Titles and tags.** Filters match a test's title:
 - **API test:** `<file> › <name>`, plus any `@tags` in its description. A tag can also go in the name itself, e.g. `List users @smoke`.
@@ -355,9 +358,11 @@ Running GATF UI (seleasy) tests
 
   Each run starts a fresh file. The previous run's log is kept as `gatf.1.log.gz`, and the last 10 are retained.
 - **Flaky tests:** with `seleniumScriptRetryCount`, failed scripts are retried. A script that fails and then passes is reported as **flaky** (yellow), and it doesn't fail the run.
+- **Warned tests:** a test that passed but fired a `warn` checkpoint is **warned**: it doesn't fail the run (add `--fail-on-warned` for that) and doesn't count as passed in the pass rate.
+- **Test locks:** `@lock <name>` in seleasy, or `"locks": ["name"]` on an API case, keeps tests that share a name from running at the same time, across workers and distributed nodes.
 - **Failure artifacts:** a failed line is followed by the paths of its screenshot and, if one was kept, its trace.
 - **CI reports:** `gatf-junit.xml` (JUnit XML; flaky tests carry `<flakyFailure>`) and `gatf-results.json` are written to the run's out dir. In the JUnit XML, a failure's screenshot and trace are attached with the `[[ATTACHMENT|path]]` convention that Jenkins and GitLab display. On GitHub Actions each failure is also an `::error` annotation, and each flaky test a `::warning`.
-- **Exit code:** `0` when every test passed or was flaky; `1` if any test failed, the run aborted, or the command line was invalid; `3` if the tests passed but a load run breached its [SLO thresholds](docs/how-to/slo-thresholds.md). The summary always prints, even when failures end the run with an exception.
+- **Exit code:** `0` when every test passed, was flaky or warned; `1` if any test failed (a UI script whose browser could not start fails), the run aborted, or the command line was invalid; `2` if the run executed no test (a filter matched nothing); `3` if the tests passed but a load run breached its [SLO thresholds](docs/how-to/slo-thresholds.md). The summary always prints, even when failures end the run with an exception.
 
 | Setting (`-D…`) | Default | Effect |
 |---|---|---|
