@@ -116,6 +116,14 @@ test.describe('Δ163p reported bugs', () => {
       await page.setViewportSize({ width: w, height: 800 });
       await openPath(page, deep);
       const head = page.locator('.tf-content-head');
+      // the buttons mount after the editor (Heal/Pick fill their slots later) and the toolbar re-measures when they do:
+      // wait for that layout to settle instead of reading the first frame (the read raced it: 3 in 10 on macOS)
+      const overflow = async () => {
+        const h = (await head.boundingBox())!;
+        const rs = await head.locator('button:visible').evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect().right));
+        return Math.max(0, ...rs.map((r) => r - (h.x + h.width + 1)));
+      };
+      await expect.poll(overflow, { message: `${w}px: a toolbar button stays past the edge`, timeout: 3000 }).toBe(0);
       const hb = (await head.boundingBox())!;
       const vis = await head.locator('button:visible').evaluateAll((bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return [b.textContent!.trim(), r.left, r.right]; }));
       for (const [n, l, r] of vis as [string, number, number][]) {

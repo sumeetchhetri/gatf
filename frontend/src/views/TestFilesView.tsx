@@ -186,7 +186,11 @@ export default function TestFilesView({
     if (was) head.classList.remove('tf-compact');
     const need = acts.scrollWidth;
     if (was) head.classList.add('tf-compact');
-    setCompact(need > head.clientWidth - TOOLBAR_MIN_PATH);
+    const c = need > head.clientWidth - TOOLBAR_MIN_PATH;
+    // 6.0: fold now, in this same frame (a ResizeObserver callback runs before paint), not one render later: React's
+    // re-render after setCompact could paint one frame with Rename past the edge; the className it renders agrees
+    head.classList.toggle('tf-compact', c);
+    setCompact(c);
   };
   const measureRef = useRef(measureToolbar);
   measureRef.current = measureToolbar;
