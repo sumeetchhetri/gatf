@@ -28,7 +28,7 @@ Each tool runs once without timing (the warm-up), then 5 timed runs. The table g
 Each tool runs the way its users run it by default, so the pairs differ in these ways:
 
 - **Start-up and reports.** Wall clock includes starting the tool (a JVM for GATF, Node for Playwright and newman), so short suites mostly measure start-up. GATF also writes its usual reports (HTML, JUnit, JSON and others) inside that time; newman writes one JSON report and Playwright one JSON report.
-- **Browser per test.** Each seleasy script opens its own browser (`open chrome`); Playwright starts one browser and gives each test a new context.
+- **Browser per test.** By default each seleasy script opens its own browser (`open chrome`); Playwright starts one browser and gives each test a new context. The **GATF (browserContexts: worker)** row runs GATF the Playwright way: one browser, a fresh context per script.
 - **Value checks.** GATF compares JSON values as text (`1` matches `"1"`); newman's `eql` also checks the type. A wrong value, status or missing field fails on both.
 - **Chrome.** With `BENCH_CHROME` set, both tools start that binary; without it, Playwright uses the installed Google Chrome and GATF the Chrome that Selenium Manager finds.
 

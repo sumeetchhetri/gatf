@@ -177,12 +177,15 @@ async function uiSuite(o, ctx) {
   }
   const driver = { name: 'chrome', arguments: '--headless=new', ...(process.env.BENCH_CHROMEDRIVER && { path: process.env.BENCH_CHROMEDRIVER }) };
   const gEnv = process.env.BENCH_CHROME ? { GATF_CHROME_BINARY: process.env.BENCH_CHROME } : {};
-  sides.push(await measure('GATF', o, async (r) => {
-    const cfg = path.join(dir, `gatf-ui-${r}.json`);
-    fs.writeFileSync(cfg, JSON.stringify({ testCaseDir: '.', outFilesDir: `out-gatf-${r}`, isSeleniumExecutor: true,
-      seleniumScripts: scripts, autoWait: true, webFirstAssertions: true, enableTrace: false, seleniumDriverConfigs: [driver] }, null, 2));
-    const x = await run('java', [...ctx.javaOpts, '-jar', o.jar, 'test', path.basename(cfg)], { cwd: dir, env: gEnv, logFile: path.join(dir, `gatf-${r}.log`) });
-    const res = parseGatfResults(readJson(path.join(dir, `out-gatf-${r}`, 'gatf-results.json')));
+  // 6.0: two GATF sides: the default (a browser per script) and browserContexts: worker (one browser, a fresh
+  // context per script), which is Playwright's model
+  for (const [tool, extra, tag] of [['GATF', {}, ''], ['GATF (browserContexts: worker)', { browserContexts: 'worker' }, '-ctx']])
+  sides.push(await measure(tool, o, async (r) => {
+    const cfg = path.join(dir, `gatf-ui${tag}-${r}.json`);
+    fs.writeFileSync(cfg, JSON.stringify({ testCaseDir: '.', outFilesDir: `out-gatf${tag}-${r}`, isSeleniumExecutor: true,
+      seleniumScripts: scripts, autoWait: true, webFirstAssertions: true, enableTrace: false, seleniumDriverConfigs: [driver], ...extra }, null, 2));
+    const x = await run('java', [...ctx.javaOpts, '-jar', o.jar, 'test', path.basename(cfg)], { cwd: dir, env: gEnv, logFile: path.join(dir, `gatf${tag}-${r}.log`) });
+    const res = parseGatfResults(readJson(path.join(dir, `out-gatf${tag}-${r}`, 'gatf-results.json')));
     const ok = x.code === 0 && res.total === o.uiTests && res.passed === o.uiTests;
     let why = '';
     if (!ok) {
@@ -303,7 +306,9 @@ export async function main(argv) {
   const needNode = o.suites.includes('ui') || o.suites.includes('api');
   const nodeToolsError = needNode ? installNodeTools(toolsDir) : null;
   const bin = (n) => path.join(toolsDir, 'node_modules', '.bin', n);
-  const chrome = process.env.BENCH_CHROME || 'google-chrome';
+  const chrome = process.env.BENCH_CHROME || [   // 6.0: the usual install paths, so the version isn't n/a on macOS
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable']
+    .find((c) => fs.existsSync(c)) || 'google-chrome';
   const jarVer = (/gatf-alldep-jar-(.+)\.jar$/.exec(path.basename(o.jar)) || [])[1] || path.basename(o.jar);
   const versions = {
     GATF: jarVer,
@@ -351,12 +356,13 @@ export async function main(argv) {
   const md = renderMarkdown(summary);
   fs.writeFileSync(path.join(o.out, 'summary.md'), md);
   console.log('\n' + md);
-  if (o.publish) {
+  const notOk = summary.suites.flatMap((s) => s.sides.filter((x) => x.status !== 'ok').map((x) => `${s.id}/${x.tool}: ${x.status}`));
+  if (notOk.length) log(`not measured: ${notOk.join(', ')}`);
+  if (o.publish && o.requireAll && notOk.length) log('not published: --require-all and a side was not measured');   // 6.0
+  else if (o.publish) {
     fs.writeFileSync(PAGE, publishInto(fs.readFileSync(PAGE, 'utf8'), summary));
     log(`published into ${path.relative(REPO, PAGE)}`);
   }
-  const notOk = summary.suites.flatMap((s) => s.sides.filter((x) => x.status !== 'ok').map((x) => `${s.id}/${x.tool}: ${x.status}`));
-  if (notOk.length) log(`not measured: ${notOk.join(', ')}`);
   log(`summary: ${path.join(o.out, 'summary.md')}`);
   return o.requireAll && notOk.length ? 1 : 0;
 }
