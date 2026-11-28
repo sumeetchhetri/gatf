@@ -1,0 +1,6 @@
+{
+  "features": [
+    { "id": "notify.email", "kind": "backend", "declared": true, "tests": ["RunDetailsTest#aFileStampedByTheCoarseClockJustBeforeTheStartStillCounts"] },
+    { "id": "transport.cdp-version-neutral-client", "kind": "transport", "declared": true, "tests": ["CdpClientTest#aRefusedConnectionIsAClosedCdpException"] }
+  ]
+}

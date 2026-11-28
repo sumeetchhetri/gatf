@@ -62,7 +62,8 @@ public final class RunDetails {
 
     /**
      * Reads the run's CI results from {@code outDir} ({@code gatf-results.json}, {@code gatf-junit.xml}) when they were
-     * written at or after {@code sinceMs} (older files belong to an earlier run). The profile falls back to the
+     * written at or after {@code sinceMs}, give or take the file clock (see {@link #fresh}; older files belong to an
+     * earlier run). The profile falls back to the
      * results file's {@code summary.env}. Never throws: unreadable files give no failures.
      */
     public static RunDetails fromOutDir(File outDir, long sinceMs, String profile) {
@@ -94,8 +95,19 @@ public final class RunDetails {
         return new RunDetails(failed, profile, files);
     }
 
-    private static boolean fresh(File f, long sinceMs) {
-        // some file systems keep whole seconds: a file written in the run's first second still counts
-        return f.isFile() && f.length() <= MAX_FILE_BYTES && f.lastModified() >= sinceMs - Math.floorMod(sinceMs, 1000L);
+    /**
+     * Δ240f: how far before the start of the run's first second a file's timestamp may be and still count. The kernel
+     * stamps files from its coarse clock, which trails {@code System.currentTimeMillis()} by up to a tick (a few ms;
+     * more on a loaded VM), so a file written just after a start in a second's first ms looked older than the run.
+     */
+    static final long MTIME_SLACK_MS = 100;
+
+    /**
+     * A results file of this run: written no earlier than {@link #MTIME_SLACK_MS} before the start of the second the run
+     * started in (some file systems keep whole seconds, and the file clock trails the wall clock).
+     */
+    static boolean fresh(File f, long sinceMs) {
+        long from = sinceMs - Math.floorMod(sinceMs, 1000L) - MTIME_SLACK_MS;
+        return f.isFile() && f.length() <= MAX_FILE_BYTES && f.lastModified() >= from;
     }
 }

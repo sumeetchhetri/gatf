@@ -45,6 +45,7 @@ import com.gatf.schedule.RunRecord;
 import com.gatf.schedule.ScheduleHistory;
 import com.gatf.schedule.ScheduleSpec;
 import com.gatf.schedule.Scheduler;
+import com.gatf.secret.SecretFixture;
 import com.icegreen.greenmail.util.GreenMail;
 import com.icegreen.greenmail.util.GreenMailUtil;
 import com.icegreen.greenmail.util.ServerSetup;
@@ -127,6 +128,9 @@ class NotifyAcceptanceTest {
         if (listener != null) listener.shutdown();
         if (hook != null) hook.stop(0);
         if (smtp != null) smtp.stop();
+        // Δ240f: the hook and dead URLs were resolved as secrets; left registered they mask "//127.0.0.1:" in every
+        // later test's text (MailStepsTest's IMAP errors)
+        SecretFixture.clear();
     }
 
     @Test

@@ -48,6 +48,30 @@ class RunDetailsTest {
         assertThat(RunDetails.fromOutDir(out.toFile(), since, "prod").profile).isEqualTo("prod");
     }
 
+    /**
+     * Δ240f: the kernel stamps files from a coarse clock that trails the wall clock by a tick; a run that started in a
+     * second's first ms and wrote its results at once had a file "older" than the run (the NotifyAcceptanceTest flake).
+     */
+    @Test
+    void aFileStampedByTheCoarseClockJustBeforeTheStartStillCounts() throws Exception {
+        File json = out.resolve("gatf-results.json").toFile();
+        Files.writeString(json.toPath(), "{\"tests\":[{\"status\":\"failed\",\"title\":\"now\"}]}");
+        long second = (System.currentTimeMillis() / 1000L - 5) * 1000L;
+        long since = second + 1;                          // the run started 1 ms into a second
+        assertThat(json.setLastModified(second - 4)).isTrue();   // the file clock still said the previous second
+        assertThat(RunDetails.fresh(json, since)).isTrue();
+        assertThat(RunDetails.fromOutDir(out.toFile(), since, null).attachments).extracting(File::getName).containsExactly("gatf-results.json");
+        // the slack is bounded: 100 ms before the run's second, never more
+        assertThat(json.setLastModified(second - RunDetails.MTIME_SLACK_MS)).isTrue();
+        assertThat(RunDetails.fresh(json, since)).isTrue();
+        assertThat(RunDetails.fresh(json, second + 999)).isTrue();
+        assertThat(json.setLastModified(second - RunDetails.MTIME_SLACK_MS - 1)).isTrue();
+        assertThat(RunDetails.fresh(json, since)).isFalse();
+        assertThat(json.setLastModified(second - 2000)).isTrue();
+        assertThat(RunDetails.fresh(json, since)).isFalse();
+        assertThat(RunDetails.fresh(json, since + 999)).isFalse();
+    }
+
     @Test
     void staleUnreadableOrHugeFilesGiveNothing() throws Exception {
         File json = out.resolve("gatf-results.json").toFile();
