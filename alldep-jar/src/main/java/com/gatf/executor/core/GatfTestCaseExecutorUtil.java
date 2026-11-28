@@ -1698,7 +1698,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
         allTestCases = tempTestCases;
 
         if (com.gatf.order.RunOrder.seed() != null && allTestCases.size() > 1) {
-            // Δ236: `gatf test --shuffle [seed]`: test files, then the cases in each file, in seeded order; the auth case
+            // Δ236: `gatf test --shuffle [seed]`: test files in seeded order (the cases in a file keep their order, 6.0); the auth case
             // stays first, explicit sequences keep their order, relatedTestName dependents already run with their case
             long seed = com.gatf.order.RunOrder.seed();
             if (configuration.isOrderByFileName() || (configuration.getOrderedFiles() != null && configuration.getOrderedFiles().length > 0)) {

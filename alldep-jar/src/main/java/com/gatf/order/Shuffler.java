@@ -94,11 +94,9 @@ public final class Shuffler {
         }
         List<String> names = order(new ArrayList<String>(groups.keySet()), seed, Function.identity());
         List<T> out = new ArrayList<T>(items.size());
-        for (String g : names) {
-            List<Ranked<T>> r = rank(groups.get(g), seed, key, g + "\u0000");
-            Collections.sort(r);
-            for (Ranked<T> x : r) out.add(x.item);
-        }
+        // 6.0 (Sumeet, 2026-11-28): files move, the cases inside a file keep their written order (a later case may
+        // use what an earlier one captured, like a script's @calls). {@code key} is kept for callers; unused here.
+        for (String g : names) out.addAll(groups.get(g));
         return out;
     }
 

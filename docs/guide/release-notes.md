@@ -61,7 +61,7 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 
 ### Δ236
 
-- **Shuffled runs and test locks (new, opt-in).** `gatf test --shuffle [seed]` runs UI scripts and API test files and cases in a seeded random order (the `@call`s inside a script keep their order, Δ240d) and prints the seed (also `summary.shuffleSeed` in `gatf-results.json`); `--shuffle <seed>` replays it. `@lock <name>` in seleasy (script or subtest level) and `"locks": ["name"]` on API cases keep tests that share a name from running at the same time within a run, across workers, browser contexts, simulated users and distributed nodes (the coordinator grants leases; a distributed node and its coordinator must both run 6.0 to use locks). Runs without these flags behave as before. See [Shuffle the order](../how-to/filter-and-shard.md#shuffle-the-order) and [Keep tests apart with locks](../how-to/filter-and-shard.md#keep-tests-apart-with-locks).
+- **Shuffled runs and test locks (new, opt-in).** `gatf test --shuffle [seed]` runs UI scripts and API test files in a seeded random order (the `@call`s inside a script and the cases inside a file keep their order, Δ240d) and prints the seed (also `summary.shuffleSeed` in `gatf-results.json`); `--shuffle <seed>` replays it. `@lock <name>` in seleasy (script or subtest level) and `"locks": ["name"]` on API cases keep tests that share a name from running at the same time within a run, across workers, browser contexts, simulated users and distributed nodes (the coordinator grants leases; a distributed node and its coordinator must both run 6.0 to use locks). Runs without these flags behave as before. See [Shuffle the order](../how-to/filter-and-shard.md#shuffle-the-order) and [Keep tests apart with locks](../how-to/filter-and-shard.md#keep-tests-apart-with-locks).
 
 ### Δ237
 
@@ -90,7 +90,7 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 - **seleasy, scroll keys:** `scrollup`, `scrolldown`, `scrollpageup` and `scrollpagedown` press **and release** their key. They pressed it only, so the key stayed down for the rest of the script.
 - **seleasy, relative locators:** the direction is case-insensitive (`Above`, `RIGHTOF`). `FindCommand` accepted any case but the runtime matched lower case only, so `Above` silently acted on the anchor itself.
 - **seleasy, parse errors:** a parse error raised with no statement and no line now reports `Error parsing command: <reason>`, where it was a `NullPointerException`.
-- **`--shuffle`:** only files move (UI scripts, API test files and the cases in each file, as before); the `@call` statements in a script keep their written order, because a later call may depend on an earlier one. The seed line and `--shuffle <seed>` replay are unchanged. See [Shuffle the order](../how-to/filter-and-shard.md#shuffle-the-order).
+- **`--shuffle`:** only files move (UI scripts and API test files); the `@call` statements in a script and the cases in an API file keep their written order, because a later one may depend on an earlier one. The seed line and `--shuffle <seed>` replay are unchanged. See [Shuffle the order](../how-to/filter-and-shard.md#shuffle-the-order).
 
 ### Δ240g
 
