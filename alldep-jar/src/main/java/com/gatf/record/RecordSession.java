@@ -146,11 +146,15 @@ public class RecordSession {
             return new org.openqa.selenium.firefox.FirefoxDriver(new org.openqa.selenium.firefox.FirefoxOptions().enableBiDi());
         }
         if ("edge".equals(browser)) return new org.openqa.selenium.edge.EdgeDriver();
-        // Δ233: GATF_CHROME_BINARY / -Dgatf.chrome.binary (a path; headless-shell is ignored, the recorder is visible)
+        return new org.openqa.selenium.chrome.ChromeDriver(chromeOptions(com.gatf.selenium.LocalChromeBinary.configured()));
+    }
+
+    /** Δ233: GATF_CHROME_BINARY / -Dgatf.chrome.binary (a path; headless-shell is ignored, the recorder is visible). */
+    static org.openqa.selenium.chrome.ChromeOptions chromeOptions(String configured) {
         org.openqa.selenium.chrome.ChromeOptions co = new org.openqa.selenium.chrome.ChromeOptions();
-        String bin = com.gatf.selenium.LocalChromeBinary.recorderBinary(com.gatf.selenium.LocalChromeBinary.configured());
+        String bin = com.gatf.selenium.LocalChromeBinary.recorderBinary(configured);
         if (bin != null) co.setBinary(bin);
-        return new org.openqa.selenium.chrome.ChromeDriver(co);
+        return co;
     }
 
     public String getId() { return id; }
