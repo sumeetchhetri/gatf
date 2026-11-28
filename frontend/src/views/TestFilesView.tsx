@@ -200,7 +200,18 @@ export default function TestFilesView({
     if (el && typeof ResizeObserver !== 'undefined') {
       roRef.current = new ResizeObserver(() => measureRef.current());
       roRef.current.observe(el);
+      // 6.0: the buttons widen when a late font (emoji, webfont) arrives; the toolbar box doesn't, so watch the buttons too
+      if (moreRef.current) roRef.current.observe(moreRef.current);
     }
+  }, []);
+  // 6.0: and re-measure once every pending font has loaded (the measure before that used fallback glyph widths)
+  useEffect(() => {
+    const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
+    if (!fonts) return;
+    const again = () => measureRef.current();
+    fonts.ready.then(again).catch(() => {});
+    fonts.addEventListener?.('loadingdone', again);
+    return () => fonts.removeEventListener?.('loadingdone', again);
   }, []);
   // H1 (Δ150): the line a shown heal targets, marked in the editor
   const healNow = useHeal();
