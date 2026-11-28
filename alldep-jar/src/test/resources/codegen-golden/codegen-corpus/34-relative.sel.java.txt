@@ -139,13 +139,15 @@ __soft_fail__(___sf___);
 ___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 1, "rightof", new String[] {evaluate("Email"), evaluate("button")}, new String[]{"label", "tag"}, null, false, null, new String[]{}, null, null, null, null, true, 1000, false, "<ROOT>/tests/34-relative.sel", 27 ,"");
 ___ifcnt___1 = ___ce___!=null && !___ce___.isEmpty();
 GatfAssert.assertTrue("Element not found by selector label@'Email' at line number 27 ", ___ifcnt___1);
-/*GATF_LINE@<ROOT>/tests/34-relative.sel:29*/__set__cln__("<ROOT>/tests/34-relative.sel:29");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "rightof", new String[] {evaluate("Email"), evaluate("button")}, new String[]{"label", "tag"}, null, false, null, new String[]{}, "click", null, null, "Element not found by selector label@'Email' at line number 29 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 29 ,"");
-
-
 }
-catch(AssertionError ___e___2){}
+catch(AssertionError ___e___2){
+___ifcnt___1 = false;}
 catch(Exception ___e___1){
 System.out.println(___e___1.getMessage());throw ___e___1;}
+if(___ifcnt___1){
+/*GATF_LINE@<ROOT>/tests/34-relative.sel:29*/__set__cln__("<ROOT>/tests/34-relative.sel:29");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "rightof", new String[] {evaluate("Email"), evaluate("button")}, new String[]{"label", "tag"}, null, false, null, new String[]{}, "click", null, null, "Element not found by selector label@'Email' at line number 29 ", false, 1000, false, "<ROOT>/tests/34-relative.sel", 29 ,"");
+
+}
 
 /*GATF_LINE@<ROOT>/tests/34-relative.sel:31*/__set__cln__("<ROOT>/tests/34-relative.sel:31");boolean ___ifcnt___2 = false;try{
 ___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 1, "above", new String[] {evaluate("More"), evaluate("a")}, new String[]{"partiallinktext", "tag"}, null, false, null, new String[]{}, null, null, null, null, true, 1000, false, "<ROOT>/tests/34-relative.sel", 31 ,"");

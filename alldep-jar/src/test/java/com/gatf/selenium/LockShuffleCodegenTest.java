@@ -46,7 +46,7 @@ import com.gatf.executor.core.AcceptanceTestContext;
 import com.gatf.executor.core.GatfExecutorConfig;
 import com.gatf.order.RunOrder;
 
-/** Δ236: `@lock` codegen and the runtime lock around scripts and subtests; `--shuffle` over top-level `@call` runs. */
+/** Δ236: `@lock` codegen and the runtime lock around scripts and subtests; Δ240d: `--shuffle` leaves `@call` order alone. */
 class LockShuffleCodegenTest {
 
     @TempDir
@@ -114,29 +114,16 @@ class LockShuffleCodegenTest {
     }
 
     @Test
-    void shufflePermutesAdjacentTopLevelCallsOnlyUnderASeed() throws Exception {
+    void shuffleKeepsTheCallOrderInsideAScript() throws Exception {
+        // Δ240d: --shuffle reorders files only; a later @call may depend on an earlier one
         String sel = "open chrome\n@call \"alpha\"\n@call \"beta\"\n@call \"gamma\"\n@call \"delta\"\n" + SUBTESTS;
         String plain = gen(sel);
         assertThat(callOrder(plain)).containsExactly("alpha", "beta", "gamma", "delta");
-        RunOrder.set(7L);
-        String s1 = gen(sel), s2 = gen(sel);
-        assertThat(callOrder(s1)).isEqualTo(callOrder(s2)).containsExactlyInAnyOrder("alpha", "beta", "gamma", "delta");
-        boolean moved = false;
-        for (long seed = 1; seed <= 10 && !moved; seed++) {
+        for (long seed = 1; seed <= 20; seed++) {
             RunOrder.set(seed);
-            moved = !callOrder(gen(sel)).equals(callOrder(plain));
+            assertThat(callOrder(gen(sel))).as("seed %d", seed).containsExactly("alpha", "beta", "gamma", "delta");
         }
-        assertThat(moved).isTrue();
-        assertThat(DocsDriftTest.compile(s1, Files.createTempDirectory(tmp, "javac"))).isNull();
-    }
-
-    @Test
-    void aStatementBetweenCallsIsABarrier() throws Exception {
-        String sel = "open chrome\n@call \"alpha\"\n?? css@\"body\"\n@call \"beta\"\n" + SUBTESTS;
-        for (long seed = 1; seed <= 10; seed++) {
-            RunOrder.set(seed);
-            assertThat(callOrder(gen(sel))).containsExactly("alpha", "beta");
-        }
+        assertThat(DocsDriftTest.compile(plain, Files.createTempDirectory(tmp, "javac"))).isNull();
     }
 
     /** A toy generated class: one subtest method, locked like `@lock db` inside it would make it. */

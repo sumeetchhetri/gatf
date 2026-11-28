@@ -1,0 +1,11 @@
+// Q1 codegen keyword corpus - transpiled by CodegenGoldenTest only (never executed).
+// Δ240d: the scroll keys press and release their key; a relative direction in any case is lower-cased at parse time.
+open chrome
+goto https://example.com/
+scrollup
+scrolldown
+scrollpageup
+scrollpagedown
+click relative tag@input RightOf label@Email
+?? relative tag@span ABOVE testid@total
+hover relative tag@button Below css@.header

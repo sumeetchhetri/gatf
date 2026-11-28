@@ -108,13 +108,15 @@ click id@'never'
 ___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 1, "", new String[] {evaluate("first"), evaluate("")}, new String[]{"id", ""}, null, false, null, new String[]{}, null, null, null, null, true, 1000, false, "<ROOT>/tests/22-transpiler-fixes.sel", 15 ,"");
 ___ifcnt___1 = ___ce___!=null && !___ce___.isEmpty();
 GatfAssert.assertTrue("Element not found by selector id@'first' at line number 15 ", ___ifcnt___1);
-/*GATF_LINE@<ROOT>/tests/22-transpiler-fixes.sel:17*/__set__cln__("<ROOT>/tests/22-transpiler-fixes.sel:17");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "", new String[] {evaluate("first"), evaluate("")}, new String[]{"id", ""}, null, false, null, new String[]{}, "click", null, null, "Element not found by selector id@'first' at line number 17 ", false, 1000, false, "<ROOT>/tests/22-transpiler-fixes.sel", 17 ,"");
-
-
 }
-catch(AssertionError ___e___2){}
+catch(AssertionError ___e___2){
+___ifcnt___1 = false;}
 catch(Exception ___e___1){
 System.out.println(___e___1.getMessage());throw ___e___1;}
+if(___ifcnt___1){
+/*GATF_LINE@<ROOT>/tests/22-transpiler-fixes.sel:17*/__set__cln__("<ROOT>/tests/22-transpiler-fixes.sel:17");___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 60, "", new String[] {evaluate("first"), evaluate("")}, new String[]{"id", ""}, null, false, null, new String[]{}, "click", null, null, "Element not found by selector id@'first' at line number 17 ", false, 1000, false, "<ROOT>/tests/22-transpiler-fixes.sel", 17 ,"");
+
+}
 if(!___ifcnt___1){/*GATF_LINE@<ROOT>/tests/22-transpiler-fixes.sel:19*/__set__cln__("<ROOT>/tests/22-transpiler-fixes.sel:19");try{
 ___ce___ = handleWaitFuncWL(___cw___, ___sc___1, ___ce___, 1, "", new String[] {evaluate("second"), evaluate("")}, new String[]{"id", ""}, null, false, null, new String[]{}, null, null, null, null, true, 1000, false, "<ROOT>/tests/22-transpiler-fixes.sel", 19 ,"");
 ___ifcnt___1 = ___ce___!=null && !___ce___.isEmpty();

@@ -162,6 +162,28 @@ Each line is `file:line:` followed by the first line of that check's own failure
 
 The console and reports show the count of soft failures for the test. A hard failure after soft ones still reports all of them.
 
+### Assertions inside an if
+
+An `if` condition only chooses the branch. Inside the block, a check behaves as it does anywhere else: a `??` that fails, or any other assertion error, fails the script, and the rest of the block does not run. A `??~` soft assertion still records its failure and goes on.
+
+```sel title="delete-order.sel"
+open chrome
+goto https://shop.example.com
+if id@delete-order
+{
+	click id@delete-order
+	confirm ok 'Delete this order?'
+	??~ id@undo-toast
+	?? css@'.orders-count' text ="0"
+}
+else
+{
+	exec @print("nothing to delete")
+}
+```
+
+If the confirm dialog's text is not "Delete this order?", the script fails at that line: the order count is not checked and the `else` does not run. Before 6.0, an assertion error in the block (a `confirm` or `alert` text check, a database assertion, a `#j` assertion) ended the block silently and the script passed; a failing `??` already failed the script.
+
 ### `pass` and `warn` checkpoints
 
 `pass "message"` records a passed checkpoint. `warn "message"` records a warning and lets the subtest go on. A subtest that passes with a warning is **warned**, not failed: see [Warned tests in CI](reports.md#warned-tests-in-ci).

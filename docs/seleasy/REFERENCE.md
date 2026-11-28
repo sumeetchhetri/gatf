@@ -25,7 +25,7 @@ subtest "login"
 - **Soft assertions:** `??~` (optionally `??~N`) asserts like `??` but a failure is recorded instead of stopping the script; the script or subtest fails at the end, listing every soft failure with its file and line.
 - **Opting out:** add `!` to the verb (`click! css@#fast-btn`, `type! 'abc' id@q`) or prefix the line with `nowait` (`nowait click id@x`, `nowait ??10 id@x click`, `nowait actions draganddrop id@a id@b`). The opt-out applies to that line only.
 - **Semantic locators:** `role@button[name=Save]` (implicit or explicit ARIA role plus accessible name; also `[level=N]`, `[checked]`, `[disabled]`, `[expanded]`, `[pressed]`, `[selected]`, `[include-hidden]`), `label@Email`, `placeholder@Search`, `testid@save-btn` (attribute from `testIdAttribute`, default `data-testid`), `alt@Logo`, `title@Close`, and `text@=Exact text` / `text@/regex/i` (plain `text@x` still means "contains"). Values: plain = whole text, case-insensitive; `~x` = contains; `=x` = exact; `/re/flags` = regex; quote values with spaces (`label@'Email address'`). They pierce open shadow roots and skip hidden elements (append `[include-hidden]` to any value, e.g. `text@=Saved[include-hidden]`); empty values and invalid regexes fail when the script is compiled. With `strictLocators` in the config a semantic locator matching more than one element fails and lists the candidates (loops `#`/`##` and `#transient-provider` may match many). A semantic locator can also be the anchor: `relative tag@input rightof label@Email`.
-- **Relative locators:** `relative tag@<target> above|below|leftof|rightof|near <anchor>` finds the target tag by its position next to the anchor (Selenium relative locators; `near` is within 50 px). It works with every action verb, after `??`, with a property check and in an `if` condition (`#tv`, `hoverclick` and `ele-screenshot` take a one-word locator only): `click relative tag@input rightof label@Email`, `type 'x' relative tag@input below label@Name`, `??10 relative tag@button near testid@cart click`, `?? relative tag@span near testid@total text ='42'`.
+- **Relative locators:** `relative tag@<target> above|below|leftof|rightof|near <anchor>` finds the target tag by its position next to the anchor (Selenium relative locators; `near` is within 50 px). The direction is case-insensitive. It works with every action verb, after `??`, with a property check and in an `if` condition (`#tv`, `hoverclick` and `ele-screenshot` take a one-word locator only): `click relative tag@input rightof label@Email`, `type 'x' relative tag@input below label@Name`, `??10 relative tag@button near testid@cart click`, `?? relative tag@span near testid@total text ='42'`.
 - **Assertions:** a find expression followed by a property (`text`, `tagname`, `attr@x`, `cssvalue@x`, `selected`, `enabled`, `visible`, `title`, `currentUrl`, ...) and `=value` or `=[list]` (value must be one of the list).
 - **Comments:** `// line` and `/* block */`; `/* … */` may sit on one line. `*/` closes only an open block comment, so `route **/api/x` and `xpath@//div/*/a` are ordinary statements.
 
@@ -398,6 +398,8 @@ Examples :-
 	scrollpagedown
 ```
 
+`scrollup`, `scrolldown`, `scrollpageup` and `scrollpagedown` press and release the arrow or page key (as `robot key {code}`). `robot keypress` and `keydown` only press a key: release it with `keyup`.
+
 ### Submit element
 
 ```sel
@@ -593,6 +595,8 @@ Examples :-
 		exec @print("if")
 	}
 ```
+
+Only the condition decides which branch runs. A failure in the block itself (a `??` that fails, an assertion error) fails the script as it would outside the `if`: the rest of the block and the `else` branches do not run. `??~` soft assertions in a block stay soft. Ifs nest to any depth. See [Assertions inside an if](../how-to/waits-and-assertions.md#assertions-inside-an-if).
 
 ### Java control command, block statements
 

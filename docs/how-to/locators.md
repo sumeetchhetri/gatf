@@ -107,7 +107,7 @@ A relative locator finds an element by where it is on the page, relative to an a
 relative tag@<target tag> above|below|leftof|rightof|near <anchor locator>
 ```
 
-The target is always a tag (`tag@input`, `tag@button`, `tag@span`); the anchor can be any locator, including a semantic one. It works with every action verb (`click`, `type`, `select`, `upload`, …), after `??`, with a property check and in an `if` condition; `#tv`, `hoverclick` and `ele-screenshot` take a one-word locator only.
+The target is always a tag (`tag@input`, `tag@button`, `tag@span`); the anchor can be any locator, including a semantic one. The direction is case-insensitive (`rightof`, `RightOf`). It works with every action verb (`click`, `type`, `select`, `upload`, …), after `??`, with a property check and in an `if` condition; `#tv`, `hoverclick` and `ele-screenshot` take a one-word locator only.
 
 ```sel title="relative.sel"
 open chrome

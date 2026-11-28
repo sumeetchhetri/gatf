@@ -1,0 +1,58 @@
+// Q1 codegen keyword corpus - transpiled by CodegenGoldenTest only (never executed).
+// Δ240d: a positive if / else if body runs after its condition lookup, outside the lookup's try, so a failing
+// assertion in it fails the script; ??~ stays soft; ifs nested 4 deep (Δ240 O2) use the enclosing if's flag.
+open chrome
+goto https://example.com/
+if id@'banner'
+{
+    click id@'close'
+    ?? css@'h1' text ='Welcome'
+    ??~ id@'promo'
+    click id@'next'
+}
+else if css@'.cookie' & id@'accept'
+{
+    click id@'accept'
+    ?? id@'cookie-ok'
+}
+:? eval "a"=="a"
+{
+    exec @print("eval branch")
+}
+else
+{
+    exec @print("no banner")
+}
+if id@'a'
+{
+    ifnot id@'b'
+    {
+        ifnot id@'c'
+        {
+            if id@'d'
+            {
+                click id@'d1'
+            }
+            else
+            {
+                click id@'d2'
+            }
+        }
+        else
+        {
+            click id@'c2'
+        }
+    }
+    else ifnot id@'e'
+    {
+        click id@'e1'
+    }
+    else
+    {
+        click id@'e2'
+    }
+}
+else
+{
+    click id@'a2'
+}

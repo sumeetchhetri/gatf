@@ -100,24 +100,6 @@ class ShufflerTest {
     }
 
     @Test
-    void permuteRunsMovesOnlyAdjacentCallsAndKeepsBarriersAndComments() {
-        List<String> stmts = Arrays.asList("goto", "@a", "//x", "@b", "@c", "click", "@d", "@e", "@f", "@g");
-        List<String> out = Shuffler.permuteRuns(stmts, s -> s.startsWith("@"), s -> s.startsWith("//"), Function.identity(), 4L);
-        assertThat(out.get(0)).isEqualTo("goto");
-        assertThat(out.get(2)).isEqualTo("//x");
-        assertThat(out.get(5)).isEqualTo("click");
-        assertThat(Arrays.asList(out.get(1), out.get(3), out.get(4))).containsExactlyInAnyOrder("@a", "@b", "@c");
-        assertThat(out.subList(6, 10)).containsExactlyInAnyOrder("@d", "@e", "@f", "@g");
-        assertThat(out).isEqualTo(Shuffler.permuteRuns(stmts, s -> s.startsWith("@"), s -> s.startsWith("//"), Function.identity(), 4L));
-    }
-
-    @Test
-    void permuteRunsWithoutASeedIsTheSameList() {
-        List<String> stmts = Arrays.asList("@a", "@b");
-        assertThat(Shuffler.permuteRuns(stmts, s -> true, s -> false, Function.identity(), null)).isSameAs(stmts);
-    }
-
-    @Test
     void seedsParseAndValidate() {
         assertThat(Shuffler.parseSeed("123", "--shuffle")).isEqualTo(123L);
         assertThat(Shuffler.parseSeed("-5", "--shuffle")).isEqualTo(-5L);

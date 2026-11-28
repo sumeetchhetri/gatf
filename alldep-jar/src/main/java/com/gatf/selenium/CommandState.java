@@ -266,7 +266,7 @@ class CommandState {
 
         String prevvarnameifcnt() {
             stckifcnt.pop();
-            ifcnt = stckifcnt.size()==1?stckifcnt.peek():pifcnt;
+            ifcnt = stckifcnt.isEmpty()?pifcnt:stckifcnt.peek();   // Δ240d: the enclosing if's flag at any depth (was the single pifcnt below depth 2)
             return pifcnt;
         }
 
