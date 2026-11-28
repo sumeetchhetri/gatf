@@ -135,7 +135,7 @@ export default function TestFilesView({
   const [healHost, setHealHost] = useState<HTMLSpanElement | null>(null);
   const [pickHost, setPickHost] = useState<HTMLSpanElement | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
-  const moreRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLDivElement | null>(null);
   // verifier round: fold into ⋯ when the whole toolbar does not fit beside a readable path (measured, so a long path or
   // a narrow pane never clips buttons)
   const headRef = useRef<HTMLDivElement | null>(null);
@@ -203,6 +203,14 @@ export default function TestFilesView({
       // 6.0: the buttons widen when a late font (emoji, webfont) arrives; the toolbar box doesn't, so watch the buttons too
       if (moreRef.current) roRef.current.observe(moreRef.current);
     }
+  }, []);
+  // 6.0: the buttons often mount after the toolbar (the file loads, Heal/Pick fill their slots later), so watch them
+  // whenever they mount, not only if they were already there when the toolbar mounted
+  const setActs = useCallback((el: HTMLDivElement | null) => {
+    if (moreRef.current && moreRef.current !== el) roRef.current?.unobserve(moreRef.current);
+    moreRef.current = el;
+    if (el && roRef.current) roRef.current.observe(el);
+    if (el) measureRef.current();
   }, []);
   // 6.0: and re-measure once every pending font has loaded (the measure before that used fallback glyph widths)
   useEffect(() => {
@@ -901,7 +909,7 @@ export default function TestFilesView({
                       </span>
                       <span className={'kind kind-' + active.kind}>{active.kind}</span>
                       {!debugging && !running && (
-                        <div className="tf-head-actions" ref={moreRef}>
+                        <div className="tf-head-actions" ref={setActs}>
                           {active.kind !== 'xml' && (
                             <button className="btn primary small" disabled={!dirty || saving} onClick={save}>
                               {saving ? 'Saving…' : 'Save'}

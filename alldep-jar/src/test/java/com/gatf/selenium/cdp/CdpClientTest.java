@@ -239,7 +239,10 @@ class CdpClientTest {
             java.net.ProxySelector.setDefault(java.net.ProxySelector.of(null));   // DIRECT, whatever the environment says
             assertThatThrownBy(() -> CdpClient.open(dead, java.util.Collections.emptyMap(), Duration.ofSeconds(2)))
                     .isInstanceOfSatisfying(CdpException.class, e -> assertThat(e.closed()).isTrue())
-                    .hasMessageContaining("cannot open " + dead).hasMessageContaining("ConnectException");
+                    .hasMessageContaining("cannot open " + dead)
+                    // Linux refuses at once (ConnectException); macOS drops the SYN to a bound, non-listening socket, so
+                    // the same attempt ends as an HttpConnectTimeoutException after the connect timeout: both are "cannot open"
+                    .hasMessageMatching("(?s).*(ConnectException|HttpConnectTimeoutException).*");
         } finally {
             java.net.ProxySelector.setDefault(jvm);
         }
