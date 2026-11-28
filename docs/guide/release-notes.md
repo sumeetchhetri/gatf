@@ -91,6 +91,7 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 - **seleasy, relative locators:** the direction is case-insensitive (`Above`, `RIGHTOF`). `FindCommand` accepted any case but the runtime matched lower case only, so `Above` silently acted on the anchor itself.
 - **seleasy, parse errors:** a parse error raised with no statement and no line now reports `Error parsing command: <reason>`, where it was a `NullPointerException`.
 - **`--shuffle`:** only files move (UI scripts and API test files); the `@call` statements in a script and the cases in an API file keep their written order, because a later one may depend on an earlier one. The seed line and `--shuffle <seed>` replay are unchanged. See [Shuffle the order](../how-to/filter-and-shard.md#shuffle-the-order).
+- **seleasy, `if` with a robot line first:** a `robot` or scroll-key line as the first statement of an `if` / `else if` body replaced the condition: the element was never looked up and the key was pressed twice. The condition is now checked and the key pressed once, in the body.
 
 ### Δ240g
 
