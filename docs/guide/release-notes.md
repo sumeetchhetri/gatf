@@ -87,6 +87,11 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 - **seleasy, parse errors:** a parse error raised with no statement and no line now reports `Error parsing command: <reason>`, where it was a `NullPointerException`.
 - **`--shuffle`:** only files move (UI scripts, API test files and the cases in each file, as before); the `@call` statements in a script keep their written order, because a later call may depend on an earlier one. The seed line and `--shuffle <seed>` replay are unchanged. See [Shuffle the order](../how-to/filter-and-shard.md#shuffle-the-order).
 
+### Δ240g
+
+- **UI runs, `browserContexts: worker` reuses the browser:** identical scripts now share their worker's browser. Before, every script after the first launched a new one (`replacing a worker browser: this script asks for another browser or other options`), because the key the browser was pooled under was taken after the launch, when Selenium had already written the browser binary it found into the options. On the Δ239 bench shape, 5 scripts make 1 launch where they made 5. See [Browser contexts](../how-to/browser-contexts.md#things-to-know).
+- **UI runs, retries after a miss:** a search that has not found its element yet, or found it not visible yet, tries again after 100 ms and then every 200 ms, where it waited the full sleep granularity (1 s) between tries; `??+` waiting for an element to go and transient-provider lookups poll the same way. Every time limit keeps its length, now measured in wall time from the first miss (time paused in the debugger or spent retrying a found element's web-first check does not count), so a locator that takes over a second per try, such as `image@` or `ocr@`, gets fewer tries within it; `sleep` and `??N` keep their meaning. A check that becomes true 50 ms after a miss now passes about 0.1 s later instead of about 1 s later. See [Explicit waits](../how-to/waits-and-assertions.md#explicit-waits).
+
 ## GATF 5.0.0
 
 The previous major release. Downloads (installers, distribution ZIP, jar and VS Code extension) are on the [5.0.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/5.0.0).

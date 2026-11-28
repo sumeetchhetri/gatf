@@ -1135,6 +1135,9 @@ public abstract class SeleniumTest {
 		return com.gatf.selenium.context.WorkerDrivers.pool(___cxt___);
 	}
 
+	/** Δ240g: this script's pool keys, taken before each launch (see {@link com.gatf.selenium.context.LaunchKeys}). */
+	private final com.gatf.selenium.context.LaunchKeys __launchKeys__ = new com.gatf.selenium.context.LaunchKeys();
+
 	/** H3 (Δ154): the pooling key of the browser {@code bkey} is about to launch (BiDi socket requested first). */
 	private String __workerKey__(String bkey) {
 		Capabilities c = state.driverCaps.get(bkey);
@@ -1158,7 +1161,9 @@ public abstract class SeleniumTest {
 	protected WebDriver __workerDriver__(String bkey) {
 		com.gatf.selenium.context.WorkerPool<WebDriver> p = __workerPool__();
 		if(p == null || CloudDrivers.routesPlainKeys()) return null;   // Δ154/157 merge: a device-cloud session is never pooled (its dashboard name/status is per session)
-		return p.acquire(Thread.currentThread(), this, __workerKey__(bkey), this::__workerOpen__);
+		// Δ240g: the key is taken now, from the options as the script built them, and adopted under unchanged: launching
+		// writes Selenium Manager's resolved binary into them, so a key taken after it never matched the next script's
+		return p.acquire(Thread.currentThread(), this, __launchKeys__.before(bkey, () -> __workerKey__(bkey)), this::__workerOpen__);
 	}
 
 	/**
@@ -1176,7 +1181,7 @@ public abstract class SeleniumTest {
 				== com.gatf.selenium.context.WorkerPool.Trace.BIDI) {
 			cfg.setTraceProtocol("bidi");
 		}
-		p.adopt(Thread.currentThread(), this, __workerKey__(bkey), d, com.gatf.selenium.context.WorkerDrivers.refusal(d), this::__workerOpen__);
+		p.adopt(Thread.currentThread(), this, __launchKeys__.after(bkey, () -> __workerKey__(bkey)), d, com.gatf.selenium.context.WorkerDrivers.refusal(d), this::__workerOpen__);   // Δ240g
 		return d;
 	}
 
@@ -3228,6 +3233,7 @@ public abstract class SeleniumTest {
 			boolean byselsame, String value, String[] values, String action, String oper, String tvalue, String exmsg, boolean noExcep, int timeoutGranularity, boolean isVisible, String testFile, int lineNo, String ... layers) {
 		int counter = 0;
 		WebFirst.Budget assertBudget = null;   // M2: created at the first value mismatch when web-first assertions are on
+		WebFirst.Poll missPoll = null;   // Δ240g: created at the first miss: retries every 100, 200, 200 ... ms, same total wait
 		//timeOutCounter = 10;
 		while(true) {
 			boolean wasPaused = false;
@@ -3236,6 +3242,7 @@ public abstract class SeleniumTest {
 					throw new RuntimeException("Stopped Execution");
 				}
 				if(!wasPaused) {
+					if(missPoll != null) missPoll.pause();   // Δ240g: paused time does not use up the search's wait
 					String relName = testFile.replace(state.basePath, "");
 					if(relName.startsWith(File.separator)) {
 						relName = relName.substring(1);
@@ -3250,6 +3257,7 @@ public abstract class SeleniumTest {
 				}
 			}
 			if(wasPaused) {
+				if(missPoll != null) missPoll.resume();
 				try {
 					BasicFileAttributes attr = Files.readAttributes(Paths.get(testFile), BasicFileAttributes.class);
 					if(attr.lastModifiedTime().compareTo(state.lastModifFileTime)>0) {
@@ -3296,6 +3304,7 @@ public abstract class SeleniumTest {
 									___cxt___, retvals, ___cxt___.getGatfExecutorConfig(), false, null, null);
 								state._dynTstObj.set(dyn);
 								counter = 0;
+								missPoll = null;   // Δ240g: as counter = 0, a full wait for the edited statement
 							} catch (Exception e) {
 								e.printStackTrace();
 							}
@@ -3314,6 +3323,7 @@ public abstract class SeleniumTest {
 				if(assertBudget == null) assertBudget = webFirstBudget();
 				if(assertBudget == null) throw mm;
 				if(!assertBudget.retry()) throw mm.after(assertBudget.elapsed());
+				if(missPoll != null) missPoll.pause();   // Δ240g: found: web-first retries do not use up the search's wait (resumed at the next miss)
 				sleep(Math.min(WebFirst.POLL_MS, Math.max(1, timeoutGranularity)));
 				if(___cxt___.isStopExecSet()) {
 					throw new RuntimeException("Stopped Execution");
@@ -3323,6 +3333,7 @@ public abstract class SeleniumTest {
 				// M2: the element re-rendered between find and read: web-first retries it like a false condition
 				if(assertBudget == null) assertBudget = webFirstBudget();
 				if(assertBudget == null || !assertBudget.retry()) throw se;
+				if(missPoll != null) missPoll.pause();   // Δ240g: as above
 				sleep(Math.min(WebFirst.POLL_MS, Math.max(1, timeoutGranularity)));
 				if(___cxt___.isStopExecSet()) {
 					throw new RuntimeException("Stopped Execution");
@@ -3334,11 +3345,17 @@ public abstract class SeleniumTest {
 			} else {
 				if (el == null) return el;
 			}
-			sleep(timeoutGranularity);
-			if (counter++ >= timeOutCounter) {
+			// Δ240g: was sleep(timeoutGranularity) per miss (1 s), so a check that was false at first passed up to a second
+			// after the page got there; the wait in total is still (timeOutCounter + 1) x granularity (WebFirst.Poll)
+			if(missPoll == null) missPoll = new WebFirst.Poll(WebFirst.Poll.budget(timeOutCounter, timeoutGranularity), timeoutGranularity, Actionability.SYSTEM_CLOCK);
+			long missWait = missPoll.next();
+			if(missWait > 0) sleep(missWait);
+			counter++;
+			if (missWait < 0) {
 				//noExcep is true only for if conditionals --- BEWARE, ifs generally have a small timeout counter value
 				if(!noExcep && ___cxt___.getGatfExecutorConfig().isAutoPauseOnElNotFound())	{
 					counter = 1;
+					missPoll.restart(WebFirst.Poll.budget(timeOutCounter - 1L, timeoutGranularity));   // Δ240g: as counter = 1
 					___cxt___.setPausedLineNo(testFile, lineNo);
 					___cxt___.pauseElSearch();
 				} else {
@@ -3357,6 +3374,7 @@ public abstract class SeleniumTest {
 	protected List<String[]> transientProviderDataWL(WebDriver driver, final SearchContext sc, final List<WebElement> ce, final long timeOutCounter, String relative, final String[] classifier, final String[] by, String subselector, 
 			boolean byselsame, String value, String[] values, String action, String oper, String tvalue, String exmsg, boolean noExcep, int timeoutGranularity, boolean isVisible, String ... layers) {
 		int counter = 0;
+		WebFirst.Poll missPoll = null;
 		while(true) {
 			if(___cxt___.isStopExecSet()) {
 				throw new RuntimeException("Stopped Execution");
@@ -3367,10 +3385,14 @@ public abstract class SeleniumTest {
 			} else {
 				if (el == null) return el;
 			}
-			sleep(timeoutGranularity);
-			if (counter++ == timeOutCounter) {
+			// Δ240g: 100, 200, 200 ... ms between attempts (was the 1 s granularity), same total wait
+			if(missPoll == null) missPoll = new WebFirst.Poll(WebFirst.Poll.budget(timeOutCounter, timeoutGranularity), timeoutGranularity, Actionability.SYSTEM_CLOCK);
+			long missWait = missPoll.next();
+			if(missWait < 0) {
 				break;
 			}
+			sleep(missWait);
+			counter++;
 		}
 		if(!noExcep) throw new RuntimeException(exmsg);
 		return null;
@@ -3431,7 +3453,7 @@ public abstract class SeleniumTest {
 		} else {
 			long start = System.currentTimeMillis();
 			try {
-				(new WebDriverWait(wsc, Duration.ofSeconds(timeOutInSeconds))).until(new Function<WebDriver, Boolean>() {
+				(new WebDriverWait(wsc, Duration.ofSeconds(timeOutInSeconds), Duration.ofMillis(WebFirst.POLL_MS))).until(new Function<WebDriver, Boolean>() {   // Δ240g: polls every 200 ms (Selenium's default: 500 ms)
 					public Boolean apply(WebDriver input) {
 						List<WebElement> ___ce___ = ce;
 						try {

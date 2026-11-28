@@ -39,7 +39,6 @@
     "config:GatfExecutorConfig.testIdAttribute",
     "config:GatfExecutorConfig.strictLocators",
     "config:GatfExecutorConfig.storageState",
-    "config:GatfExecutorConfig.browserContexts",
     "config:GatfExecutorConfig.globalTeardown",
     "config:GatfExecutorConfig.browserApiStorageToken",
     "config:GatfExecutorConfig.browserApiStorageTokenHosts",

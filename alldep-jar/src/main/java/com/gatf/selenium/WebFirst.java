@@ -82,4 +82,76 @@ public final class WebFirst {
 
         public long timeoutMs() { return timeoutMs; }
     }
+
+    /** Δ240g: the first retry after a miss; later ones wait {@link #POLL_MS} (Playwright-style 100, 200, 200, ...). */
+    public static final long FIRST_POLL_MS = 100L;
+
+    /**
+     * Δ240g: the retry cadence of an element search that missed (not found yet, not visible yet, or still present
+     * while waiting for it to go). It used to sleep the script's timeout granularity (1 s) between attempts, so text
+     * that appeared 50 ms after a miss was seen up to a second later. The total wait is unchanged: the legacy loop gave
+     * up after {@code timeOutCounter + 1} sleeps of the granularity ({@link #budget}); now the attempts come every
+     * 100, 200, 200 ... ms (never more often than the granularity allows) until that much wall time has passed since
+     * the first miss, with one last attempt at the deadline. The clock starts at the first {@link #next()}.
+     */
+    public static final class Poll {
+        private final Actionability.Clock clock;
+        private final long capMs;
+        private long budgetMs;
+        private long start = -1;
+        private long pausedAt = -1;
+        private int polls;
+
+        /** @param capMs the longest single wait (the script's granularity), at least 1 ms */
+        public Poll(long budgetMs, long capMs, Actionability.Clock clock) {
+            this.budgetMs = Math.max(0, budgetMs);
+            this.capMs = Math.max(1, capMs);
+            this.clock = clock;
+        }
+
+        /** The legacy loop's total wait: {@code (timeOutCounter + 1) * granularity}; a negative counter counts as 0. */
+        public static long budget(long timeOutCounter, long granularityMs) {
+            return (Math.max(0, timeOutCounter) + 1) * Math.max(1, granularityMs);
+        }
+
+        /** After a miss: how long to wait before the next attempt, or -1 when the budget is spent (the miss is final). */
+        public long next() {
+            resume();
+            long now = clock.now();
+            if (start < 0) start = now;
+            long left = start + budgetMs - now;
+            if (left <= 0) return -1;
+            long step = polls++ == 0 ? FIRST_POLL_MS : POLL_MS;
+            return Math.max(1, Math.min(Math.min(step, capMs), left));
+        }
+
+        /**
+         * Δ240g: stop the clock (a pause on the search, or a web-first retry of a found element): time until
+         * {@link #resume()} does not count against the budget, as the legacy retry counter did not advance then.
+         */
+        public void pause() {
+            if (start >= 0 && pausedAt < 0) pausedAt = clock.now();
+        }
+
+        /** Restart the clock {@link #pause()} stopped; no-op when it is running. */
+        public void resume() {
+            if (pausedAt >= 0) {
+                if (start >= 0) start += clock.now() - pausedAt;
+                pausedAt = -1;
+            }
+        }
+
+        /** A fresh budget from the next miss on (auto-pause on a missing element resumes with a new one). */
+        public void restart(long budgetMs) {
+            this.budgetMs = Math.max(0, budgetMs);
+            start = -1;
+            pausedAt = -1;
+            polls = 0;
+        }
+
+        /** Wall time since the first miss. */
+        public long elapsed() { return start < 0 ? 0 : (pausedAt >= 0 ? pausedAt : clock.now()) - start; }
+
+        public long budgetMs() { return budgetMs; }
+    }
 }

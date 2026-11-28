@@ -95,6 +95,8 @@ These work with or without auto-wait:
 
 `??+` and `??-` look only for the element in the page, not whether it is visible, whatever the word form says. To wait for visibility, check the property: `?? id@banner visible =true`.
 
+A search that has not found its element yet (or, for `??+`, still finds it) looks again after 100 ms and then every 200 ms, so the step goes on within about 0.2 s of the page getting there. The time limit is unchanged. The third number of `timeout` (the sleep granularity, 1000 ms by default) is still the unit of the limit, and a granularity under 200 ms also shortens the interval.
+
 ```sel title="explicit-waits.sel"
 open chrome
 goto https://shop.example.com/search?q=lamp
@@ -123,7 +125,7 @@ goto https://shop.example.com
 
 ### Web-first assertions
 
-Without `webFirstAssertions`, the check runs once, the moment the element is found. If the page updates a few milliseconds later, the check has already failed. With it on, a check whose element is found but whose value is wrong is retried until it passes or `assertTimeout` runs out.
+Without `webFirstAssertions`, the check runs once, the moment the element is found. If the page updates a few milliseconds later, the check has already failed. With it on, a check whose element is found but whose value is wrong is retried every 200 ms until it passes or `assertTimeout` runs out.
 
 The two limits are separate:
 - `??10` bounds the **search** for the element: up to 10 seconds.
