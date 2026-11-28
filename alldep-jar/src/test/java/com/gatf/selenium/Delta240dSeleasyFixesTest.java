@@ -460,6 +460,17 @@ class Delta240dSeleasyFixesTest {
         assertTrue(robot.contains(".keyPress(65);") && !robot.contains(".keyRelease(65);"), robot);
     }
 
+    /** 6.0 (merge): a robot/scroll-key line first in an if body no longer replaces the condition's lookup. */
+    @Test
+    void aRobotLineFirstInAnIfBodyKeepsTheLookup(@TempDir Path tmp) throws Exception {
+        String code = gen(tmp, "ifrobot", "open chrome\ngoto http://127.0.0.1/\nif id@'menu'\n{\n    scrolldown\n}\n");
+        assertTrue(code.contains("evaluate(\"menu\")"), "the if still looks up id@menu");
+        Matcher m = Pattern.compile("\\.keyPress\\(" + java.awt.event.KeyEvent.VK_DOWN + "\\);").matcher(code);
+        int n = 0;
+        while (m.find()) n++;
+        assertEquals(1, n, "the key is pressed once, in the body");
+    }
+
     // ------------------------------------------------------------------ 4. relative directions in any case
 
     static final String[] DIRECTIONS = { "Above", "BELOW", "LeftOf", "RIGHTOF", "nEaR" };

@@ -538,7 +538,9 @@ public class FindCommand extends Command {
                             }
                         }
                     }
-                } else if(c instanceof RobotCommand) {
+                } else if(c instanceof RobotCommand && !noexcep) {
+                	// 6.0: never for an if/elif condition (noexcep): there the child is the body's first statement, and a
+                	// robot or scroll-key line there replaced the lookup (the condition was never checked, the key pressed twice)
                 	return c.javacode();
                 }
             }
