@@ -13,7 +13,7 @@ sidebar_position: 6
 | `--grep RE` (`-g`) | tests whose title matches: `<file> › <name>` for API cases, the script path for UI scripts |
 | `--grep-invert RE` | everything except matching titles (applied after `--grep` and `--tag`) |
 
-`--grep` and `--tag` can be repeated and are combined with OR. A selected API case brings its `relatedTestName` dependencies with it; for chains that capture variables, tag every case of the chain. When nothing matches, the run stops with `No API tests match …` or `No UI scripts match …` and exit code `1`.
+`--grep` and `--tag` can be repeated and are combined with OR. A selected API case brings its `relatedTestName` dependencies with it; for chains that capture variables, tag every case of the chain. When nothing matches, the run stops with `No API tests match …` or `No UI scripts match …` and exit code `2` ("nothing ran"; it was `1` before 6.0).
 
 ```bash
 gatf test --tag smoke
@@ -46,7 +46,7 @@ Running GATF API tests, filter: --last-failed (2 tests)
 - Flaky tests passed on a retry and are not re-run. Neither are warned tests, unless you add `--last-failed=warned`.
 - `gatf-results.json` keeps the whole suite: each re-run test replaces its earlier entry and is marked `"rerun": true`, and the summary is recounted. It is written even with `--reporter none`. `gatf-junit.xml` holds only the re-run tests. The exit code is the re-run's.
 - Without `--env` (or `GATF_ENV`), the re-run uses the environment profile of the earlier run.
-- Nothing failed: it prints `no failed tests in <report>` and exits `0`. No report, or one it cannot read: exit `2`.
+- Nothing failed: it prints `no failed tests in <report>` and exits `0`. No report, or one it cannot read: exit `2`. A failed test the report names that is no longer in the suite (renamed or deleted) is not run; when none of them is left, the run exits `2`.
 - `--grep` and `--tag` narrow the re-run further. `--watch`, `--matrix`, `--changed` and `--focus` can't be combined with it.
 
 In the web console, **Re-run failed** on the Reports view, and on the Execute view after a run ends, makes the same selection from the output folder's `gatf-results.json`. Execute-view runs write that file too. The MCP `run` tool takes `lastFailed: true`.

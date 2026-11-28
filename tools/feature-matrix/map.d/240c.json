@@ -1,0 +1,45 @@
+{
+  "features": [
+    {
+      "id": "console.config.load-never-writes",
+      "kind": "ui-feature",
+      "tests": [
+        "ConfigWriteBackIT#loadingTheProjectNeverWritesTheConfig",
+        "ConfigWriteBackIT#switchingToAnotherConfigNeverWritesEither",
+        "ConfigWriteBackIT#saveStillWritesTheConfig",
+        "ConfigWriteBackIT#aProjectWithNoConfigStillGetsOneCreated"
+      ],
+      "declared": true
+    },
+    { "id": "rest:/configure#generator", "tests": ["ConfigWriteBackIT#theGeneratorConfigIsNotRewrittenOnLoadEither"] },
+    {
+      "id": "cli.config.paths-relative-to-config",
+      "kind": "cli-feature",
+      "tests": [
+        "ConfigPathsCliIT#absoluteRelativeAndBareConfigPathsRunTheSameSuite",
+        "ConfigPathsCliIT#aTestDirOnlyUnderTheWorkingDirectoryStillRunsWithANote",
+        "ConfigPathsTest"
+      ],
+      "declared": true
+    },
+    {
+      "id": "cli.validate-sel.bare-name-in-workdir",
+      "kind": "cli-feature",
+      "tests": ["ConfigPathsCliIT#validateSelReadsABareNameFromTheGivenWorkdir"],
+      "declared": true
+    },
+    {
+      "id": "cli.exit.no-test-matched-exits-2",
+      "kind": "cli-feature",
+      "tests": [
+        "ConfigPathsCliIT#aFilterThatMatchesNoTestExitsTwo",
+        "ConfigPathsCliIT#anEmptyShardStaysGreenWithALine",
+        "ConfigPathsCliIT#lastFailedExitsZeroWithNothingFailedAndTwoWhenItsTestsAreGone",
+        "GatfCliIT#testRejectsAnInvalidGrepAndExitsTwoWhenNothingMatches",
+        "BrowserStartFailureCliIT#aRunThatExecutesNothingExitsTwo",
+        "MatrixCliIT#aFilterThatMatchesNoTestInAnyRowExitsTwo"
+      ],
+      "declared": true
+    }
+  ]
+}

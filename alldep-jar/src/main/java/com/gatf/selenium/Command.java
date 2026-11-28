@@ -1885,11 +1885,17 @@ public class Command {
     }
 
     public static String validateSel(String[] args, String className, boolean testExecution) throws Exception {
-        GatfExecutorConfig config = getConfig(args.length>2?args[2].trim():(new File(args.length>3?args[3].trim():"/workdir", "gatf-config.json").exists()?"gatf-config.json":"gatf-config.xml"), args.length>3?args[3].trim():"/workdir");
+        // Δ240c: one workdir for the config and a bare script name (the name was always read from /workdir); a config's
+        // unset/relative base paths resolve against the config file's folder, as for gatf test / -executor / -selenium
+        String vsWorkdir = args.length>3 && !args[3].trim().isEmpty() ? args[3].trim() : "/workdir";
+        String vsCfgName = args.length>2 && !args[2].trim().isEmpty() ? args[2].trim() : (new File(vsWorkdir, "gatf-config.json").exists()?"gatf-config.json":"gatf-config.xml");
+        File vsCfg = new File(vsCfgName).isAbsolute() || (!new File(vsWorkdir, vsCfgName).exists() && new File(vsCfgName).exists()) ? new File(vsCfgName) : new File(vsWorkdir, vsCfgName);   // the workdir's config first
+        GatfExecutorConfig config = getConfig(vsCfg.getPath(), vsCfg.getAbsoluteFile().getParent());
         if(config==null) {   // Δ163o: was an NPE on the next line
-            throw new IllegalArgumentException("no gatf-config.json / gatf-config.xml found in " + (args.length>3?args[3].trim():"/workdir")
+            throw new IllegalArgumentException("no gatf-config.json / gatf-config.xml found in " + vsWorkdir + " (looked for " + vsCfg.getPath() + ")"
                     + "; use -validate-sel <file> [<config> [<workdir>]] (the workdir defaults to /workdir)");
         }
+        com.gatf.executor.core.ConfigPaths.anchor(config, vsCfg.getAbsoluteFile().getParentFile(), new File(vsWorkdir), null);
         config.setSeleniumLoggerPreferences("browser(OFF),client(OFF),driver(OFF),performance(OFF),profiler(OFF),server(OFF)");
         for (SeleniumDriverConfig selConf : config.getSeleniumDriverConfigs())
         {
@@ -1923,8 +1929,8 @@ public class Command {
         c.validateAndInit(true, false);   // Δ163h: validating never cleans the out dir
         c.getWorkflowContextHandler().initializeSuiteContext(1);
         
-        if(args[1].indexOf(File.separator)==-1) {
-        	args[1] = "/workdir/"+args[1];
+        if(args[1].indexOf(File.separator)==-1 && args[1].indexOf('/')==-1) {
+        	args[1] = new File(vsWorkdir, args[1]).getPath();   // Δ240c: the given workdir (was always /workdir)
         }
     	
         Object[] retvals = new Object[5];

@@ -103,10 +103,6 @@ The folder you started `gatf ui` from (its working directory, not the project fo
 
 The request came from another origin, or with a `Host` name that isn't this machine. The response says which. See [Share the web console safely](../how-to/share-the-web-console.md).
 
-### The console changed my `gatf-config.json`
-
-When the console loads the project (open it in a browser) and when you save in the Config view, it writes the full config back with every default filled in. Keep a copy if you want a minimal file.
-
 ### A run of another config does not show in Reports
 
 The console lists the reports of the config it serves (`gatf-config.json` in its folder). Open other runs' traces with **◫ Trace Viewer** and the file picker.

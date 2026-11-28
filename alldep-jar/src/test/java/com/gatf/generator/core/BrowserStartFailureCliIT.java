@@ -133,6 +133,6 @@ class BrowserStartFailureCliIT {
         assertThat(r.exit).as("%s%n%s", r.out, r.err).isEqualTo(2);
         assertThat(r.out).contains("No tests were executed.").contains("Exit 2");
         Run grep = cli(PROJECT.resolve("empty").toFile(), Map.of(), "test", "gatf-config.json", "--grep", "matches-nothing");
-        assertThat(grep.exit).as("a filter that matches nothing aborts the run: still 1%n%s", grep.out).isEqualTo(1);
+        assertThat(grep.exit).as("Δ240c: a filter that matches nothing is \"nothing ran\": 2%n%s", grep.out).isEqualTo(2);
     }
 }

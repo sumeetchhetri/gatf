@@ -143,6 +143,8 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
     private Integer numConcurrentExecutions;
 
     private String configFile;
+
+    private String cliWorkDir;   // Δ240c: set by main() (-executor / -selenium / gatf test) only
     
     private boolean httpCompressionEnabled;
     
@@ -290,6 +292,10 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
 
     public void setNumConcurrentExecutions(Integer numConcurrentExecutions) {
         this.numConcurrentExecutions = numConcurrentExecutions;
+    }
+
+    public void setCliWorkDir(String cliWorkDir) {   // Δ240c
+        this.cliWorkDir = cliWorkDir;
     }
 
     public void setConfigFile(String configFile) {
@@ -500,9 +506,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
 
         if (configFile != null) {
             try {
-                File resource = null;
-                File basePath = new File(testCasesBasePath);
-                resource = new File(basePath, configFile);
+                File resource = ConfigPaths.locate(configFile, testCasesBasePath);   // Δ240c: an absolute config path is used as-is
                 if (resource.exists()) {
                 	if(configFile.trim().endsWith(".xml")) {
 	                    configuration = WorkflowContextHandler.XOM.readValue(resource, GatfExecutorConfig.class);
@@ -511,6 +515,11 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                 	} else {
                 		throw new RuntimeException("Invalid Config file, please provide either an xml or a json config file");
                 	}
+
+                    if (cliWorkDir != null) {   // Δ240c: CLI runs resolve unset/relative base paths against the config's folder
+                        ConfigPaths.anchor(configuration, resource.getAbsoluteFile().getParentFile(),
+                                new File(configFile.trim()).isAbsolute() ? null : new File(cliWorkDir), com.gatf.log.GatfLogging.out());   // no working-dir fallback for an absolute path
+                    }
 
                     if (configuration.getTestCasesBasePath() == null)
                         configuration.setTestCasesBasePath(testCasesBasePath);
@@ -760,7 +769,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                 }
             }
             if (keep.isEmpty()) {
-                throw new RuntimeException("No UI scripts match " + TestFilter.active().describe());
+                throw new NoTestMatchedException("No UI scripts match " + TestFilter.active().describe());   // Δ240c: exit 2
             }
             configuration.setSeleniumScripts(keep.toArray(new String[keep.size()]));
         }
@@ -1647,7 +1656,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                     tc -> TestFilter.apiTitle(tc.getSourcefileName(), tc.getName(), tc.getDescription()),
                     TestCase::getName, TestCase::getRelatedTestName);
             if (allTestCases.isEmpty()) {
-                throw new RuntimeException("No API tests match " + TestFilter.active().describe());
+                throw new NoTestMatchedException("No API tests match " + TestFilter.active().describe());   // Δ240c: exit 2
             }
             Set<String> keptFiles = new HashSet<String>();
             for (TestCase tc : allTestCases) keptFiles.add(tc.getSourcefileName());
@@ -2545,6 +2554,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
 			}
             mojo.setTestCasesBasePath(cwd);
             mojo.setOutFilesBasePath(cwd);
+            mojo.setCliWorkDir(cwd);   // Δ240c
             mojo.execute();
         } else if (args.length > 1 && args[0].startsWith("-selenium") && !args[1].trim().isEmpty()) {
             GatfTestCaseExecutorUtil mojo = new GatfTestCaseExecutorUtil();
@@ -2566,6 +2576,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
 			}
             mojo.setTestCasesBasePath(cwd);
             mojo.setOutFilesBasePath(cwd);
+            mojo.setCliWorkDir(cwd);   // Δ240c
             mojo.execute();
         }
         else if(args.length>3 && args[0].equals("-configtool") && !args[1].trim().isEmpty() 

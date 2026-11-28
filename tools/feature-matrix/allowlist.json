@@ -144,7 +144,6 @@
     "rest:/api#reports",
     "rest:/api#testfiles",
     "rest:/api#coverage",
-    "rest:/configure#generator",
     "rest:/crawl#start",
     "rest:/crawl#status",
     "rest:/crawl#stop",
