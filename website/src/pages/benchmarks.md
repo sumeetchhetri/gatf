@@ -36,24 +36,27 @@ Each tool runs the way its users run it by default, so the pairs differ in these
 
 <!-- bench:table:start -->
 
-**container, indicative.** Run 2026-11-27T07:24:59Z · 5 timed runs per tool after one untimed warm-up · medians.
+**this machine.** Run 2026-11-28T09:51:32Z · 5 timed runs per tool after one untimed warm-up · medians.
 
-**Machine:** Intel(R) Xeon(R) Processor @ 2.30GHz × 2 · 8 GB · Linux 6.18.44-fc-v880 x64
+**Machine:** Apple M5 Max × 18 · 48 GB · Darwin 27.2.0 arm64
 
-**Versions:** GATF 6.0 · Java openjdk 21.0.13.1 · Node v22.23.5 · Chrome Google Chrome for Testing 153.0.8010.12 · Playwright 1.65.1 · newman 6.2.3 · k6 n/a · wperfk 0.1-alpha [epoll]
+**Versions:** GATF 6.0 · Java openjdk 25 · Node v25.2.1 · Chrome Google Chrome 158.0.8127.37 · Playwright 1.65.1 · newman 6.2.3 · k6 k6 v2.4.0 (commit/devel, go1.27.4, darwin/arm64) · wperfk 0.1-alpha [kqueue]
 
 **Workload:** UI: 5 tests (sign in, add 3 items, check the counter), headless Chrome, serial, trace off; API: 500 requests (half GET with 2 value checks, half POST with 2 value checks), serial; Load: GET /api/health, 10 connections / VUs, 15 s, no rate limit; all against one Node fixture app on 127.0.0.1, on the same machine as the tools
 
 | Suite | Tool | Metric | Median | Min – max | Valid runs | Note |
 |---|---|---|---|---|---|---|
-| UI, 5 tests | GATF | wall clock, whole run | — | — | 0/5 | warm-up failed: exit 1, 0/5 passed: chromedriver 147.0.7727.24 does not match Chrome 153.0.8010.12; set BENCH_CHROMEDRIVER to a matching driver |
-| UI, 5 tests | Playwright | wall clock, whole run | 3208.9 ms | 3058.7 ms – 3300 ms | 5/5 |  |
-| API, 500 requests | GATF | wall clock, whole run | 2618 ms | 2569.6 ms – 2789.9 ms | 5/5 |  |
-| API, 500 requests | newman | wall clock, whole run | 5882.6 ms | 5698.5 ms – 6114 ms | 5/5 |  |
-| Load, 10 connections × 15 s | GATF (wperfk) | throughput | 33938.1 req/s | 33081.6 req/s – 34669 req/s | 5/5 |  |
-| Load, 10 connections × 15 s | GATF (wperfk) | latency p50 | 0.3 ms | 0.3 ms – 0.3 ms | 5/5 |  |
-| Load, 10 connections × 15 s | GATF (wperfk) | latency p99 | 0.6 ms | 0.6 ms – 0.6 ms | 5/5 |  |
-| Load, 10 connections × 15 s | k6 | throughput | — | — | 0/5 | k6 not found (k6); install it or set BENCH_K6 |
+| UI, 5 tests | GATF | wall clock, whole run | 7854.2 ms | 7732.3 ms – 8017.9 ms | 5/5 |  |
+| UI, 5 tests | GATF (browserContexts: worker) | wall clock, whole run | 5239.8 ms | 5191.8 ms – 5329.7 ms | 5/5 |  |
+| UI, 5 tests | Playwright | wall clock, whole run | 2312.1 ms | 2214.9 ms – 2362.2 ms | 5/5 |  |
+| API, 500 requests | GATF | wall clock, whole run | 1121.9 ms | 989.4 ms – 1136.8 ms | 5/5 |  |
+| API, 500 requests | newman | wall clock, whole run | 5382.4 ms | 5315.3 ms – 5467.3 ms | 5/5 |  |
+| Load, 10 connections × 15 s | GATF (wperfk) | throughput | 146027.8 req/s | 145449.4 req/s – 147334.6 req/s | 5/5 |  |
+| Load, 10 connections × 15 s | GATF (wperfk) | latency p50 | 0.1 ms | 0.1 ms – 0.1 ms | 5/5 |  |
+| Load, 10 connections × 15 s | GATF (wperfk) | latency p99 | 0.1 ms | 0.1 ms – 0.1 ms | 5/5 |  |
+| Load, 10 connections × 15 s | k6 | throughput | 100158.2 req/s | 92432.9 req/s – 103958.9 req/s | 5/5 |  |
+| Load, 10 connections × 15 s | k6 | latency p50 | 0.1 ms | 0.1 ms – 0.1 ms | 5/5 |  |
+| Load, 10 connections × 15 s | k6 | latency p99 | 0.2 ms | 0.2 ms – 0.2 ms | 5/5 |  |
 
 <!-- bench:table:end -->
 
