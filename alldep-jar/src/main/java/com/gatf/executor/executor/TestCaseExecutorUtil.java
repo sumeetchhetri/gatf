@@ -361,6 +361,10 @@ public class TestCaseExecutorUtil {
 			{
 				String[] authParams = context.getGatfExecutorConfig().getAuthParamDetails();
 				List<Map<String, String>> testDataLst = context.getProviderTestDataMap(context.getGatfExecutorConfig().getAuthDataProvider());
+				// Δ240e: a disabled (or empty) provider fails the auth case with a reason, not an IndexOutOfBoundsException
+				String authRowsProblem = AuthRows.problem(context.getGatfExecutorConfig().getAuthDataProvider(),
+						context.disabledProviderMessage(context.getGatfExecutorConfig().getAuthDataProvider()), testDataLst);
+				if(authRowsProblem!=null) throw new AssertionError(authRowsProblem);
 				String userVal = null, passwordVal = null;
 				if(testDataLst.size()>=testCase.getSimulationNumber()) {
 					int index = testCase.getSimulationNumber();

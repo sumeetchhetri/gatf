@@ -32,7 +32,7 @@ import com.gatf.imports.Importers;
 final class ImportCli {
 
     static final String USAGE = "gatf import <" + String.join("|", Importers.TYPES) + "> <file|-> [-o <out-file>] "
-            + "[--name <suite>] [--filter <url-regex>] [--negative] [--force]\n"
+            + "[--name <suite>] [--filter <regex>] [--negative] [--force]\n"
             + "          postman: [--env <environment.json>] (a Postman environment export; its values join the collection variables)\n"
             + "          flow (a run's network.har → load test): [--users N] [--duration S] [--rate R] [--engine wperfk|vegeta|autocannon|wrk|wrk2] (default wperfk)";
 
@@ -88,7 +88,7 @@ final class ImportCli {
                 // OA2: cases point at the spec (relative to the .xml) so responses are contract-checked at run time
                 File xml = resolve(cwd, outFile != null ? outFile : Importers.safeName(name) + ".xml").getAbsoluteFile();
                 String specRef = specFile == null ? null : relative(xml.getParentFile(), specFile);
-                r = Importers.importOpenApi(source, name, baseDir, specRef, negative);
+                r = Importers.importOpenApi(source, name, baseDir, specRef, negative, null, filter);   // Δ240e: --filter
                 if (xml.isFile()) {
                     try {
                         java.util.List<com.gatf.executor.core.TestCase> old = WorkflowContextHandler.XOM.readValue(xml,

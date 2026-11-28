@@ -34,14 +34,19 @@ import com.gatf.executor.report.TestCaseReport.TestStatus;
  */
 public class PerformanceTestCaseExecutor implements TestCaseExecutor {
 
+	/** Δ240e: the message of the failed report a case gets when its first run produced no report. */
+	static final String NO_FIRST_RUN = "performance run: the first run produced no report";
+
 	public List<TestCaseReport> execute(TestCase testCase, TestCaseExecutorUtil testCaseExecutorUtil) {
 	
-		WorkflowContextHandler workflowContextHandler = testCaseExecutorUtil.getContext().getWorkflowContextHandler();
-		
-		SingleTestCaseExecutor singleTestCaseExecutor = new SingleTestCaseExecutor();
-		List<TestCaseReport> reports = singleTestCaseExecutor.execute(testCase, testCaseExecutorUtil);
+		List<TestCaseReport> reports = firstRun(testCase, testCaseExecutorUtil);
 		
 		TestCaseReport testCaseReport = reports==null || reports.isEmpty() ? null : reports.get(0);
+		if(testCaseReport==null) {
+			// Δ240e: was a NullPointerException (reports.add / testCaseReport.setNumberOfRuns), so the case was in no report
+			return com.gatf.executor.dataprovider.ProviderEnablement.failedReport(testCase, NO_FIRST_RUN);
+		}
+		WorkflowContextHandler workflowContextHandler = testCaseExecutorUtil.getContext().getWorkflowContextHandler();
 		reports.add(new TestCaseReport(testCaseReport));
 		
 		testCaseReport.setNumberOfRuns(1);
@@ -53,6 +58,7 @@ public class PerformanceTestCaseExecutor implements TestCaseExecutor {
 		}
 		
 		List<CompletableFuture<TestCaseReport>> futures = new ArrayList<CompletableFuture<TestCaseReport>>();
+		List<Integer> runs = new ArrayList<Integer>();   // Δ240e: the run number of each future (a run whose setup failed has none)
 		for (int i = 0; i < testCase.getNumberOfExecutions(); i++) {
 			
 				testCaseReport.setNumberOfRuns(testCaseReport.getNumberOfRuns()+1);
@@ -82,10 +88,12 @@ public class PerformanceTestCaseExecutor implements TestCaseExecutor {
 			
 			CompletableFuture<TestCaseReport> CompletableFuture = testCaseExecutorUtil.executeTestCase(testCaseCopy, testCaseReportCopy);
 			futures.add(CompletableFuture);
+			runs.add(i);
 		}
 		
-		for(int i = 0; i < testCase.getNumberOfExecutions(); i++) {
-			CompletableFuture<TestCaseReport> CompletableFuture = futures.get(i);
+		for(int k = 0; k < futures.size(); k++) {   // Δ240e: was 0..numberOfExecutions, an IndexOutOfBounds after a failed setup
+			int i = runs.get(k);
+			CompletableFuture<TestCaseReport> CompletableFuture = futures.get(k);
 			try {
 				TestCaseReport tc = CompletableFuture.get();
 				testCaseReport.setExecutionTime(testCaseReport.getExecutionTime() + tc.getExecutionTime());
@@ -101,5 +109,10 @@ public class PerformanceTestCaseExecutor implements TestCaseExecutor {
 		
 		testCaseReport.setAverageExecutionTime(testCaseReport.getExecutionTime()/testCaseReport.getNumberOfRuns());
 		return reports;
+	}
+
+	/** Δ240e: the first (timed) run; a seam so the no-report path is testable without an HTTP server. */
+	List<TestCaseReport> firstRun(TestCase testCase, TestCaseExecutorUtil testCaseExecutorUtil) {
+		return new SingleTestCaseExecutor().execute(testCase, testCaseExecutorUtil);
 	}
 }

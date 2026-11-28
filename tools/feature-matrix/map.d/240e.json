@@ -1,0 +1,10 @@
+{
+  "features": [
+    { "id": "config:GatfExecutorConfig.authDataProvider", "tests": ["AuthProviderDisabledIT#theAuthCaseFailsWithTheDisabledProviderMessage", "ExecutorGuardsTest#aDisabledAuthProviderSaysSo"] },
+    { "id": "flag:import:--filter", "tests": ["ImportFilterCliTest#openapiAppliesTheFilter", "ImportFilterCliTest#swaggerAppliesTheFilter", "ImportFilterCliTest#jmeterAppliesTheFilter", "ImportFilterCliTest#playwrightFiltersOnTheTestTitle"] },
+    { "id": "importer:openapi", "tests": ["ImportFilterCliTest#openapiAppliesTheFilter"] },
+    { "id": "importer:jmeter", "tests": ["ImportFilterCliTest#jmeterAppliesTheFilter"] },
+    { "id": "importer:playwright", "tests": ["ImportFilterCliTest#playwrightFiltersOnTheTestTitle"] },
+    { "id": "cli:merge-reports", "tests": ["ReportMergerErrorsTest#aBrowserStartFailureStaysAJunitErrorAfterTheMerge", "ReportMergerErrorsTest#theShuffleSeedIsKeptWhenEveryShardHasTheSameOne", "ReportMergerErrorsTest#differentSeedsAreListedPerShard"] }
+  ]
+}

@@ -108,7 +108,7 @@ public final class ReportMerger {
             if (s.traces > 0) out.println("  Traces: " + (s.traces - s.tracesUnavailable) + " linked, " + s.tracesUnavailable
                     + " unavailable: " + new File(dest, TRACES_PAGE).getAbsolutePath());
             for (String w : s.warnings) out.println("  warning: " + w);
-            return s.failed > 0 || s.junitFailures > 0 ? 1 : 0;
+            return s.failed > 0 || s.junitFailures > 0 || s.junitErrors > 0 ? 1 : 0;
         } catch (IllegalArgumentException | IOException e) {
             err.println("gatf merge-reports: " + e.getMessage());
             return 1;
@@ -126,6 +126,8 @@ public final class ReportMerger {
         public long durationMs, workers;
         /** Failures in the merged JUnit XML (covers shards that wrote JUnit only). */
         public int junitFailures;
+        /** Δ240e: errors in the merged JUnit XML (Δ230's {@code <error type="BrowserStartFailure">}), apart from failures. */
+        public int junitErrors;
         /** H8: distributed traces listed / without a usable link (missing, oversized, checksum, rejected). */
         public int traces, tracesUnavailable;
         public final List<String> warnings = new ArrayList<String>();
@@ -262,6 +264,19 @@ public final class ReportMerger {
             if (env != null) envs.add(String.valueOf(env));
         }
         if (!envs.isEmpty()) summary.put("env", String.join(",", envs));
+        // Δ240e: Δ236's --shuffle seed: kept when every shard ran with the same one, else each shard's seed by shard name
+        Map<String, Object> seeds = new LinkedHashMap<String, Object>();
+        boolean anySeed = false;
+        for (int i = 0; i < results.size(); i++) {
+            // a shard without gatf-results.json has no known seed: it counts as a different one
+            Object seed = results.get(i) == null ? null : sub(results.get(i), "summary").get("shuffleSeed");
+            anySeed |= seed != null;
+            seeds.put(names.get(i), seed);
+        }
+        if (anySeed) {
+            if (new java.util.HashSet<Object>(seeds.values()).size() == 1) summary.put("shuffleSeed", seeds.values().iterator().next());
+            else summary.put("shuffleSeeds", seeds);
+        }
         if (summaryExtras != null) summary.putAll(summaryExtras);   // Δ175
         Map<String, Object> merged = new LinkedHashMap<String, Object>();
         merged.put("summary", summary);
@@ -289,6 +304,8 @@ public final class ReportMerger {
             Files.write(new File(dest, "gatf-junit.xml").toPath(), xml.getBytes(StandardCharsets.UTF_8));
             java.util.regex.Matcher m = java.util.regex.Pattern.compile("<testsuites[^>]*\\sfailures=\"(\\d+)\"").matcher(xml);
             if (m.find()) s.junitFailures = Integer.parseInt(m.group(1));
+            m = java.util.regex.Pattern.compile("<testsuites[^>]*\\serrors=\"(\\d+)\"").matcher(xml);   // Δ240e
+            if (m.find()) s.junitErrors = Integer.parseInt(m.group(1));
         }
 
         // 3b) H8: distributed traces of every input, linked to the shard copies
@@ -565,9 +582,9 @@ public final class ReportMerger {
                     }
                 }
             }
-            int tests = 0, failures = 0, skipped = 0;
+            int tests = 0, failures = 0, skipped = 0, errors = 0;
             for (Element s : suites.values()) {
-                int t = 0, fl = 0, sk = 0;
+                int t = 0, fl = 0, sk = 0, er = 0;
                 double time = 0;
                 for (Node c = s.getFirstChild(); c != null; c = c.getNextSibling()) {
                     if (!(c instanceof Element) || !"testcase".equals(c.getNodeName())) continue;   // Δ175: <properties> is not a case
@@ -575,22 +592,26 @@ public final class ReportMerger {
                     t++;
                     time += dbl(tc.getAttribute("time"));
                     int sev = junitSeverity(tc);
-                    if (sev == 3) fl++;
+                    if (sev == 3 && isJunitError(tc)) er++;   // Δ240e: an <error> (Δ230) is counted apart, as CiReports does
+                    else if (sev == 3) fl++;
                     else if (sev == 0) sk++;
                 }
                 s.setAttribute("tests", String.valueOf(t));
                 s.setAttribute("failures", String.valueOf(fl));
+                if (er > 0) s.setAttribute("errors", String.valueOf(er));   // Δ240e: only when there are any
                 s.setAttribute("skipped", String.valueOf(sk));
                 s.setAttribute("time", String.format(Locale.ROOT, "%.3f", time));
                 tests += t;
                 failures += fl;
                 skipped += sk;
+                errors += er;
             }
             root.setAttribute("tests", String.valueOf(tests));
             root.setAttribute("failures", String.valueOf(failures));
+            if (errors > 0) root.setAttribute("errors", String.valueOf(errors));   // Δ240e
             root.setAttribute("skipped", String.valueOf(skipped));
             root.setAttribute("time", String.format(Locale.ROOT, "%.3f", wall));
-            javax.xml.transform.Transformer tr = TransformerFactory.newDefaultInstance().newTransformer(); // JDK's, not Saxon 9.1 (needs saxon-dom for DOMSource)
+            javax.xml.transform.Transformer tr = TransformerFactory.newDefaultInstance().newTransformer(); // the JDK's own transformer
             tr.setOutputProperty(OutputKeys.INDENT, "yes");
             tr.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
             StringWriter w = new StringWriter();
@@ -654,6 +675,11 @@ public final class ReportMerger {
                 return FileVisitResult.CONTINUE;
             }
         });
+    }
+
+    /** Δ240e: an {@code <error>} and no {@code <failure>}: JUnit's "errors", not "failures". */
+    private static boolean isJunitError(Element tc) {
+        return tc.getElementsByTagName("error").getLength() > 0 && tc.getElementsByTagName("failure").getLength() == 0;
     }
 
     /** failure/error 3, flakyFailure 2, pass 1, skipped 0. */

@@ -36,7 +36,8 @@ public final class Importers {
     private Importers() {}
 
     /**
-     * @param filter har / flow only: optional regex on the request URL
+     * @param filter optional regex: a find on the full request URL (on the test title, describe titles joined by
+     *        {@code " / "}, for playwright); only matches are imported, the rest are counted in the {@code filtered} stat
      * @throws IllegalArgumentException unknown type, unreadable source, or nothing importable (Δ189: an
      *         {@link ImportException} for anything about the source itself)
      */
@@ -68,9 +69,9 @@ public final class Importers {
             String postmanEnv) throws Exception {
         switch (t) {
             case "playwright":
-                return new PlaywrightImporter().importSource(source, suite);
+                return new PlaywrightImporter(filter).importSource(source, suite);   // Δ240e: --filter on the test title
             case "jmeter": {
-                ImportResult res = new JMeterImporter().importSource(source, suite);
+                ImportResult res = new JMeterImporter(filter).importSource(source, suite);   // Δ240e: --filter was ignored
                 if (res.testCases.isEmpty()) {   // Δ189: like the other API importers, an empty result is an error
                     throw new ImportException("nothing to import: the plan has no enabled HTTP sampler"
                             + (res.unsupported.isEmpty() ? "" : " (" + res.unsupported.get(0).construct + ": " + res.unsupported.get(0).reason + ")"));
@@ -78,7 +79,7 @@ public final class Importers {
                 return res;
             }
             case "openapi": case "swagger":
-                return new OpenApiImporter(baseDir).importSource(source, suite);
+                return new OpenApiImporter(baseDir).filter(filter).importSource(source, suite);   // Δ240e: --filter was ignored
             case FlowToLoad.TYPE:   // M17: a run's network.har → a load test of the same flow (default load settings)
                 return FlowToLoad.convert(source, suite, filter, null);
             default: {               // curl | postman | har
@@ -107,20 +108,31 @@ public final class Importers {
 
     /** Δ240: {@code --filter} for curl and postman, applied as {@link HarImporter} does (a regex find on the request URL). */
     static List<ApiRequest> filtered(List<ApiRequest> reqs, String filter, ImportResult res) {
-        if (filter == null || filter.isBlank()) return reqs;
-        java.util.regex.Pattern p;
-        try {
-            p = java.util.regex.Pattern.compile(filter);
-        } catch (java.util.regex.PatternSyntaxException e) {
-            throw new ImportException("--filter is not a valid regular expression: " + e.getDescription());
-        }
+        return filtered(reqs, filter, res, null);
+    }
+
+    /** Δ240e: as above; {@code defaultBase} (nullable) stands in front of a request without a base URL (OpenAPI's server origin). */
+    static List<ApiRequest> filtered(List<ApiRequest> reqs, String filter, ImportResult res, String defaultBase) {
+        java.util.regex.Pattern p = filterPattern(filter);
+        if (p == null) return reqs;
         List<ApiRequest> keep = new ArrayList<ApiRequest>();
         for (ApiRequest r : reqs) {
             String u = r.fullUrl != null ? r.fullUrl : (r.baseUrl == null ? "" : r.baseUrl) + (r.url == null ? "" : r.url);
+            if (defaultBase != null && r.baseUrl == null && !u.matches("(?i)^https?://.*")) u = defaultBase + u;   // Δ240e
             if (p.matcher(u).find()) keep.add(r);
         }
         if (keep.size() < reqs.size()) res.stat("filtered", reqs.size() - keep.size());
         return keep;
+    }
+
+    /** Δ240e: {@code --filter} compiled once for every importer; null for no filter. */
+    static java.util.regex.Pattern filterPattern(String filter) {
+        if (filter == null || filter.isBlank()) return null;
+        try {
+            return java.util.regex.Pattern.compile(filter);
+        } catch (java.util.regex.PatternSyntaxException e) {
+            throw new ImportException("--filter is not a valid regular expression: " + e.getDescription());
+        }
     }
 
     /**
@@ -235,7 +247,13 @@ public final class Importers {
     /** {@link #importOpenApi} for an uploaded bundle: relative-file {@code $ref}s may not leave {@code confineTo}. */
     public static ImportResult importOpenApi(String source, String suite, java.io.File baseDir, String specRef, boolean negative,
             java.io.File confineTo) throws Exception {
-        return finish("openapi", () -> new OpenApiImporter(baseDir, specRef, negative).confineRefsTo(confineTo).importSource(source, suite));
+        return importOpenApi(source, suite, baseDir, specRef, negative, confineTo, null);
+    }
+
+    /** Δ240e: as above, with {@code gatf import --filter} (a regex find on each operation's full URL; null = all). */
+    public static ImportResult importOpenApi(String source, String suite, java.io.File baseDir, String specRef, boolean negative,
+            java.io.File confineTo, String filter) throws Exception {
+        return finish("openapi", () -> new OpenApiImporter(baseDir, specRef, negative).confineRefsTo(confineTo).filter(filter).importSource(source, suite));
     }
 
     /** OA2 — operation pointer → fingerprint of already generated cases (for the drift list on re-import). */

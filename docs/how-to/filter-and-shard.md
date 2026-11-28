@@ -107,7 +107,7 @@ Merged 2 report dir(s) into /home/you/project/out/merged
   4 tests: 4 passed, 0 failed, 0 flaky, 0 skipped
 ```
 
-The merged folder has `gatf-results.json`, `gatf-junit.xml`, an `index.html` the console opens, and each shard's reports under `shard-<i>-of-<n>/`. A shard that gets no files runs nothing and exits `0`, but writes no results, so `merge-reports` refuses its folder: leave such folders out of the merge.
+The merged folder has `gatf-results.json`, `gatf-junit.xml`, an `index.html` the console opens, and each shard's reports under `shard-<i>-of-<n>/`. A script whose browser did not start stays a JUnit error after the merge (`errors="…"` on its suite, apart from `failures`), and a shuffled run's seed is kept as `summary.shuffleSeed` when every shard used the same one; otherwise `summary.shuffleSeeds` lists each shard's seed by shard name. A shard that gets no files runs nothing and exits `0`, but writes no results, so `merge-reports` refuses its folder: leave such folders out of the merge.
 
 ## Only what a change touches
 

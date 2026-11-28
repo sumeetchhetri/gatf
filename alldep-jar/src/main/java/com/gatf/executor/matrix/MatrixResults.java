@@ -177,8 +177,7 @@ public final class MatrixResults {
             p.setAttribute("value", r.id);
             props.appendChild(p);
         }
-        // the JDK's own transformer: with Saxon 9.1 on the classpath newInstance() returns Saxon, whose setAttribute
-        // rejects ACCESS_EXTERNAL_* (and whose DOMSource needs saxon-dom), so the tagging silently did nothing
+        // the JDK's own transformer (newDefaultInstance), whatever else is on the classpath: it supports ACCESS_EXTERNAL_*
         TransformerFactory tf = TransformerFactory.newDefaultInstance();
         tf.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
         tf.setAttribute(XMLConstants.ACCESS_EXTERNAL_STYLESHEET, "");

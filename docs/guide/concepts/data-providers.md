@@ -63,7 +63,24 @@ A case uses a provider with `repeatScenarioProviderName`, and the row's values a
 </TestCases>
 ```
 
-The case is sent twice, once for `alice` and once for `bob`. On the console each extra row is listed as `retry #1`, `retry #2`, …. File providers read `csv`, `xls`, `xlsx`, `xml` and `json`; the path is looked up under `testCaseDir` first, then the project folder.
+The case is sent twice, once for `alice` and once for `bob`. The report has one entry per row; the console summary, `gatf-junit.xml` and `gatf-results.json` have one test, failed when any row failed (with the first failing row's error). A case named by this case's `relatedTestName` runs once per row too, and is reported the same way.
+
+For a few fixed rows, list them on the case itself with `repeatScenarios` (no provider needed); `logicalValidations` are checked with each row's values:
+
+```json title="tests/roles.json"
+[
+  {
+    "name": "Role page per row",
+    "url": "api/roles/${role}",
+    "method": "GET",
+    "expectedResCode": 200,
+    "repeatScenarios": [{ "role": "editor" }, { "role": "viewer" }],
+    "logicalValidations": ["$role != \"\""]
+  }
+]
+```
+
+File providers read `csv`, `xls`, `xlsx`, `xml` and `json`; the path is looked up under `testCaseDir` first, then the project folder.
 
 ## Other providers
 

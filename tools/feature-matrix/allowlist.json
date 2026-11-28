@@ -34,7 +34,6 @@
     "config:GatfExecutorConfig.httpConnectionTimeout",
     "config:GatfExecutorConfig.httpRequestTimeout",
     "config:GatfExecutorConfig.testDataConfigFile",
-    "config:GatfExecutorConfig.authDataProvider",
     "config:GatfExecutorConfig.compareEnabled",
     "config:GatfExecutorConfig.testIdAttribute",
     "config:GatfExecutorConfig.strictLocators",
