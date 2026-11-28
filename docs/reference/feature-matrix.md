@@ -14,14 +14,14 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | Seleasy commands | 157 | 146 | 11 | 93.0 % |
 | CLI commands | 19 | 15 | 4 | 78.9 % |
 | CLI flags | 94 | 92 | 2 | 97.9 % |
-| Config fields | 209 | 89 | 120 | 42.6 % |
-| REST endpoints | 71 | 36 | 35 | 50.7 % |
+| Config fields | 209 | 91 | 118 | 43.5 % |
+| REST endpoints | 71 | 37 | 34 | 52.1 % |
 | SPA routes | 12 | 12 | 0 | 100.0 % |
 | Importers | 7 | 7 | 0 | 100.0 % |
 | Exporters | 2 | 2 | 0 | 100.0 % |
 | Plugins | 9 | 6 | 3 | 66.7 % |
-| Declared by cards | 368 | 368 | 0 | 100.0 % |
-| **Total** | 948 | 773 | 175 | 81.5 % |
+| Declared by cards | 372 | 372 | 0 | 100.0 % |
+| **Total** | 952 | 780 | 172 | 81.9 % |
 
 ## Seleasy commands
 
@@ -61,9 +61,9 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `>>>` | `05-variables-code.sel` |
 | `?` | `Delta240dSeleasyFixesTest#aFailingHardAssertionInAPositiveIfBodyFailsTheScript`, `Delta240dSeleasyFixesTest#randomIfNestingCompilesAndRunsAsWritten`, `04-control-flow.sel`, `22-transpiler-fixes.sel`, `24-transpiler-fixes-3.sel` |
 | `?!` | `12-structure.sel`, `12-structure.sel`, `17-selenium.sel` |
-| `??` | `02-elements.sel`, `13-soft.sel`, `14-semantic.sel` |
-| `??+` | `02-elements.sel`, `e2e-01-semantic.sel`, `e2e-02-assertions.sel` |
-| `??-` | `02-elements.sel`, `e2e-02-assertions.sel`, `e2e-02-assertions.sel` |
+| `??` | `WebFirstPollTest#aMissingElementStillFailsAtTheConfiguredLength`, `WebFirstPollTest#aPauseMidWaitDoesNotUseUpTheSearchBudget`, `WebFirstPollTest#theBenchWelcomeCheckPassesWithin300MsOfTheTextAppearing`, `WebFirstPollTest#webFirstRetriesOfAFoundElementAreNotCountedAndNextResumes`, `02-elements.sel`, `13-soft.sel`, `14-semantic.sel` |
+| `??+` | `WebFirstPollTest#retriesAt100Then200Ms`, `02-elements.sel`, `e2e-01-semantic.sel`, `e2e-02-assertions.sel` |
+| `??-` | `WebFirstPollTest#aMissingElementStillFailsAtTheConfiguredLength`, `02-elements.sel`, `e2e-02-assertions.sel`, `e2e-02-assertions.sel` |
 | `??~` | `13-soft.sel`, `14-waits.sel`, `e2e-02-assertions.sel` |
 | `@call` | `17-hooks.sel`, `checkout.sel`, `hooks.sel` |
 | `@lock` | `TestLocksTest`, `LockShuffleCodegenTest`, `33-locks.sel` |
@@ -169,7 +169,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `swipe` | `Delta182MobilePinTest#everyLineParsesAndEmitsAsBefore`, `25-mobile-touch.sel` |
 | `tab` | `01-navigation.sel`, `23-transpiler-fixes-2.sel`, `24-transpiler-fixes-3.sel` |
 | `tap` | `25-mobile-touch.sel` |
-| `timeout` | `09-settings.sel`, `23-transpiler-fixes-2.sel`, `24-transpiler-fixes-3.sel` |
+| `timeout` | `WebFirstPollTest#budgetIsTheLegacyTotalAndSafeAtTheEdges`, `WebFirstPollTest#neverWaitsLongerThanTheGranularityOrWhatIsLeft`, `09-settings.sel`, `23-transpiler-fixes-2.sel`, `24-transpiler-fixes-3.sel` |
 | `touch` | `25-mobile-touch.sel` |
 | `unroute` | `15-route.sel`, `22-transpiler-fixes.sel`, `13-network.sel` |
 | `upload` | `Delta182ElementActionsPinTest#everyLineParsesAndEmitsAsBefore`, `02-elements.sel`, `17-selenium.sel` |
@@ -202,7 +202,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `export` | `ExportCliTest`, `ExportSecretsTest` |
 | `plan` | `GenerateCliTest`, `PlanCliTest` |
 | `generate` | `AiKeyLeakTest`, `GenerateCliTest` |
-| `merge-reports` | `DistributedTracesTwoWorkerTest`, `CiReportsTest` |
+| `merge-reports` | `DistributedTracesTwoWorkerTest`, `CiReportsTest`, `ReportMergerErrorsTest#aBrowserStartFailureStaysAJunitErrorAfterTheMerge`, `ReportMergerErrorsTest#differentSeedsAreListedPerShard`, `ReportMergerErrorsTest#theShuffleSeedIsKeptWhenEveryShardHasTheSameOne` |
 | `drift` | `DriftRequestTest`, `LiveDriftTest` |
 | `mcp` | `Delta240CliFlagsTest#mcpHelpAndItsShortFormGoToStderrAndExit0`, `Delta240CliFlagsTest#mcpRootInEveryFormServesThatFolder` |
 | `-configtool` | *gap* |
@@ -260,7 +260,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `import:--duration` | `Delta240ImportCliFlagsTest#flowDefaultsToWperfkAndRejectsBadValues`, `Delta240ImportCliFlagsTest#flowLoadFlagsReachEveryStepsPerfConfig` |
 | `import:--engine` | `Delta240ImportCliFlagsTest#flowDefaultsToWperfkAndRejectsBadValues`, `Delta240ImportCliFlagsTest#flowLoadFlagsReachEveryStepsPerfConfig` |
 | `import:--env` | `ImportCliFidelityTest` |
-| `import:--filter` | `Delta240ImportCliFlagsTest#filterKeepsOnlyMatchingUrls` |
+| `import:--filter` | `Delta240ImportCliFlagsTest#filterKeepsOnlyMatchingUrls`, `ImportFilterCliTest#jmeterAppliesTheFilter`, `ImportFilterCliTest#openapiAppliesTheFilter`, `ImportFilterCliTest#playwrightFiltersOnTheTestTitle`, `ImportFilterCliTest#swaggerAppliesTheFilter` |
 | `import:--force` | `Delta240ImportCliFlagsTest#forceAndItsShortFormOverwriteOtherwiseExit1` |
 | `import:--name` | `Delta240ImportCliFlagsTest#nameSetsTheDefaultFileName` |
 | `import:--negative` | `Delta240ImportCliFlagsTest#negativeAddsNegativeOpenApiCases` |
@@ -332,7 +332,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `GatfExecutorConfig.httpRequestTimeout` | *gap* |
 | `GatfExecutorConfig.concurrentUserSimulationNum` | `TraceGateTest` |
 | `GatfExecutorConfig.testDataConfigFile` | *gap* |
-| `GatfExecutorConfig.authDataProvider` | *gap* |
+| `GatfExecutorConfig.authDataProvider` | `AuthProviderDisabledIT#theAuthCaseFailsWithTheDisabledProviderMessage`, `ExecutorGuardsTest#aDisabledAuthProviderSaysSo` |
 | `GatfExecutorConfig.compareEnabled` | *gap* |
 | `GatfExecutorConfig.enableTrace` | `TraceModeTest`, `TraceGateTest` |
 | `GatfExecutorConfig.traceMode` | `TraceModeTest`, `TraceGateTest` |
@@ -348,7 +348,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `GatfExecutorConfig.strictLocators` | *gap* |
 | `GatfExecutorConfig.storageState` | *gap* |
 | `GatfExecutorConfig.loginOnce` | `TestDocsTest` |
-| `GatfExecutorConfig.browserContexts` | *gap* |
+| `GatfExecutorConfig.browserContexts` | `LaunchKeysTest#fiveIdenticalScriptsShareOneBrowser`, `LaunchKeysTest#realDifferencesStillGetAnotherBrowser`, `LaunchKeysTest#theKeyAdoptedUnderIsTheKeyLookedUpWith`, `WorkerPoolTest#eachWorkerLaunchesOnceAndRunsEveryScriptInAFreshContext` |
 | `GatfExecutorConfig.globalSetup` | `TestDocsTest` |
 | `GatfExecutorConfig.globalTeardown` | *gap* |
 | `GatfExecutorConfig.browserApiStorageToken` | *gap* |
@@ -559,7 +559,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `/api#coverage` | *gap* |
 | `/api#drift` | `DriftRequestTest`, `DriftView.test.tsx` |
 | `/configure#executor` | `GatfServerContractIT`, `GatfServerWriteIT`, `OutDirPreservedIT` |
-| `/configure#generator` | *gap* |
+| `/configure#generator` | `ConfigWriteBackIT#theGeneratorConfigIsNotRewrittenOnLoadEither` |
 | `/crawl#start` | *gap* |
 | `/crawl#status` | *gap* |
 | `/crawl#stop` | *gap* |
@@ -619,12 +619,12 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 
 | Feature | Tests |
 |---|---|
-| `playwright` | `ImportersTest`, `PlaywrightImporterUnsafeTest` |
-| `jmeter` | `ImportersTest` |
+| `playwright` | `ImportFilterCliTest#playwrightFiltersOnTheTestTitle`, `ImportersTest`, `PlaywrightImporterUnsafeTest` |
+| `jmeter` | `ImportFilterCliTest#jmeterAppliesTheFilter`, `ImportersTest` |
 | `curl` | `ApiImportersTest` |
 | `postman` | `ApiImportersTest` |
 | `har` | `ApiImportersTest` |
-| `openapi` | `OpenApiImporterTest` |
+| `openapi` | `ImportFilterCliTest#openapiAppliesTheFilter`, `OpenApiImporterTest` |
 | `flow` | `FlowToLoadTest`, `FlowToLoadWperfkParityTest#aMultipartStepSaysItsLoadRunsWithoutTheBody`, `FlowToLoadWperfkParityTest#everyStepRunsWithTheFlowsUsersDurationAndRate` |
 
 ## Exporters
@@ -1018,6 +1018,10 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `export.playwright.relative-locator-todo` | `Delta237RelativeExportTest#playwrightKeepsATodoNamingTheReason`, `ExportCatalogAuditTest#everyLocatorPrefixDecisionMatchesWhatTheExporterDoes`, `ExportGoldenTest` |
 | `build.supply-chain-pins` | `SupplyChainPinsTest` |
 | `mail.properties-config` | `MailStepsTest`, `MailPluginInitTest` |
+| `console.config.load-never-writes` | `ConfigWriteBackIT#aProjectWithNoConfigStillGetsOneCreated`, `ConfigWriteBackIT#loadingTheProjectNeverWritesTheConfig`, `ConfigWriteBackIT#saveStillWritesTheConfig`, `ConfigWriteBackIT#switchingToAnotherConfigNeverWritesEither` |
+| `cli.config.paths-relative-to-config` | `ConfigPathsTest`, `ConfigPathsCliIT#aTestDirOnlyUnderTheWorkingDirectoryStillRunsWithANote`, `ConfigPathsCliIT#absoluteRelativeAndBareConfigPathsRunTheSameSuite` |
+| `cli.validate-sel.bare-name-in-workdir` | `ConfigPathsCliIT#validateSelReadsABareNameFromTheGivenWorkdir` |
+| `cli.exit.no-test-matched-exits-2` | `BrowserStartFailureCliIT#aRunThatExecutesNothingExitsTwo`, `ConfigPathsCliIT#aFilterThatMatchesNoTestExitsTwo`, `ConfigPathsCliIT#anEmptyShardStaysGreenWithALine`, `ConfigPathsCliIT#lastFailedExitsZeroWithNothingFailedAndTwoWhenItsTestsAreGone`, `GatfCliIT#testRejectsAnInvalidGrepAndExitsTwoWhenNothingMatches`, `MatrixCliIT#aFilterThatMatchesNoTestInAnyRowExitsTwo` |
 | `seleasy.relative-locator-direction-case` | `Delta240dSeleasyFixesTest#relativeDirectionsAreLowerCasedAtParseTime`, `Delta240dSeleasyFixesTest#theRuntimeAppliesEveryDirectionInAnyCase`, `36-keys-relative.sel` |
 | `seleasy.parse-error-without-location` | `Delta240dSeleasyFixesTest#throwParseErrorWithoutALocationIsAParseError` |
 
@@ -1059,12 +1063,10 @@ config:GatfExecutorConfig.httpCompressionEnabled
 config:GatfExecutorConfig.httpConnectionTimeout
 config:GatfExecutorConfig.httpRequestTimeout
 config:GatfExecutorConfig.testDataConfigFile
-config:GatfExecutorConfig.authDataProvider
 config:GatfExecutorConfig.compareEnabled
 config:GatfExecutorConfig.testIdAttribute
 config:GatfExecutorConfig.strictLocators
 config:GatfExecutorConfig.storageState
-config:GatfExecutorConfig.browserContexts
 config:GatfExecutorConfig.globalTeardown
 config:GatfExecutorConfig.browserApiStorageToken
 config:GatfExecutorConfig.browserApiStorageTokenHosts
@@ -1170,7 +1172,6 @@ rest:/api#live
 rest:/api#reports
 rest:/api#testfiles
 rest:/api#coverage
-rest:/configure#generator
 rest:/crawl#start
 rest:/crawl#status
 rest:/crawl#stop

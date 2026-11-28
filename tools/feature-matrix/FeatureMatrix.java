@@ -60,7 +60,7 @@ public class FeatureMatrix {
     static final String PAGE = "docs/reference/feature-matrix.md";
 
     /** Seeded by Δ186 from that day's gaps. Ratchet: only ever lower it, together with the allowlist. */
-    public static final int ALLOWLIST_CEILING = 173;   // Δ230 + Δ233 + Δ240 + Δ240b + Δ240c + Δ240e + Δ240g: gaps closed (lowered with the list)
+    public static final int ALLOWLIST_CEILING = 172;   // Δ230 + Δ233 + Δ240 + Δ240b + Δ240c + Δ240e + Δ240g: gaps closed (lowered with the list)
 
     /** Δ240: the share of features with tests may not fall below this (the 6.0 release gate). Ratchet: only ever raise it. */
     public static final double MIN_TESTED_PERCENT = 80.0;

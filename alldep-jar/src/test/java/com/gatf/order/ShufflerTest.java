@@ -81,6 +81,11 @@ class ShufflerTest {
         List<String> fileOrder = new ArrayList<String>();
         for (String s : out) if (fileOrder.isEmpty() || !fileOrder.get(fileOrder.size() - 1).equals(file.apply(s))) fileOrder.add(file.apply(s));
         assertThat(fileOrder).hasSize(4);   // contiguous: each file appears as one block
+        for (String f : new String[] { "f1", "f2", "f3", "f4" }) {   // 6.0: the cases inside a file keep their order
+            List<String> mine = new ArrayList<String>();
+            for (String c : out) if (c.startsWith(f)) mine.add(c);
+            assertThat(mine).containsExactly(f + ":c0", f + ":c1", f + ":c2", f + ":c3", f + ":c4", f + ":c5");
+        }
     }
 
     @Test
