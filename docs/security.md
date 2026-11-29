@@ -101,14 +101,17 @@ The signature is `sha256=<hex>` of HMAC-SHA256 over the raw body, compared in co
 
 ## Dependency scanning
 
-The `Security` workflow (`.github/workflows/security.yml`) runs OSV-Scanner on every push and pull request and weekly. It runs `npm audit` for the frontend, the VS Code extension and the e2e suite. On a release it attaches a CycloneDX SBOM (`gatf-sbom.json`) to the GitHub release. Accepted findings are listed with a reason in `osv-scanner.toml`.
+The `Security` workflow (`.github/workflows/security.yml`) runs OSV-Scanner on every push and pull request and weekly: over the npm lockfiles and the poms' direct dependencies, and over a CycloneDX SBOM of every Maven module for the full resolved tree (osv-scanner can't resolve `soap-builder` from Maven Central itself). It runs `npm audit` for the frontend, the VS Code extension and the e2e suite. On a release it attaches a CycloneDX SBOM (`gatf-sbom.json`) to the GitHub release. Accepted findings are listed with a reason in `osv-scanner.toml`.
 
 The `Code Analysis using CodeQL` workflow scans the Java code and the JavaScript/TypeScript code on every push and pull request and weekly. Vendored third-party code and test fixtures are skipped (`.github/codeql/codeql-config.yml`). Dependabot opens a weekly Selenium PR and a weekly GitHub Actions PR, and groups any security updates into one PR per ecosystem (`.github/dependabot.yml`).
 
 To run the same checks on your machine:
 
 ```bash
-osv-scanner scan source --recursive --config=osv-scanner.toml ./
+osv-scanner scan source --recursive --no-resolve --config=osv-scanner.toml ./
+mvn -B -DskipTests -DskipFrontend=true -Djacoco.skip=true package \
+  org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom -DoutputFormat=json -DoutputName=gatf-sbom.cdx -DincludeTestScope=true
+osv-scanner scan source --config=osv-scanner.toml -L target/gatf-sbom.cdx.json
 (cd frontend && npm audit --omit=dev --audit-level=high)
 mvn -B -pl alldep-jar -am -DskipTests -DskipFrontend=true -Djacoco.skip=true install
 mvn -B -pl alldep-jar com.github.spotbugs:spotbugs-maven-plugin:4.10.5.0:spotbugs \
