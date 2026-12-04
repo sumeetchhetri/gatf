@@ -119,4 +119,17 @@ describe('LivePicker', () => {
     await expect(lp.start()).resolves.toBeUndefined();
     expect(lp.state).toMatchObject({ phase: 'idle', message: expect.stringMatching(/unavailable/) });
   });
+
+  it('Δ243b: inserts the server line unchanged and reports the server verb (no verb logic here)', async () => {
+    vi.useFakeTimers();
+    const f = fakeApi();
+    const onLine = vi.fn();
+    const lp = new LivePicker(f.api, onLine, () => {}, 100);
+    await lp.start();
+    f.set({ pick: pick(5, { line: 'select index@0 name@unitId', locator: 'name@unitId', verb: 'select' }) });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(onLine).toHaveBeenCalledWith('select index@0 name@unitId');
+    expect(lp.state).toMatchObject({ phase: 'idle', inserted: { line: 'select index@0 name@unitId', verb: 'select' } });
+  });
 });
+

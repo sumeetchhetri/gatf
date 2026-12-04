@@ -20,8 +20,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | Importers | 7 | 7 | 0 | 100.0 % |
 | Exporters | 2 | 2 | 0 | 100.0 % |
 | Plugins | 9 | 6 | 3 | 66.7 % |
-| Declared by cards | 373 | 373 | 0 | 100.0 % |
-| **Total** | 953 | 787 | 166 | 82.6 % |
+| Declared by cards | 381 | 381 | 0 | 100.0 % |
+| **Total** | 961 | 795 | 166 | 82.7 % |
 
 ## Seleasy commands
 
@@ -1025,6 +1025,14 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `seleasy.relative-locator-direction-case` | `Delta240dSeleasyFixesTest#relativeDirectionsAreLowerCasedAtParseTime`, `Delta240dSeleasyFixesTest#theRuntimeAppliesEveryDirectionInAnyCase`, `36-keys-relative.sel` |
 | `seleasy.parse-error-without-location` | `Delta240dSeleasyFixesTest#throwParseErrorWithoutALocationIsAParseError` |
 | `healer.verb-fit-and-order` | `Delta243aHealerTest#aMenuLinkWithoutHrefFitsAClickAndAnInputDoesNot`, `Delta243aHealerTest#aPageWithoutTheMenuIsNoGoodMatchNotAGuess`, `Delta243aHealerTest#equalScoresGoTestidRoleLabelIdNameCssXpath`, `Delta243aHealerTest#theRenamedMenuAttributeHealsToTheConfigurationLink` |
+| `console.editor.plain-file-visible` | `app-bugfixes-243.spec.ts`, `bugfixes243b.test.tsx#the plain editor stays a row (gutter \| textarea) inside the editor column` |
+| `console.editor.search-whole-file` | `app-bugfixes-243.spec.ts`, `bugfixes243b.test.tsx#opens the editor search, and a match on line 1,900 is selected and scrolled to` |
+| `console.editor.pick-shows-server-verb` | `SnapshotPicker.test.tsx`, `livePicker.test.ts` |
+| `console.runner.pause-in-imported-file` | `bugfixes243b.test.tsx` |
+| `console.editor.file-text-guard` | `bugfixes243b.test.tsx#refuses a JavaScript bundle or an HTML page served for a file` |
+| `console.runner.report-overlay` | `bugfixes243b.test.tsx` |
+| `console.runner.writing-report-and-late-links` | `bugfixes243b.test.tsx` |
+| `console.editor.keeps-line-endings` | `app-bugfixes-243.spec.ts`, `bugfixes243b.test.tsx` |
 
 ## Gap list
 

@@ -126,4 +126,25 @@ describe('snapshot pick locator', () => {
     doc.getElementById('go')!.dispatchEvent(click);
     expect(click.defaultPrevented).toBe(false);
   });
+
+  it('Δ243b: sends the element kind to rank, shows the server verb, and sends the line unchanged with its verb', async () => {
+    const { doc } = await mountPicker();
+    const go = doc.getElementById('go')!;
+    let posted: { cand: Array<{ s: string; n: number }>; kind?: unknown } | null = null;
+    // what Δ243a answers for a text input: the verb is the server's, the line is the whole step
+    const line = 'type "" role@textbox[name=\'User Name\']';
+    globalThis.fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).includes('action=tid')) return new Response(JSON.stringify({ testIdAttribute: 'data-testid' }));
+      posted = JSON.parse(String(init!.body));
+      return new Response(JSON.stringify({ locator: 'role@textbox[name=\'User Name\']', line, verb: 'type', strict: true, source: -1,
+        candidates: [], fallback: { locator: 'id@go', n: 1 } }));
+    }) as unknown as typeof fetch;
+    hover(doc, go);
+    await waitFor(() => expect(screen.getByTestId('pick-line').textContent).toBe(line));
+    expect(posted!.kind).toEqual({ tag: go.localName, ...(go.getAttribute('type') ? { type: go.getAttribute('type')!.toLowerCase() } : {}),
+      ...(go.getAttribute('role') ? { role: go.getAttribute('role') } : {}) });
+    expect(screen.getByTestId('pick-verb').textContent).toBe('type');
+    fireEvent.click(screen.getByText('Send to editor'));
+    expect(pickStore.get()).toEqual({ line, verb: 'type', origin: expect.stringMatching(/^trace snapshot #/) });
+  });
 });

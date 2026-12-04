@@ -19,6 +19,8 @@ It parses and compiles the script and prints `SUCCESS` or `FAILURE` with the err
 
 The toolbar is one row: **Save**, **▶ Run**, then **Reset**, **🐞 Debug**, **👁 Watch**, **🩹 Heal**, **⌖ Pick** (pick an element in a running recording) and **Rename**. In a narrow window the second group moves into the **⋯** menu.
 
+In a `.sel` file, **Ctrl+F** (**Cmd+F** on macOS) opens the editor's own search bar above the script. It searches the whole file, also the lines that are not on screen, with next, previous, replace, regular expressions and match case. In other files (`.props`, `.json`, …) the browser's find works as usual. **⌖ Pick** inserts the step the server builds for the element you picked: `type` for a text field, `select` for a drop-down, `click` for anything else. The verb shows next to the inserted line. A file keeps its line endings: a file saved on Windows (CRLF) opens without unsaved changes and is saved with CRLF again. A file that mixes both endings is saved with the one most of its lines use.
+
 Saving writes the file and then parses, transpiles and compiles it. Problems are listed one per line, in seleasy terms, with an ✕ on the line. A broken quote is caught by the parser with its column:
 
 ```text
@@ -46,9 +48,13 @@ The status reads **Paused.** or **Running…**. While the script runs, the line 
 
 `autoPauseOnElNotFound` in the config pauses a run at a step whose element was not found, so you can fix the page state and resume.
 
+## Run and Watch
+
+**▶ Run** runs the saved script and highlights the line it is on. When the run pauses inside a file it imports or calls (for example `Common.sel` reached through `@call`), the runner opens that file, names it in its header and highlights the line there. It goes back to the script when the run leaves that file. When the run ends, passed or failed, its report opens over the runner. **×** hides it, **Show report** brings it back, **Open in new tab ↗** opens the HTML page, and **Open Reports →** goes to the Reports view. Between the last step and the report, the status reads **Writing report…**. The trace video and coverage links appear in the open report when they are ready, which takes up to two minutes.
+
 ## Watch mode
 
-- In the editor, **👁 Watch** runs the saved script in a runner beside the editor and re-runs it after every save that has no problems. Saving while a run is in progress stops that run and starts the next one when it has ended. Click **👁 Watching** to stop. Save first (Watch is off while there are unsaved edits), and configure a browser as for **▶ Run**. The runner shows a live screencast next to the step list; the frames come from the trace video, so set `traceVideo: true`.
+- In the editor, **👁 Watch** runs the saved script in a runner beside the editor and re-runs it after every save that has no problems. Saving while a run is in progress stops that run and starts the next one when it has ended. Click **👁 Watching** to stop. Save first (Watch is off while there are unsaved edits), and configure a browser as for **▶ Run**. The runner shows a live screencast next to the step list; the frames come from the trace video, so set `traceVideo: true`. Each run's report replaces the previous one beside the editor, and the cursor stays in the editor.
 - On the command line, `gatf test --watch` re-runs the changed scripts or API files plus the last failures on every save; Enter re-runs everything (failures first), `f` + Enter only the failures, `q` + Enter quits.
 
 ## After a failure

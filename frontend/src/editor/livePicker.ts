@@ -18,7 +18,7 @@
 // builds the line → it is pasted. The page script removes its own listeners and outline after the pick; disarming
 // (cancel, unmount, or the recording ending) also tells the server to clear it.
 import type { RecordPicked, RecordPick } from '../api';
-import { strictLineFromReply } from '../trace/picker';
+import { strictLineFromReply, verbOf } from '../trace/picker';
 
 export interface LiveApi {
   recordList(): Promise<{ sessions: Array<{ sessionId: string; browser: string }> }>;
@@ -27,7 +27,7 @@ export interface LiveApi {
 }
 
 export type LiveState =
-  | { phase: 'idle'; message?: string; pick?: RecordPick }
+  | { phase: 'idle'; message?: string; pick?: RecordPick; inserted?: { line: string; verb: string | null } }
   | { phase: 'arming' }
   | { phase: 'armed'; sessionId: string; browser: string };
 
@@ -81,7 +81,7 @@ export class LivePicker {
       if (pick && pick.seq > this.baseline) {
         if (pick.cancelled) { this.finish('Pick cancelled.'); return; }
         const line = strictLineFromReply(pick);
-        if (line) { this.onLine(line); this.finish(undefined, pick); }
+        if (line) { this.onLine(line); this.finish(undefined, pick, { line, verb: verbOf(pick) }); }
         else this.finish('No locator matches that element strictly; candidates are listed below.', pick);
       } else if (!p.armed) {
         this.finish('The picker was disarmed.');
@@ -93,11 +93,11 @@ export class LivePicker {
     }
   }
 
-  private finish(message?: string, pick?: RecordPick): void {
+  private finish(message?: string, pick?: RecordPick, inserted?: { line: string; verb: string | null }): void {
     const sid = this.sid;
     this.stopTimer();
     if (sid) void this.api.recordPick(sid, false).catch(() => {});
-    this.set({ phase: 'idle', message, pick });
+    this.set(inserted ? { phase: 'idle', message, pick, inserted } : { phase: 'idle', message, pick });
   }
 
   cancel(): void {

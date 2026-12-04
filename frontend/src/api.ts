@@ -1376,3 +1376,89 @@ export interface LastFailedPreview {
   pluginType?: string | null;
   error?: string;
 }
+
+// ---- Δ243b: file text guard + the Δ243a run contract (DELTA-243a table) ----
+/** A reply that is not a file's own text: an HTML page or a script bundle (a wrong URL, or a fallback served for a 404). */
+export class NotFileTextError extends Error {
+  constructor(path: string, what: string) {
+    super(`The server did not return the text of ${path} (got ${what}); nothing was loaded into the editor.`);
+    this.name = 'NotFileTextError';
+  }
+}
+const HTML_SNIFF_EXT = /\.(sel|props)$/i; // files that can never be an HTML page
+const NOT_TEXT_TYPE = /html|javascript|ecmascript|image\/|octet-stream/i;
+/** GET a test file's raw text. /testcases answers text/plain, so an HTML or JavaScript reply is refused, never shown. */
+export async function getFileText(url: string, path: string): Promise<string> {
+  const r = await fetch(withTok(url), { headers: { Accept: 'text/plain, application/json' } });
+  if (!r.ok) throw new Error(`HTTP ${r.status} for ${url}`);
+  const ct = r.headers?.get?.('Content-Type') || '';
+  if (NOT_TEXT_TYPE.test(ct)) throw new NotFileTextError(path, ct.split(';')[0].trim());
+  const text = await r.text();
+  if (HTML_SNIFF_EXT.test(path) && /^\uFEFF?\s*<(!doctype\s+html|html[\s>])/i.test(text)) throw new NotFileTextError(path, 'an HTML page');
+  return text;
+}
+
+/** Δ243a: the playTest reply (.sel) names this run's own result page; reportIndex is the run's selenium index. */
+export interface PlayTestReport {
+  /** "/reports/<run dir>/<page>.html"; its sidecar is the same path with .data.json */
+  report?: string;
+  reportIndex?: string;
+}
+/** The report URLs of a playTest reply, or null when it has none (an older server, or a compile error before the run). */
+export function playTestReport(d: unknown): { html: string; data: string; index?: string } | null {
+  const o = (d && typeof d === 'object' ? d : {}) as Record<string, unknown>;
+  const rep = reportPath(o.report);
+  if (!rep) return null;
+  const html = rep.replace(/\.data\.json$/i, '.html');
+  const data = /\.data\.json$/i.test(rep) ? rep : rep.replace(/\.html?$/i, '') + '.data.json';
+  return { html, data, index: reportPath(o.reportIndex) ?? undefined };
+}
+/** A same-origin report path under /reports/ (a leading "/" is added), or null. Backslashes, whitespace and control
+ *  characters are refused: a browser reads "/\\host" or "/<tab>/host" as another origin, and the token rides along. */
+function reportPath(v: unknown): string | null {
+  if (typeof v !== 'string') return null;
+  const t = v.trim();
+  if (!t || /[\\\s\u0000-\u001f\u007f]/.test(t)) return null;
+  const p = t.startsWith('/') ? t : '/' + t;
+  return /^\/reports\/[^/]/.test(p) && !/(^|\/)\.\.(\/|$)/.test(p) ? p : null;
+}
+
+/** Δ243a: pausedLineNo also says which part of a .sel playTest is under way (absent when no run is known). */
+export type RunPhase = 'steps' | 'report';
+
+/** Δ243a: pausedLineNo.file (relative to the test dir, "/"); older servers send an absolute or a backslash path. */
+export function normRunFile(f: unknown): string {
+  return typeof f === 'string' ? f.trim().replace(/\\/g, '/').replace(/^\.\//, '') : '';
+}
+/** True when the paused/stepped file is the script itself: same relative path, or an absolute path ending in it.
+ *  Case-insensitive (Windows paths), backslash and "/" alike. An empty file (older server) is the script. */
+export function isSameRunFile(file: unknown, script: string): boolean {
+  const raw = typeof file === 'string' ? file : '';
+  const f = normRunFile(raw);
+  const s = normRunFile(script).replace(/^\/+/, '');
+  if (!f) return true;
+  // case matters except for a Windows path (a backslash or a drive letter), as on the server's file system
+  const win = /\\|^[a-z]:/i.test(raw);
+  const eq = (a: string, b: string) => (win ? a.toLowerCase() === b.toLowerCase() : a === b);
+  if (eq(f, s)) return true;
+  // an absolute path (older servers): "/…" or a drive letter, matched by its tail; a relative one must match exactly
+  // ("lib/Common.sel" is not "Common.sel")
+  return /^(\/|[a-z]:\/)/i.test(f) && f.length > s.length && eq(f.slice(f.length - s.length - 1), '/' + s);
+}
+
+// Δ243b: appended overrides (api.ts is append-only): readSel goes through the file-text guard, and rankLocator also
+// sends the element kind (Δ243a picks the verb from it).
+async function rankLocatorKind(raw: Pick<PickRaw, 'cand' | 'sel' | 'kind'>): Promise<RankReply> {
+  const r = await fetch(withTok('/record?action=rank'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(raw.kind ? { cand: raw.cand, sel: raw.sel, kind: raw.kind } : { cand: raw.cand, sel: raw.sel }),
+  });
+  const d = (await r.json().catch(() => ({}))) as RankReply;
+  if (!r.ok) return { ...d, error: d?.error || 'HTTP ' + r.status } as RankReply;
+  return d;
+}
+Object.assign(api, {
+  readSel: (path: string) => getFileText('/testcases?' + tcf(path), path),
+  rankLocator: rankLocatorKind,
+});

@@ -1,0 +1,64 @@
+{
+  "features": [
+    {
+      "id": "console.editor.plain-file-visible",
+      "kind": "ui-feature",
+      "tests": [
+        "frontend/src/bugfixes243b.test.tsx#the plain editor stays a row (gutter | textarea) inside the editor column",
+        "e2e/tests/app-bugfixes-243.spec.ts"
+      ],
+      "declared": true
+    },
+    {
+      "id": "console.editor.search-whole-file",
+      "kind": "ui-feature",
+      "tests": [
+        "frontend/src/bugfixes243b.test.tsx#opens the editor search, and a match on line 1,900 is selected and scrolled to",
+        "e2e/tests/app-bugfixes-243.spec.ts"
+      ],
+      "declared": true
+    },
+    {
+      "id": "console.editor.pick-shows-server-verb",
+      "kind": "ui-feature",
+      "tests": [
+        "frontend/src/components/SnapshotPicker.test.tsx",
+        "frontend/src/editor/livePicker.test.ts"
+      ],
+      "declared": true
+    },
+    {
+      "id": "console.runner.pause-in-imported-file",
+      "kind": "ui-feature",
+      "tests": ["frontend/src/bugfixes243b.test.tsx"],
+      "declared": true
+    },
+    {
+      "id": "console.editor.file-text-guard",
+      "kind": "ui-feature",
+      "tests": ["frontend/src/bugfixes243b.test.tsx#refuses a JavaScript bundle or an HTML page served for a file"],
+      "declared": true
+    },
+    {
+      "id": "console.runner.report-overlay",
+      "kind": "ui-feature",
+      "tests": ["frontend/src/bugfixes243b.test.tsx"],
+      "declared": true
+    },
+    {
+      "id": "console.runner.writing-report-and-late-links",
+      "kind": "ui-feature",
+      "tests": ["frontend/src/bugfixes243b.test.tsx"],
+      "declared": true
+    },
+    {
+      "id": "console.editor.keeps-line-endings",
+      "kind": "ui-feature",
+      "tests": [
+        "frontend/src/bugfixes243b.test.tsx",
+        "e2e/tests/app-bugfixes-243.spec.ts"
+      ],
+      "declared": true
+    }
+  ]
+}

@@ -15,7 +15,8 @@
 */
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
-import { debugLinesFor, DBG } from '../api';
+import { debugLinesFor, DBG, normRunFile } from '../api';
+import { toLf } from '../editor/eol';
 import type { DbgResponse } from '../api';
 import DebugCodeView from './DebugCodeView';
 import LivePane from './LivePane';
@@ -83,7 +84,7 @@ export default function SelDebugger({
       .dbg(DBG.INIT, filePath, tc, sid)
       .then((d) => {
         if (d.s) {
-          setCode(String(d.c ?? ''));
+          setCode(toLf(String(d.c ?? '')));
           setCurrentFile(filePath);
           lFullRef.current = d.l;
           setDebuggable(debugLinesFor(d.l, filePath));
@@ -140,12 +141,13 @@ export default function SelDebugger({
     if (d.o === false) return; // Δ163o: not really paused yet (still initializing)
     const line = typeof d.p === 'number' ? d.p : currentLineRef.current;
     // stepped into another file → load its source
-    if (d.t && d.t !== currentFileRef.current) {
+    // Δ243b: a Windows server may send `t` with backslashes: compare and read the "/" form (the l map keeps the server's key)
+    if (d.t && normRunFile(d.t) !== normRunFile(currentFileRef.current)) {
       const nf = d.t;
       api
-        .readSel(nf)
+        .readSel(normRunFile(nf))
         .then((src) => {
-          setCode(src);
+          setCode(toLf(src));
           setCurrentFile(nf);
           setDebuggable(debugLinesFor(lFullRef.current, nf));
           setCurrentLine(typeof line === 'number' ? line : null);

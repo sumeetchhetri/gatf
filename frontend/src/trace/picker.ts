@@ -28,6 +28,17 @@ export interface PickRaw {
   sel: SemanticFallback | null;
   /** a short human description, e.g. <button#save.primary> */
   tag: string;
+  /** Δ243b: what the element is (tag, input type, contenteditable, role), sent to rank so the server picks the verb */
+  kind?: PickKind;
+}
+
+/** Δ243a contract: the element facts /record?action=rank maps to a verb (type / select / click). Facts only: no verb
+ *  logic here. */
+export interface PickKind {
+  tag: string;
+  type?: string;
+  ce?: boolean;
+  role?: string;
 }
 
 /** The server's ranking (PickLocator.rank). */
@@ -40,6 +51,8 @@ export interface RankReply {
   candidates: Array<{ kind: string; locator: string | null; n: number }>;
   fallback: { locator: string; n: number } | null;
   error?: string;
+  /** Δ243a: the verb of `line` (type | select | click); shown beside the line, never used to build it */
+  verb?: string;
 }
 
 export interface PickResult {
@@ -80,11 +93,30 @@ function describe(el: Element): string {
   return d + '>';
 }
 
+/** Δ243b: the facts the server needs to choose the pick's verb. */
+export function kindOf(el: Element): PickKind {
+  const k: PickKind = { tag: el.localName };
+  const type = el.getAttribute('type');
+  if (type != null) k.type = type.toLowerCase();
+  const ce = el.getAttribute('contenteditable');
+  if (ce != null && ce.toLowerCase() !== 'false') k.ce = true;
+  const role = el.getAttribute('role');
+  if (role) k.role = role;
+  return k;
+}
+
+/** The verb of a server reply, for display only (an unknown or missing verb shows nothing). */
+export function verbOf(r: { verb?: unknown } | null | undefined): string | null {
+  const v = r && typeof r.verb === 'string' ? r.verb.trim() : '';
+  return /^[a-z]{1,20}$/i.test(v) ? v : null;
+}
+
 /** Candidates + fallback for `el`, counted in its own document. Never throws. */
 export function collectPick(doc: Document, el: Element, tidAttr = 'data-testid'): PickRaw {
   const raw: PickRaw = { cand: [], sel: null, tag: '' };
   try {
     raw.tag = describe(el);
+    raw.kind = kindOf(el);
     const win = (doc.defaultView ?? window) as Window;
     const r = makeSemanticResolver(doc, win);
     try { raw.cand = r.candidates(el, tidAttr) ?? []; } catch { raw.cand = []; }

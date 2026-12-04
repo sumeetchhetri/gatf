@@ -916,7 +916,9 @@ select.sf-input { max-width: none; }
 .tf-edit { display: flex; min-height: 0; gap: 12px; }
 .tf-edit-main { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .tf-edit-main > * { flex: 0 0 auto; }
-.tf-edit-main > .scm, .tf-edit-main > .ce { flex: 1 1 auto; min-height: 120px; height: auto; display: flex; flex-direction: column; }
+.tf-edit-main > .scm, .tf-edit-main > .ce { flex: 1 1 auto; min-height: 120px; height: auto; }
+/* Δ243b: only the CodeMirror host is a column; .ce stays a row (gutter | textarea), or the gutter fills the width */
+.tf-edit-main > .scm { display: flex; flex-direction: column; }
 .tf-edit-main > .scm .cm-editor { flex: 1 1 auto; min-height: 0; height: 100%; }
 .tf-edit-main > .scm .cm-scroller { overflow: auto; }
 .tf-edit-main > .tf-problems { max-height: 32%; overflow: auto; }
@@ -1040,3 +1042,17 @@ select.sf-input { max-width: none; }
 @media (max-width: 700px) {
   .tf-list-slot > .tf-list { flex: 1 1 auto; }
 }
+
+/* Δ243b: the run's report over the runner panel (items 5, 6), the file the runner shows (item 4), CodeMirror search */
+.run-file { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40%; }
+.run-body { position: relative; }
+.run-body.run-body-report { min-height: 420px; }
+.run-report { position: absolute; inset: 0; z-index: 4; overflow: auto; background: var(--bg, var(--panel));
+  border: 1px solid var(--border); border-radius: var(--r-2, 6px); box-shadow: var(--shadow-2); padding: 0 12px 12px; }
+.run-report-bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 6px 0;
+  background: inherit; border-bottom: 1px solid var(--border); }
+.run-report-bar > b { margin-right: auto; }
+.scm .cm-panels { background: var(--panel); color: var(--fg); border-color: var(--border); }
+.scm .cm-panel.cm-search input, .scm .cm-panel.cm-search button { font: inherit; font-size: 12px; }
+.pick-verb { display: inline-block; padding: 0 6px; margin-right: 4px; border-radius: 9px; font-size: 11px; font-weight: 600;
+  background: var(--ring, rgba(80,120,255,.15)); color: var(--fg); }

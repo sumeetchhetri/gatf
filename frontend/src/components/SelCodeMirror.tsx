@@ -15,7 +15,7 @@
 */
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { EditorState, StateEffect, StateField } from '@codemirror/state';
+import { Annotation, EditorState, StateEffect, StateField } from '@codemirror/state';
 import {
   EditorView,
   keymap,
@@ -30,15 +30,17 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirro
 import { syntaxHighlighting, bracketMatching } from '@codemirror/language';
 import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { lintGutter, lintKeymap, setDiagnostics, type Diagnostic } from '@codemirror/lint';
+import { search, searchKeymap, highlightSelectionMatches } from '@codemirror/search';
 import { seleasyLanguage, seleasyHighlight } from '../editor/seleasyLang';
 import { mkSeleasyCompletion } from '../editor/seleasyComplete';
 import { seleasyNav } from '../editor/seleasyNav';
 import { usePicked, pickStore } from '../editor/pickStore';
 import { insertPickedLine } from '../editor/pastePick';
 import { LivePicker, type LiveState } from '../editor/livePicker';
-import { matchText } from '../trace/picker';
+import { matchText, verbOf } from '../trace/picker';
 import { api } from '../api';
 import { selThemeSpec } from './selTheme';
+import { toLf } from '../editor/eol';
 
 export interface EditorDiag {
   line: number; // 1-based
@@ -47,6 +49,10 @@ export interface EditorDiag {
 }
 
 const cmTheme = EditorView.theme(selThemeSpec); // Δ163n: spec + rationale in selTheme.ts
+
+/** Δ243b (item 7): marks a doc replacement made for an external value change (open, Reset, Heal): it is not an edit,
+ *  so the update listener does not report it through onChange (that made a CRLF file dirty right after it opened). */
+export const externalValue = Annotation.define<boolean>();
 
 // H1 (Δ150): the line a heal proposal would replace, marked until the heal is accepted or closed
 const setHealMark = StateEffect.define<number | null>();
@@ -118,7 +124,7 @@ export default function SelCodeMirror({
   useEffect(() => {
     if (!hostRef.current) return;
     const state = EditorState.create({
-      doc: value,
+      doc: toLf(value),
       extensions: [
         lineNumbers(),
         highlightActiveLine(),
@@ -136,18 +142,26 @@ export default function SelCodeMirror({
           (m) => onNavErrorRef.current?.(m),
         ),
         lintGutter(),
+        // Δ243b (item 2): CodeMirror renders only the viewport, so the browser's find can't see the rest of the file;
+        // Ctrl/Cmd-F opens the editor's own search over the whole doc (next, previous, replace, regex, case)
+        search({ top: true }),
+        highlightSelectionMatches(),
         EditorView.lineWrapping,
         keymap.of([
-          { key: 'Mod-s', preventDefault: true, run: () => (onSaveRef.current?.(), true) },
+          // Δ243b: also from the search bar (its input runs only "search-panel" keys; the browser's Save page opened)
+          { key: 'Mod-s', scope: 'editor search-panel', preventDefault: true, run: () => (onSaveRef.current?.(), true) },
           indentWithTab,
           ...closeBracketsKeymap,
           ...defaultKeymap,
           ...historyKeymap,
           ...completionKeymap,
           ...lintKeymap,
+          ...searchKeymap,
         ]),
         EditorView.updateListener.of((u) => {
-          if (u.docChanged) onChangeRef.current?.(u.state.doc.toString());
+          if (!u.docChanged) return;
+          if (u.transactions.some((tr) => tr.annotation(externalValue))) return; // Δ243b: not an edit
+          onChangeRef.current?.(u.state.doc.toString());
         }),
         cmTheme,
         healMarkField,
@@ -175,8 +189,10 @@ export default function SelCodeMirror({
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
-    if (value !== view.state.doc.toString()) {
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } });
+    // Δ243b (item 7): CodeMirror keeps lines \n-joined, so compare the \n form (a CRLF value is not a change)
+    const v = toLf(value);
+    if (v !== view.state.doc.toString()) {
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: v }, annotations: externalValue.of(true) });
     }
   }, [value]);
 
@@ -251,7 +267,7 @@ function PickBar({ viewRef, toolbarHost }: { viewRef: MutableRefObject<EditorVie
     </button>
   );
   // Δ163p (bug 2): with a toolbar host the button lives in the toolbar row and this row shows only when it has news
-  const hasStatus = live.phase === 'armed' || (live.phase === 'idle' && !!live.message) || !!picked;
+  const hasStatus = live.phase === 'armed' || (live.phase === 'idle' && (!!live.message || !!live.inserted)) || !!picked;
   if (toolbarHost && !hasStatus) return createPortal(pickBtn, toolbarHost);
   return (
     <>
@@ -266,6 +282,13 @@ function PickBar({ viewRef, toolbarHost }: { viewRef: MutableRefObject<EditorVie
         !toolbarHost && pickBtn
       )}
       {live.phase === 'idle' && live.message && <span className="muted">{live.message}</span>}
+      {live.phase === 'idle' && live.inserted && (
+        <span className="muted" data-testid="pick-inserted">
+          Inserted {live.inserted.verb && <span className="pick-verb" data-testid="pick-verb">{live.inserted.verb}</span>}{' '}
+          <code>{live.inserted.line}</code>
+          <button className="btn ghost small" aria-label="Dismiss" onClick={() => setLive({ phase: 'idle' })}>×</button>
+        </span>
+      )}
       {lastPick && !lastPick.cancelled && live.phase === 'idle' && live.message && (
         <span className="muted">
           {lastPick.candidates.map((c, i) => <code key={i}>{(c.locator ?? c.kind) + ' (' + matchText(c.n) + ') '}</code>)}
@@ -275,6 +298,7 @@ function PickBar({ viewRef, toolbarHost }: { viewRef: MutableRefObject<EditorVie
       {picked && (
         <>
           <span className="muted">Picked ({picked.origin}):</span>
+          {verbOf(picked) && <span className="pick-verb" data-testid="pick-verb">{verbOf(picked)}</span>}
           <code>{picked.line}</code>
           <button className="btn small primary" onClick={paste}>Insert below cursor</button>
           <button className="btn ghost small" onClick={() => pickStore.set(null)}>×</button>

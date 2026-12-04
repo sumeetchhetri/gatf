@@ -19,7 +19,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { api } from '../api';
 import {
-  PickRanker, candidateText, collectPick, deepElementFromPoint, isViewerNode, matchText, outlineBox, type PickResult,
+  PickRanker, candidateText, collectPick, deepElementFromPoint, isViewerNode, matchText, verbOf, outlineBox, type PickResult,
 } from '../trace/picker';
 import { pickStore } from '../editor/pickStore';
 
@@ -134,9 +134,10 @@ export function SnapshotPicker({
             </div>
             {result.line ? (
               <div className="pick-line">
+                {verbOf(result.ranked) && <span className="pick-verb" data-testid="pick-verb">{verbOf(result.ranked)}</span>}
                 <code data-testid="pick-line">{result.line}</code>
                 <button className="btn small" onClick={() => copy(result.line!)}>{copied === result.line ? 'Copied' : 'Copy'}</button>
-                <button className="btn small primary" onClick={() => pickStore.set({ line: result.line!, origin })}>Send to editor</button>
+                <button className="btn small primary" onClick={() => pickStore.set({ line: result.line!, origin, ...(verbOf(result.ranked) ? { verb: verbOf(result.ranked)! } : {}) })}>Send to editor</button>
               </div>
             ) : result.ranked ? (
               <div className="muted">No locator resolves strictly here (exactly one match); nothing to paste.</div>

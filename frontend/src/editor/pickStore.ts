@@ -21,6 +21,8 @@ export interface Picked {
   line: string;
   /** where it was picked, e.g. "trace snapshot #12" */
   origin: string;
+  /** Δ243b: the server's verb for the line (display only) */
+  verb?: string;
 }
 
 let current: Picked | null = null;

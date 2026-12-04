@@ -98,6 +98,17 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 - **Healer, a renamed attribute:** for a step whose locator matches nothing (`xpath@"//a[contains(@data-rolem,'Configuration')][1]" click` after the menu's attribute was renamed), the healer finds the menu link by its `data-*` value and text, never offers an element that clearly cannot take the step's verb (a text box for a click), and orders proposals by score, then locator kind. When nothing fits it offers nothing rather than an unrelated text box. See [Healer](../how-to/ai-healer-and-planner.md#healer).
 - **Reports list:** a trace's working folders (`.trace/trace-…/snapshots`) no longer show up as API suite runs.
 
+### Δ243b
+
+6.0.1 fixes, web console editor and runner:
+
+- **Test Files, `.props` and other non-`.sel` files:** the file's text is shown. The editor was blank because its line numbers filled the width and pushed the text out of view.
+- **Test Files, Ctrl/Cmd+F in a `.sel`:** opens the editor's search over the whole file (next, previous, replace, regular expressions, match case). The browser's find saw only the lines on screen. See [The web editor](../how-to/debug-scripts.md#the-web-editor).
+- **Test Files, ⌖ Pick:** the editor inserts the step the server builds (`type`, `select` or `click`, from the element) and shows its verb. Every pick used to become `click`.
+- **Test Files, line endings:** a file with Windows line endings (CRLF) no longer opens as unsaved (Save on, Run off) with no edits, and a save keeps its CRLF endings (a file with mixed endings is saved with its most common one).
+- **Run, pause inside an imported file:** the runner opens the file the run is paused in, names it in its header and highlights the line there. It used to highlight that line number in the main script. The debugger also follows a Windows path. When opening a file returns an HTML page or a JavaScript file instead of the file's text (by its content type, or an HTML page by its content for `.sel` and `.props`), the editor shows an error instead of that content.
+- **Run and Watch, the report:** when a run ends, its report opens over the runner. Between the last step and the report the status reads **Writing report…**, and the trace video and coverage links appear when they are ready. With an older server the runner still says "see the Reports tab". See [Run and Watch](../how-to/debug-scripts.md#run-and-watch).
+
 ## GATF 5.0.0
 
 The previous major release. Downloads (installers, distribution ZIP, jar and VS Code extension) are on the [5.0.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/5.0.0).

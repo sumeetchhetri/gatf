@@ -14,11 +14,18 @@
     limitations under the License.
 */
 import { useEffect, useRef, useState } from 'react';
-import { api } from '../api';
+import { api, isSameRunFile, normRunFile, playTestReport } from '../api';
+import { toLf } from '../editor/eol';
+import ReportViewer from '../views/ReportViewer';
 import DebugCodeView from './DebugCodeView';
 import LivePane from './LivePane';
 
+type RunReport = NonNullable<ReturnType<typeof playTestReport>>;
+
 type Status = 'starting' | 'running' | 'paused' | 'done' | 'failed';
+
+/** Δ243b (item 6): how often the report overlay re-reads a report whose trace video / coverage are still coming */
+export const REPORT_REFRESH_MS = 2000;
 
 // Runs a single .sel test via /reports?action=playTest and tracks the live line + pause state by polling
 // pausedLineNo. Pause-on-element (pauseElSearch/unPauseElSearch), Restart Subtest and Stop mirror the
@@ -29,6 +36,7 @@ export default function SelRunner({
   onExit,
   onFinished,
   embedded = false,
+  onOpenTrace,
 }: {
   filePath: string;
   code: string;
@@ -37,12 +45,23 @@ export default function SelRunner({
   onFinished?: (ok: boolean) => void;
   /** M15: shown beside the editor (watch mode): no "Back to editor" */
   embedded?: boolean;
+  /** Δ243b: the report overlay's trace links */
+  onOpenTrace?: (url: string) => void;
 }) {
   const [status, setStatus] = useState<Status>('starting');
   const [msg, setMsg] = useState('Starting run…');
   const [currentLine, setCurrentLine] = useState<number | null>(null);
   const [pauseLabel, setPauseLabel] = useState<'Pause' | 'Continue' | 'Pausing…' | 'Resuming…'>('Pause');
   const [errLine, setErrLine] = useState<{ line: number; file: string; msg: string } | null>(null);
+  // Δ243b (item 4): the file shown in the code view — null = the script itself, else an imported file paused in
+  const [shown, setShown] = useState<{ file: string; code: string | null; err?: string } | null>(null);
+  const shownRef = useRef<string | null>(null);
+  const srcCache = useRef(new Map<string, string>());
+  // Δ243b (items 5, 6): this run's report, shown in an overlay when the run ends
+  const [report, setReport] = useState<RunReport | null>(null);
+  const [reportOpen, setReportOpen] = useState(true);
+  const [reportUrl, setReportUrl] = useState<string | null>(null);
+  const seenRunningRef = useRef(false);
 
   const pollRef = useRef<number | null>(null);
   const doneRef = useRef(false);
@@ -60,7 +79,30 @@ export default function SelRunner({
     setStatus(s);
     setMsg(m);
     setCurrentLine(null);
+    showFile(null); // Δ243b: the run left every file: back to the script
     onFinished?.(s === 'done');
+  };
+
+  // Δ243b (item 4): show the file the run is paused in. An import is read once (api.readSel) and cached; a file that
+  // can't be read keeps its name in the header, with the reason, and no highlight in the wrong file.
+  const showFile = (file: string | null) => {
+    const f = file && !isSameRunFile(file, filePath) ? normRunFile(file) : null;
+    if (f === shownRef.current) return;
+    shownRef.current = f;
+    if (!f) { setShown(null); return; }
+    const cached = srcCache.current.get(f);
+    if (cached != null) { setShown({ file: f, code: cached }); return; }
+    setShown({ file: f, code: null });
+    // an older server's base-stripped path (a leading separator, then Common.sel) is relative once that separator goes
+    const readPath = /^[a-z]:\//i.test(f) ? f : f.replace(/^\/+/, '');
+    api
+      .readSel(readPath)
+      .then((src) => {
+        const c = toLf(src);
+        srcCache.current.set(f, c);
+        if (shownRef.current === f) setShown({ file: f, code: c });
+      })
+      .catch((e) => { if (shownRef.current === f) setShown({ file: f, code: null, err: String(e?.message ?? e) }); });
   };
 
   useEffect(() => {
@@ -69,14 +111,17 @@ export default function SelRunner({
       .playTest(filePath, '')
       .then((d) => {
         if (doneRef.current) return;
+        // Δ243b (item 5): Δ243a names this run's own report (success and failure); an older server doesn't
+        const rep = playTestReport(d);
+        if (rep) { setReport(rep); setReportUrl(rep.data); setReportOpen(true); }
         if (Array.isArray(d.error)) {
           const e = d.error as unknown[];
-          setErrLine({ line: Number(e[1]), file: String(e[2] ?? filePath), msg: String(e[3] ?? 'Error') });
+          setErrLine({ line: Number(e[1]), file: normRunFile(e[2]) || filePath, msg: String(e[3] ?? 'Error') });
           finish('failed', 'Run failed — ' + String(e[3] ?? 'error'));
         } else if (d.error && typeof d.error === 'string') {
           finish('failed', d.error);
         } else {
-          finish('done', 'Run complete — see the Reports tab.');
+          finish('done', rep ? 'Run complete.' : 'Run complete — see the Reports tab.');
         }
       })
       .catch((e) => !doneRef.current && finish('failed', e.message));
@@ -87,17 +132,29 @@ export default function SelRunner({
         .pausedLine()
         .then((d) => {
           if (doneRef.current) return;
-          if (d.running === false) {
+          // Δ243a: running:false (and phase "report") from the last step until the next run starts; before this run has
+          // been seen running, that is still the previous run's state
+          if (d.running === false || d.phase === 'report') {
             // completion is reported by the playTest promise; just stop tracking the line
             setCurrentLine(null);
+            // Δ243b (item 6): the steps are over but playTest hasn't answered: the report is being written
+            if (seenRunningRef.current) {
+              showFile(null);
+              setStatus('running');
+              setMsg('Writing report…');
+            }
             return;
           }
+          seenRunningRef.current = true;
           const line = typeof d.line === 'number' ? d.line : -1;
           if (d.is_paused === true && line > 0) {
+            // Δ243b (item 4): the pause may be inside an imported file (pausedLineNo.file)
+            showFile(normRunFile(d.file) || null);
+            const inImport = !isSameRunFile(d.file, filePath);
             setCurrentLine(line);
             setPauseLabel('Continue');
             setStatus('paused');
-            setMsg('Paused at line ' + line + '.');
+            setMsg('Paused at line ' + line + (inImport ? ' in ' + normRunFile(d.file) : '') + '.');
           } else if (d.is_paused === true && line === -1) {
             setPauseLabel('Pausing…');
             setStatus('running');
@@ -106,6 +163,7 @@ export default function SelRunner({
             setStatus('running');
           } else {
             setCurrentLine(null);
+            showFile(null);
             setPauseLabel('Pause');
             setStatus('running');
             setMsg('Running…');
@@ -155,9 +213,14 @@ export default function SelRunner({
         <button className="btn ghost small" onClick={onExit}>
           Close
         </button>
-        <span className={'exec-status exec-' + (status === 'done' ? 'done' : status === 'failed' ? 'failed' : running ? 'running' : 'starting')}>
-          {status === 'starting' && <span className="spinner" />}
+        <span className={'exec-status exec-' + (status === 'done' ? 'done' : status === 'failed' ? 'failed' : running ? 'running' : 'starting')}
+          data-testid="run-status">
+          {(status === 'starting' || msg === 'Writing report…') && <span className="spinner" />}
           {msg}
+        </span>
+        {/* Δ243b (item 4): which file the code view shows */}
+        <span className="run-file mono small muted" data-testid="run-file" title={shown ? shown.file : filePath}>
+          {shown ? shown.file + ' (imported)' : filePath}
         </span>
       </div>
       {errLine && (
@@ -172,6 +235,16 @@ export default function SelRunner({
       )}
       {(status === 'done' || status === 'failed') && (
         <div className="dbg-file">
+          {report && !reportOpen && (
+            <button className="btn small" style={{ marginRight: 8 }} onClick={() => setReportOpen(true)}>
+              Show report
+            </button>
+          )}
+          {report && (
+            <a className="btn ghost small" style={{ marginRight: 8 }} href={report.html} target="_blank" rel="noopener">
+              Open in new tab ↗
+            </a>
+          )}
           <button className="btn ghost small" onClick={() => (window.location.hash = '#/reports')}>
             Open Reports →
           </button>
@@ -182,10 +255,16 @@ export default function SelRunner({
           )}
         </div>
       )}
+      {shown && shown.code == null && (
+        <div className="view-note muted small" data-testid="run-file-note">
+          {shown.err ? `Paused in ${shown.file}; it could not be opened (${shown.err}).` : `Opening ${shown.file}…`}
+        </div>
+      )}
+      <div className={'run-body' + (report && reportOpen ? ' run-body-report' : '')}>
       <div className="dbg-split">
         <DebugCodeView
-          code={code}
-          currentLine={currentLine}
+          code={shown ? shown.code ?? '' : toLf(code)}
+          currentLine={shown && shown.code == null ? null : currentLine}
           breakpoints={new Set()}
           debuggableLines={null}
           onToggleBreakpoint={() => {}}
@@ -193,10 +272,29 @@ export default function SelRunner({
         />
         <LivePane file={filePath} active={status === 'starting' || running} />
       </div>
+      {report && reportOpen && reportUrl && (
+        // Δ243b (item 5): this run's report over the runner panel; nothing here takes focus (Watch keeps the editor's)
+        <div className="run-report" data-testid="run-report" role="region" aria-label="Run report">
+          <div className="run-report-bar small">
+            <b>Report</b>
+            <a className="btn ghost small" href={report.html} target="_blank" rel="noopener">Open in new tab ↗</a>
+            <button className="btn ghost small" onClick={() => (window.location.hash = '#/reports')}>Open Reports →</button>
+            <button className="btn ghost small" title="Hide the report" aria-label="Hide the report" onClick={() => setReportOpen(false)}>×</button>
+          </div>
+          <ReportViewer
+            dataUrl={reportUrl}
+            onBack={() => (window.location.hash = '#/reports')}
+            onOpenTrace={(u) => onOpenTrace?.(u)}
+            onOpenReport={setReportUrl}
+            refreshMs={REPORT_REFRESH_MS}
+          />
+        </div>
+      )}
+      </div>
       <div className="view-note muted small">
         Runs the whole script; the current line highlights while it executes. <b>Pause</b> stops at the next
-        element lookup so you can inspect the browser, then <b>Continue</b>. The full report lands in the{' '}
-        <b>Reports</b> tab.
+        element lookup so you can inspect the browser, then <b>Continue</b>. The run's report opens here when it ends,
+        and stays in the <b>Reports</b> tab.
       </div>
     </div>
   );

@@ -44,6 +44,7 @@ import CompareFiles from './CompareFiles';
 import { HealBar } from '../components/HealPanel';
 import { useHeal } from '../editor/heal';
 import { selProblems } from './selProblems';
+import { splitEol, toLf, withEol, type Eol } from '../editor/eol';
 // CodeMirror 6 is heavy (~120KB gzip); load it only when a .sel file is opened.
 const SelCodeMirror = lazy(() => import('../components/SelCodeMirror'));
 
@@ -64,6 +65,8 @@ interface Tab {
   text: string; // last-saved text (.sel/other)
   draft: string; // editor working copy
   cases: ApiTestCase[] | null; // .xml structured
+  /** Δ243b (item 7): the file's line ending on disk; text and draft are always \n, Save writes this ending back */
+  eol?: Eol;
 }
 
 export default function TestFilesView({
@@ -343,8 +346,9 @@ export default function TestFilesView({
     } else {
       api
         .readSel(path)
-        .then((t) => {
-          patchTab(path, { loading: false, text: t, draft: t });
+        .then((raw) => {
+          const { eol, text: t } = splitEol(raw);
+          patchTab(path, { loading: false, text: t, draft: t, eol });
           if (jumpLine) jumpTo(jumpLine);
         })
         .catch((e) => patchTab(path, { loading: false, err: e.message }));
@@ -456,13 +460,14 @@ export default function TestFilesView({
     if (!active || active.kind === 'xml') return;
     const path = active.path;
     const draft = active.draft;
+    const eol = active.eol ?? '\n';
     setSaving(true);
     setSaveMsg(null);
     setSaved(false);
     setParseErrors([]);
     setErrDraft(null);
     api
-      .saveSel(path, draft)
+      .saveSel(path, withEol(draft, eol)) // Δ243b: the file keeps its own line endings
       .then((r) => {
         if (r.ok) {
           patchTab(path, { text: draft });
@@ -479,7 +484,7 @@ export default function TestFilesView({
           else
             api
               .readSel(path)
-              .then((onDisk) => patchTab(path, { text: onDisk }))
+              .then((onDisk) => patchTab(path, { text: toLf(onDisk) }))
               .catch(() => {});
           setParseErrors(r.errors);
           setErrDraft(draft);
@@ -1028,7 +1033,7 @@ export default function TestFilesView({
                     </div>
                   ) : running && active.kind === 'sel' ? (
                     <div className="tf-scroll">
-                      <SelRunner filePath={active.path} code={active.draft} onExit={() => setRunning(false)} />
+                      <SelRunner filePath={active.path} code={active.draft} onExit={() => setRunning(false)} onOpenTrace={onOpenTrace} />
                     </div>
                   ) : (
                     <div className={'tf-edit' + (watching && active.kind === 'sel' ? ' tf-watch' : '')}>
@@ -1041,7 +1046,8 @@ export default function TestFilesView({
                           toolbarHost={healHost}
                           onRun={() => setRunning(true)}
                           onApplied={(content, line) => {
-                            patchTab(active.path, { text: content, draft: content });
+                            const c = toLf(content); // Δ243b: the healed file as the editor's \n text
+                            patchTab(active.path, { text: c, draft: c });
                             jumpTo(line);
                           }}
                         />
@@ -1112,6 +1118,7 @@ export default function TestFilesView({
                         filePath={active.path}
                         code={active.text}
                         embedded
+                        onOpenTrace={onOpenTrace}
                         onFinished={() => setWatch((w) => watchFinished(w)[0])}
                         onExit={() => {
                           if (watchRef.current.running) api.stopRun().catch(() => {});

@@ -389,15 +389,22 @@ export default function ReportViewer({
   onBack,
   onOpenTrace,
   onOpenReport,
+  refreshMs,
+  refreshForMs = 120_000,
 }: {
   dataUrl: string;
   onBack: () => void;
   onOpenTrace: (url: string) => void;
   onOpenReport: (dataUrl: string) => void;
+  /** Δ243b: re-fetch every refreshMs while the report is missing or says pendingAssets (trace video and coverage
+   *  that Δ243a finishes after the run), for at most refreshForMs. Off when absent. */
+  refreshMs?: number;
+  refreshForMs?: number;
 }) {
   const [data, setData] = useState<ReportData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [polling, setPolling] = useState(!!refreshMs && refreshMs > 0); // Δ243b
   // directory of the current report, used to resolve its intra-report links
   const baseDir = dataUrl.replace(/[^/]*$/, '');
 
@@ -411,6 +418,34 @@ export default function ReportViewer({
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [dataUrl]);
+
+  // Δ243b: a run's own report, opened as the run ends: its page may not be written yet, and its late links (trace
+  // video, coverage) arrive in the background. Quiet re-fetches: no Loading…, and data replaced only when it changed.
+  useEffect(() => {
+    if (!refreshMs || refreshMs <= 0) return;
+    const until = Date.now() + refreshForMs;
+    let last = '';
+    let stopped = false;
+    let busy = false;
+    setPolling(true);
+    const stop = () => { stopped = true; window.clearInterval(timer); setPolling(false); };
+    const timer = window.setInterval(() => {
+      if (stopped || busy) return;
+      if (Date.now() > until) { stop(); return; }
+      busy = true;
+      api
+        .reportData(dataUrl)
+        .then((d) => {
+          if (stopped) return;
+          const j = JSON.stringify(d);
+          if (j !== last) { last = j; setData(d); setError(null); setLoading(false); }
+          if (!(d as { pendingAssets?: unknown })?.pendingAssets) stop();
+        })
+        .catch(() => { /* not written yet: keep trying until the deadline */ })
+        .finally(() => { busy = false; });
+    }, refreshMs);
+    return () => { stopped = true; window.clearInterval(timer); };
+  }, [dataUrl, refreshMs, refreshForMs]);
 
   const title =
     data?.type === 'selenium-summary'
@@ -452,7 +487,13 @@ export default function ReportViewer({
       </div>
 
       {loading && <div className="view-note">Loading…</div>}
-      {error && (
+      {error && polling && <div className="view-note">Waiting for the report to be written…</div>}
+      {data && polling && !!(data as { pendingAssets?: unknown }).pendingAssets && (
+        <div className="view-note muted small" data-testid="report-pending">
+          Trace video and coverage are still being written; their links appear here when ready.
+        </div>
+      )}
+      {error && !polling && (
         <div className="view-error">
           Could not load report data ({error}). Reports generated before this build have no{' '}
           <code>.data.json</code> sidecar — open the legacy HTML instead.
