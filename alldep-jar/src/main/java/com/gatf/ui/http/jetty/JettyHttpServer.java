@@ -126,6 +126,9 @@ public final class JettyHttpServer implements GatfHttpServer {
         c.setHost(options.host);
         c.setPort(options.port);
         c.setReuseAddress(true);
+        // fix1: Java's default listen backlog is 50; macOS resets (not drops) connections past it, so a burst of
+        // browser or test connections failed there with "Connection reset by peer". The OS caps it (somaxconn).
+        c.setAcceptQueueSize(Integer.getInteger("gatf.ui.acceptQueueSize", 1024));
         c.setIdleTimeout(Long.getLong("gatf.ui.idleTimeoutMs", 300_000L));
         s.addConnector(c);
 

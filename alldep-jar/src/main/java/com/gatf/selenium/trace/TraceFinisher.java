@@ -86,15 +86,17 @@ public final class TraceFinisher {
             } catch (RuntimeException e) {
                 System.err.println("[gatf-trace] background trace work failed: " + e);
             } finally {
-                java.util.List<Path> reports = null;
                 synchronized (PENDING) {
                     Integer left = JOBS.merge(k, -1, Integer::sum);
                     if (left == null || left <= 0) {
                         JOBS.remove(k);
-                        reports = PENDING.remove(k);
+                        // fix1: mark the reports before the bundle leaves PENDING, so "idle" (awaitIdle, pending())
+                        // never shows while a report still says pendingAssets: true
+                        java.util.List<Path> reports = PENDING.get(k);
+                        if (reports != null) for (Path p : reports) mark(p, false);
+                        PENDING.remove(k);
                     }
                 }
-                if (reports != null) for (Path p : reports) mark(p, false);
             }
         });
     }
