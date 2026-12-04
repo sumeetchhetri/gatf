@@ -1,0 +1,12 @@
+{
+  "features": [
+    {"id": "rest:/record#rank", "tests": ["Delta243aRunnerTest#rankRequestTakesAnOptionalKind", "Delta243aRunnerTest#aPickedFieldGetsTypeASelectGetsSelectAndTheRestClick", "Delta243aRunnerTest#everyPickLineParsesOnSave"]},
+    {"id": "rest:/reports#pausedLineNo", "tests": ["Delta243aRunnerTest#pausedFileIsRelativeWithSlashesOnWindowsAndUnixPaths", "Delta243aRunnerTest#aPauseInsideAnImportedFileReportsTheImportsRelativePathAndLine"]},
+    {"id": "rest:/reports#playTest", "tests": ["Delta243aUiTest#reportLinksAreRelativeUrlsUnderReports", "Delta243aTraceTest#aDeferredVideoIsAddedToTheBundleAfterTheResult", "Delta243aTraceTest#theReportShowsPendingAssetsUntilTheBackgroundWorkEnds"]},
+    {"id": "cli:-configtool", "tests": ["Delta243aUiTest#ctrlCStopsThePausedRunsBeforeWaitingForTheirRequests", "Delta243aRunnerTest#stopAllLiveStopsAndUnpausesAPausedContext"]},
+    {"id": "config:GatfExecutorConfig.autoPauseOnElNotFound", "tests": ["Delta243aRunnerTest#thePauseMessageIsPrintedOncePerPauseNotEverySecond", "Delta243aRunnerTest#anInterruptEndsThePauseAndKeepsTheFlag", "Delta243aRunnerTest#aStopEndsThePauseEvenWhenTheUnpauseCameWithIt"]},
+    {"id": "config:GatfExecutorConfig.traceVideo", "tests": ["Delta243aTraceTest#oddSizedFramesStillMakeAVideo", "Delta243aTraceTest#aClosedBrowserIsNotAskedAnythingWhileItsTraceStops", "Delta243aTraceTest#aJvmStopClearsPendingAssets"]},
+    {"id": "rest:/api#reports", "tests": ["Delta243aUiTest#traceAndSnapshotFoldersAreNotSuiteRuns"]},
+    {"id": "healer.verb-fit-and-order", "kind": "heal", "declared": true, "tests": ["Delta243aHealerTest#theRenamedMenuAttributeHealsToTheConfigurationLink", "Delta243aHealerTest#aPageWithoutTheMenuIsNoGoodMatchNotAGuess", "Delta243aHealerTest#equalScoresGoTestidRoleLabelIdNameCssXpath", "Delta243aHealerTest#aMenuLinkWithoutHrefFitsAClickAndAnInputDoesNot"]}
+  ]
+}

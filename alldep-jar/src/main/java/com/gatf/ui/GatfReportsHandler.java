@@ -37,6 +37,7 @@ import com.gatf.ui.http.HttpStatus;
 import com.gatf.GatfPlugin;
 import com.gatf.executor.core.AcceptanceTestContext;
 import com.gatf.executor.core.GatfExecutorConfig;
+import com.gatf.executor.report.RunReportLinks;
 import com.gatf.executor.core.TestCase;
 import com.gatf.executor.core.WorkflowContextHandler;
 import com.gatf.executor.executor.TestCaseExecutorUtil;
@@ -581,14 +582,23 @@ public class GatfReportsHandler implements GatfHttpHandler {
                     	return GatfDebugDispatcher.dispatch(mojo, executorMojo, gatfConfig, request, testcaseFileName, sessionId, selDbgline, selDbgBrkRemove);
                     } else {
                         context = new AcceptanceTestContext(gatfConfig, null);
+                        final AcceptanceTestContext runCtx = context;   // Δ243a: its report pages, after the run
+                        runCtx.setBackgroundAssets(true);   // Δ243a: the result comes back before the trace video is encoded
                         executorMojo.setContext(context);
                         try {
                     	    executorMojo.doSeleniumTest(gatfConfig, null);
+                        } catch (com.gatf.selenium.SeleniumTest.GatfRunTimeErrors e) {
+                            e.links = RunReportLinks.of(runCtx.getReportPage(), runCtx.getReportIndex());   // Δ243a: the failed run's report too
+                            throw e;
+                        } catch (com.gatf.selenium.SeleniumTest.GatfRunTimeError e) {
+                            e.links = RunReportLinks.of(runCtx.getReportPage(), runCtx.getReportIndex());
+                            throw e;
                         } finally {
                             context = null;
                         }
                     	String cont = "Please check Reports section for the selenium test results";
 	                    out.put("msg", cont);
+	                    out.putAll(RunReportLinks.of(runCtx.getReportPage(), runCtx.getReportIndex()));   // Δ243a: report, reportIndex
 	                    ReportHandler.updatePaths("sel", out);
 	                    byte[] respo = WorkflowContextHandler.OM.writeValueAsBytes(out);
                         return new Object[]{HttpStatus.OK_200, respo, MediaType.APPLICATION_JSON, null};
@@ -761,10 +771,15 @@ public class GatfReportsHandler implements GatfHttpHandler {
 		if(action.equals("pauseElSearch")) ctx.pauseElSearch();
 		else if(action.equals("unPauseElSearch")) ctx.unPauseElSearch();
 		Map<String, Object> out = new HashMap<>();
-		out.put("file", ctx.getPausedFile());
+		// Δ243a: relative to the test dir with '/' (an imported file too), whatever the call site stored
+		GatfExecutorConfig pcfg = ctx.getGatfExecutorConfig();
+		out.put("file", com.gatf.selenium.PauseGate.pausedFile(ctx.getPausedFile(),
+				pcfg == null ? null : com.gatf.selenium.PauseGate.testDir(pcfg.getTestCasesBasePath(), pcfg.getTestCaseDir())));
 		out.put("line", ctx.getPausedLineNo());
 		out.put("is_paused", ctx.isPauseElSearch(false));
-		out.put("running", true);
+		String phase = ctx.getRunPhase();   // Δ243a: "report" once the script's steps ended (running:false from then on)
+		if(phase!=null) out.put("phase", phase);
+		out.put("running", !"report".equals(phase));
 		return WorkflowContextHandler.OM.writeValueAsString(out);
 	}
 

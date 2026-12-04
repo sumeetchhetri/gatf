@@ -66,7 +66,7 @@ public final class StepLocator {
         return line.substring(0, i);
     }
 
-    /** The verb, lower-case, without a trailing {@code !}: the first word after an optional {@code nowait}, or for {@code ??N <locator> <action>} the word after the locator; "" if none. */
+    /** The verb, lower-case, without a trailing {@code !}: the first word after an optional {@code nowait}, or for {@code ??N <locator> <action>} and (Δ243a) {@code <locator> <action>} the word after the locator; "" if none. */
     public String verb() {
         String m = masked(line);
         String[] w = m.trim().split("[\\t ]+");
@@ -76,7 +76,13 @@ public final class StepLocator {
             String[] after = m.substring(end).trim().split("[\\t ]+");
             return after.length == 0 ? "" : clean(after[0]);
         }
-        return i >= w.length ? "" : clean(w[i]);
+        String v = i >= w.length ? "" : clean(w[i]);
+        if (v.isEmpty() && m.substring(0, start).trim().replaceFirst("(?i)^nowait\\b", "").trim().isEmpty()) {
+            // Δ243a: <locator> <action> (the step starts with its locator): the action follows the locator
+            String[] after = m.substring(end).trim().split("[\\t ]+");
+            return after.length == 0 ? "" : clean(after[0]);
+        }
+        return v;
     }
 
     private static String clean(String w) {

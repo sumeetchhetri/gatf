@@ -88,12 +88,19 @@ public final class MetricsRecorder {
     }
 
     public void stop() {
+        stop(true);
+    }
+
+    /** Δ243a: {@code browserAlive} false (the browser was closed): write what was sampled, without asking the browser. */
+    public void stop(boolean browserAlive) {
         sampler.stop();
+        if (browserAlive) {
         sample();            // final sample
         try { if (pageVitalsOn) pages.add(browser.drainPageVitals()); } catch (Exception ignored) {}
         try { if (webVitals) vitalsJson = browser.readWebVitals(); } catch (Exception ignored) {}
         try { if (pageVitalsOn) browser.disablePageVitals(); } catch (Exception ignored) {}
         try { browser.disableMetrics(); } catch (Exception ignored) {}
+        }
         raw.flush();
         raw.close();
         try { writePerformanceJson(); } catch (Exception ignored) {}

@@ -137,10 +137,19 @@ public final class Healer {
             if (det >= MAX_DETERMINISTIC || ranked++ >= MAX_RANKED) break;
             if (System.currentTimeMillis() > deadline) { out.put("truncated", true); break; }
             Node e = (Node) se[1];
-            String best = rankFor(r, e);
+            // Δ243a: an id / name / css / xpath fallback only for an element that can take the step's verb (a menu
+            // link for a click, never an input): an unrelated element's XPath is worse than "no good match"
+            // Δ243a: an element that clearly cannot take the step's verb (a text box for a click) is never proposed: an
+            // unrelated element is worse than "no good match". Others (a div, span, li, td clicked by the app) stay.
+            boolean ok = !mismatch(verb, r.role(e), e);
+            if (orig == null && !ok) continue;
+            String best = rankFor(r, e, ok);
             if (best == null || !StepLocator.sameStepWith(sl, sl.replace(best), best)) continue;
             if (add(proposals, seen, proposal("deterministic", "locator", best, List.of(sl.replace(best)), orig != null ? "strict-among-matches" : "similar-element", (Integer) se[0]))) det++;
         }
+
+        // Δ243a: by score, then by locator kind (testid → role → label → id / name → css → xpath)
+        orderDeterministic(proposals);
 
         // 3. the model, second
         boolean ask = ai != null && ai.configured() && (o.ai == AiMode.ALWAYS || (o.ai == AiMode.FALLBACK && proposals.isEmpty()));
@@ -218,9 +227,43 @@ public final class Healer {
 
     /** PickLocator's choice for {@code e}, kept only if it re-reads as seleasy and resolves strictly to {@code e}. */
     String rankFor(SnapshotResolver r, Node e) {
+        return rankFor(r, e, true);
+    }
+
+    /** Δ243a: {@link #rankFor(SnapshotResolver, Node)}; without {@code fallbackOk}, only a semantic (testid / role / label) choice. */
+    String rankFor(SnapshotResolver r, Node e, boolean fallbackOk) {
         Map<String, Object> ranked = PickLocator.rank(r.candidates(e), r.fallback(e));
         String loc = (String) ranked.get("locator");
+        if (!fallbackOk && Integer.valueOf(-1).equals(ranked.get("source"))) return null;   // the id / name / css / xpath fallback
         return loc != null && verify(r, loc, e) ? loc : null;
+    }
+
+    /** Δ243a: locator kinds, best first; anything else sorts last. */
+    static final List<String> KIND_ORDER = List.of("testid", "role", "label", "id", "name", "css", "xpath");
+
+    /** Δ243a: the order of a locator's kind in {@link #KIND_ORDER} (id and name share a place). */
+    static int kindRank(String locator) {
+        if (locator == null) return KIND_ORDER.size();
+        int at = locator.indexOf('@');
+        String by = at < 0 ? "" : locator.substring(0, at).toLowerCase(Locale.ROOT);
+        if ("name".equals(by)) by = "id";
+        int i = KIND_ORDER.indexOf(by);
+        return i < 0 ? KIND_ORDER.size() : i;
+    }
+
+    /** Δ243a: the deterministic locator proposals by score (high first), then kind; others keep their place. */
+    static void orderDeterministic(List<Map<String, Object>> proposals) {
+        List<Integer> at = new ArrayList<Integer>();
+        List<Map<String, Object>> det = new ArrayList<Map<String, Object>>();
+        for (int i = 0; i < proposals.size(); i++) {
+            Map<String, Object> p = proposals.get(i);
+            if ("deterministic".equals(p.get("source")) && "locator".equals(p.get("kind"))) { at.add(i); det.add(p); }
+        }
+        det.sort((x, y) -> {
+            int c = Integer.compare((Integer) y.get("score"), (Integer) x.get("score"));
+            return c != 0 ? c : Integer.compare(kindRank((String) x.get("locator")), kindRank((String) y.get("locator")));
+        });
+        for (int i = 0; i < at.size(); i++) proposals.set(at.get(i), det.get(i));
     }
 
     /** The gate: parses back as one locator, carries no unsafe value, matches exactly one element (that one, if given). */
@@ -338,11 +381,18 @@ public final class Healer {
         String role = r.role(e);
         String acc = role != null ? r.accName(e, role) : "", label = r.labelText(e);
         String text = role != null && Set.of("button", "link", "tab", "menuitem", "option", "checkbox", "radio", "heading", "cell").contains(role)
+                || CLICKABLE_TAGS.contains(e.tag)   // Δ243a: an <a> without href (a menu entry) has no link role but is clicked by its text
                 ? SnapshotResolver.norm(r.text(e, false, false)) : "";
+        StringBuilder data = new StringBuilder();   // Δ243a: data-* values (a renamed data attribute keeps its value)
+        for (Map.Entry<String, String> a : e.attrs.entrySet()) {
+            if (a.getKey().startsWith("data-") && !a.getKey().equals(r.testIdAttribute()) && a.getValue() != null && a.getValue().length() <= 200) {
+                data.append(' ').append(a.getValue());
+            }
+        }
         String[][] fields = {
                 { e.attr("id"), "4" }, { e.attr(r.testIdAttribute()), "4" }, { e.attr("name"), "4" },
                 { acc, "3" }, { label, "3" }, { e.attr("placeholder"), "3" }, { e.attr("title"), "2" }, { e.attr("alt"), "2" },
-                { e.attr("class"), "2" }, { text.length() > 200 ? "" : text, "1" }, { e.attr("value"), "1" } };
+                { e.attr("class"), "2" }, { text.length() > 200 ? "" : text, "1" }, { e.attr("value"), "1" }, { data.toString().trim(), "2" } };
         int s = 0;
         for (String h : hints) {
             if (TAG_HINTS.contains(h)) continue;
@@ -366,14 +416,47 @@ public final class Healer {
         return s;
     }
 
-    /** Whether the element can take the step's verb (a bonus, not a filter). */
+    /** Δ243a: whether {@link #mismatch} has a rule for {@code verb}. */
+    static boolean verbRule(String verb) {
+        return verb != null && verb.matches("type|clear|upload|select|click|dblclick|doubleclick|rightclick|hover|check|uncheck|submit|tap");
+    }
+
+    /** Input types that are pressed, not typed into. */
+    private static final Set<String> PRESSED_INPUTS = Set.of("button", "submit", "reset", "image", "checkbox", "radio", "file", "color", "range");
+
+    /**
+     * Δ243a: the element clearly cannot take {@code verb}: a text field, text area or drop-down for a click; a link,
+     * button, pressed input or drop-down for typing; anything but a drop-down (or list role) for a select. Unknown
+     * verbs and generic elements (div, span, li, td, img, label) are never a mismatch.
+     */
+    static boolean mismatch(String verb, String role, Node e) {
+        if (!verbRule(verb) || e == null || e.tag == null) return false;
+        String t = e.attr("type") == null ? "" : e.attr("type").toLowerCase(Locale.ROOT);
+        boolean textField = "textarea".equals(e.tag) || "input".equals(e.tag) && !PRESSED_INPUTS.contains(t) && !"hidden".equals(t);
+        if (verb.equals("type") || verb.equals("clear")) {
+            return CLICKABLE_TAGS.contains(e.tag) || "select".equals(e.tag) || "input".equals(e.tag) && PRESSED_INPUTS.contains(t) && !"file".equals(t);
+        }
+        if (verb.equals("upload")) return !("input".equals(e.tag) && "file".equals(t));
+        if (verb.equals("select")) return textField || CLICKABLE_TAGS.contains(e.tag);
+        return textField || "select".equals(e.tag);   // click-like verbs
+    }
+
+    /** Δ243a: elements clicked by nature, with or without an ARIA role. */
+    static final Set<String> CLICKABLE_TAGS = Set.of("a", "button", "summary");
+
+    /** Whether the element can take the step's verb: a bonus, and (Δ243a) the condition for an id / name / css / xpath fallback. */
     static boolean fits(String verb, String role, Node e) {
         if (verb == null || verb.isEmpty()) return false;
         if (verb.equals("type") || verb.equals("clear") || verb.equals("upload")) {
             return role != null && Set.of("textbox", "searchbox", "combobox", "spinbutton").contains(role) || e.tag.equals("input") || e.tag.equals("textarea");
         }
-        if (verb.equals("select")) return role != null && Set.of("combobox", "listbox").contains(role);
+        if (verb.equals("select")) return "select".equals(e.tag) || role != null && Set.of("combobox", "listbox").contains(role);
         if (verb.matches("click|dblclick|doubleclick|rightclick|hover|check|uncheck|submit|tap")) {
+            if (CLICKABLE_TAGS.contains(e.tag)) return true;   // Δ243a: <a> / <button> / <summary> whatever their role
+            if ("input".equals(e.tag)) {
+                String t = e.attr("type") == null ? "" : e.attr("type").toLowerCase(Locale.ROOT);
+                return Set.of("button", "submit", "reset", "image", "checkbox", "radio").contains(t);
+            }
             return role != null && Set.of("button", "link", "checkbox", "radio", "menuitem", "tab", "option", "switch", "treeitem").contains(role);
         }
         return false;

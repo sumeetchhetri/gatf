@@ -84,6 +84,20 @@ Tiers 4 and 5 (Δ164–Δ221) add API protocols (GraphQL, gRPC, WebSocket/SSE), 
 - **UI start-up time:** on the [Benchmarks](pathname:///benchmarks) page a 5-test UI suite takes about 5.2 s with `browserContexts: worker` against about 2.3 s for Playwright; most of the difference is per-script start-up, to be reduced in 7.0.
 - **Distribution:** 6.0 has no Docker image, and the VS Code extension is a `.vsix` on the release page (not on the Marketplace).
 
+### Δ243a
+
+6.0.1 fixes, runner and server:
+
+- **⌖ Pick builds the right step:** a picked text field, text area or editable element gives `type "" <locator>`, a drop-down `select index@0 <locator>`, anything else `click <locator>`. Every pick used to be `click`. The pick reply has a new `verb` field. See [Record and crawl](../how-to/record-and-crawl.md).
+- **Pause position on Windows and in imported files:** the paused file is relative to the test folder with `/` separators (it was a full Windows path the web console could not open), and a pause inside an imported file (`Common.sel` reached through `@call`) names that file and its line.
+- **Ctrl+C while a run is paused:** the server stops every run, paused ones included, before it shuts down, so Ctrl+C ends `gatf` at once. A paused run printed its pause message every second, and Ctrl+C left it waiting (`Couldn't stop Thread[gatf-http-…]`). The message is printed once per pause. See [Pauses and Ctrl+C](../how-to/debug-scripts.md#pauses-and-ctrlc).
+- **Behaviour change:** a script that stopped because its browser was closed is no longer retried by `seleniumScriptRetryCount` (a retry round started a new browser and re-ran the whole script); other failures are retried as before.
+- **A closed browser is one line:** when the browser or its Grid session goes away mid-run, the script stops with `Browser was closed during the run (line N in <file>)` in the console, the report and the web console runner, instead of a WebDriver stack on every later step. It is not retried by `seleniumScriptRetryCount`. On a Grid the run also no longer waits up to 3 minutes per DevTools call to the closed browser while its trace is saved. See [When the browser is closed](../how-to/debug-scripts.md#when-the-browser-is-closed).
+- **Run and Watch answer sooner:** a run from the web console returns its result as soon as the script's report is written; the trace video is encoded afterwards and added to the trace bundle. On a 29 s script with `traceVideo` on, the answer came after 30.6 s instead of 53.8 s. The run's report link (`report`, `reportIndex`) comes with the answer, also for a failed run.
+- **Trace videos on odd-sized windows:** a browser window with an odd width or height (937 × 891 on the default Grid) gave no `video.mp4` at all; the frames are now trimmed by one pixel.
+- **Healer, a renamed attribute:** for a step whose locator matches nothing (`xpath@"//a[contains(@data-rolem,'Configuration')][1]" click` after the menu's attribute was renamed), the healer finds the menu link by its `data-*` value and text, never offers an element that clearly cannot take the step's verb (a text box for a click), and orders proposals by score, then locator kind. When nothing fits it offers nothing rather than an unrelated text box. See [Healer](../how-to/ai-healer-and-planner.md#healer).
+- **Reports list:** a trace's working folders (`.trace/trace-…/snapshots`) no longer show up as API suite runs.
+
 ## GATF 5.0.0
 
 The previous major release. Downloads (installers, distribution ZIP, jar and VS Code extension) are on the [5.0.0 release page](https://github.com/sumeetchhetri/gatf/releases/tag/5.0.0).

@@ -156,6 +156,65 @@ public class AcceptanceTestContext {
 	protected AtomicBoolean stopExec = new AtomicBoolean(false);
 	protected AtomicReference<ImmutablePair<String, Integer>> pausedLineNo = new AtomicReference<>();
 
+	// Δ243a: every context alive in this JVM (console runs, Execute, in-process debug and Watch runs), weakly held, so the
+	// shutdown hook can stop and un-pause each one before it closes the server (ServerShutdown)
+	private static final java.util.Set<AcceptanceTestContext> LIVE = java.util.Collections.synchronizedSet(
+			java.util.Collections.newSetFromMap(new java.util.WeakHashMap<AcceptanceTestContext, Boolean>()));
+	{
+		LIVE.add(this);
+	}
+
+	/** Δ243a: {@link #stopExec()} then {@link #unPauseElSearch()} on every live context; returns how many. */
+	public static int stopAllLive() {
+		java.util.List<AcceptanceTestContext> all;
+		synchronized (LIVE) {
+			all = new java.util.ArrayList<AcceptanceTestContext>(LIVE);
+		}
+		for (AcceptanceTestContext c : all) {
+			c.stopExec();
+			c.unPauseElSearch();
+		}
+		return all.size();
+	}
+
+	// Δ243a: this run's report pages (paths under the out dir, '/' separators), for playTest's `report` / `reportIndex`
+	private volatile String reportPage, reportIndex;
+	private volatile String reportPageRound;
+
+	/** Δ243a: a script page written by this run; the first one of each round (a retry round replaces the earlier one). */
+	public void noteReportPage(String round, String relPath) {
+		if (relPath == null) return;
+		synchronized (this) {
+			if (reportPage == null || round == null || !round.equals(reportPageRound)) {
+				reportPage = relPath.replace('\\', '/');
+				reportPageRound = round;
+			}
+		}
+	}
+
+	/** Δ243a: the run's index page (the last round's). */
+	public void noteReportIndex(String relPath) {
+		if (relPath != null) reportIndex = relPath.replace('\\', '/');
+	}
+
+	/** Δ243a: the run's phase for /reports?action=pausedLineNo: "steps" while scripts run, "report" once their steps ended. */
+	private volatile String runPhase;
+
+	public void setRunPhase(String phase) { this.runPhase = phase; }
+
+	public String getRunPhase() { return runPhase; }
+
+	/** Δ243a: a console run (playTest / Watch): the trace video is encoded after the result is returned. */
+	private volatile boolean backgroundAssets;
+
+	public void setBackgroundAssets(boolean b) { this.backgroundAssets = b; }
+
+	public boolean isBackgroundAssets() { return backgroundAssets; }
+
+	public String getReportPage() { return reportPage; }
+
+	public String getReportIndex() { return reportIndex; }
+
 	public void restartSubtest() {
 		restartSubtestFlag.set(true);
 	}

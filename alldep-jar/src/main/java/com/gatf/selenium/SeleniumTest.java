@@ -375,6 +375,12 @@ public abstract class SeleniumTest {
 			__restart_target__ = null;
 			throw new RestartsubtestException(rt);
 		}
+		String __bc = __browserClosed__.get();
+		if(__bc != null) {   // Δ243a: the browser is gone: no further step runs
+			BrowserClosedException bce = new BrowserClosedException(__bc, null);
+			bce.pending = false;
+			throw bce;
+		}
 		// Δ163p: split at the LAST colon (a Windows path has a drive colon: the file was "D" and the line 0)
 		Object[] fl = SelFileLine.parse(line_);
 		if (fl != null) {
@@ -1193,7 +1199,10 @@ public abstract class SeleniumTest {
 
 	public void quit(SeleniumTestSession sess) {
 		__ctxCloseAll__();   // H3: no per-test context outlives the script (pass, fail, timeout or abort)
-		if(sess.__trace__!=null) { try { sess.__trace__.stop(); } catch (Exception e) {} }
+		if(sess.__trace__!=null) {
+			if(__browserClosed__.get() != null) sess.__trace__.browserGone();   // Δ243a: no DevTools calls to a closed browser
+			try { sess.__trace__.stop(); } catch (Exception e) {}
+		}
 		// M5: the loginOnce script leaves its authenticated state for the suite
 		GatfExecutorConfig __scfg = ___cxt___ != null ? ___cxt___.getGatfExecutorConfig() : null;
 		if(Boolean.TRUE.equals(LOGIN_ONCE_RUN.get()) && __scfg != null && StringUtils.isNotBlank(__scfg.getStorageState()) && sess.___d___.size() > 0
@@ -1213,7 +1222,8 @@ public abstract class SeleniumTest {
 				// disableRoutes only, not close(): the transport may share its DevTools/BiDi session with the tracer, and its
 				// listener then answers only its own (removed) intercepts.
 				Object[] __rs = __routes__.remove(d);
-				if(__rs != null && Boolean.TRUE.equals(__rs[2])) {
+				final boolean __gone = __browserClosed__.get() != null;   // Δ243a: a closed browser answers nothing: no calls that wait for it
+				if(__rs != null && Boolean.TRUE.equals(__rs[2]) && !__gone) {
 					try { ((com.gatf.selenium.trace.BrowserControl) __rs[1]).disableRoutes(); } catch (Exception e) {}
 				}
 				String sessionId = null;
@@ -1221,7 +1231,7 @@ public abstract class SeleniumTest {
 					sessionId = ((RemoteWebDriver)d).getSessionId().toString();
 					DRV_FEATURES.remove(sessionId);
 					Object[] __sf = __sessions__.remove(sessionId);   // Δ212: the session features end with the script (verifier m9)
-					if(__sf != null && __sf[1] != null) ((com.gatf.selenium.trace.BrowserControl) __sf[1]).close();
+					if(__sf != null && __sf[1] != null && !__gone) ((com.gatf.selenium.trace.BrowserControl) __sf[1]).close();
 					com.gatf.selenium.cdp.CdpClients.close(d);   // Δ214: the session's CDP connection ends with the script
 				} catch (Exception e) {
 				}
@@ -1515,6 +1525,9 @@ public abstract class SeleniumTest {
 			// catch(Throwable); pushResult then wrapped the restart in a FailureException, so ___invoke_sub_test_dyn___
 			// never saw it and the subtest failed instead of restarting. Rethrow it before anything is recorded.
 			if(exc instanceof RestartsubtestException) throw (RestartsubtestException) exc;
+			BrowserClosedException __bce = test.__browserClosed__(exc);   // Δ243a: one line instead of the WebDriver stack
+			if(__bce != null) exc = __bce;
+			else if(exc instanceof FailureException && ((FailureException)exc).err instanceof BrowserClosedException) exc = ((FailureException)exc).err;   // rethrown by pushResult: the same line, not its stack
 			this.attachments = test.drainAttachments();
 			this.cause = exc;
 			this.status = false;
@@ -1559,7 +1572,15 @@ public abstract class SeleniumTest {
 					((GatfRunTimeError)cause).img = img;
 				}
 			}
-			if(cause instanceof PassSubTestException || cause instanceof WarnSubTestException) {
+			if(cause instanceof BrowserClosedException) {
+				// Δ243a: the one line in the report and (once per script) on the console; no screenshot of a closed browser
+				this.isContinue = false;
+				this.stName = test.get__subtestname__();
+				List<LogEntry> entries = new ArrayList<LogEntry>();
+				entries.add(new LogEntry(Level.ALL, new Date().getTime(), cause.getMessage()));
+				this.logs.put("gatf", new SerializableLogEntries(entries));
+				if(isPending) System.out.println(cause.getMessage());
+			} else if(cause instanceof PassSubTestException || cause instanceof WarnSubTestException) {
 				this.status = cause instanceof PassSubTestException;
 				this.isContinue = true;
 
@@ -2532,7 +2553,10 @@ public abstract class SeleniumTest {
 	protected void __traceFailure__(Throwable cause) {
 		try {
 			SeleniumTestSession s = getSession();
-			if (s != null && s.__trace__ != null) s.__trace__.failure(cause == null ? null : String.valueOf(cause.getMessage()));
+			if (s != null && s.__trace__ != null) {
+				if (__browserClosed__.get() != null) s.__trace__.browserGone();   // Δ243a
+				s.__trace__.failure(cause == null ? null : String.valueOf(cause.getMessage()));
+			}
 		} catch (Exception e) {}
 	}
 
@@ -3236,26 +3260,16 @@ public abstract class SeleniumTest {
 		WebFirst.Poll missPoll = null;   // Δ240g: created at the first miss: retries every 100, 200, 200 ... ms, same total wait
 		//timeOutCounter = 10;
 		while(true) {
-			boolean wasPaused = false;
-			while(___cxt___.isPauseElSearch(true)) {
-				if(___cxt___.isStopExecSet()) {
-					throw new RuntimeException("Stopped Execution");
-				}
-				if(!wasPaused) {
-					if(missPoll != null) missPoll.pause();   // Δ240g: paused time does not use up the search's wait
-					String relName = testFile.replace(state.basePath, "");
-					if(relName.startsWith(File.separator)) {
-						relName = relName.substring(1);
-					}
-					___cxt___.setPausedLineNo(relName, lineNo);
-					wasPaused = true;
-				}
-				try {
-					Thread.sleep(1000);
-					System.out.println("Script is currently in paused state......");
-				} catch (Exception e) {
-				}
-			}
+			// Δ243a: PauseGate: one message per pause (not one a second), an interrupt or a stop ends the pause with
+			// "Stopped Execution" (it was swallowed, so Ctrl+C left the request thread paused), and the paused file is
+			// relative to the test dir with '/' (testFile.replace(basePath) broke on Windows separators / case)
+			final WebFirst.Poll __mp = missPoll;
+			final String __pf = testFile;
+			final int __pl = lineNo;
+			boolean wasPaused = PauseGate.await(() -> ___cxt___.isPauseElSearch(true), ___cxt___::isStopExecSet, () -> {
+				if(__mp != null) __mp.pause();   // Δ240g: paused time does not use up the search's wait
+				___cxt___.setPausedLineNo(PauseGate.pausedFile(__pf, state.basePath), __pl);
+			}, System.out::println, Thread::sleep, PauseGate.POLL_MS);
 			if(wasPaused) {
 				if(missPoll != null) missPoll.resume();
 				try {
@@ -3356,7 +3370,7 @@ public abstract class SeleniumTest {
 				if(!noExcep && ___cxt___.getGatfExecutorConfig().isAutoPauseOnElNotFound())	{
 					counter = 1;
 					missPoll.restart(WebFirst.Poll.budget(timeOutCounter - 1L, timeoutGranularity));   // Δ240g: as counter = 1
-					___cxt___.setPausedLineNo(testFile, lineNo);
+					___cxt___.setPausedLineNo(PauseGate.pausedFile(testFile, state.basePath), lineNo);   // Δ243a: relative, '/'
 					___cxt___.pauseElSearch();
 				} else {
 					break;
@@ -3790,6 +3804,7 @@ public abstract class SeleniumTest {
 				} catch (com.gatf.selenium.desktop.DesktopPlatform.DesktopStepError e) {
 					throw e;   // Δ178: a web-only step on a desktop app (typebl / typech / typebk) fails the step; the catch below would swallow it
 				} catch (WebDriverException e) {
+					if(BrowserClosed.isClosed(e)) throw e;   // Δ243a: never swallowed: the step fails and nothing runs after it
 					String exMsg = ExceptionUtils.getStackTrace(e);
 					boolean isInvClk = exMsg.contains("org.openqa.selenium.ElementClickInterceptedException") 
 							&& exMsg.contains("is not clickable at point (")
@@ -3840,6 +3855,7 @@ public abstract class SeleniumTest {
 						e.printStackTrace();
 					}
 				} catch (Exception e) {
+					if(BrowserClosed.isClosed(e)) throw e instanceof RuntimeException ? (RuntimeException) e : new RuntimeException(e);   // Δ243a
 					String exMsg = ExceptionUtils.getStackTrace(e);
 					boolean isInvClk = exMsg.contains("org.openqa.selenium.ElementClickInterceptedException") 
 							&& exMsg.contains("is not clickable at point (")
@@ -4532,11 +4548,21 @@ public abstract class SeleniumTest {
 		public List<? extends GatfRunTimeError> getAll() {
 			return errors;
 		}
+		/** Δ243a: this run's report links ({@code report}, {@code reportIndex}), added to the error JSON; may be null. */
+		public volatile Map<String, Object> links;
+		/** Δ243a: every error is a closed browser, already reported as one line: no stack trace for the console. */
+		public boolean onlyBrowserClosed() {
+			if (errors == null || errors.isEmpty()) return false;
+			for (GatfRunTimeError e : errors) if (!(e instanceof BrowserClosedException)) return false;
+			return true;
+		}
 	}
 	public static abstract class GatfRunTimeError extends RuntimeException {
 		Object[] details;
 		Throwable err;
 		boolean pending = true;
+		/** Δ243a: this run's report links ({@code report}, {@code reportIndex}), added to the error JSON; may be null. */
+		public volatile Map<String, Object> links;
 		String img;
 		public abstract Object[] getDetails();
 		public GatfRunTimeError(String msg) {
@@ -4610,6 +4636,54 @@ public abstract class SeleniumTest {
         }
 	}
 	
+	/**
+	 * Δ243a: the browser was closed during the run (by hand, or it died): one line, {@link BrowserClosed#message}; the
+	 * original error is its cause (debug log only). Not a failure that triggers a retry round, and nothing runs after it.
+	 */
+	public static class BrowserClosedException extends GatfRunTimeError {
+		public BrowserClosedException(String msg, Throwable cause) {
+			super(msg, cause);
+			this.err = cause;
+		}
+		public Object[] getDetails() {
+			return details;
+		}
+	}
+
+	/** Δ243a: set once a step saw the browser closed: every later statement fails at its start, without the browser. */
+	protected final java.util.concurrent.atomic.AtomicReference<String> __browserClosed__ = new java.util.concurrent.atomic.AtomicReference<String>();
+
+	/**
+	 * Δ243a: whether a result of these sessions ended because the browser was closed: such a script is reported failed
+	 * but never queued for a retry round ({@code seleniumScriptRetryCount}).
+	 */
+	public static boolean anyBrowserClosed(List<SeleniumTestSession> sessions) {
+		if (sessions == null) return false;
+		for (SeleniumTestSession s : sessions) {
+			if (s == null || s.getResult() == null) continue;
+			for (SeleniumResult r : s.getResult().values()) {
+				if (r == null) continue;
+				if (r.getResult() != null && r.getResult().getCause() instanceof BrowserClosedException) return true;
+				if (r.getSubTestResults() != null) {
+					for (SeleniumTestResult st : r.getSubTestResults().values()) {
+						if (st != null && st.getCause() instanceof BrowserClosedException) return true;
+					}
+				}
+			}
+		}
+		return false;
+	}
+
+	/** Δ243a: {@code e} as a {@link BrowserClosedException} when it says the browser was closed, else null. */
+	protected BrowserClosedException __browserClosed__(Throwable e) {
+		if (e == null || e instanceof GatfRunTimeError || !BrowserClosed.isClosed(e)) return null;
+		String file = state != null && state.cfileName != null ? SelFileLine.relative(state.cfileName, state.basePath) : null;
+		String msg = BrowserClosed.message(state != null ? state.line : 0, file);
+		__browserClosed__.compareAndSet(null, msg);
+		org.apache.logging.log4j.LogManager.getLogger(SeleniumTest.class).debug(msg, e);   // the full stack: debug log only
+		return new BrowserClosedException(msg, e);
+	}
+
 	public static class XPathException extends GatfRunTimeError {
 		Throwable err;
 		public XPathException(Throwable cause) {
@@ -4856,6 +4930,7 @@ public abstract class SeleniumTest {
 					java.nio.file.Path __wd = new java.io.File(new java.io.File(getOutDir(), ".trace"), "trace-"+__sid).toPath();
 					com.gatf.selenium.trace.BrowserControl __bc = com.gatf.selenium.trace.Transports.create(driver, __tc);
 					getSession().__trace__ = com.gatf.selenium.trace.TraceRecorder.attach(__bc, __tc, __wd, getName(), getSession().browserName);
+					if(___cxt___ != null && ___cxt___.isBackgroundAssets() && getSession().__trace__ != null) getSession().__trace__.setDeferVideo(true);   // Δ243a
 				}
 			} catch (Exception __te) { /* tracing must never break browser init */ }
 		}

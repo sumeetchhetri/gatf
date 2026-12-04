@@ -54,3 +54,28 @@ The status reads **Paused.** or **Running…**. While the script runs, the line 
 ## After a failure
 
 The failed line in the console output is followed by the screenshot and trace paths. Open the trace in **◫ Trace Viewer**: the step list shows the failing step, and with `traceDomSnapshots: full` the **DOM** view shows the page as it was, with **⌖ Pick locator** to get a strict locator for any element of that snapshot. The healer can propose a fix: see [AI healer and planner](ai-healer-and-planner.md).
+
+## Pauses and Ctrl+C
+
+While a run is paused at a step (`autoPauseOnElNotFound`, or a pause from the web console), the console prints `Script is currently in paused state......` once per pause, not every second. The paused position names the file the run is in, relative to the test folder with `/` separators (`lib/Common.sel` for a step inside an imported file), on Windows too.
+
+**Ctrl+C** in the terminal that runs `gatf` (or `-configtool`) stops every run first, paused ones included, and then the server. It no longer waits for a paused script or prints `Couldn't stop Thread[gatf-http-…]`.
+
+## When the browser is closed
+
+If the browser window or its Grid session goes away during a run, the run stops at that step with one line:
+
+```text
+Browser was closed during the run (line 5 in checkout.sel)
+```
+
+The same line is the error in the report and in the web console's runner; the WebDriver stack goes to the debug log only. No later step runs, and the script is not retried by `seleniumScriptRetryCount`, which is for steps that fail, not for a browser that is gone. Run it again once the browser is back.
+
+A script to try it with: start it, then close the browser window during the `sleep`.
+
+```text
+open chrome
+goto http://127.0.0.1:8080/
+sleep 8000
+?? tag@body
+```

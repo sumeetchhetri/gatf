@@ -618,6 +618,7 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 			Map<String, Object> h = new HashMap<>();
 			ReportHandler.updatePaths("sel", h);
 			h.put("error", ((GatfRunTimeError)e).getDetails());
+			if(((GatfRunTimeError)e).links!=null) h.putAll(((GatfRunTimeError)e).links);   // Δ243a: report, reportIndex
 			configJson = WorkflowContextHandler.OM.writeValueAsString(h);
 			response.setContentType(MediaType.APPLICATION_JSON + "; charset=utf-8");
 		} else if(e instanceof GatfRunTimeErrors) {
@@ -662,6 +663,7 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 			}
 			
 			h.put("others", others);
+			if(errs.links!=null) h.putAll(errs.links);   // Δ243a: report, reportIndex
 			ReportHandler.updatePaths("sel", h);
 			configJson = WorkflowContextHandler.OM.writeValueAsString(h);
 			response.setContentType(MediaType.APPLICATION_JSON + "; charset=utf-8");
@@ -669,7 +671,7 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 		response.setContentLength(configJson.getBytes("UTF-8").length);
         response.getWriter().write(configJson);
 		response.setStatus(status==null?HttpStatus.INTERNAL_SERVER_ERROR_500:status);
-		if(status==null)e.printStackTrace();
+		if(status==null && !(e instanceof GatfRunTimeErrors && ((GatfRunTimeErrors)e).onlyBrowserClosed()) && !(e instanceof com.gatf.selenium.SeleniumTest.BrowserClosedException))e.printStackTrace();   // Δ243a: one line for a closed browser
 	}
 	
 	protected static void handleErrorJson(Throwable e, GatfResponse response, HttpStatus status) throws IOException

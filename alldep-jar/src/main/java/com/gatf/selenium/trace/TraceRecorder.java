@@ -55,6 +55,10 @@ public final class TraceRecorder implements AutoCloseable {
     private CpuRecorder cpu;
     private CoverageRecorder coverage;
     private VideoRecorder video;
+    // Δ243a: the console's playTest returns before the video is encoded: the bundle is written without the frames
+    // and finishVideo() (run by TraceFinisher) muxes them and adds video.mp4 to it
+    private volatile boolean deferVideo;
+    private volatile Path pendingZip;
 
     // H2 (Δ146): per-action DOM snapshots. "after k" is taken at the start of action k+1 (the same capture serves
     // "before k+1"), on a failure, and at stop. Guarded by `this`: actions arrive on the test thread, stop may not.
@@ -71,6 +75,8 @@ public final class TraceRecorder implements AutoCloseable {
     // discard() before any stop() skips the end capture. In a run, quitAll() -> stop() comes before the executor's
     // keep/discard decision, so the end capture is taken there and deleted with the working dir when discarded.
     private volatile boolean discarding;
+    /** Δ243a: the browser was closed during the run: stop() writes the bundle without asking the browser anything. */
+    private volatile boolean browserGone;
     private volatile String outcome;        // Δ156: passed | failed, when the executor knows it at zip time
     private long endTs;                     // Δ156: fixed at the first metadata write, so a rewrite keeps it
     private String caps;                    // Δ156: the capability list, read while the browser is still open
@@ -183,7 +189,7 @@ public final class TraceRecorder implements AutoCloseable {
         if (stopped.get() || failureAt == actionSeq) return;
         failureAt = actionSeq;
         try { if (timeline != null) timeline.event("lifecycle", "failure", detail); } catch (Exception ignored) {}
-        captureAfter("failure");
+        if (!browserGone) captureAfter("failure");
     }
 
     private void captureAfter(String why) {
@@ -218,18 +224,24 @@ public final class TraceRecorder implements AutoCloseable {
     public void stop() {
         synchronized (this) {   // H2: the last action's after-state, while the driver is still alive
             if (stopped.get()) return;
-            if (!discarding) try { captureAfter("end"); } catch (Exception ignored) {}
+            if (!discarding && !browserGone) try { captureAfter("end"); } catch (Exception ignored) {}
         }
         if (!stopped.compareAndSet(false, true)) return;
+        // Δ243a: a closed browser can leave its DevTools socket open (Grid), so every call would wait for its timeout
+        // (3 minutes for the CPU profile and coverage): skip them all
+        final boolean alive = !browserGone;
         try { if (timeline != null) timeline.event("lifecycle", "trace-stop", null); } catch (Exception ignored) {}
-        try { browser.disableNetwork(); } catch (Exception ignored) {}
-        try { browser.disableConsole(); } catch (Exception ignored) {}
-        try { browser.disableVideo(); } catch (Exception ignored) {}
-        if (metrics != null) metrics.stop();   // stops sampler, reads vitals, writes performance/memory json (driver still alive)
-        if (cpu != null) cpu.stop();            // retrieves + writes cpu.cpuprofile
-        if (coverage != null) coverage.stop();  // retrieves + writes coverage.json
-        if (video != null) video.stop();        // finalizes frames + muxes video.mp4 (best-effort)
-        if (cfg.isPdf() && browser.supports(Capability.PRINT_PDF)) {   // G10: opt-in final-page PDF
+        if (alive) try { browser.disableNetwork(); } catch (Exception ignored) {}
+        if (alive) try { browser.disableConsole(); } catch (Exception ignored) {}
+        if (alive) try { browser.disableVideo(); } catch (Exception ignored) {}
+        if (metrics != null) metrics.stop(alive);   // stops sampler, reads vitals, writes performance/memory json (driver still alive)
+        if (cpu != null && alive) cpu.stop();            // retrieves + writes cpu.cpuprofile
+        if (coverage != null && alive) coverage.stop();  // retrieves + writes coverage.json
+        if (video != null) {
+            if (deferVideo) video.finishCapture();   // Δ243a: frames kept on disk; finishVideo() muxes them later
+            else video.stop();                      // finalizes frames + muxes video.mp4 (best-effort)
+        }
+        if (alive && cfg.isPdf() && browser.supports(Capability.PRINT_PDF)) {   // G10: opt-in final-page PDF
             try {
                 byte[] pdf = browser.printPdf();
                 if (pdf != null && pdf.length > 0) Files.write(workDir.resolve("page.pdf"), pdf);
@@ -245,7 +257,12 @@ public final class TraceRecorder implements AutoCloseable {
         if (snap != null) snap.close();
         if (timeline != null) timeline.close();
         try { writeMetadata(); } catch (Exception ignored) {}
-        try { browser.close(); } catch (Exception ignored) {}
+        if (alive) try { browser.close(); } catch (Exception ignored) {}
+    }
+
+    /** Δ243a: the browser was closed during the run; call before {@link #stop()}. */
+    public void browserGone() {
+        this.browserGone = true;
     }
 
     /** Q3: stop capture and delete the working dir without producing a bundle (retain-on-failure on a passing
@@ -266,9 +283,31 @@ public final class TraceRecorder implements AutoCloseable {
         return writeZip(target);
     }
 
+    /** Δ243a: encode the video after the bundle is written ({@link #finishVideo}); call before the trace stops. */
+    public void setDeferVideo(boolean defer) {
+        this.deferVideo = defer;
+    }
+
     /** Zip the working dir to {@code target} (streamed) and delete the working dir. */
     public Path writeZip(Path target) {
         stop();
+        if (deferVideo && video != null && video.hasVideo()) {
+            // Δ243a: everything but the frames now; the working dir stays until finishVideo() has added the video
+            try {
+                Files.createDirectories(target.getParent());
+                Path frames = workDir.resolve("frames"), index = workDir.resolve("frames.ndjson");
+                try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(target))) {
+                    try (Stream<Path> walk = Files.walk(workDir)) {
+                        walk.filter(Files::isRegularFile).filter(p -> !p.startsWith(frames) && !p.equals(index)).forEach(p -> addEntry(zip, p));
+                    }
+                }
+                pendingZip = target;
+                return target;
+            } catch (Exception e) {
+                deleteTree(workDir);
+                return null;
+            }
+        }
         try {
             Files.createDirectories(target.getParent());
             try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(target))) {
@@ -282,6 +321,46 @@ public final class TraceRecorder implements AutoCloseable {
             deleteTree(workDir);
         }
         return target;
+    }
+
+    /**
+     * Δ243a: the deferred part of a bundle written with {@link #setDeferVideo}: mux the frames, then add
+     * {@code video.mp4} (or, when the mux fails, the frames as before) to the bundle, replacing it in one move, and
+     * delete the working dir. Null when nothing is pending. Runs once.
+     */
+    public synchronized Runnable finishVideo() {
+        final Path zip = pendingZip;
+        if (zip == null) return null;
+        pendingZip = null;
+        return () -> {
+            try {
+                video.mux();
+                Path tmp = zip.resolveSibling(zip.getFileName() + ".part");
+                try (java.util.zip.ZipFile in = new java.util.zip.ZipFile(zip.toFile());
+                        ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(tmp))) {
+                    java.util.Enumeration<? extends ZipEntry> en = in.entries();
+                    while (en.hasMoreElements()) {
+                        ZipEntry e = en.nextElement();
+                        out.putNextEntry(new ZipEntry(e.getName()));
+                        try (java.io.InputStream is = in.getInputStream(e)) { is.transferTo(out); }
+                        out.closeEntry();
+                    }
+                    Path mp4 = workDir.resolve("video.mp4"), frames = workDir.resolve("frames"), index = workDir.resolve("frames.ndjson");
+                    try (Stream<Path> walk = Files.walk(workDir)) {
+                        walk.filter(Files::isRegularFile).filter(p -> p.equals(mp4) || p.startsWith(frames) || p.equals(index)).forEach(p -> addEntry(out, p));
+                    }
+                }
+                try {
+                    Files.move(tmp, zip, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+                } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+                    Files.move(tmp, zip, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+            } catch (Exception e) {
+                System.err.println("[gatf-trace] video: could not add the video to " + zip.getFileName() + ": " + e);
+            } finally {
+                deleteTree(workDir);
+            }
+        };
     }
 
     private void addEntry(ZipOutputStream zip, Path file) {

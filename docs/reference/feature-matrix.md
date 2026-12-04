@@ -12,16 +12,16 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | Area | Features | With tests | Gaps | Covered |
 |---|---|---|---|---|
 | Seleasy commands | 157 | 146 | 11 | 93.0 % |
-| CLI commands | 19 | 15 | 4 | 78.9 % |
+| CLI commands | 19 | 16 | 3 | 84.2 % |
 | CLI flags | 94 | 92 | 2 | 97.9 % |
-| Config fields | 209 | 91 | 118 | 43.5 % |
-| REST endpoints | 71 | 37 | 34 | 52.1 % |
+| Config fields | 209 | 93 | 116 | 44.5 % |
+| REST endpoints | 71 | 40 | 31 | 56.3 % |
 | SPA routes | 12 | 12 | 0 | 100.0 % |
 | Importers | 7 | 7 | 0 | 100.0 % |
 | Exporters | 2 | 2 | 0 | 100.0 % |
 | Plugins | 9 | 6 | 3 | 66.7 % |
-| Declared by cards | 372 | 372 | 0 | 100.0 % |
-| **Total** | 952 | 780 | 172 | 81.9 % |
+| Declared by cards | 373 | 373 | 0 | 100.0 % |
+| **Total** | 953 | 787 | 166 | 82.6 % |
 
 ## Seleasy commands
 
@@ -205,7 +205,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `merge-reports` | `DistributedTracesTwoWorkerTest`, `CiReportsTest`, `ReportMergerErrorsTest#aBrowserStartFailureStaysAJunitErrorAfterTheMerge`, `ReportMergerErrorsTest#differentSeedsAreListedPerShard`, `ReportMergerErrorsTest#theShuffleSeedIsKeptWhenEveryShardHasTheSameOne` |
 | `drift` | `DriftRequestTest`, `LiveDriftTest` |
 | `mcp` | `Delta240CliFlagsTest#mcpHelpAndItsShortFormGoToStderrAndExit0`, `Delta240CliFlagsTest#mcpRootInEveryFormServesThatFolder` |
-| `-configtool` | *gap* |
+| `-configtool` | `Delta243aRunnerTest#stopAllLiveStopsAndUnpausesAPausedContext`, `Delta243aUiTest#ctrlCStopsThePausedRunsBeforeWaitingForTheirRequests` |
 | `-listener` | *gap* |
 | `-validate-sel` | `GatfCliIT#validateSelExitsZeroForAValidScriptAndOneForABrokenOne`, `ValidateSelExitTest#failureAndGarbageExitOne` |
 
@@ -365,7 +365,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `GatfExecutorConfig.traceWebVitals` | *gap* |
 | `GatfExecutorConfig.traceCpu` | *gap* |
 | `GatfExecutorConfig.traceCoverage` | *gap* |
-| `GatfExecutorConfig.traceVideo` | *gap* |
+| `GatfExecutorConfig.traceVideo` | `Delta243aTraceTest#aClosedBrowserIsNotAskedAnythingWhileItsTraceStops`, `Delta243aTraceTest#aJvmStopClearsPendingAssets`, `Delta243aTraceTest#oddSizedFramesStillMakeAVideo` |
 | `GatfExecutorConfig.traceVideoQuality` | *gap* |
 | `GatfExecutorConfig.traceVideoEveryNthFrame` | *gap* |
 | `GatfExecutorConfig.traceDomSnapshots` | *gap* |
@@ -410,7 +410,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `GatfExecutorConfig.mailSimulator` | *gap* |
 | `GatfExecutorConfig.ai` | `AiConfigXmlTest` |
 | `GatfExecutorConfig.htttpServerSimulator` | *gap* |
-| `GatfExecutorConfig.autoPauseOnElNotFound` | *gap* |
+| `GatfExecutorConfig.autoPauseOnElNotFound` | `Delta243aRunnerTest#aStopEndsThePauseEvenWhenTheUnpauseCameWithIt`, `Delta243aRunnerTest#anInterruptEndsThePauseAndKeepsTheFlag`, `Delta243aRunnerTest#thePauseMessageIsPrintedOncePerPauseNotEverySecond` |
 | `GatfExecutorConfig.waitOnWarnException` | *gap* |
 | `GatfExecutorConfig.waitOnFailException` | *gap* |
 | `GatfExecutorConfig.profiles` | `EnvProfilesTest` |
@@ -551,7 +551,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `/api#history` | *gap* |
 | `/api#last-failed` | `LastFailedTest#consoleForConsoleAndPreview`, `LastFailedConsoleIT#reRunFailedFromTheConsoleRunsExactlyTheTwoFailures` |
 | `/api#live` | *gap* |
-| `/api#reports` | *gap* |
+| `/api#reports` | `Delta243aUiTest#traceAndSnapshotFoldersAreNotSuiteRuns` |
 | `/api#configs` | `GatfServerContractIT` |
 | `/api#config` | `GatfServerContractIT` |
 | `/api#testfiles` | *gap* |
@@ -570,7 +570,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `/execute#executor-api` | `GatfApiExecutionIT` |
 | `/loadlive#snapshot` | `GatfLoadLiveHandlerTest#theSnapshotFallbackReturnsFramesAfterN` |
 | `/record#start` | *gap* |
-| `/record#rank` | *gap* |
+| `/record#rank` | `Delta243aRunnerTest#aPickedFieldGetsTypeASelectGetsSelectAndTheRestClick`, `Delta243aRunnerTest#everyPickLineParsesOnSave`, `Delta243aRunnerTest#rankRequestTakesAnOptionalKind` |
 | `/record#tid` | *gap* |
 | `/record#list` | *gap* |
 | `/record#heal` | *gap* |
@@ -584,7 +584,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `/reports#debugStream` | `app-bugfixes-163o.spec.ts` |
 | `/reports#validateTest` | *gap* |
 | `/reports#replayTest` | *gap* |
-| `/reports#playTest` | `app-bugfixes-163o.spec.ts`, `app-bugfixes-163p.spec.ts`, `app-heal-watch-163p.spec.ts` |
+| `/reports#playTest` | `Delta243aTraceTest#aDeferredVideoIsAddedToTheBundleAfterTheResult`, `Delta243aTraceTest#theReportShowsPendingAssetsUntilTheBackgroundWorkEnds`, `Delta243aUiTest#reportLinksAreRelativeUrlsUnderReports`, `app-bugfixes-163o.spec.ts`, `app-bugfixes-163p.spec.ts`, `app-heal-watch-163p.spec.ts` |
 | `/reports#debug` | `app-bugfixes-163o.spec.ts` |
 | `/reports#createIssue` | *gap* |
 | `/reports#getContent` | *gap* |
@@ -592,7 +592,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `/reports#unPauseElSearch` | *gap* |
 | `/reports#restartSubtest` | *gap* |
 | `/reports#stop` | *gap* |
-| `/reports#pausedLineNo` | *gap* |
+| `/reports#pausedLineNo` | `Delta243aRunnerTest#aPauseInsideAnImportedFileReportsTheImportsRelativePathAndLine`, `Delta243aRunnerTest#pausedFileIsRelativeWithSlashesOnWindowsAndUnixPaths` |
 | `/schedules#history` | `GatfScheduleTriggerIT` |
 | `/schedules#run` | `GatfScheduleTriggerIT` |
 | `/testcases#loggingapi` | *gap* |
@@ -1024,6 +1024,7 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `cli.exit.no-test-matched-exits-2` | `BrowserStartFailureCliIT#aRunThatExecutesNothingExitsTwo`, `ConfigPathsCliIT#aFilterThatMatchesNoTestExitsTwo`, `ConfigPathsCliIT#anEmptyShardStaysGreenWithALine`, `ConfigPathsCliIT#lastFailedExitsZeroWithNothingFailedAndTwoWhenItsTestsAreGone`, `GatfCliIT#testRejectsAnInvalidGrepAndExitsTwoWhenNothingMatches`, `MatrixCliIT#aFilterThatMatchesNoTestInAnyRowExitsTwo` |
 | `seleasy.relative-locator-direction-case` | `Delta240dSeleasyFixesTest#relativeDirectionsAreLowerCasedAtParseTime`, `Delta240dSeleasyFixesTest#theRuntimeAppliesEveryDirectionInAnyCase`, `36-keys-relative.sel` |
 | `seleasy.parse-error-without-location` | `Delta240dSeleasyFixesTest#throwParseErrorWithoutALocationIsAParseError` |
+| `healer.verb-fit-and-order` | `Delta243aHealerTest#aMenuLinkWithoutHrefFitsAClickAndAnInputDoesNot`, `Delta243aHealerTest#aPageWithoutTheMenuIsNoGoodMatchNotAGuess`, `Delta243aHealerTest#equalScoresGoTestidRoleLabelIdNameCssXpath`, `Delta243aHealerTest#theRenamedMenuAttributeHealsToTheConfigurationLink` |
 
 ## Gap list
 
@@ -1043,7 +1044,6 @@ command:#transient-provider
 command:dsq
 cli:-generator
 cli:-executor
-cli:-configtool
 cli:-listener
 flag:export:--out
 flag:export:-f
@@ -1082,7 +1082,6 @@ config:GatfExecutorConfig.traceMetricsIntervalMs
 config:GatfExecutorConfig.traceWebVitals
 config:GatfExecutorConfig.traceCpu
 config:GatfExecutorConfig.traceCoverage
-config:GatfExecutorConfig.traceVideo
 config:GatfExecutorConfig.traceVideoQuality
 config:GatfExecutorConfig.traceVideoEveryNthFrame
 config:GatfExecutorConfig.traceDomSnapshots
@@ -1121,7 +1120,6 @@ config:GatfExecutorConfig.perfToolContainer
 config:GatfExecutorConfig.extraProperties
 config:GatfExecutorConfig.mailSimulator
 config:GatfExecutorConfig.htttpServerSimulator
-config:GatfExecutorConfig.autoPauseOnElNotFound
 config:GatfExecutorConfig.waitOnWarnException
 config:GatfExecutorConfig.waitOnFailException
 config:GatfTestDataConfig.globalVariables
@@ -1169,7 +1167,6 @@ rest:/
 rest:/api#plugins
 rest:/api#history
 rest:/api#live
-rest:/api#reports
 rest:/api#testfiles
 rest:/api#coverage
 rest:/crawl#start
@@ -1178,7 +1175,6 @@ rest:/crawl#stop
 rest:/crawl#result
 rest:/crawl#save
 rest:/record#start
-rest:/record#rank
 rest:/record#tid
 rest:/record#list
 rest:/record#heal
@@ -1196,7 +1192,6 @@ rest:/reports#pauseElSearch
 rest:/reports#unPauseElSearch
 rest:/reports#restartSubtest
 rest:/reports#stop
-rest:/reports#pausedLineNo
 rest:/testcases#loggingapi
 rest:/testcases#issuetrackerapi
 plugin:xmlread

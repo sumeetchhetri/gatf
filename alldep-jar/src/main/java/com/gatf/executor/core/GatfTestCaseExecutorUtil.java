@@ -996,6 +996,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
 
         int runNum = 0;
         List<String> failedFiles = Collections.synchronizedList(new ArrayList<>());
+        context.setRunPhase("steps");   // Δ243a: pausedLineNo says running until the steps end
         try {   // Δ163o (AUDIT F9): an exception in the run loop still quits the worker browsers (body not re-indented)
         while (tests.size() > 0) {
             boolean dorep = false;
@@ -1182,6 +1183,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
             teardownFailure = runGlobalTeardown(configuration);
         }
 
+        context.noteReportIndex(path + "/selenium-index.html");   // Δ243a: playTest's `reportIndex`
         ReportHandler.doSeleniumFinalTestReport(sessionId, configuration.getRetryCounter(), path, indexes, context, configuration, failedFiles.size(),
                 com.gatf.selenium.trace.DegradedSummary.merge(com.gatf.selenium.trace.ParityMatrix.degraded(), nodeDegraded));   // Δ221: each node's, node-tagged
 
@@ -1296,6 +1298,7 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                 dyn.quitAll();
                 } finally {
                     scriptLocks.close();
+                    if (i == tests.size() - 1) context.setRunPhase("report");   // Δ243a: the steps ended; the report is being written
                 }
                 
                 List<ImmutableTriple<SeleniumTestResult, String, String>> failDetails = new ArrayList<>();
@@ -1389,6 +1392,8 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                                 if (context.getGatfExecutorConfig().keepTrace(__failed)) {
                                     java.nio.file.Path __tzp = sess.__trace__.writeZip(new File(context.getOutDir().getAbsolutePath() + File.separator + path, fileName + "-trace.zip").toPath(), __failed ? "failed" : "passed");   // H6 (delta 156): the outcome, for test-impact selection
                                     if(__tzp!=null) {
+                                        Runnable __fin = sess.__trace__.finishVideo();   // Δ243a: console runs encode the video after the result
+                                        if (__fin != null) com.gatf.selenium.trace.TraceFinisher.submit(__tzp, __fin);
                                         __traceRel = fileName + "-trace.zip";
                                         __traceAbs = __tzp.toAbsolutePath().toString();
                                         com.gatf.executor.distributed.DistributedTraces.recorded(node, runPrefix, (String) retvals[0], keykey, runPrefix + "-" + (index + 1) + "-" + runNum, __tzp);   // H8 (delta 162): a distributed worker returns it to the coordinator (no-op locally)
@@ -1401,6 +1406,9 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                             consoleSelResult((String) retvals[0], keykey, null, res.getResult(), __traceAbs, null, __sw);
                             if (dorep) {
                                 ReportHandler.doSeleniumTestReport(path, fileName, retvals, res.getResult(), context, __traceRel);
+                                context.noteReportPage(path, path + "/" + fileName + ".html");   // Δ243a: playTest's `report`
+                                if (__traceAbs != null) com.gatf.selenium.trace.TraceFinisher.attachReport(java.nio.file.Paths.get(__traceAbs),
+                                        new File(context.getOutDir().getAbsolutePath() + File.separator + path, fileName + ".data.json").toPath());   // Δ243a: pendingAssets
                                 if(!isLoadTestingEnabled) {
 	                                String prefix = runPrefix + "-" + (index + 1) + "-" + (runNum) + "-" + (findex + 1) + "-" + counter;
 	                                reportList.add(TestFileReporter.addSubTestO(counter++, node, runNum, keykey, SelReportRows.SCRIPT, tim, SelReportRows.status(res.getResult().isStatus(), __sw), msg, fileName + ".html", prefix, null, null, null));
@@ -1533,7 +1541,8 @@ public class GatfTestCaseExecutorUtil implements GatfPlugin {
                     tstats.setFailedRuns(fal>0?1:0);
                     tstats.setTotalSuiteRuns(1);
                     RuntimeReportUtil.addEntry(node, runPrefix, runNum, runPrefix + "-" + runNum + "-selenium-index.html", tstats, time, dyn.getName());
-                    if(!isLoadTestingEnabled && tstats.getFailedTestCount()>0) {
+                    // Δ243a: a script whose browser was closed during the run is failed, never retried
+                    if(!isLoadTestingEnabled && tstats.getFailedTestCount()>0 && !SeleniumTest.anyBrowserClosed(sessions)) {
                     	failedFiles.add(dyn.getName());
                     }
                 }

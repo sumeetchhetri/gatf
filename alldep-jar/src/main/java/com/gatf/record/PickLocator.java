@@ -19,6 +19,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -75,13 +76,14 @@ public final class PickLocator {
             }
             if (!(o instanceof Map)) return error(400, "expected a JSON object {cand, sel}");
             Map<?, ?> m = (Map<?, ?>) o;
-            Object cand = m.get("cand"), sel = m.get("sel");
+            Object cand = m.get("cand"), sel = m.get("sel"), kind = m.get("kind");
             if (cand != null && !(cand instanceof List)) return error(400, "cand must be an array");
             if (sel != null && !(sel instanceof Map)) return error(400, "sel must be an object or null");
+            if (kind != null && !(kind instanceof Map)) return error(400, "kind must be an object or null");   // Δ243a
             List<?> cl = cand == null ? null : (List<?>) cand;
             if (cl != null && cl.size() > MAX_CANDIDATES) return error(413, "more than " + MAX_CANDIDATES + " candidates");
             if (cl != null) for (Object c : cl) if (!(c instanceof Map)) return error(400, "each candidate must be an object");
-            return new Reply(200, rank(cl, (Map<?, ?>) sel));
+            return new Reply(200, rank(cl, (Map<?, ?>) sel, boundedKind(kind)));
         } catch (Exception e) {
             return error(400, "bad request");
         }
@@ -149,6 +151,54 @@ public final class PickLocator {
         return locator == null ? null : "click " + locator;
     }
 
+    /** Δ243a: the step verbs a pick can produce. */
+    public static final String TYPE = "type", SELECT = "select", CLICK = "click";
+
+    /** Δ243a: input types that take typed text, as {@code RecordSession}'s recorder treats them ("" = no type attribute). */
+    private static final java.util.Set<String> TEXT_INPUTS = new java.util.HashSet<String>(
+            Arrays.asList("", "text", "password", "email", "search", "tel", "url", "number"));
+
+    /**
+     * Δ243a: the verb for a picked element's kind {@code {tag, type, ce, role}} (what {@link #PICKER_FN} pushes with each
+     * pick): a text-like {@code input}, a {@code textarea} or a contenteditable element is typed into, a {@code select}
+     * is selected from, anything else (checkbox, radio, button, link, no kind at all) is clicked. Pure.
+     */
+    public static String verb(Map<?, ?> kind) {
+        if (kind == null) return CLICK;
+        String tag = str(kind.get("tag")).toLowerCase(java.util.Locale.ROOT);
+        Object ce = kind.get("ce");
+        if (Boolean.TRUE.equals(ce) || "true".equals(String.valueOf(ce))) return TYPE;
+        if ("textarea".equals(tag)) return TYPE;
+        if ("select".equals(tag)) return SELECT;
+        if ("input".equals(tag) && TEXT_INPUTS.contains(str(kind.get("type")).trim().toLowerCase(java.util.Locale.ROOT))) return TYPE;
+        return CLICK;
+    }
+
+    /**
+     * Δ243a: the ready-to-paste step for {@code verb} on {@code locator}, in the shortest form that parses on save:
+     * {@code type "" <loc>} and {@code select index@0 <loc>} carry a placeholder value to replace; {@code click <loc>}.
+     */
+    public static String line(String locator, String verb) {
+        if (locator == null) return null;
+        if (TYPE.equals(verb)) return "type \"\" " + locator;
+        if (SELECT.equals(verb)) return "select index@0 " + locator;
+        return line(locator);
+    }
+
+    /** Δ243a: a page-supplied kind cut to what {@link #verb} reads (short strings, a boolean), or null. */
+    public static Map<String, Object> boundedKind(Object o) {
+        if (!(o instanceof Map)) return null;
+        Map<?, ?> k = (Map<?, ?>) o;
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        for (String f : new String[] { "tag", "type", "role" }) {
+            Object v = k.get(f);
+            String s = v instanceof String ? (String) v : "";
+            out.put(f, s.length() > 32 ? s.substring(0, 32) : s);
+        }
+        out.put("ce", Boolean.TRUE.equals(k.get("ce")));
+        return out;
+    }
+
     /**
      * {@code {locator, line, strict, source, candidates:[{kind, locator, n}], fallback:{locator, n}|null}}.
      * {@code locator} (and {@code line}, the ready-to-paste step) is null when nothing resolves strictly;
@@ -156,6 +206,11 @@ public final class PickLocator {
      * or -1 for the fallback (null when nothing was), so the caller can re-check that element's own count.
      */
     public static Map<String, Object> rank(List<?> candidates, Map<?, ?> fallback) {
+        return rank(candidates, fallback, null);
+    }
+
+    /** Δ243a: {@link #rank(List, Map)} for an element of {@code kind}: adds {@code verb}, and {@code line} uses it. */
+    public static Map<String, Object> rank(List<?> candidates, Map<?, ?> fallback, Map<?, ?> kind) {
         String fb = null;
         Map<String, Object> fbOut = null;
         if (fallback != null) {
@@ -190,8 +245,10 @@ public final class PickLocator {
             if (source == null) source = -1;   // LocatorRanking fell through to the (strict) fallback
         }
         Map<String, Object> out = new LinkedHashMap<String, Object>();
+        String verb = verb(kind);
         out.put("locator", chosen);
-        out.put("line", line(chosen));
+        out.put("line", line(chosen, verb));
+        out.put("verb", verb);   // Δ243a
         out.put("strict", chosen != null);
         out.put("source", source);
         out.put("candidates", cands);
@@ -262,6 +319,8 @@ public final class PickLocator {
         out.put("cand", cand);
         Object sel = p == null ? null : p.get("sel");
         out.put("sel", sel instanceof Map ? boundedEntry((Map<?, ?>) sel, MAX_SELECTOR) : null);
+        Map<String, Object> kind = boundedKind(p == null ? null : p.get("kind"));   // Δ243a
+        if (kind != null) out.put("kind", kind);
         return out;
     }
 
@@ -341,6 +400,10 @@ public final class PickLocator {
             var p = { type: 'pick', cand: [], sel: null };
             try { p.cand = __gatfCandidates(el, tidAttr); } catch (x) { }
             try { p.sel = __gatfFallback(el); } catch (x) { }
+            try {   // Δ243a: what the element is, so the step gets the right verb (type / select / click)
+              var ga = function (n) { var v = el.getAttribute ? el.getAttribute(n) : null; return v == null ? '' : String(v); };
+              p.kind = { tag: String(el.tagName || '').toLowerCase(), type: ga('type').toLowerCase(), ce: el.isContentEditable === true, role: ga('role') };
+            } catch (x) { }
             push(p);
           };
           var key = function (ev) {
@@ -374,7 +437,10 @@ public final class PickLocator {
             + "var t=function(v,k){return typeof v==='string'?v.slice(0,k+1):null;};"
             + "var e=function(o,k){if(!o||typeof o!=='object')return null;return{s:t(o.s,k),v:t(o.v,k),role:t(o.role,k),name:t(o.name,k),n:typeof o.n==='number'?o.n:-1};};"
             + "var c=[];if(x.cand&&typeof x.cand.length==='number')for(var i=0;i<x.cand.length&&c.length<16;i++){var y=e(x.cand[i],60);if(y)c.push(y);}"
-            + "return[{type:t(x.type,16),cand:c,sel:e(x.sel,1024)}];";
+            + "var r={type:t(x.type,16),cand:c,sel:e(x.sel,1024)};"
+            // Δ243a: the element's kind, only when the pick carries one (bounded like the rest)
+            + "var k=x.kind;if(k&&typeof k==='object')r.kind={tag:t(k.tag,32),type:t(k.type,32),ce:k.ce===true,role:t(k.role,32)};"
+            + "return[r];";
 
     /** Removes the picker (listeners, outline, globals) if it is there; a no-op otherwise. */
     public static final String OFF_JS =

@@ -408,14 +408,14 @@ public class GatfApiHandler implements GatfHttpHandler {
 
     // Recursively collect report HTMLs (+ their .data.json) and trace zips, building /reports/<relpath>
     // URLs so files inside per-run subfolders are reachable through the static /reports handler.
-    private static void collectReports(File baseDir, File dir, List<Map<String, Object>> reports, int depth) {
+    static void collectReports(File baseDir, File dir, List<Map<String, Object>> reports, int depth) {   // package-private for tests
         File[] files = dir.listFiles();
         if (files == null) return;
         List<File> htmls = new ArrayList<>();
         List<File> traceZips = new ArrayList<>();
         for (File f : files) {
             if (f.isDirectory()) {
-                if (depth < 4) collectReports(baseDir, f, reports, depth + 1);
+                if (depth < 4 && !notARunDir(f.getName())) collectReports(baseDir, f, reports, depth + 1);
                 continue;
             }
             if (!f.isFile()) continue;
@@ -442,6 +442,14 @@ public class GatfApiHandler implements GatfHttpHandler {
         a.put("label", reportLabel((String) a.get("name")));
         a.put("traces", traceArtifacts);
         reports.add(a);
+    }
+
+    // Δ243a: a trace's working folders (<run>/.trace/trace-<session>/snapshots, any hidden folder, a trace-* or snapshots
+    // folder) hold DOM snapshot pages, not reports: they were listed as an API suite run. Never a run folder.
+    static boolean notARunDir(String name) {
+        if (name == null || name.isEmpty()) return true;
+        String ln = name.toLowerCase(java.util.Locale.ROOT);
+        return ln.startsWith(".") || ln.startsWith("trace-") || ln.equals("snapshots") || ln.equals("__screenshots__");
     }
 
     // The single primary report for a run folder: the suite index (an *index*.html that is not a

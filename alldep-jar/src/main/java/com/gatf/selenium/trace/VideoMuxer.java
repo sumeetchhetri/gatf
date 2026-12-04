@@ -53,7 +53,7 @@ public final class VideoMuxer implements Muxer {
             AWTSequenceEncoder enc = AWTSequenceEncoder.createSequenceEncoder(outMp4.toFile(), Math.max(1, fps));
             int encoded = 0;
             for (Path f : frames) {
-                BufferedImage img = ImageIO.read(f.toFile());
+                BufferedImage img = even(ImageIO.read(f.toFile()));
                 if (img != null) { enc.encodeImage(img); encoded++; }
             }
             enc.finish();
@@ -61,6 +61,17 @@ public final class VideoMuxer implements Muxer {
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /**
+     * Δ243a: the frame cut to even width and height. H.264 in YUV 4:2:0 needs both even; a viewport with an odd size
+     * (937x891 in the Grid's default window) threw on the first frame, so no video was ever written for it.
+     */
+    static BufferedImage even(BufferedImage img) {
+        if (img == null) return null;
+        int w = img.getWidth() & ~1, h = img.getHeight() & ~1;
+        if (w < 2 || h < 2) return null;
+        return w == img.getWidth() && h == img.getHeight() ? img : img.getSubimage(0, 0, w, h);
     }
 
     private static int frameIndexOf(Path p) {

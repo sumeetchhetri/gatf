@@ -72,11 +72,34 @@ public final class VideoRecorder implements VideoListener {
 
     /** Finalize the frame index and mux to mp4 (best-effort). */
     public void stop() {
+        finishCapture();
+        mux();
+    }
+
+    private boolean captureDone;
+
+    /** Δ243a: stop taking frames and close the index (cheap; the driver may still be alive). Idempotent. */
+    public synchronized void finishCapture() {
+        if (captureDone) return;
+        captureDone = true;
         if (liveKey != null) LiveFrames.end(liveKey);
         index.flush();
         index.close();
+        System.err.println("[gatf-trace] video: " + seq.get() + " screencast frame(s) captured");
+    }
+
+    /** Δ243a: whether there are enough frames for a video (a mux has work to do). */
+    public boolean hasVideo() {
+        return seq.get() >= 2;
+    }
+
+    /**
+     * Δ243a: mux the frames to {@code video.mp4} (the slow part: about 0.1 s a frame with jcodec), dropping them on
+     * success; runs after {@link #finishCapture}, on the run's thread or in the background ({@link TraceFinisher}).
+     */
+    public void mux() {
+        finishCapture();
         int frames = seq.get();
-        System.err.println("[gatf-trace] video: " + frames + " screencast frame(s) captured");
         if (frames < 2) return;                        // not enough for a video
         double durSec = (lastTs - startTs) / 1000.0;
         int fps = durSec > 0 ? (int) Math.round(frames / durSec) : 10;
@@ -92,6 +115,7 @@ public final class VideoRecorder implements VideoListener {
             ok = false;                                // jcodec absent or mux failed
         }
         if (ok) dropFrames();                          // keep only video.mp4
+        else try { Files.deleteIfExists(traceDir.resolve("video.mp4")); } catch (IOException ignored) {}   // Δ243a: no half-written video next to the frames
     }
 
     private void dropFrames() {

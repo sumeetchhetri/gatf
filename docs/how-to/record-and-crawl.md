@@ -21,7 +21,7 @@ Both start from the web console (`gatf ui`). A coding agent can drive them throu
 
 Each step gets the first locator that matches exactly one element on the page, in this order: `testid@`, `role@…[name=…]`, `label@`, then id, name, CSS and XPath. `testid@` uses the project's `testIdAttribute` (default `data-testid`). See [Locators](locators.md).
 
-**⌖ Pick** lets you point at one element in the recording window and get its locator without acting on it. It is useful for adding an assertion: pick the element, then write `?? <locator> text ="…"` yourself.
+**⌖ Pick** lets you point at one element in the recording window and get its locator without acting on it. The step it builds fits the element: `type "" <locator>` for a text field, a text area or an editable element (fill in the value), `select index@0 <locator>` for a drop-down (change the index or use `text@` / `value@`), and `click <locator>` for anything else. It is useful for adding an assertion: pick the element, then write `?? <locator> text ="…"` yourself.
 
 Recorded scripts are a starting point. Add assertions (`??`), group steps into subtests and replace typed test data with variables or a data provider.
 

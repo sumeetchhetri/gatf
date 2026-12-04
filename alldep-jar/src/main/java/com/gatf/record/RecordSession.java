@@ -267,7 +267,9 @@ public class RecordSession {
         if (!cancel) {
             Object c = p.get("cand");
             Object sel = p.get("sel");
-            out.putAll(PickLocator.rank(c instanceof List ? (List<?>) c : null, sel instanceof Map ? (Map<?, ?>) sel : null));
+            Object kind = p.get("kind");   // Δ243a: the picked element's kind decides the verb (type / select / click)
+            out.putAll(PickLocator.rank(c instanceof List ? (List<?>) c : null, sel instanceof Map ? (Map<?, ?>) sel : null,
+                    kind instanceof Map ? (Map<?, ?>) kind : null));
         }
         lastPick = out;
         if (pickArmed) {
