@@ -26,9 +26,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
 
-    - uses: actions/setup-java@v5
+    - uses: actions/setup-java@v6
       with:
         distribution: temurin
         java-version: '21'
@@ -37,7 +37,7 @@ jobs:
     - name: Shaded jar (with the /app SPA), no tests
       run: mvn -B -q -pl alldep-jar -am package -DskipTests
 
-    - uses: actions/upload-artifact@v5
+    - uses: actions/upload-artifact@v7
       with:
         name: gatf-jar-webkit
         path: alldep-jar/target/gatf-alldep-jar-*.jar
@@ -48,18 +48,18 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 30
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
 
-    - uses: actions/setup-java@v5
+    - uses: actions/setup-java@v6
       with:
         distribution: temurin
         java-version: '21'
 
-    - uses: actions/setup-node@v5
+    - uses: actions/setup-node@v7
       with:
         node-version: '22'
 
-    - uses: actions/download-artifact@v5
+    - uses: actions/download-artifact@v8
       with:
         name: gatf-jar-webkit
         path: alldep-jar/target
@@ -82,7 +82,7 @@ jobs:
         f="${{ runner.temp }}/webkit-lane/capabilities.txt"
         { echo '### Safari — trace capabilities served'; echo '```'; cat "$f" 2>/dev/null || echo 'no probe output'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-    - uses: actions/upload-artifact@v5
+    - uses: actions/upload-artifact@v7
       if: always()
       with:
         name: webkit-lane-safari
@@ -95,18 +95,18 @@ jobs:
     timeout-minutes: 30
     continue-on-error: true   # experimental: GATF has no webkitgtk key yet (runs as `open firefox-dkr` via a capability shim)
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
 
-    - uses: actions/setup-java@v5
+    - uses: actions/setup-java@v6
       with:
         distribution: temurin
         java-version: '21'
 
-    - uses: actions/setup-node@v5
+    - uses: actions/setup-node@v7
       with:
         node-version: '22'
 
-    - uses: actions/download-artifact@v5
+    - uses: actions/download-artifact@v8
       with:
         name: gatf-jar-webkit
         path: alldep-jar/target
@@ -128,7 +128,7 @@ jobs:
         f="${{ runner.temp }}/webkit-lane/capabilities.txt"
         { echo '### WebKitGTK (experimental) — trace capabilities served'; echo '```'; cat "$f" 2>/dev/null || echo 'no probe output'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-    - uses: actions/upload-artifact@v5
+    - uses: actions/upload-artifact@v7
       if: always()
       with:
         name: webkit-lane-webkitgtk
