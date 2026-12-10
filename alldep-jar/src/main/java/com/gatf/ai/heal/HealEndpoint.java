@@ -111,6 +111,12 @@ public final class HealEndpoint {
                 String rel = traceArg.replaceFirst("^/?reports/", "");
                 trace = confined(real(outDir), rel, "trace");
                 if (trace == null) return bad("trace must be a trace zip (or folder) under the reports directory");
+                if (script != null) {   // Δ244b: never heal a script against another script's page
+                    String sel = HealRun.selFile(trace, om);
+                    Path of = sel == null ? null : resolveSelFile(sel);
+                    if (sel != null && of != null && !of.equals(script.path) && !imports(of, script.path))
+                        return bad("the trace was recorded for " + HealRun.cap(sel, 200) + ", not " + script.display + ": heal " + script.display + " from its own trace");
+                }
             } else if (script != null) {
                 final Path want = script.path;
                 trace = HealRun.latestFailingTrace(real(outDir), s -> want.equals(resolveSelFile(s)), om);
@@ -165,6 +171,19 @@ public final class HealEndpoint {
     // ---- paths ----
 
     /** A .sel named by a trace's {@code selFile}, under one of the script bases, or null. */
+    /** Δ244b: whether the trace's script names {@code lib} (an imported library file, whose line can fail in its run). */
+    static boolean imports(Path traced, Path lib) {
+        try {
+            if (Files.size(traced) > HealRun.MAX_SCRIPT) return false;
+            String name = lib.getFileName().toString();
+            String stem = name.toLowerCase(java.util.Locale.ROOT).endsWith(".sel") ? name.substring(0, name.length() - 4) : name;
+            String text = new String(Files.readAllBytes(traced), java.nio.charset.StandardCharsets.UTF_8);
+            return text.contains(name) || java.util.regex.Pattern.compile("(?m)^\\s*(@import|import|include|@include)\\b.*\\b" + java.util.regex.Pattern.quote(stem) + "\\b").matcher(text).find();
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
     Path resolveSelFile(String sel) {
         if (sel == null || sel.indexOf('\0') >= 0) return null;
         try {

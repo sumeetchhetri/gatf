@@ -618,6 +618,7 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 			Map<String, Object> h = new HashMap<>();
 			ReportHandler.updatePaths("sel", h);
 			h.put("error", ((GatfRunTimeError)e).getDetails());
+			h.put("errorType", com.gatf.selenium.ErrorType.typeOf(((GatfRunTimeError)e).getDetails()));   // Δ244b
 			if(((GatfRunTimeError)e).links!=null) h.putAll(((GatfRunTimeError)e).links);   // Δ243a: report, reportIndex
 			configJson = WorkflowContextHandler.OM.writeValueAsString(h);
 			response.setContentType(MediaType.APPLICATION_JSON + "; charset=utf-8");
@@ -657,6 +658,7 @@ public class GatfConfigToolUtil implements GatfConfigToolMojoInt {
 
 			if(alldets.size()>0) {
 			h.put("error", alldets.get(0));
+			h.put("errorType", com.gatf.selenium.ErrorType.typeOf(alldets.get(0)));   // Δ244b
 				for (int i=1;i<alldets.size();i++) {
 					others.add(alldets.get(i));
 				}

@@ -74,6 +74,8 @@ public final class Healer {
     }
 
     private final ObjectMapper om;
+    /** Δ244b: false = the pre-243a healer (no verb-fit filter), for the "no base proposal disappears" check. */
+    boolean verbFit = true;
 
     public Healer(ObjectMapper om) {
         this.om = om == null ? new ObjectMapper() : om;
@@ -120,18 +122,31 @@ public final class Healer {
                 add(proposals, seen, proposal("deterministic", "wait", sl.token(), List.of(w, sl.line), "present-at-failure", 100));
             }
         }
+        // Δ244b: a locator with a variable (${row}, $v{x}, @{i}) is never replaced by a fixed one: that would freeze the
+        // variable's run-time value into the script. Only the wait above (which keeps the token) is offered.
+        if (templated(sl.classifier)) {
+            if (proposals.isEmpty()) return reason(out, "not-healable", "the locator uses a variable (" + variable(sl.classifier)
+                    + "): Heal won't replace it with a fixed locator, which would freeze the variable's run-time value; fix it by hand");
+            proposals.get(0).put("rank", 1);
+            proposals.get(0).put("diff", diff(file, script, lineNo, sl.line, lineList(proposals.get(0))));
+            out.put("status", "proposed");
+            return out;
+        }
         // 2. deterministic: the elements the old locator most likely meant
         List<Node> orig = c0 > 1 ? StepLocator.elements(r, sl.by, sl.classifier) : null;
         List<String> hints = hints(sl.classifier);
         String verb = sl.verb();
         List<Object[]> scored = new ArrayList<Object[]>();
+        Set<String> containers = containerTags(sl.by, sl.classifier);   // Δ244b
         for (Node e : orig != null ? orig : r.dom().elements()) {
             if (System.currentTimeMillis() > deadline) { out.put("truncated", true); break; }
             if (SKIP_TAGS.contains(e.tag) || r.hidden(e)) continue;
+            if (containers.contains(e.tag)) continue;   // Δ244b: //select[@id='x']/option[2] means an option, never the select
             int s = score(r, e, sl.classifier, hints, verb) + (orig != null ? 5 : 0);
             if (s >= MIN_SCORE) scored.add(new Object[] { s, e });
         }
         scored.sort((x, y) -> Integer.compare((Integer) y[0], (Integer) x[0]));   // stable: document order on ties
+        byIndex(scored, trailingIndex(sl.classifier));   // Δ244b: (…)[2] / option[2]: the n-th of the best tie
         int det = 0, ranked = 0;
         for (Object[] se : scored) {
             if (det >= MAX_DETERMINISTIC || ranked++ >= MAX_RANKED) break;
@@ -141,7 +156,7 @@ public final class Healer {
             // link for a click, never an input): an unrelated element's XPath is worse than "no good match"
             // Δ243a: an element that clearly cannot take the step's verb (a text box for a click) is never proposed: an
             // unrelated element is worse than "no good match". Others (a div, span, li, td clicked by the app) stay.
-            boolean ok = !mismatch(verb, r.role(e), e);
+            boolean ok = !verbFit || !mismatch(verb, r.role(e), e);
             if (orig == null && !ok) continue;
             String best = rankFor(r, e, ok);
             if (best == null || !StepLocator.sameStepWith(sl, sl.replace(best), best)) continue;
@@ -189,6 +204,60 @@ public final class Healer {
         }
         if (!proposals.isEmpty()) out.put("status", "proposed");
         return out;
+    }
+
+    private static final java.util.regex.Pattern TEMPLATE = java.util.regex.Pattern.compile("\\$\\{[^}]*\\}|\\$[vp]\\{[^}]*\\}|@\\{[^}]*\\}");
+
+    /** Δ244b: whether a locator holds a variable seleasy substitutes at run time. */
+    static boolean templated(String classifier) {
+        return classifier != null && TEMPLATE.matcher(classifier).find();
+    }
+
+    private static String variable(String classifier) {
+        java.util.regex.Matcher m = TEMPLATE.matcher(classifier);
+        return m.find() ? m.group() : "";
+    }
+
+    /**
+     * Δ244b: the tags an XPath names only as containers of the element it ends at: {@code div} in
+     * {@code (//div[@data-x='Spo2']/.//input)[2]}, {@code select} in {@code //select[@id='s']/option[2]}. Empty when the
+     * last step is {@code *} or a function, or for any other locator kind.
+     */
+    static Set<String> containerTags(String by, String classifier) {
+        if (by == null || !by.equalsIgnoreCase("xpath") || classifier == null) return Set.of();
+        StringBuilder top = new StringBuilder();   // the expression without predicates and string literals
+        int depth = 0;
+        char q = 0;
+        for (int i = 0; i < classifier.length(); i++) {
+            char c = classifier.charAt(i);
+            if (q != 0) { if (c == q) q = 0; continue; }
+            if (c == '\'' || c == '"') { q = c; continue; }
+            if (c == '[') { depth++; continue; }
+            if (c == ']') { depth--; continue; }
+            if (depth == 0) top.append(c);
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("/\\s*([A-Za-z][\\w-]*|\\*)\\s*(?![\\w(:-])").matcher(top);
+        List<String> tags = new ArrayList<String>();
+        while (m.find()) tags.add(m.group(1).toLowerCase(Locale.ROOT));
+        if (tags.size() < 2 || tags.get(tags.size() - 1).equals("*") || top.indexOf("|") >= 0) return Set.of();
+        String last = tags.get(tags.size() - 1);
+        Set<String> out = new HashSet<String>();
+        for (String t : tags.subList(0, tags.size() - 1)) if (!t.equals("*") && !t.equals(last)) out.add(t);
+        return out;
+    }
+
+    /** Δ244b: the position a locator ends with ({@code (//a)[2]}, {@code //select/option[3]}), or 0. */
+    static int trailingIndex(String classifier) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\[\\s*(\\d{1,4})\\s*\\]\\s*$").matcher(classifier == null ? "" : classifier);
+        return m.find() ? Integer.parseInt(m.group(1)) : 0;
+    }
+
+    /** Δ244b: with a trailing index n, the n-th element (document order) of the top-scoring tie goes first. */
+    static void byIndex(List<Object[]> scored, int n) {
+        if (n < 2 || scored.isEmpty()) return;
+        int top = (Integer) scored.get(0)[0], tie = 0;
+        while (tie < scored.size() && (Integer) scored.get(tie)[0] == top) tie++;
+        if (n <= tie) scored.add(0, scored.remove(n - 1));
     }
 
     private static Map<String, Object> reason(Map<String, Object> out, String status, String why) {
@@ -404,6 +473,7 @@ public final class Healer {
                 if (ws.contains(h)) best = Math.max(best, w * 2);
                 else if (h.length() >= 3) for (String x : ws) if (x.length() >= 3 && (x.startsWith(h) || h.startsWith(x))) { best = Math.max(best, w); break; }
             }
+            if (best == 0 && hints.contains(e.tag) && inContext(e, h, r)) best = 1;   // Δ244b: //div[@data-x='Spo2']//input
             s += best;
         }
         String whole = SnapshotResolver.norm(classifier).toLowerCase(Locale.ROOT);
@@ -416,6 +486,24 @@ public final class Healer {
         return s;
     }
 
+    /**
+     * Δ244b: a locator that names a container and then the element's tag ({@code (//div[@data-vitaltype='Spo2']/.//input)[2]})
+     * matches an element by an ancestor's value: hint {@code h} is a word of an id, class, name or data-* value of one
+     * of the element's four nearest ancestors. Counted only for an element of the tag the locator names.
+     */
+    static boolean inContext(Node e, String h, SnapshotResolver r) {
+        if (TAG_HINTS.contains(h)) return false;
+        Node a = e.parentElement();
+        for (int d = 0; a != null && a.isElement() && d < 4; d++, a = a.parentElement()) {
+            for (Map.Entry<String, String> at : a.attrs.entrySet()) {
+                String k = at.getKey();
+                if ((k.equals("id") || k.equals("class") || k.equals("name") || k.startsWith("data-")) && at.getValue() != null
+                        && at.getValue().length() <= 200 && words(at.getValue()).contains(h)) return true;
+            }
+        }
+        return false;
+    }
+
     /** Δ243a: whether {@link #mismatch} has a rule for {@code verb}. */
     static boolean verbRule(String verb) {
         return verb != null && verb.matches("type|clear|upload|select|click|dblclick|doubleclick|rightclick|hover|check|uncheck|submit|tap");
@@ -425,20 +513,21 @@ public final class Healer {
     private static final Set<String> PRESSED_INPUTS = Set.of("button", "submit", "reset", "image", "checkbox", "radio", "file", "color", "range");
 
     /**
-     * Δ243a: the element clearly cannot take {@code verb}: a text field, text area or drop-down for a click; a link,
-     * button, pressed input or drop-down for typing; anything but a drop-down (or list role) for a select. Unknown
-     * verbs and generic elements (div, span, li, td, img, label) are never a mismatch.
+     * Δ243a, Δ244b: the element clearly cannot take {@code verb}: a link, button or pressed input for typing; anything
+     * but a drop-down (a {@code select}, or a combobox / listbox role) for a select; anything but a file input for an
+     * upload. Click-like verbs, unknown verbs and generic elements (div, span, li, td, img, label) are never a mismatch.
      */
     static boolean mismatch(String verb, String role, Node e) {
         if (!verbRule(verb) || e == null || e.tag == null) return false;
         String t = e.attr("type") == null ? "" : e.attr("type").toLowerCase(Locale.ROOT);
-        boolean textField = "textarea".equals(e.tag) || "input".equals(e.tag) && !PRESSED_INPUTS.contains(t) && !"hidden".equals(t);
         if (verb.equals("type") || verb.equals("clear")) {
-            return CLICKABLE_TAGS.contains(e.tag) || "select".equals(e.tag) || "input".equals(e.tag) && PRESSED_INPUTS.contains(t) && !"file".equals(t);
+            return CLICKABLE_TAGS.contains(e.tag) || "input".equals(e.tag) && PRESSED_INPUTS.contains(t) && !"file".equals(t);
         }
         if (verb.equals("upload")) return !("input".equals(e.tag) && "file".equals(t));
-        if (verb.equals("select")) return textField || CLICKABLE_TAGS.contains(e.tag);
-        return textField || "select".equals(e.tag);   // click-like verbs
+        if (verb.equals("select")) return !("select".equals(e.tag) || role != null && Set.of("combobox", "listbox").contains(role));
+        // Δ244b: a click (hover, check, ...) on a text field, text area, drop-down or option is never a mismatch: testers
+        // click the filter box before typing, and click //select/option[2]. 243a dropped those, so Heal proposed nothing.
+        return false;
     }
 
     /** Δ243a: elements clicked by nature, with or without an ARIA role. */

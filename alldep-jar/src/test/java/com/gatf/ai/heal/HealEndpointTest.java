@@ -307,15 +307,23 @@ public class HealEndpointTest {
     }
 
     @Test
-    void fileWinsOverTheTracesScriptAndIsNamedInTheReply(@TempDir Path dir) throws Exception {
+    void aTraceOfAnotherScriptIsRefusedAndTheFileIsNamedInTheReply(@TempDir Path dir) throws Exception {
         Proj p = proj(dir, script());
         Files.createDirectories(p.tests.resolve("sub"));
         Files.write(p.tests.resolve("sub/other.sel"), "open chrome\nclick id@place-order\n".getBytes(StandardCharsets.UTF_8));
-        Map<String, Object> r = m(p.ep().heal(body("trace", TRACE, "file", "sub/other.sel")).body);
-        assertEquals("sub/other.sel", r.get("file"));
+        // Δ244b: a trace recorded for another script is refused in one line (it was healed against that script's page)
+        HealEndpoint.Reply other = p.ep().heal(body("trace", TRACE, "file", "sub/other.sel"));
+        assertEquals(400, other.status, String.valueOf(other.body));
+        assertTrue(String.valueOf(other.body).contains("not sub/other.sel"), String.valueOf(other.body));
+        // ... unless the trace's script includes it: a step of an included library fails in the main script's run
+        Files.write(p.sel, (String.join("\n", RecordedFailure.SCRIPT) + "\ninclude sub/other.sel\n").getBytes(StandardCharsets.UTF_8));
+        assertEquals(200, p.ep().heal(body("trace", TRACE, "file", "sub/other.sel")).status);
+        Files.write(p.sel, script().getBytes(StandardCharsets.UTF_8));
+        Map<String, Object> r = m(p.ep().heal(body("trace", TRACE, "file", "checkout.sel")).body);
+        assertEquals("checkout.sel", r.get("file"));
         assertEquals("argument", r.get("fileSource"));
-        assertEquals(2, r.get("line"));
-        assertTrue(String.valueOf(proposals(r).get(0).get("diff")).startsWith("--- a/sub/other.sel\n"));
+        assertEquals(5, r.get("line"));
+        assertTrue(String.valueOf(proposals(r).get(0).get("diff")).startsWith("--- a/checkout.sel\n"));
         // a real run records selFile as the script's absolute path (Command.read: fn.getAbsolutePath())
         assertEquals(p.sel.toRealPath(), p.ep().resolveSelFile(p.sel.toAbsolutePath().toString()));
         assertNull(p.ep().resolveSelFile(dir.resolve("elsewhere.sel").toString()));

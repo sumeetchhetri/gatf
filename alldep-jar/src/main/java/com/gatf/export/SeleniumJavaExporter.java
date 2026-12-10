@@ -657,6 +657,15 @@ public final class SeleniumJavaExporter implements Exporter {
             return expr.contains(" + ") ? "(" + expr + ")" : expr;
         }
 
+        /** Δ244b (E1): seleasy's {@code A or B} / {@code A and B} XPath locators as the plain XPath the browser runs. */
+        private String xpath(String v) {
+            try {
+                return com.gatf.selenium.XpathLocator.forBrowser(v);
+            } catch (IllegalArgumentException e) {
+                throw new Unmappable("xpath@" + v + ": " + e.getMessage());
+            }
+        }
+
         private boolean isLiteral(String raw) {
             return Template.parse(raw == null ? "" : raw).isLiteral();
         }
@@ -736,7 +745,8 @@ public final class SeleniumJavaExporter implements Exporter {
                 case "tag": case "tagname": return "By.tagName(" + tpl(v, lineNo) + ")";
                 case "xpath":
                     noteOnce("xpath-fallback", lineNo, "xpath@ uses By.xpath only; seleasy also retries an XPath the browser rejects with its own evaluator");
-                    return "By.xpath(" + tpl(v, lineNo) + ")";
+                    if (!lit && v.matches("(?is).*\\s(or|and)\\s.*")) noteOnce("xpath-or-and", lineNo, "an or / and between templated XPath locators is rewritten by seleasy at run time; export it with literal locators");
+                    return "By.xpath(" + tpl(lit ? xpath(v) : v, lineNo) + ")";   // Δ244b
                 case "css": case "cssselector": return "By.cssSelector(" + tpl(v, lineNo) + ")";
                 case "text":
                     if (lit) return "By.xpath(" + Jv.str("//*[contains(text(), " + Jv.xpathLiteral(v) + ")]") + ")";

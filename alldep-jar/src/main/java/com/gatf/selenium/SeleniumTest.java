@@ -479,9 +479,9 @@ public abstract class SeleniumTest {
 					cmd = Files.readAllLines(Paths.get(state.cfileName)).get(state.line-1);
 				} catch (Exception e) {
 				}
-				fe.details = new Object[] {cmd, state.line, relName, result.getCause().getMessage()};
+				fe.details = ErrorType.details(cmd, state.line, relName, result.getCause());   // Δ244b: typed message + errorType
 			} else {
-				fe.details = new Object[] {"", 0, "", result.getCause().getMessage()};
+				fe.details = ErrorType.details("", 0, "", result.getCause());
 			}
 			if(!result.isContinue) {
 				throw fe;
@@ -1566,7 +1566,7 @@ public abstract class SeleniumTest {
 							cmd = Files.readAllLines(Paths.get(test.state.cfileName)).get(test.state.line-1);
 						} catch (Exception e) {
 						}
-						((GatfRunTimeError)cause).details = new Object[] {cmd, test.state.line, relName, cause.getMessage()};
+						((GatfRunTimeError)cause).details = ErrorType.details(cmd, test.state.line, relName, cause);   // Δ244b
 					}
 					((GatfRunTimeError)cause).pending = false;
 					((GatfRunTimeError)cause).img = img;
@@ -1650,6 +1650,22 @@ public abstract class SeleniumTest {
 					} catch (Exception e) {
 					}
 				}
+			} else if(ErrorType.root(cause) instanceof XpathLocator.InvalidXpath) {
+				// Δ244b: one line on the console and in the report; the browser's error and the stack: debug log only
+				this.stName = test.get__subtestname__();
+				String __ixl = ((XpathLocator.InvalidXpath)ErrorType.root(cause)).at(line);
+				org.apache.logging.log4j.LogManager.getLogger(SeleniumTest.class).debug(__ixl, cause);
+				List<LogEntry> entries = new ArrayList<LogEntry>();
+				entries.add(new LogEntry(Level.ALL, new Date().getTime(), __ixl));
+				this.logs.put("gatf", new SerializableLogEntries(entries));
+				if(!(cause instanceof FailureException)) {   // the step's own result prints it once; the FailureException re-report doesn't
+					System.out.println(__ixl);
+					try {
+						stImg = img;
+						screenshotAsFile(d, img);
+					} catch (Exception e) {
+					}
+				}
 			} else {
 				this.stName = test.get__subtestname__();
 				List<LogEntry> entries = new ArrayList<LogEntry>();
@@ -1661,15 +1677,15 @@ public abstract class SeleniumTest {
 							if(cause.getCause() instanceof SubTestException) stImg = ((SubTestException)cause.getCause()).img;
 							entries.add(new LogEntry(Level.ALL, new Date().getTime(), "Subtest " + subTestName + " Failed"));
 						} else {
-							entries.add(new LogEntry(Level.ALL, new Date().getTime(), cause.getMessage()));
+							entries.add(new LogEntry(Level.ALL, new Date().getTime(), ErrorType.message(cause)));   // Δ244b: type first
 							entries.add(new LogEntry(Level.ALL, new Date().getTime(), ExceptionUtils.getStackTrace(cause)));
 						}
 					} else {
-						entries.add(new LogEntry(Level.ALL, new Date().getTime(), cause.getMessage()));
+						entries.add(new LogEntry(Level.ALL, new Date().getTime(), ErrorType.message(cause)));   // Δ244b
 						entries.add(new LogEntry(Level.ALL, new Date().getTime(), ExceptionUtils.getStackTrace(cause)));
 					}
 				} else {
-					entries.add(new LogEntry(Level.ALL, new Date().getTime(), cause.getMessage()));
+					entries.add(new LogEntry(Level.ALL, new Date().getTime(), ErrorType.message(cause)));   // Δ244b
 					entries.add(new LogEntry(Level.ALL, new Date().getTime(), ExceptionUtils.getStackTrace(cause)));
 				}
 				if(isPending) {
@@ -1683,7 +1699,7 @@ public abstract class SeleniumTest {
 						} else {
 							if(stackAlreadyPrinted(cause)) {
 								// Δ163h: the sub-test's own result printed this failure's stack trace already
-								java.lang.System.out.println(firstLine(cause.getMessage()));
+								java.lang.System.out.println(ErrorType.line(cause, line, SelFileLine.relative(test.state.cfileName, test.state.basePath)));   // Δ244b: type + line
 							} else {
 								cause.printStackTrace();
 							}
@@ -1746,11 +1762,11 @@ public abstract class SeleniumTest {
 					cmd = Files.readAllLines(Paths.get(test.state.cfileName)).get(test.state.line-1);
 				} catch (Exception e) {
 				}
-				((GatfRunTimeError)cause).details = new Object[] {cmd, test.state.line, relName, cause.getMessage()};
+				((GatfRunTimeError)cause).details = ErrorType.details(cmd, test.state.line, relName, cause);   // Δ244b
 			}
 			System.out.println("Error occurred on line no " + line);
 			List<LogEntry> entries = new ArrayList<LogEntry>();
-			entries.add(new LogEntry(Level.ALL, new Date().getTime(), cause.getMessage()));
+			entries.add(new LogEntry(Level.ALL, new Date().getTime(), ErrorType.message(cause)));   // Δ244b
 			entries.add(new LogEntry(Level.ALL, new Date().getTime(), ExceptionUtils.getStackTrace(cause)));
 			this.logs.put("gatf", new SerializableLogEntries(entries));
 		}
@@ -2131,14 +2147,21 @@ public abstract class SeleniumTest {
 		} else if(by.equalsIgnoreCase("tag") || by.equalsIgnoreCase("tagname")) {
 			el = By.tagName(classifier).findElements(sc);
 		} else if(by.equalsIgnoreCase("xpath")) {
-			el = By.xpath(classifier).findElements(sc);
+			String __xp = browserXpath(classifier);   // Δ244b (E1): or / and, after substitution
+			try {
+				el = By.xpath(__xp).findElements(sc);
+			} catch(org.openqa.selenium.InvalidSelectorException ise) {
+				// Δ244b: `count(//a)`, `1=1`: one line, at once (the stack goes to the debug log)
+				if(XpathLocator.isNotNodeSet(ise.getMessage())) throw new XpathLocator.InvalidXpath(classifier, XpathLocator.NOT_A_NODE_SET, ise);
+				throw ise;
+			}
 			if(el==null || el.size()==0) {
 				Object ctxt = null;
 				if(sc instanceof WebElement) {
 					ctxt = sc;
 				}
 				if (d instanceof JavascriptExecutor) {
-					el = (List<WebElement>)((JavascriptExecutor)d).executeScript("return window.GatfUtil.findByXpath(arguments[0], arguments[1])", classifier, ctxt);
+					el = (List<WebElement>)((JavascriptExecutor)d).executeScript("return window.GatfUtil.findByXpath(arguments[0], arguments[1])", __xp, ctxt);
 				}
 			}
 		} else if(by.equalsIgnoreCase("cssselector") || by.equalsIgnoreCase("css")) {
@@ -2238,6 +2261,15 @@ public abstract class SeleniumTest {
 		return els;
 	}
 
+	/** Δ244b (E1): the XPath for the browser: a top-level or / and rewritten ({@link XpathLocator}); a relative side fails in one line. */
+	static String browserXpath(String xpath) {
+		try {
+			return XpathLocator.forBrowser(xpath);
+		} catch (IllegalArgumentException e) {
+			throw new XpathLocator.InvalidXpath(xpath, e.getMessage(), e);
+		}
+	}
+
 	private static By getBy(WebDriver d, String finder) {
 		finder = finder.trim();
 		String by = finder.substring(0, finder.indexOf("@")).trim();
@@ -2262,7 +2294,7 @@ public abstract class SeleniumTest {
 		} else if(by.equalsIgnoreCase("tag") || by.equalsIgnoreCase("tagname")) {
 			el = By.tagName(classifier);
 		} else if(by.equalsIgnoreCase("xpath")) {
-			el = By.xpath(classifier);
+			el = By.xpath(browserXpath(classifier));   // Δ244b
 		} else if(by.equalsIgnoreCase("cssselector") || by.equalsIgnoreCase("css")) {
 			el = By.cssSelector(classifier);
 		} else if(by.equalsIgnoreCase("text")) {
@@ -3490,6 +3522,8 @@ public abstract class SeleniumTest {
 							throw sv;   // M3: ambiguity is not a timing problem: fail now with the candidates
 						} catch(com.gatf.selenium.vision.VisionLocators.VisionError ve) {
 							throw ve;   // Δ193: a missing / flat template or no OCR engine is not a timing problem either
+						} catch(XpathLocator.InvalidXpath ix) {
+							throw ix;   // Δ244b: an XPath that can't be a locator: fail now, don't wait out the timeout
 						} catch(Exception e) {
 							return false;
 						}

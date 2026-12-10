@@ -17,7 +17,6 @@ package com.gatf.ai.heal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -100,7 +99,12 @@ class Delta243aHealerTest {
     void aPageWithoutTheMenuIsNoGoodMatchNotAGuess() {
         String html = "<html><body><input id=q placeholder='Configuration'><p>Configuration help</p><span>Users</span></body></html>";
         Map<String, Object> r = heal(STEP, html);
-        assertNotEquals("proposed", r.get("status"), "nothing clickable matches: " + r);
+        // Δ244b: a click on a text field is not a mismatch any more (testers click the filter box, then type), so the
+        // search box may be offered; the help text and the span never are
+        for (Map<String, Object> p : proposals(r)) {
+            String l = String.valueOf(p.get("locator"));
+            assertTrue(l.contains("textbox") || l.equals("id@q"), "only the search box can be offered: " + r);
+        }
     }
 
     private static Map<String, Object> p(String source, String kind, String locator, int score) {
@@ -152,7 +156,7 @@ class Delta243aHealerTest {
         assertFalse(Healer.fits("click", r.role(t), t));
         assertTrue(Healer.fits("click", r.role(b), b));
         assertTrue(Healer.fits("type", r.role(t), t));
-        assertTrue(Healer.mismatch("click", r.role(t), t));
+        assertFalse(Healer.mismatch("click", r.role(t), t));   // Δ244b: clicking a text field is fine
         assertFalse(Healer.mismatch("click", r.role(a), a));
         assertFalse(Healer.mismatch("click", r.role(b), b));
         assertTrue(Healer.mismatch("type", r.role(a), a));

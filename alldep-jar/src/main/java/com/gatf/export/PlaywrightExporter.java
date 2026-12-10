@@ -574,6 +574,15 @@ public final class PlaywrightExporter implements Exporter {
             return expr.contains(" + ") ? "(" + expr + ")" : expr;
         }
 
+        /** Δ244b (E1): seleasy's {@code A or B} / {@code A and B} XPath locators as the plain XPath the browser runs. */
+        private String xpath(String v) {
+            try {
+                return com.gatf.selenium.XpathLocator.forBrowser(v);
+            } catch (IllegalArgumentException e) {
+                throw new Unmappable("xpath@" + v + ": " + e.getMessage());
+            }
+        }
+
         private boolean isLiteral(String raw) {
             return Template.parse(raw == null ? "" : raw).isLiteral();
         }
@@ -652,7 +661,8 @@ public final class PlaywrightExporter implements Exporter {
                     if (!lit || !v.matches("[A-Za-z][A-Za-z0-9-]*")) throw new Unmappable("tag@ needs a plain element name");
                     return "page.locator(" + Ts.str(v) + ")";
                 case "xpath":
-                    return lit ? "page.locator(" + Ts.str("xpath=" + v) + ")" : "page.locator('xpath=' + " + tpl(v, lineNo) + ")";
+                    if (!lit && v.matches("(?is).*\\s(or|and)\\s.*")) noteOnce("xpath-or-and", lineNo, "an or / and between templated XPath locators is rewritten by seleasy at run time; export it with literal locators");
+                    return lit ? "page.locator(" + Ts.str("xpath=" + xpath(v)) + ")" : "page.locator('xpath=' + " + tpl(v, lineNo) + ")";   // Δ244b
                 case "text":
                     noteOnce("legacy-text", lineNo, "plain text@x (seleasy's XPath 'contains') is case-sensitive; getByText is case-insensitive");
                     return "page.getByText(" + tpl(v, lineNo) + ")";

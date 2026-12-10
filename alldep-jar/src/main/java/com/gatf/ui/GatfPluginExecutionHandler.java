@@ -199,6 +199,7 @@ public class GatfPluginExecutionHandler implements GatfHttpHandler {
 								if(e instanceof GatfRunTimeError) {
 									Map<String, Object> h = new HashMap<>();
 									h.put("error", ((GatfRunTimeError)e).getDetails());
+									h.put("errorType", com.gatf.selenium.ErrorType.typeOf(((GatfRunTimeError)e).getDetails()));   // Δ244b
 									try {
 										status = WorkflowContextHandler.OM.writeValueAsString(h);
 										isJsonErr.set(true);
@@ -208,6 +209,7 @@ public class GatfPluginExecutionHandler implements GatfHttpHandler {
 									GatfRunTimeErrors errs = (GatfRunTimeErrors)e;
 									Map<String, Object> h = new HashMap<>();
 									h.put("error", errs.getAll().get(0).getDetails());
+									h.put("errorType", com.gatf.selenium.ErrorType.typeOf(errs.getAll().get(0).getDetails()));   // Δ244b
 									List<Object[]> others = new ArrayList<>();
 									for (int i=1;i<errs.getAll().size();i++) {
 										others.add(errs.getAll().get(i).getDetails());

@@ -1446,6 +1446,7 @@ public class ReportHandler {
             sdata.put("javaCode", retvals[3]);
             sdata.put("logs", result.getLogs());
             sdata.put("status", result.isStatus());
+            sdata.put("errorType", result.isStatus() ? null : com.gatf.selenium.ErrorType.of(result.getCause()));   // Δ244b: null for GATF's own failures
             sdata.put("tracePath", tracePath);
             sdata.put("screenshot", copyFailureScreenshot(result, getPath(resource, path), prefix));
             if (result.getChecks() != null) sdata.put("checks", result.getChecks());   // Q9/Q10 budgets + security

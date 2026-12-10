@@ -202,7 +202,15 @@ public final class HealRun {
         } catch (IOException e) {
             throw new BadInput("cannot read the trace: " + e.getMessage());
         }
-        Step st = resolveStep(script, stepArg, f);
+        Step st;
+        try {
+            st = resolveStep(script, stepArg, f);
+        } catch (BadInput e) {
+            // Δ244b: a trace older than the script whose failing step is gone: say it is stale, don't guess
+            if ((stepArg == null || stepArg.isBlank()) && script != null && f.failure != null && String.valueOf(e.getMessage()).startsWith("no line of ") && newer(script.path, trace))
+                throw new BadInput("the trace is older than " + script.display + " and its failing step is no longer in it: run the script again with trace on, then heal");
+            throw e;
+        }
         Map<String, Object> r = new Healer(om).heal(st.text, script == null ? null : script.lines, st.line,
                 script == null ? null : script.display, f, ai, o);
         Map<String, Object> out = new LinkedHashMap<String, Object>(r);
@@ -211,6 +219,15 @@ public final class HealRun {
         out.put("stepSource", st.source);
         if (f.failure != null) out.put("failure", cap(f.failure, 500));
         return out;
+    }
+
+    /** Δ244b: whether {@code script} was changed after {@code trace} was written. */
+    static boolean newer(Path script, Path trace) {
+        try {
+            return script != null && trace != null && Files.getLastModifiedTime(script).compareTo(Files.getLastModifiedTime(trace)) > 0;
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
     }
 
     static String cap(String s, int n) {

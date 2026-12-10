@@ -76,6 +76,30 @@ The accessible name is computed like a browser's, for the common cases: `aria-la
 
 Semantic locators skip hidden elements (`hidden`, `aria-hidden="true"` or `display:none` on it or an ancestor, and `visibility:hidden`), so a closed menu's items don't match. Add `[include-hidden]` to any value to include them: `text@=Saved[include-hidden]`. They also search inside open shadow roots, so web components need no special syntax.
 
+## Fallback and combined XPath locators
+
+When the same field is spelled two ways across builds or tenants, write both XPaths in one locator:
+
+| Write | Finds |
+|---|---|
+| `xpath@"A \| B"` | every element either XPath matches (plain XPath union) |
+| `xpath@"A or B"` | A's elements if A matches anything; otherwise B's (a fallback) |
+| `xpath@"A and B"` | the elements both XPaths match |
+
+```sel title="vitals.sel"
+open chrome
+goto https://clinic.example.com/vitals
+??- xpath@"(//div[@data-vitaltype='Spo2']//input)[2] or (//div[@data-vitaltype='SPO2']//input)[2]" type "98"
+click xpath@"//button[@id='save'] or //button[text()='Save']"
+?? xpath@"//tr[@class='row'] and //tr[td='Spo2']" visible =true
+```
+
+- `or` and `and` work in any case, `and` binds tighter than `or`, and parentheses group: `(A or B) and C`.
+- Both sides must be absolute paths (`//…` or `(//…)`). A relative side (`.//input`) is reported when the script is compiled.
+- An `or` / `and` inside a predicate (`//a[@x='1' or @y='2']`) is ordinary XPath and is left alone.
+- GATF rewrites the locator into plain XPath 1.0 (`A | (B)[not(A)]` for `or`, `(A)[count(. | (B)) = count(B)]` for `and`), so it works on every browser and transport. A locator with `${…}` is rewritten at run time, after substitution.
+- Any other XPath that is not a set of elements (`count(//a)`, `1=1`) fails at once with one line: `Invalid XPath at line N: <locator>: the expression is not a node set`.
+
 ## Strict mode
 
 By default, a locator that matches several elements acts on the first. That hides mistakes: `role@button[name='Delete']` on a list page may delete the wrong row. Turn on strict mode in the config:

@@ -75,6 +75,23 @@ public class FindCommand extends Command {
         String by, classifier, relative = "", by1 = "", classifier1 = "", subselector, condvar = "true", topele, rtl, precond = "", postcond = "", cfiltvar = null, oper = null, operval = null, eval = null, browserScope = "", sessionScope = "";
         boolean suppressErr = false, byselsame = false, classifierPinvXp = false, classifier1PinvXp = false;
         String[] classifierPinvXps = null, classifier1PinvXps = null;
+        /** Δ244b (E1): the XPath the browser gets when it differs from the written one (an or / and locator), else null. */
+        String xclassifier = null;
+        /** Δ244b: the locator's value for the browser: {@link #xclassifier} or {@link #classifier}. */
+        String bclassifier() {
+            return xclassifier != null ? xclassifier : classifier;
+        }
+        /** Δ244b (E1): a literal xpath's or / and rewritten (templated ones are rewritten at run time); a relative side is a parse error. */
+        private String browserXpath(Object[] cmdDetails, String c) {
+            if (c == null || c.indexOf('$') != -1 || c.contains("@{")) return null;
+            try {
+                String x = XpathLocator.forBrowser(c);
+                return x == null || x.equals(c) ? null : x;
+            } catch (IllegalArgumentException e) {
+                throwError(cmdDetails, new RuntimeException("Invalid xpath locator " + c + ": " + e.getMessage()));
+                return null;
+            }
+        }
         String by() {
             return by;
         }
@@ -100,6 +117,7 @@ public class FindCommand extends Command {
         		"\t?? text@'=Order placed'",
         		"\tclick image@'pay-button.png'",
         		"\tclick ocr@'Pay now'",
+        		"\t??- xpath@\"(//input[@name='spo2'])[1] or (//input[@name='SpO2'])[1]\" type \"98\"",   // Δ244b
             };
         }
         FindCommand(String val, Object[] cmdDetails, CommandState state) {
@@ -161,13 +179,14 @@ public class FindCommand extends Command {
                     }
             	}
             	if(by.equalsIgnoreCase("xpath")) {
+            		xclassifier = browserXpath(cmdDetails, classifier);   // Δ244b (E1): or / and locators
                 	try {
-						state.factory.newXPath().compile(classifier);
+						XpathCheck.compile(state.factory, bclassifier());   // Δ244b (E2): `(A)[2] | (B)[2]` is valid
 					} catch (XPathExpressionException e) {
 						classifierPinvXp = true;
 						classifierPinvXps = new String[] {cmdDetails[0].toString(), cmdDetails[1].toString(), ((File)cmdDetails[2]).getAbsolutePath()};
 						System.out.println("Warning: Possible invalid xpath expression " + classifier + ", check if your xpath expression contains spaces and use single quotes(') instead of double quotes(\") for your xpath expressions");
-						String __xe = XpathCheck.syntaxError(state.factory, classifier); if(__xe!=null) throwError(cmdDetails, new RuntimeException(__xe));   // Δ163n
+						String __xe = XpathCheck.syntaxError(state.factory, bclassifier()); if(__xe!=null) throwError(cmdDetails, new RuntimeException(__xe));   // Δ163n
 					}
                 }
             	if(!by.toLowerCase().matches("id|name|class|classname|tag|tagname|xpath|text|partiallinktext|linktext|jquery|jq|\\$|css|cssselector|role|label|placeholder|testid|alt|title") || classifier.isEmpty()) {
@@ -182,6 +201,7 @@ public class FindCommand extends Command {
             } else {
 	            if(parts.length>=1) {
 	                parts[0] = parts[0].trim();
+	                parts = XpathLocator.joinUnquoted(parts);   // Δ244b: xpath@(A)[2] | (B)[2] click, unquoted with spaces
 	                int nxindx = 2;
 	                if(parts[0].indexOf("@")!=-1) {
 	                    by = parts[0].substring(0, parts[0].indexOf("@")).trim();
@@ -203,13 +223,14 @@ public class FindCommand extends Command {
 	                    }
 	                    
 	                    if(by.equalsIgnoreCase("xpath")) {
+	                    	xclassifier = browserXpath(cmdDetails, classifier);   // Δ244b (E1): or / and locators
 	                    	try {
-								state.factory.newXPath().compile(classifier);
+								XpathCheck.compile(state.factory, bclassifier());   // Δ244b (E2): `(A)[2] | (B)[2]` is valid
 							} catch (XPathExpressionException e) {
 								classifierPinvXp = true;
 								classifierPinvXps = new String[] {cmdDetails[0].toString(), cmdDetails[1].toString(), ((File)cmdDetails[2]).getAbsolutePath()};
 								System.out.println("Warning: Possible invalid xpath expression " + classifier + ", check if your xpath expression contains spaces and use single quotes(') instead of double quotes(\") for your xpath expressions");
-								String __xe = XpathCheck.syntaxError(state.factory, classifier); if(__xe!=null) throwError(cmdDetails, new RuntimeException(__xe));   // Δ163n
+								String __xe = XpathCheck.syntaxError(state.factory, bclassifier()); if(__xe!=null) throwError(cmdDetails, new RuntimeException(__xe));   // Δ163n
 							}
 	                    }
 	                	if(!by.toLowerCase().matches("id|name|class|classname|tag|tagname|xpath|text|partiallinktext|linktext|jquery|jq|\\$|css|cssselector|role|label|placeholder|testid|alt|title|image|ocr") || classifier.isEmpty()) {   // Δ193: image@ / ocr@ screen regions
@@ -347,7 +368,7 @@ public class FindCommand extends Command {
         String javacodetrprovonly(String varname) {
             //if(!varonly) javacodeonlyint(children);
             String sc = state.currvarnamesc();
-            String value = null, values = "new String[]{}", action = null, tvalue = null, ssubselector = subselector, sclassifier = classifier;
+            String value = null, values = "new String[]{}", action = null, tvalue = null, ssubselector = subselector, sclassifier = bclassifier();   // Δ244b
             /*if(children!=null && children.size()>0) {
                 Command c = children.get(0);
                 if(c instanceof ValueCommand) {
@@ -400,7 +421,7 @@ public class FindCommand extends Command {
             wel = by.equals("active")?"___cw___.switchTo().activeElement()":wel;
             String logbc = esc(by) + (classifier!=null?("@'" + esc(classifier) + "'"):"");
             if(classifierPinvXp) {
-            	this.state.invXpathErrs += "addPossInvXpath(\""+(esc(classifier))+"\", \""+esc(classifierPinvXps[0])+"\", \""+classifierPinvXps[1]+"\", \""+esc(classifierPinvXps[2])+"\");";
+            	this.state.invXpathErrs += "addPossInvXpath(\""+(esc(bclassifier()))+"\", \""+esc(classifierPinvXps[0])+"\", \""+classifierPinvXps[1]+"\", \""+esc(classifierPinvXps[2])+"\");";
             }
             if(classifier1PinvXp) {
             	this.state.invXpathErrs += "addPossInvXpath(\""+(esc(classifier1))+"\", \""+esc(classifierPinvXps[0])+"\", \""+classifier1PinvXps[1]+"\", \""+esc(classifierPinvXps[2])+"\");";
@@ -412,7 +433,7 @@ public class FindCommand extends Command {
         }
         /*String javacodevaronly() {
             String sc = state.currvarnamesc();
-            String value = null, values = "new String[]{}", action = null, tvalue = null, ssubselector = subselector, soper = oper, sclassifier = classifier;
+            String value = null, values = "new String[]{}", action = null, tvalue = null, ssubselector = subselector, soper = oper, sclassifier = bclassifier();   // Δ244b
             if(children!=null && children.size()>0) {
                 Command c = children.get(0);
                 if(c instanceof ValueCommand) {
@@ -491,7 +512,7 @@ public class FindCommand extends Command {
         String javacodeonlyNoAssert(List<Command> children, boolean noexcep, int counter, boolean isVisible) {
             //javacodeonlyint(children);
             String sc = state.currvarnamesc();
-            String value = (operval!=null?"evaluate(\""+esc(operval)+"\")":null), values = "new String[]{}", action = null, tvalue = null, ssubselector = subselector, soper = oper, sclassifier = classifier;
+            String value = (operval!=null?"evaluate(\""+esc(operval)+"\")":null), values = "new String[]{}", action = null, tvalue = null, ssubselector = subselector, soper = oper, sclassifier = bclassifier();   // Δ244b
             if(children!=null && children.size()>0) {
                 Command c = children.get(0);
                 if(c instanceof ValueCommand) {
@@ -560,7 +581,7 @@ public class FindCommand extends Command {
             String excmsg = noexcep?null:"\"Element not found by selector " + logbc + " at line number "+fileLineDetails[1]+" \"";
             wel = by.equals("active")?"___cw___.switchTo().activeElement()":wel;
             if(classifierPinvXp) {
-            	this.state.invXpathErrs += "addPossInvXpath(\""+(esc(classifier))+"\", \""+esc(classifierPinvXps[0])+"\", \""+classifierPinvXps[1]+"\", \""+esc(classifierPinvXps[2])+"\");";
+            	this.state.invXpathErrs += "addPossInvXpath(\""+(esc(bclassifier()))+"\", \""+esc(classifierPinvXps[0])+"\", \""+classifierPinvXps[1]+"\", \""+esc(classifierPinvXps[2])+"\");";
             }
             if(classifier1PinvXp) {
             	this.state.invXpathErrs += "addPossInvXpath(\""+(esc(classifier1))+"\", \""+esc(classifierPinvXps[0])+"\", \""+classifier1PinvXps[1]+"\", \""+esc(classifierPinvXps[2])+"\");";
@@ -575,7 +596,7 @@ public class FindCommand extends Command {
         protected List<Object> paramsAfterPause(List<Command> children, boolean noexcep, int counter, boolean isVisible) {
             List<Object> params = new ArrayList<>();
             List<String> values = new ArrayList<>();
-            String value = (operval!=null?operval:null), action = null, tvalue = null, ssubselector = subselector, soper = oper, sclassifier = classifier;
+            String value = (operval!=null?operval:null), action = null, tvalue = null, ssubselector = subselector, soper = oper, sclassifier = bclassifier();   // Δ244b
             if(children!=null && children.size()>0) {
                 Command c = children.get(0);
                 if(c instanceof ValueCommand) {
@@ -635,7 +656,7 @@ public class FindCommand extends Command {
         /*String javacodeonly(List<Command> children, long waitTime) {
             javacodeonlyint(children);
             String sc = state.currvarnamesc();
-            String value = null, values = "new String[]{}", action = null, tvalue = null, ssubselector = subselector, soper = oper, sclassifier = classifier;
+            String value = null, values = "new String[]{}", action = null, tvalue = null, ssubselector = subselector, soper = oper, sclassifier = bclassifier();   // Δ244b
             if(children!=null && children.size()>0) {
                 Command c = children.get(0);
                 if(c instanceof ValueCommand) {
@@ -717,7 +738,7 @@ public class FindCommand extends Command {
                 } else if(by.equalsIgnoreCase("tag") || by.equalsIgnoreCase("tagname")) {
                     b.append("List<WebElement>  " + topele + " = By.tagName(evaluate(\""+esc(classifier)+"\")).findElements("+state.currvarnamesc()+");");
                 } else if(by.equalsIgnoreCase("xpath")) {
-                    String ec = esc(classifier);
+                    String ec = esc(bclassifier());   // Δ244b
                     String sc = state.currvarnamesc();
                     if(ec.startsWith(".")) {
                         if(state.loopCounter==0) {
