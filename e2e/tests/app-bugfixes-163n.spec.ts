@@ -51,9 +51,8 @@ test.describe('Δ163n reported bugs', () => {
     await page.setViewportSize({ width: 1400, height: 900 });
     await page.goto('/app/');
     await openInTree(page, 'b1-a-very-long-file-name');
-    // 6.0: the list widens over the editor while the pointer rests on it; move away to see the resting layout
+    // Δ244a: the list widens over the editor from its toolbar toggle (was: while the pointer rested on it)
     const content = (await page.locator('.tf-content').boundingBox())!;
-    await page.mouse.move(content.x + content.width / 2, content.y + content.height / 2);
     await expect(page.locator('.tf-list')).not.toHaveClass(/\bwide\b/);
     const list = (await page.locator('.tf-list').boundingBox())!;
     expect(list.width).toBeLessThanOrEqual(320);
@@ -63,15 +62,19 @@ test.describe('Δ163n reported bugs', () => {
     await expect(row.locator('.tf-item-name')).toHaveCSS('text-overflow', 'ellipsis');
     const nm = await row.locator('.tf-item-name').evaluate((e) => [e.scrollWidth, e.clientWidth]);
     expect(nm[0]).toBeGreaterThan(nm[1]); // really truncated
-    // 6.0: resting on the list widens it over the editor until the long name fits; the editor does not move
+    // resting on the list no longer widens it (Δ244a); the toggle widens it over the editor until the long name fits,
+    // and the editor does not move
     await page.mouse.move(list.x + 60, list.y + 80);
+    await page.waitForTimeout(500);
+    await expect(page.locator('.tf-list')).not.toHaveClass(/\bwide\b/);
+    await page.getByRole('button', { name: 'Widen the file list' }).click();
     await expect(page.locator('.tf-list')).toHaveClass(/\bwide\b/);
     await expect.poll(async () => row.locator('.tf-item-name').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
     expect((await page.locator('.tf-list').boundingBox())!.width).toBeGreaterThan(list.width);
     const contentWide = (await page.locator('.tf-content').boundingBox())!;
     expect(contentWide.x).toBeCloseTo(content.x, 0);
     expect(contentWide.width).toBeCloseTo(content.width, 0);
-    await page.mouse.move(content.x + content.width / 2, content.y + content.height / 2);
+    await page.getByRole('button', { name: 'Widen the file list' }).click(); // a toggle: pressed again narrows
     await expect(page.locator('.tf-list')).not.toHaveClass(/\bwide\b/);
     // hide the list -> the editor takes the width; remembered across a reload
     await page.getByRole('button', { name: 'Hide the file list' }).click();

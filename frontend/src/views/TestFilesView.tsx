@@ -26,10 +26,12 @@ import {
   initialOpen,
   loadCollapsed,
   loadListHidden,
+  loadListWide,
   loadOpenDirs,
   normPath,
   pathFromHash,
   saveListHidden,
+  saveListWide,
   saveOpenDirs,
   tfMemory,
   type Kind,
@@ -91,20 +93,10 @@ export default function TestFilesView({
   const openStored = useRef(loadOpenDirs(cfg) !== null || !hasLegacyCollapsed(cfg)); // false: migrate Δ163n's set once
   const [listHidden, setListHidden] = useState<boolean>(loadListHidden);
   const listRef = useRef<HTMLDivElement>(null);
-  // 6.0: the file list widens over the editor while the pointer rests on it (or it has keyboard focus), so long
-  // names can be read whole; the editor keeps its width, and the list narrows again on leave.
-  const [listWide, setListWide] = useState(false);
-  const wideTimer = useRef<number | undefined>(undefined);
-  const clipped = () => Array.from(listRef.current?.querySelectorAll<HTMLElement>('.ellipsis') ?? []).some((e) => e.scrollWidth > e.clientWidth + 1);
-  const widenSoon = () => {
-    window.clearTimeout(wideTimer.current);
-    wideTimer.current = window.setTimeout(() => setListWide(clipped()), 250);
-  };
-  const narrow = () => {
-    window.clearTimeout(wideTimer.current);
-    setListWide(false);
-  };
-  useEffect(() => () => window.clearTimeout(wideTimer.current), []);
+  // Δ244a (C1): the file list widens over the editor when its toolbar toggle is on (remembered), so long names can be
+  // read whole; the editor keeps its width. It no longer widens on hover: the list moved under the pointer.
+  const [listWide, setListWide] = useState<boolean>(loadListWide);
+  useEffect(() => saveListWide(listWide), [listWide]);
   // Δ163n (bug 8): upload test files / a project zip into a folder
   const [upOpen, setUpOpen] = useState(false);
   const [upDir, setUpDir] = useState('');
@@ -121,6 +113,7 @@ export default function TestFilesView({
   const [errDraft, setErrDraft] = useState<string | null>(null); // Δ163p (bug 7): the text the shown errors are for
   const [gotoLine, setGotoLine] = useState<number | null>(null);
   const [gotoSeq, setGotoSeq] = useState(0);
+  const [gotoFlash, setGotoFlash] = useState(false); // Δ244a (D1): the next jump highlights its line
   const [debugging, setDebugging] = useState(false);
   const [running, setRunning] = useState(false);
   // M15: watch mode — the runner sits beside the editor and every successful save re-runs the script
@@ -232,9 +225,16 @@ export default function TestFilesView({
   const healNow = useHeal();
   const healLine = healNow && active && healNow.file === active.path ? healNow.line : null;
 
-  const jumpTo = (n: number) => {
+  const jumpTo = (n: number, flash = false) => {
     setGotoLine(n);
+    setGotoFlash(flash);
     setGotoSeq((s) => s + 1);
+  };
+  // Δ244a (D1): a run's failure link: back to the editor, in the failing file (an import is opened), at the line, lit
+  const openRunLine = (file: string, line: number) => {
+    setRunning(false);
+    if (active && file === active.path) jumpTo(line, true);
+    else openFile(file, line, true);
   };
   const flashNav = (m: string) => {
     setNavMsg(m);
@@ -311,19 +311,19 @@ export default function TestFilesView({
   // ---- tab / history navigation ----
   const openPaths = useMemo(() => new Set(tabs.map((t) => t.path)), [tabs]);
 
-  const activate = (path: string, jumpLine?: number, record = true) => {
+  const activate = (path: string, jumpLine?: number, record = true, flash = false) => {
     if (record && activePath && activePath !== path) {
       setBack((b) => [...b, activePath]);
       setFwd([]);
     }
     setActivePath(path);
     resetTransient();
-    if (jumpLine) jumpTo(jumpLine);
+    if (jumpLine) jumpTo(jumpLine, flash);
   };
 
-  const openFile = (path: string, jumpLine?: number) => {
+  const openFile = (path: string, jumpLine?: number, flash = false) => {
     if (openPaths.has(path)) {
-      activate(path, jumpLine);
+      activate(path, jumpLine, true, flash);
       return;
     }
     const kind = kindOf(path);
@@ -349,7 +349,7 @@ export default function TestFilesView({
         .then((raw) => {
           const { eol, text: t } = splitEol(raw);
           patchTab(path, { loading: false, text: t, draft: t, eol });
-          if (jumpLine) jumpTo(jumpLine);
+          if (jumpLine) jumpTo(jumpLine, flash);
         })
         .catch((e) => patchTab(path, { loading: false, err: e.message }));
     }
@@ -796,12 +796,6 @@ export default function TestFilesView({
             ref={listRef}
             data-testid="tf-list"
             onScroll={(e) => tfMemory.listScroll.set(cfg, e.currentTarget.scrollTop)}
-            onMouseEnter={widenSoon}
-            onMouseLeave={narrow}
-            onFocus={widenSoon}
-            onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) narrow();
-            }}
           >
             <div className="tf-list-head">
               <button
@@ -821,6 +815,18 @@ export default function TestFilesView({
                     ⊟
                   </button>
                 </>
+              )}
+              {!listHidden && (
+                <button
+                  className={'tf-iconbtn' + (listWide ? ' on' : '')}
+                  data-testid="tf-list-wide"
+                  title={listWide ? 'Narrow the file list' : 'Widen the file list over the editor'}
+                  aria-label="Widen the file list"
+                  aria-pressed={listWide}
+                  onClick={() => setListWide((w) => !w)}
+                >
+                  {listWide ? '⇤' : '⇥'}
+                </button>
               )}
             </div>
             {!listHidden &&
@@ -1033,7 +1039,7 @@ export default function TestFilesView({
                     </div>
                   ) : running && active.kind === 'sel' ? (
                     <div className="tf-scroll">
-                      <SelRunner filePath={active.path} code={active.draft} onExit={() => setRunning(false)} onOpenTrace={onOpenTrace} />
+                      <SelRunner filePath={active.path} code={active.draft} onExit={() => setRunning(false)} onOpenTrace={onOpenTrace} onOpenLine={openRunLine} />
                     </div>
                   ) : (
                     <div className={'tf-edit' + (watching && active.kind === 'sel' ? ' tf-watch' : '')}>
@@ -1061,6 +1067,8 @@ export default function TestFilesView({
                             onSave={save}
                             gotoLine={gotoLine}
                             gotoSeq={gotoSeq}
+                            flashGoto={gotoFlash}
+                            onFlashed={() => setGotoFlash(false)}
                             onNavigate={onNavigate}
                             onNavError={flashNav}
                             markLine={healLine}
@@ -1088,7 +1096,7 @@ export default function TestFilesView({
                               <div
                                 key={i}
                                 className="tf-problem"
-                                onClick={() => ln != null && (other ? openFile(other, ln) : jumpTo(ln))}
+                                onClick={() => ln != null && (other ? openFile(other, ln, true) : jumpTo(ln, true))}
                               >
                                 <span className="tf-problem-ln">{ln != null ? `L${ln}` + (p.column != null ? `:${p.column}` : '') : '—'}</span>
                                 <span className="tf-problem-msg">
@@ -1119,6 +1127,7 @@ export default function TestFilesView({
                         code={active.text}
                         embedded
                         onOpenTrace={onOpenTrace}
+                        onOpenLine={(f, l) => (f === active.path ? jumpTo(l, true) : openFile(f, l, true))}
                         onFinished={() => setWatch((w) => watchFinished(w)[0])}
                         onExit={() => {
                           if (watchRef.current.running) api.stopRun().catch(() => {});

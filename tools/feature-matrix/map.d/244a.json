@@ -1,0 +1,67 @@
+{
+  "features": [
+    {
+      "id": "console.editor.search-count",
+      "kind": "ui-feature",
+      "tests": [
+        "frontend/src/bugfixes244a.test.tsx#the panel shows n of m beside the find field, live on typing, next and the options",
+        "e2e/tests/app-bugfixes-244.spec.ts"
+      ],
+      "declared": true
+    },
+    {
+      "id": "console.editor.search-panel-theme",
+      "kind": "ui-feature",
+      "tests": [
+        "frontend/src/bugfixes244a.test.tsx#buttons, fields, labels and the count take their colours from the theme, not the CodeMirror light palette",
+        "e2e/tests/app-bugfixes-244.spec.ts"
+      ],
+      "declared": true
+    },
+    {
+      "id": "console.runner.report-summary-line",
+      "kind": "ui-feature",
+      "tests": [
+        "frontend/src/bugfixes244a.test.tsx#a failed run: status, counts and time, then the failing file:line (a link) with its error",
+        "e2e/tests/app-bugfixes-244.spec.ts"
+      ],
+      "declared": true
+    },
+    {
+      "id": "console.runner.report-failing-lines",
+      "kind": "ui-feature",
+      "tests": [
+        "frontend/src/bugfixes244a.test.tsx#a failed run shows the 7 lines around the failure, and not the whole script",
+        "e2e/tests/app-bugfixes-244.spec.ts"
+      ],
+      "declared": true
+    },
+    {
+      "id": "console.testfiles.list-widen-toggle",
+      "kind": "ui-feature",
+      "tests": [
+        "frontend/src/bugfixes244a.test.tsx#hover and focus do nothing; the toolbar toggle widens and narrows, and is remembered",
+        "e2e/tests/app-bugfixes-244.spec.ts",
+        "e2e/tests/app-bugfixes-163n.spec.ts"
+      ],
+      "declared": true
+    },
+    {
+      "id": "console.runner.failure-opens-line",
+      "kind": "ui-feature",
+      "tests": [
+        "frontend/src/bugfixes244a.test.tsx#Test Files: Run, fail, click the row: back in the editor, at the failing line, lit",
+        "e2e/tests/app-bugfixes-244.spec.ts"
+      ],
+      "declared": true
+    },
+    {
+      "id": "console.runner.error-type",
+      "kind": "ui-feature",
+      "tests": [
+        "frontend/src/bugfixes244a.test.tsx#the runner row and status show the type first (NumberFormatException: empty String); without a type, the text is unchanged"
+      ],
+      "declared": true
+    }
+  ]
+}

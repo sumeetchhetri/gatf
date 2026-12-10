@@ -164,6 +164,14 @@ export function saveListHidden(v: boolean) {
   lsSet('gatf.tf.listHidden', v ? '1' : '0');
 }
 
+/** Δ244a (C1): the file list widened over the editor by its toolbar toggle (was: while the pointer rested on it). */
+export function loadListWide(): boolean {
+  return lsGet('gatf.tf.listWide') === '1';
+}
+export function saveListWide(v: boolean) {
+  lsSet('gatf.tf.listWide', v ? '1' : '0');
+}
+
 // ---- session memory (bug 7): survives the view's unmount while the SPA stays loaded ----
 export const tfMemory = {
   lastPath: new Map<string, string>(), // per config

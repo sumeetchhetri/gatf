@@ -19,6 +19,8 @@ import { toLf } from '../editor/eol';
 import ReportViewer from '../views/ReportViewer';
 import DebugCodeView from './DebugCodeView';
 import LivePane from './LivePane';
+import RunSummary from './RunSummary';
+import { errorText, runErrorOf, type RunError } from '../report/runSummary';
 
 type RunReport = NonNullable<ReturnType<typeof playTestReport>>;
 
@@ -37,6 +39,7 @@ export default function SelRunner({
   onFinished,
   embedded = false,
   onOpenTrace,
+  onOpenLine,
 }: {
   filePath: string;
   code: string;
@@ -47,12 +50,16 @@ export default function SelRunner({
   embedded?: boolean;
   /** Δ243b: the report overlay's trace links */
   onOpenTrace?: (url: string) => void;
+  /** Δ244a (D1): open a file of the run at a line (the failure row and the report's failing line); else onExit */
+  onOpenLine?: (file: string, line: number) => void;
 }) {
   const [status, setStatus] = useState<Status>('starting');
   const [msg, setMsg] = useState('Starting run…');
   const [currentLine, setCurrentLine] = useState<number | null>(null);
   const [pauseLabel, setPauseLabel] = useState<'Pause' | 'Continue' | 'Pausing…' | 'Resuming…'>('Pause');
-  const [errLine, setErrLine] = useState<{ line: number; file: string; msg: string } | null>(null);
+  const [errLine, setErrLine] = useState<RunError | null>(null);
+  // Δ244a (B3): the failing file's text, for the report's excerpt (the script itself, or an import read once)
+  const [errSrc, setErrSrc] = useState<string | null>(null);
   // Δ243b (item 4): the file shown in the code view — null = the script itself, else an imported file paused in
   const [shown, setShown] = useState<{ file: string; code: string | null; err?: string } | null>(null);
   const shownRef = useRef<string | null>(null);
@@ -114,10 +121,12 @@ export default function SelRunner({
         // Δ243b (item 5): Δ243a names this run's own report (success and failure); an older server doesn't
         const rep = playTestReport(d);
         if (rep) { setReport(rep); setReportUrl(rep.data); setReportOpen(true); }
-        if (Array.isArray(d.error)) {
-          const e = d.error as unknown[];
-          setErrLine({ line: Number(e[1]), file: normRunFile(e[2]) || filePath, msg: String(e[3] ?? 'Error') });
-          finish('failed', 'Run failed — ' + String(e[3] ?? 'error'));
+        const re = runErrorOf(d, filePath);
+        if (re) {
+          setErrLine(re);
+          loadErrSource(re.file);
+          // Δ244a (D2): the exception's type in front of its message, when the server sends it (Δ244b)
+          finish('failed', 'Run failed — ' + errorText(String((d.error as unknown[])[3] ?? 'error'), re.type));
         } else if (d.error && typeof d.error === 'string') {
           finish('failed', d.error);
         } else {
@@ -181,6 +190,22 @@ export default function SelRunner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Δ244a (B3): the text of the file a failure is in, for the excerpt under the report's summary line
+  const loadErrSource = (file: string) => {
+    if (isSameRunFile(file, filePath)) { setErrSrc(toLf(code)); return; }
+    const f = normRunFile(file);
+    const cached = srcCache.current.get(f);
+    if (cached != null) { setErrSrc(cached); return; }
+    const readPath = /^[a-z]:\//i.test(f) ? f : f.replace(/^\/+/, '');
+    api.readSel(readPath).then((src) => { const c = toLf(src); srcCache.current.set(f, c); setErrSrc(c); }).catch(() => setErrSrc(null));
+  };
+  const openLine = (file: string, line: number) => {
+    // D1: a file of this run, as the Test Files view knows it: the script itself, else the import's relative path
+    const f = isSameRunFile(file, filePath) ? filePath : normRunFile(file).replace(/^\/+/, '');
+    if (onOpenLine) onOpenLine(f, line);
+    else onExit();
+  };
+
   const togglePause = () => {
     if (pauseLabel === 'Pause') {
       setPauseLabel('Pausing…');
@@ -225,11 +250,37 @@ export default function SelRunner({
       </div>
       {errLine && (
         <div className="tf-problems">
-          <div className="tf-problem" onClick={onExit}>
-            <span className="tf-problem-ln">L{errLine.line}</span>
-            <span className="tf-problem-msg">
-              {errLine.file}: {errLine.msg}
-            </span>
+          {/* Δ244a (D1): opens the failing file at the failing line (highlighted), not just the editor */}
+          {/* the row is not itself a button (an a11y nested-interactive error with Report inside): the line is one
+              button, Report its sibling; a click anywhere else on the row opens the line too, as before */}
+          <div className="tf-problem" data-testid="run-fail-row" onClick={() => openLine(errLine.file, errLine.line)}>
+            <button
+              type="button"
+              className="tf-problem-open"
+              title={'Open ' + errLine.file + ' at line ' + errLine.line}
+              onClick={(e) => {
+                e.stopPropagation();
+                openLine(errLine.file, errLine.line);
+              }}
+            >
+              <span className="tf-problem-ln">L{errLine.line}</span>
+              <span className="tf-problem-msg">
+                {errLine.file}: {errorText(errLine.msg, errLine.type)}
+              </span>
+            </button>
+            {report && (
+              <button
+                className="btn ghost small tf-problem-report"
+                title="Show this run's report"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setReportUrl(report.data);
+                  setReportOpen(true);
+                }}
+              >
+                Report
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -275,13 +326,23 @@ export default function SelRunner({
       {report && reportOpen && reportUrl && (
         // Δ243b (item 5): this run's report over the runner panel; nothing here takes focus (Watch keeps the editor's)
         <div className="run-report" data-testid="run-report" role="region" aria-label="Run report">
+          {/* Δ244a (B1): the runner bar above has the report links; the overlay keeps only its × */}
           <div className="run-report-bar small">
             <b>Report</b>
-            <a className="btn ghost small" href={report.html} target="_blank" rel="noopener">Open in new tab ↗</a>
-            <button className="btn ghost small" onClick={() => (window.location.hash = '#/reports')}>Open Reports →</button>
             <button className="btn ghost small" title="Hide the report" aria-label="Hide the report" onClick={() => setReportOpen(false)}>×</button>
           </div>
+          {reportUrl === report.data && (
+            <RunSummary
+              ok={status === 'done'}
+              script={filePath}
+              indexPath={report.index}
+              err={errLine}
+              source={errSrc}
+              onOpenLine={openLine}
+            />
+          )}
           <ReportViewer
+            script={reportUrl === report.data ? 'hidden' : 'collapsed'}
             dataUrl={reportUrl}
             onBack={() => (window.location.hash = '#/reports')}
             onOpenTrace={(u) => onOpenTrace?.(u)}

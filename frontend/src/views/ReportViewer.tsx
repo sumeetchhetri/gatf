@@ -277,14 +277,20 @@ function SummaryView({
   );
 }
 
+/** Δ244a (B3): how a selenium-test report shows its script: collapsed behind "Show script" (the Reports tab), or not at
+ *  all (the report a console run shows when it ends: its summary has the failing lines instead) */
+export type ScriptMode = 'collapsed' | 'hidden';
+
 function TestView({
   data,
   baseDir,
   onOpenTrace,
+  script = 'collapsed',
 }: {
   data: SeleniumTestData;
   baseDir: string;
   onOpenTrace: (url: string) => void;
+  script?: ScriptMode;
 }) {
   const logs =
     typeof data.logs === 'string' ? data.logs : data.logs == null ? '' : JSON.stringify(data.logs, null, 2);
@@ -327,8 +333,13 @@ function TestView({
 
       {data.checks && <TraceChecksPanel checks={data.checks} />}
 
-      <h3 className="rv-code-title mono">{data.selFileName}</h3>
-      <pre className="body-pre" tabIndex={0} aria-label={'Script ' + data.selFileName}>{data.selCode}</pre>
+      {script === 'collapsed' && <h3 className="rv-code-title mono">{data.selFileName}</h3>}
+      {script === 'collapsed' && (
+        <details className="rv-details" data-testid="rv-script">
+          <summary>Show script</summary>
+          <pre className="body-pre" tabIndex={0} aria-label={'Script ' + data.selFileName}>{data.selCode}</pre>
+        </details>
+      )}
 
       {data.javaCode && (
         <details className="rv-details">
@@ -391,6 +402,7 @@ export default function ReportViewer({
   onOpenReport,
   refreshMs,
   refreshForMs = 120_000,
+  script,
 }: {
   dataUrl: string;
   onBack: () => void;
@@ -400,6 +412,8 @@ export default function ReportViewer({
    *  that Δ243a finishes after the run), for at most refreshForMs. Off when absent. */
   refreshMs?: number;
   refreshForMs?: number;
+  /** Δ244a (B3): how a selenium-test report shows its script (default: collapsed behind "Show script") */
+  script?: ScriptMode;
 }) {
   const [data, setData] = useState<ReportData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -507,7 +521,7 @@ export default function ReportViewer({
             <SummaryView data={data as SeleniumSummaryData} baseDir={baseDir} onOpenReport={onOpenReport} />
           )}
           {data.type === 'selenium-test' && (
-            <TestView data={data as SeleniumTestData} baseDir={baseDir} onOpenTrace={onOpenTrace} />
+            <TestView data={data as SeleniumTestData} baseDir={baseDir} onOpenTrace={onOpenTrace} script={script} />
           )}
           {data.type === 'selenium-final' && (
             <FinalView data={data as SeleniumFinalData} baseDir={baseDir} onOpenReport={onOpenReport} />

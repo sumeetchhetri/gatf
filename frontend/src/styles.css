@@ -1027,9 +1027,9 @@ select.sf-input { max-width: none; }
 /* Δ163p: toolbar buttons share one height whatever the glyph font (macOS's emoji font made ▶ 🐞 👁 🩹 a few px taller) */
 .tf-view .tf-content-head .btn { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; height: 26px; line-height: 1; }
 
-/* 6.0: the Test Files list keeps a fixed 240px slot, so the editor never reflows. While the pointer rests on the list
-   (or it has keyboard focus) and a name is cut off, the list widens OVER the editor to fit its longest name, up to
-   60% of the window, and narrows again on leave. Phone width keeps the stacked layout. */
+/* 6.0: the Test Files list keeps a fixed 240px slot, so the editor never reflows. Δ244a: with its toolbar toggle on
+   (was: while the pointer rested on it), the list widens OVER the editor to fit its longest name, up to 60% of the
+   window. Phone width keeps the stacked layout. */
 .tf-list-slot { display: flex; flex: 0 0 auto; min-width: 0; }
 @media (min-width: 701px) {
   .tf-split:not(.tf-list-hidden) > .tf-list-slot { position: relative; flex: 0 0 240px; }
@@ -1056,3 +1056,45 @@ select.sf-input { max-width: none; }
 .scm .cm-panel.cm-search input, .scm .cm-panel.cm-search button { font: inherit; font-size: 12px; }
 .pick-verb { display: inline-block; padding: 0 6px; margin-right: 4px; border-radius: 9px; font-size: 11px; font-weight: 600;
   background: var(--ring, rgba(80,120,255,.15)); color: var(--fg); }
+
+/* Δ244a (A2): the editor's search panel from the theme tokens. CodeMirror's base theme paints its buttons and fields
+   with the light palette (grey gradient, white field), and the panel's text took the dark theme's light grey. */
+.scm .cm-panel.cm-search { color: var(--fg); background: var(--panel); }
+.scm .cm-panel.cm-search .cm-textfield {
+  color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-1); padding: 2px 6px;
+}
+.scm .cm-panel.cm-search .cm-textfield:focus { outline: 2px solid var(--ring); outline-offset: 0; border-color: var(--accent); }
+.scm .cm-panel.cm-search .cm-textfield::placeholder { color: var(--muted); opacity: 1; }
+.scm .cm-panel.cm-search .cm-button {
+  color: var(--text); background: var(--panel2); background-image: none; border: 1px solid var(--border);
+  border-radius: var(--r-1); padding: 2px 10px;
+}
+.scm .cm-panel.cm-search .cm-button:hover { border-color: var(--accent); }
+.scm .cm-panel.cm-search .cm-button:active { background-image: none; background: var(--panel3); }
+.scm .cm-panel.cm-search label { color: var(--fg); }
+.scm .cm-panel.cm-search input[type=checkbox] { accent-color: var(--accent); }
+.scm .cm-panel.cm-search [name=close] { color: var(--fg); background: transparent; }
+/* Δ244a (A1): "n of m" beside the find field */
+.scm .cm-search-count { display: inline-block; min-width: 6.5em; margin: .2em .6em .2em 0; vertical-align: middle;
+  font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.scm .cm-search-count.cm-search-count-none { color: var(--red); }
+/* Δ244a (D1): the line a failure link opened, lit for 2 s (the decoration is removed after FLASH_MS) */
+.scm .cm-flash-line { animation: cm-flash-fade 2s ease-out forwards; }
+@keyframes cm-flash-fade { from { background-color: rgba(248, 113, 113, .38); } to { background-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .scm .cm-flash-line { animation: none; background-color: rgba(248, 113, 113, .22); } }
+/* Δ244a (C1): the file list's widen toggle, on */
+.tf-iconbtn.on { border-color: var(--accent); color: var(--accent); }
+/* Δ244a (D1): the "Report" link on a run's failure row */
+.tf-problem-report { margin-left: auto; flex: 0 0 auto; align-self: center; min-height: 24px; min-width: 24px; padding: 0 8px; }
+.tf-problem-open { display: flex; gap: 10px; flex: 1 1 auto; min-width: 0; padding: 0; border: 0; background: none; color: inherit;
+  font: inherit; text-align: left; cursor: pointer; }
+/* Δ244a (B2, B3): the summary line at the top of a run's report, and the failing lines */
+.run-summary { padding: 10px 0 4px; display: flex; flex-direction: column; gap: 6px; }
+.run-summary-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.run-summary-counts { display: inline-flex; flex-wrap: wrap; gap: 10px; }
+.run-summary-fail { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.run-summary-err { overflow-wrap: anywhere; }
+.run-excerpt { margin: 0; padding: 6px 0; }
+.run-excerpt-line { padding: 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.run-excerpt-line.fail { background: rgba(248, 113, 113, .16); box-shadow: inset 3px 0 0 var(--red); }
+.run-excerpt-n { display: inline-block; min-width: 4ch; margin-right: 12px; text-align: right; color: var(--muted); user-select: none; }

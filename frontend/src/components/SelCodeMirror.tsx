@@ -41,6 +41,7 @@ import { matchText, verbOf } from '../trace/picker';
 import { api } from '../api';
 import { selThemeSpec } from './selTheme';
 import { toLf } from '../editor/eol';
+import { searchCount } from '../editor/searchCount';
 
 export interface EditorDiag {
   line: number; // 1-based
@@ -72,6 +73,25 @@ const healMarkField = StateField.define<DecorationSet>({
   provide: (f) => EditorView.decorations.from(f),
 });
 
+// Δ244a (D1): the line a failure link opened, highlighted; the highlight fades (CSS) and is removed after FLASH_MS
+export const FLASH_MS = 2000;
+const setFlashLine = StateEffect.define<number | null>();
+const flashLineField = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(deco, tr) {
+    let d = deco.map(tr.changes);
+    for (const e of tr.effects) {
+      if (!e.is(setFlashLine)) continue;
+      const n = e.value;
+      d = n != null && n >= 1 && n <= tr.state.doc.lines
+        ? Decoration.set([Decoration.line({ class: 'cm-flash-line' }).range(tr.state.doc.line(n).from)])
+        : Decoration.none;
+    }
+    return d;
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
+
 export default function SelCodeMirror({
   value,
   onChange,
@@ -86,6 +106,8 @@ export default function SelCodeMirror({
   initialScroll,
   onScrollTop,
   toolbarHost,
+  flashGoto,
+  onFlashed,
 }: {
   value: string;
   onChange?: (v: string) => void;
@@ -102,6 +124,9 @@ export default function SelCodeMirror({
   onScrollTop?: (y: number) => void;
   /** Δ163p (bug 2): where the "Pick" button goes (the editor's one toolbar row); inline above the editor when absent. */
   toolbarHost?: HTMLElement | null;
+  /** Δ244a (D1): the next gotoLine jump also highlights its line for FLASH_MS (a failure link); onFlashed is then called */
+  flashGoto?: boolean;
+  onFlashed?: () => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -119,6 +144,11 @@ export default function SelCodeMirror({
   gotoLineRef.current = gotoLine;
   onNavigateRef.current = onNavigate;
   onNavErrorRef.current = onNavError;
+  const flashRef = useRef(flashGoto);
+  flashRef.current = flashGoto;
+  const onFlashedRef = useRef(onFlashed);
+  onFlashedRef.current = onFlashed;
+  const flashTimer = useRef<number | undefined>(undefined);
 
   // build the editor once
   useEffect(() => {
@@ -145,6 +175,7 @@ export default function SelCodeMirror({
         // Δ243b (item 2): CodeMirror renders only the viewport, so the browser's find can't see the rest of the file;
         // Ctrl/Cmd-F opens the editor's own search over the whole doc (next, previous, replace, regex, case)
         search({ top: true }),
+        searchCount, // Δ244a (A1): "n of m" beside the find field
         highlightSelectionMatches(),
         EditorView.lineWrapping,
         keymap.of([
@@ -165,6 +196,7 @@ export default function SelCodeMirror({
         }),
         cmTheme,
         healMarkField,
+        flashLineField,
         // Δ163p (a11y): the editable area has a name
         EditorView.contentAttributes.of({ 'aria-label': 'seleasy script' + (filePath ? ' ' + filePath : '') }),
       ],
@@ -173,11 +205,12 @@ export default function SelCodeMirror({
     viewRef.current = view;
     const onScroll = () => onScrollTopRef.current?.(view.scrollDOM.scrollTop);
     view.scrollDOM.addEventListener('scroll', onScroll, { passive: true });
-    if (initialScroll) {
+    if (initialScroll && !(flashRef.current && gotoLineRef.current != null)) { // Δ244a: a failure link's jump wins
       // after the first measure, so the content height is known
       view.requestMeasure({ read: () => null, write: () => { view.scrollDOM.scrollTop = initialScroll; } });
     }
     return () => {
+      window.clearTimeout(flashTimer.current);
       view.scrollDOM.removeEventListener('scroll', onScroll);
       view.destroy();
       viewRef.current = null;
@@ -225,7 +258,18 @@ export default function SelCodeMirror({
     if (!view || gl == null) return;
     const ln = Math.max(1, Math.min(gl, view.state.doc.lines));
     const line = view.state.doc.line(ln);
-    view.dispatch({ selection: { anchor: line.from }, scrollIntoView: true });
+    if (flashRef.current) {
+      // Δ244a (D1): centre the line and highlight it; the highlight goes after FLASH_MS
+      view.dispatch({
+        selection: { anchor: line.from },
+        effects: [EditorView.scrollIntoView(line.from, { y: 'center' }), setFlashLine.of(ln)],
+      });
+      window.clearTimeout(flashTimer.current);
+      flashTimer.current = window.setTimeout(() => viewRef.current?.dispatch({ effects: setFlashLine.of(null) }), FLASH_MS);
+      onFlashedRef.current?.();
+    } else {
+      view.dispatch({ selection: { anchor: line.from }, scrollIntoView: true });
+    }
     view.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gotoSeq]);
