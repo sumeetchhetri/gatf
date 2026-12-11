@@ -27,7 +27,7 @@ import java.util.Locale;
  * both sides) between location paths therefore has a locator meaning, rewritten here into plain XPath 1.0:
  * <ul>
  * <li>{@code A or B}: fallback, A's matches if A matches anything, else B's: {@code A | (B)[not(A)]};</li>
- * <li>{@code A and B}: the elements both match: {@code (A)[count(. | (B)) = count(B)]}.</li>
+ * <li>{@code A and B}: A's elements, when B also finds something: {@code (A)[(B)]}.</li>
  * </ul>
  * {@code and} binds tighter than {@code or}; chains run left to right; parentheses group. Every operand must be an
  * absolute path ({@code //}, {@code (//}): {@code not(A)} and {@code count(B)} are evaluated from the document.
@@ -144,15 +144,39 @@ public final class XpathLocator {
         return e;
     }
 
-    /** One side of an or: its and-sides intersected, each one a path (a group is rewritten inside). */
+    /**
+     * One side of an or: {@code A and B and C} = A's elements, when B and C are also on the page:
+     * {@code (A)[(B) and (C)]}. Each side is a path (a group is rewritten inside).
+     */
     private static String and(String expr, String whole) {
         List<String> ands = split(expr, "and");
-        String acc = null;
-        for (String a : ands) {
-            String b = side(a, whole);
-            acc = acc == null ? b : "(" + acc + ")[count(. | (" + b + ")) = count(" + b + ")]";
+        String first = side(ands.get(0), whole);
+        if (ands.size() == 1) return first;
+        List<String> also = new ArrayList<String>();
+        for (String a : ands.subList(1, ands.size())) also.add("(" + side(a, whole) + ")");
+        return "(" + first + ")[" + String.join(" and ", also) + "]";
+    }
+
+    private static final java.util.regex.Pattern TWO = java.util.regex.Pattern.compile(
+            "(?i)xpath@([\"'])((?:(?!\\1).)*)\\1\\s+(or|and)\\s+xpath@([\"'])((?:(?!\\4).)*)\\4");
+
+    /**
+     * A step line with two quoted xpath locators joined by or / and ({@code ? xpath@"A" and xpath@"B"}) with them
+     * written as one ({@code ? xpath@"A and B"}); chains too, and either quote. Anything else unchanged.
+     */
+    public static String joinLocators(String line) {
+        if (line == null || line.indexOf('@') < 0) return line;
+        String l = line;
+        for (int i = 0; i < 32; i++) {
+            java.util.regex.Matcher m = TWO.matcher(l);
+            if (!m.find()) break;
+            String q = m.group(1);
+            if (m.group(5).contains(q)) q = m.group(4);
+            if (m.group(2).contains(q) || m.group(5).contains(q)) break;   // both quotes used inside: left as written
+            String r = "xpath@" + q + m.group(2) + " " + m.group(3).toLowerCase(Locale.ROOT) + " " + m.group(5) + q;
+            l = l.substring(0, m.start()) + r + l.substring(m.end());
         }
-        return acc;
+        return l;
     }
 
     /** One side of an or / and: rewritten inside when it is a group or union, then every union operand must be absolute. */

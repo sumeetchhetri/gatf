@@ -496,6 +496,11 @@ public class Command {
     static Command parse(Object[] cmdDetails, CommandState state, Command parent) {
         String cmd = utf8Trim(cmdDetails[0].toString().trim());
         Command comd = null;
+        // Δ244d: `? xpath@"A" and xpath@"B"` (two xpath locators joined by and / or) is the one locator `xpath@"A and B"`
+        if(!state.commentStart && !state.codeStart && !(parent instanceof ValueListCommand) && !cmd.startsWith("//") && !cmd.startsWith("/*")
+                && !cmd.toLowerCase().startsWith("exec")) {
+            cmd = XpathLocator.joinLocators(cmd);
+        }
         CommandKeyword hit;
         cmd = state.sanitize(cmd);
         // Phase 7: drop a trailing end-of-line // comment before dispatch (values inside

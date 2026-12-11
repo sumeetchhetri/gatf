@@ -46,18 +46,18 @@ class Delta244cXpathMatrixTest {
         { "//a[contains(@href,'x&y')]", "//a[contains(@href,'x&y')]", "u" },
         { "//a[@x and @y]/following-sibling::input[1]", "//a[@x and @y]/following-sibling::input[1]", "u" },
         { "(//div[@a and @b])[2]", "(//div[@a and @b])[2]", "u" },
-        { "//a and //b", "(//a)[count(. | (//b)) = count(//b)]", "" },
+        { "//a and //b", "(//a)[(//b)]", "" },
         { "//a or //b", "//a | (//b)[not(//a)]", "" },
         { "//a | //b", "//a | //b", "" },
-        { "//a[@x] and //b[@y]", "(//a[@x])[count(. | (//b[@y])) = count(//b[@y])]", "" },
-        { "//a AND //b", "(//a)[count(. | (//b)) = count(//b)]", "" },
+        { "//a[@x] and //b[@y]", "(//a[@x])[(//b[@y])]", "" },
+        { "//a AND //b", "(//a)[(//b)]", "" },
         { "//a or //b or //c", "//a | (//b)[not(//a)] | (//c)[not(//a | //b)]", "" },
-        { "//a or //b and //c", "//a | ((//b)[count(. | (//c)) = count(//c)])[not(//a)]", "" },
-        { "(//a or //b) and //c", "((//a | (//b)[not(//a)]))[count(. | (//c)) = count(//c)]", "" },
+        { "//a or //b and //c", "//a | ((//b)[(//c)])[not(//a)]", "" },
+        { "(//a or //b) and //c", "((//a | (//b)[not(//a)]))[(//c)]", "" },
         { "(//a or //b)[2]", "(//a | (//b)[not(//a)])[2]", "" },
         { "(//a)[2] | (//b)[2]", "(//a)[2] | (//b)[2]", "u" },
         { "(//a)[1] or (//b)[1]", "(//a)[1] | ((//b)[1])[not((//a)[1])]", "u" },
-        { "(//a)[1] and (//b)[1]", "((//a)[1])[count(. | ((//b)[1])) = count((//b)[1])]", "u" },
+        { "(//a)[1] and (//b)[1]", "((//a)[1])[((//b)[1])]", "u" },
         { "(//a[@x and @y])[1] or (//b[@p or @q])[1]", "(//a[@x and @y])[1] | ((//b[@p or @q])[1])[not((//a[@x and @y])[1])]", "u" },
         { "//a[@x='1' and @y='2'] or //b[@p='a' or @q='b']", "//a[@x='1' and @y='2'] | (//b[@p='a' or @q='b'])[not(//a[@x='1' and @y='2'])]", "" },
     };
@@ -158,7 +158,30 @@ class Delta244cXpathMatrixTest {
             }
         }
         String g = gen("? xpath@\"//a and //b\" & id@\"q\" & xpath@\"//c or //d\"");
-        assertThat(g).contains(lit("(//a)[count(. | (//b)) = count(//b)]")).contains(lit("q")).contains(lit("//c | (//d)[not(//c)]"));
+        assertThat(g).contains(lit("(//a)[(//b)]")).contains(lit("q")).contains(lit("//c | (//d)[not(//c)]"));
+    }
+
+    @Test
+    void twoXpathLocatorsJoinedByAndOrOrAreOneLocator() {
+        // Δ244d: `xpath@"A" and xpath@"B"` = `xpath@"A and B"`, in any command, with either quote, chained
+        String a = "//select[contains(@class,'labTestsCls')]/option[contains(.,'!Investigationsorder1!')]";
+        String b = "//select[contains(@class,'labTestsCls')]/option[contains(.,'Investigationsorder2')]";
+        String both = "(" + a + ")[(" + b + ")]";
+        assertThat(gen("? xpath@\"" + a + "\" and xpath@\"" + b + "\"")).contains(lit(both));
+        assertThat(gen("?! xpath@\"" + a + "\" AND xpath@\"" + b + "\" & id@\"q\"")).contains(lit(both)).contains(lit("q"));
+        String[][] cases = {
+            { "click xpath@\"//a\" or xpath@\"//b\"", "//a | (//b)[not(//a)]", "new String[]{}, \"click\"" },
+            { "??- xpath@\"//a\" or xpath@\"//b\" or xpath@\"//c\" type \"x\"", "//a | (//b)[not(//a)] | (//c)[not(//a | //b)]", "new String[]{}, \"type\", null, evaluate(\"x\")" },
+            { "??5 xpath@'//a' and xpath@'//b' clear", "(//a)[(//b)]", "new String[]{}, \"clear\"" },
+            { "click xpath@\"//a[@x='1']\" or xpath@'//b'", "//a[@x='1'] | (//b)[not(//a[@x='1'])]", "new String[]{}, \"click\"" },
+            { "click xpath@'//a' and xpath@\"//b[@x='1']\"", "(//a)[(//b[@x='1'])]", "new String[]{}, \"click\"" },
+            { "?? xpath@\"//a\" and xpath@\"//b\" text =\"x\"", "(//a)[(//b)]", "evaluate(\"text\"), false, evaluate(\"x\")" },
+            { "type \"v\" xpath@\"//a\" or xpath@\"//b\"", "//a | (//b)[not(//a)]", "new String[]{}, \"type\", null, evaluate(\"v\")" },
+        };
+        for (String[] c : cases) assertThat(gen(c[0])).as(c[0]).contains(lit(c[1])).contains(c[2]);
+        assertThat(XpathLocator.joinLocators("click xpath@\"//a\" or id@\"b\"")).isEqualTo("click xpath@\"//a\" or id@\"b\"");   // xpath only
+        assertThat(XpathLocator.joinLocators("exec @print(\"x\")")).isEqualTo("exec @print(\"x\")");
+        assertThat(XpathLocator.forBrowser("//a and //b and //c")).isEqualTo("(//a)[(//b) and (//c)]");
     }
 
     @Test

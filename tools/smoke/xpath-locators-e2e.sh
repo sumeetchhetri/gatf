@@ -16,7 +16,7 @@
 # xpath-locators-e2e.sh -- Δ244c: XPath `and` / `or` / `|` locators and `&` if-conditions, end to end.
 #
 # Runs the GATF CLI (-selenium) on a local Chrome against a local page: `and` / `or` inside predicates (quoted and
-# unquoted, after ??- / ??N / ?? / click / type), `and` / `or` / `|` between paths, groups, `? A & B` / `?! A & B` if-blocks; every step is followed by a
+# unquoted, after ??- / ??N / ?? / click / type), `and` / `or` / `|` between paths, groups, `? A & B` / `?! A & B` if-blocks, two locators joined by and / or (`? xpath@"A" and xpath@"B"`); every step is followed by a
 # value check, so an action that is silently dropped fails the run. A second script checks the one-line
 # "Invalid XPath at line N" failure.
 #
@@ -39,6 +39,7 @@ cat > "${WORK}/page.html" <<'HTML'
 <a id='l1' href='#t?a=1&b=2' class='lnk'>Terms and Conditions</a></form>
 <div id='out'></div>
 <div data-vitaltype='SPO2'><label>SpO2</label><input id='v1'><input id='v2'></div>
+<select class='form labTestsCls'><option>CBC !Investigationsorder1!</option><option>LFT Investigationsorder2</option></select>
 <table><tr><td>x</td><td>y</td><td><input id='t1'></td></tr><tr><td>x</td><td>z</td><td><input id='t2'></td></tr></table>
 </body></html>
 HTML
@@ -61,7 +62,7 @@ goto file://${WORK}/page.html
 ?? id@"v2" attr@value ="98"
 ??- xpath@(//input[@name='nope'])[1] or (//input[@name='pass' and @type='password'])[1] type "2"
 ?? id@"i2" attr@value ="p2"
-??- xpath@"//input[contains(@class,'q')] and //input[@type='password']" type "3"
+??- xpath@"//input[@type='password'] and //input[contains(@class,'q')]" type "3"
 ?? id@"i2" attr@value ="p23"
 ??- xpath@"(//td//input)[2] | (//div[@data-vitaltype='Spo2']//input)[2]" type "z"
 ?? id@"t2" attr@value ="z"
@@ -85,6 +86,19 @@ type "x" xpath@//tr[td[2]='z']//input
     ??- id@"i1" type "C"
 }
 ?? id@"i1" attr@value ="u1AC"
+// two xpath locators joined by and / or (Δ244d)
+? xpath@"//select[contains(@class,'labTestsCls')]/option[contains(.,'!Investigationsorder1!')]" and xpath@"//select[contains(@class,'labTestsCls')]/option[contains(.,'Investigationsorder2')]"
+{
+    ??- id@"i1" type "D"
+}
+?? id@"i1" attr@value ="u1ACD"
+? xpath@"//select[contains(@class,'labTestsCls')]/option[contains(.,'!Investigationsorder1!')]" and xpath@"//select[contains(@class,'labTestsCls')]/option[contains(.,'Investigationsorder3')]"
+{
+    ??- id@"i1" type "E"
+}
+?? id@"i1" attr@value ="u1ACD"
+??- xpath@"//input[@name='nope']" or xpath@"//input[@name='user']" type "F"
+?? id@"i1" attr@value ="u1ACDF"
 click xpath@"//button[text()='Save and Close'] or //button[@id='b1']"
 ?? id@"out" text ="saved"
 close

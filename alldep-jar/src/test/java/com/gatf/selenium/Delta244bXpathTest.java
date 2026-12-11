@@ -145,21 +145,21 @@ class Delta244bXpathTest {
     // ------------------------------------------------------------------ E1: or / and
 
     @Test
-    void orIsAFallbackAndAndIsAnIntersection() {
+    void orIsAFallbackAndAndNeedsBothOnThePage() {
         assertThat(XpathLocator.forBrowser("//a or //b")).isEqualTo("//a | (//b)[not(//a)]");
         assertThat(XpathLocator.forBrowser("//a OR //b")).isEqualTo("//a | (//b)[not(//a)]");
-        assertThat(XpathLocator.forBrowser("//a and //b")).isEqualTo("(//a)[count(. | (//b)) = count(//b)]");
+        assertThat(XpathLocator.forBrowser("//a and //b")).isEqualTo("(//a)[(//b)]");
         assertThat(XpathLocator.forBrowser(A + " or " + B)).isEqualTo(A + " | (" + B + ")[not(" + A + ")]");
         assertThat(XpathLocator.forBrowser("//a or //b or //c")).isEqualTo("//a | (//b)[not(//a)] | (//c)[not(//a | //b)]");
         // groups and union sides are rewritten too (verifier round 1)
         assertThat(XpathLocator.forBrowser("(//a or //b)[2]")).isEqualTo("(//a | (//b)[not(//a)])[2]");
         assertThat(XpathLocator.forBrowser("(//a or //b)")).isEqualTo("(//a | (//b)[not(//a)])");
         assertThat(XpathLocator.forBrowser("(//a or //b) | //c")).isEqualTo("(//a | (//b)[not(//a)]) | //c");
-        assertThat(XpathLocator.forBrowser("//x | (//a and //b)")).isEqualTo("//x | ((//a)[count(. | (//b)) = count(//b)])");
+        assertThat(XpathLocator.forBrowser("//x | (//a and //b)")).isEqualTo("//x | ((//a)[(//b)])");
         assertThat(XpathLocator.forBrowser("(//a[@x='1' or @y='2'])[2]")).isEqualTo("(//a[@x='1' or @y='2'])[2]");
         // and binds tighter than or; parentheses group
-        assertThat(XpathLocator.forBrowser("//a and //b or //c")).isEqualTo("(//a)[count(. | (//b)) = count(//b)] | (//c)[not((//a)[count(. | (//b)) = count(//b)])]");
-        assertThat(XpathLocator.forBrowser("(//a or //b) and //c")).isEqualTo("((//a | (//b)[not(//a)]))[count(. | (//c)) = count(//c)]");
+        assertThat(XpathLocator.forBrowser("//a and //b or //c")).isEqualTo("(//a)[(//b)] | (//c)[not((//a)[(//b)])]");
+        assertThat(XpathLocator.forBrowser("(//a or //b) and //c")).isEqualTo("((//a | (//b)[not(//a)]))[(//c)]");
         // left alone: predicates, quotes, unions, plain paths, words that merely contain or / and
         for (String x : new String[] { "//a[@x='1' or @y='2']", "//a[text()=' or ']", "//a | //b", "//order", "//band/android", "//a[contains(.,\"x and y\")]" }) {
             assertThat(XpathLocator.forBrowser(x)).as(x).isEqualTo(x);
@@ -191,7 +191,7 @@ class Delta244bXpathTest {
         assertThat(g).contains("evaluate(\"" + (A + " | (" + B + ")[not(" + A + ")]").replace("\"", "\\\"") + "\")");
         assertThat(g).contains("Element not found by selector xpath@'" + A + " or " + B + "'");
         assertThat(gen("??- xpath@(//a)[2] or (//b)[2] click")).contains("evaluate(\"(//a)[2] | ((//b)[2])[not((//a)[2])]\")");
-        assertThat(gen("??- xpath@\"//a and //b\" type \"9\"")).contains("evaluate(\"(//a)[count(. | (//b)) = count(//b)]\")");
+        assertThat(gen("??- xpath@\"//a and //b\" type \"9\"")).contains("evaluate(\"(//a)[(//b)]\")");
         // no warning-only fallback: the rewritten expression is valid, so it is not queued for a browser re-check
         assertThat(find("??- xpath@\"" + A + " or " + B + "\" click").classifierPinvXp).isFalse();
         assertThat(find("??- xpath@\"" + A + " | " + B + "\" click").classifierPinvXp).isFalse();
@@ -258,7 +258,7 @@ class Delta244bXpathTest {
         String sj = Exporters.export("selenium-java", "t", "open chrome\nclick xpath@\"//a or //b\"\n", null).content;
         assertThat(sj).contains("By.xpath(\"//a | (//b)[not(//a)]\")");
         String pw = Exporters.export("playwright", "t", "open chrome\nclick xpath@\"//a and //b\"\n", null).content;
-        assertThat(pw).contains("xpath=(//a)[count(. | (//b)) = count(//b)]");
+        assertThat(pw).contains("xpath=(//a)[(//b)]");
     }
 
     @Test

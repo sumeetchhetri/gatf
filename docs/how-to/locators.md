@@ -84,21 +84,27 @@ When the same field is spelled two ways across builds or tenants, write both XPa
 |---|---|
 | `xpath@"A \| B"` | every element either XPath matches (plain XPath union) |
 | `xpath@"A or B"` | A's elements if A matches anything; otherwise B's (a fallback) |
-| `xpath@"A and B"` | the elements both XPaths match |
+| `xpath@"A and B"` | A's elements, when B also finds something on the page (in an `?` if: both are there) |
 
 ```sel title="vitals.sel"
 open chrome
 goto https://clinic.example.com/vitals
 ??- xpath@"(//div[@data-vitaltype='Spo2']//input)[2] or (//div[@data-vitaltype='SPO2']//input)[2]" type "98"
 click xpath@"//button[@id='save'] or //button[text()='Save']"
-?? xpath@"//tr[@class='row'] and //tr[td='Spo2']" visible =true
+?? xpath@"//tr[@class='row'] and //div[@id='vitals-loaded']" visible =true
+? xpath@"//select[@id='tests']/option[.='CBC']" and xpath@"//select[@id='tests']/option[.='LFT']"
+{
+	click id@"order"
+}
 ```
+
+Two quoted `xpath@` locators joined by `or` / `and` are the same as one: `xpath@"A" and xpath@"B"` is `xpath@"A and B"`, in any step and in `?` / `?!` conditions, with either quote. Only `xpath@` locators join this way.
 
 - `or` and `and` work in any case, `and` binds tighter than `or`, and parentheses group: `(A or B) and C`.
 - Both sides must be absolute paths (`//…` or `(//…)`). A relative side (`.//input`) is reported when the script is compiled.
 - An `or` / `and` inside a predicate (`//a[@x='1' or @y='2']`) is ordinary XPath and is left alone.
 - Quote these locators. Unquoted, a locator with spaces still works when no side starts with `//` after a space (`xpath@(//a)[2] | (//b)[2]`, `xpath@//input[@type='text' and @name='q']`), but ` //` after a space starts a comment, so `xpath@//a or //b` unquoted is reported when the script is compiled.
-- GATF rewrites the locator into plain XPath 1.0 (`A | (B)[not(A)]` for `or`, `(A)[count(. | (B)) = count(B)]` for `and`), so it works on every browser and transport. A locator with `${…}` is rewritten at run time, after substitution.
+- GATF rewrites the locator into plain XPath 1.0 (`A | (B)[not(A)]` for `or`, `(A)[(B)]` for `and`), so it works on every browser and transport. A locator with `${…}` is rewritten at run time, after substitution.
 - Any other XPath that is not a set of elements (`count(//a)`, `1=1`) fails at once with one line: `Invalid XPath at line N: <locator>: the expression is not a node set`.
 
 ## Strict mode
