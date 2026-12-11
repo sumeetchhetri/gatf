@@ -109,9 +109,36 @@ class Delta244bXpathTest {
                     String line = pre + loc + " " + act;
                     FindCommand f = find(line);
                     assertThat(f.classifier().replace('"', '\'')).as(line).isEqualTo((A + (loc.contains(" | ") ? " | " : "|") + B));
-                    assertThat(gen(line)).as(line).contains("\"" + act.split(" ")[0] + "\"");
+                    assertThat(gen(line)).as(line).contains("new String[]{}, \"" + act.split(" ")[0] + "\"");   // the step's action, not a property
                 }
             }
+        }
+    }
+
+    @Test
+    void anUnquotedXpathWithSpacesKeepsItsActionAndValue() {
+        // the first 244b drop joined the locator back but left the action behind: `??- xpath@//input[@a and @b] type "x"`
+        // found the field and typed nothing (the action was read as a property)
+        for (String pre : new String[] { "??- ", "??+ ", "??5 ", "?? " }) {
+            for (String loc : new String[] { "xpath@//input[@type='password' and @name='pass']", "xpath@(//a)[2] | (//b)[2]",
+                    "xpath@(//a)[1] or (//b)[1]", "xpath@//a[text()='Save changes']" }) {
+                String line = pre + loc + " type \"p1\"";
+                String g = gen(line);
+                assertThat(g).as(line).contains("new String[]{}, \"type\", null, evaluate(\"p1\")").doesNotContain("evaluate(\"type\")");
+                assertThat(find(line).classifier()).as(line).isEqualTo(loc.substring(6));
+            }
+        }
+        for (String line : new String[] { "click xpath@//a[@x and @y]", "type \"9\" xpath@//a[@x and @y]", "type \"9\" xpath@(//a)[2] | (//b)[2]" }) {
+            assertThat(gen(line)).as(line).containsAnyOf("new String[]{}, \"click\"", "new String[]{}, \"type\", null, evaluate(\"9\")");
+        }
+    }
+
+    @Test
+    void anUnquotedOrBeforeASlashSlashPathIsAParseErrorNotAComment() {
+        // ` //b click` after an unquoted locator is a comment: the step silently became `xpath@//a` with an `or` property
+        for (String line : new String[] { "??- xpath@//a or //b click", "click xpath@//a and //b", "??+ xpath@//a | //b type \"x\"" }) {
+            assertThatThrownBy(() -> parseLine(line)).as(line).isInstanceOf(GatfSelCodeParseError.class)
+                    .satisfies(e -> assertThat(String.valueOf(((GatfSelCodeParseError) e).getDetails()[3])).contains("Quote an xpath@ locator"));
         }
     }
 

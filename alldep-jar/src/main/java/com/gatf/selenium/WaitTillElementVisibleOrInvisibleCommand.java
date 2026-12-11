@@ -86,8 +86,10 @@ public class WaitTillElementVisibleOrInvisibleCommand extends FindCommandImpl {
             	boolean valueFirst = (parts[0].toLowerCase().matches(typeExStr) && !parts[0].toLowerCase().startsWith("randomize"))
             			|| parts[0].equalsIgnoreCase("select") || parts[0].equalsIgnoreCase("upload");
             	parts = joinRelative(parts, valueFirst ? 2 : 1);
+            	parts = XpathLocator.joinUnquoted(parts, valueFirst ? 2 : 1, RELATIVE_JOIN);   // Δ244b: xpath@//a[@x and @y] click, unquoted with spaces
             } else {
             	parts = joinRelative(parts, 0);
+            	parts = XpathLocator.joinUnquoted(parts, 0, RELATIVE_JOIN);
             }
             if(forced) {
             	String[] parts1 = Arrays.asList(parts).toArray(new String[parts.length]);

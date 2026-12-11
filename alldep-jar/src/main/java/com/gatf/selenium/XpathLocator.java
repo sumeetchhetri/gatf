@@ -246,29 +246,67 @@ public final class XpathLocator {
     }
 
     /**
-     * The words of a find command with an unquoted {@code xpath@} locator that has spaces around {@code |} / {@code or}
-     * / {@code and} ({@code xpath@(A)[2] | (B)[2] click}) joined back into one locator word; anything else unchanged.
+     * The words of a find command with an unquoted {@code xpath@} locator that has spaces in it
+     * ({@code xpath@(A)[2] | (B)[2] click}, {@code xpath@//input[@a and @b] type "x"}) joined back into one locator
+     * word: the words around {@code |} / {@code or} / {@code and}, and the words up to a closing bracket or quote.
+     * Anything else unchanged.
      */
     public static String[] joinUnquoted(String[] parts) {
-        if (parts == null || parts.length < 2 || parts[0].length() < 7 || !parts[0].regionMatches(true, 0, "xpath@", 0, 6)) return parts;
-        char f = parts[0].charAt(6);
+        return joinUnquoted(parts, 0, " ");
+    }
+
+    /**
+     * {@link #joinUnquoted(String[])} for the locator word at {@code at}, joined with {@code sep}. A command parser
+     * that reads the action and value by word position calls this first (with a separator it turns back into spaces),
+     * so that the locator is one word and the action after it stays where the parser looks for it.
+     */
+    public static String[] joinUnquoted(String[] parts, int at, String sep) {
+        if (parts == null || at < 0 || parts.length < at + 2 || parts[at].length() < 7
+                || !parts[at].regionMatches(true, 0, "xpath@", 0, 6)) return parts;
+        char f = parts[at].charAt(6);
         if (f == '"' || f == '\'') return parts;
         List<String> l = new ArrayList<String>(java.util.Arrays.asList(parts));
-        while (l.size() > 1) {
-            String head = l.get(0), nx = l.get(1);
+        while (l.size() > at + 1) {
+            String head = l.get(at), nx = l.get(at + 1);
             boolean op = nx.equals("|") || nx.equalsIgnoreCase("or") || nx.equalsIgnoreCase("and");
-            if (op && l.size() > 2) {
-                l.set(0, head + " " + nx + " " + l.get(2));
-                l.remove(2);
-                l.remove(1);
-            } else if (!op && (head.endsWith("|") || nx.startsWith("|"))) {
-                l.set(0, head + " " + nx);
-                l.remove(1);
+            if (op && l.size() > at + 2) {
+                l.set(at, head + sep + nx + sep + l.get(at + 2));
+                l.remove(at + 2);
+                l.remove(at + 1);
+            } else if (!op && (head.endsWith("|") || nx.startsWith("|") || open(head.substring(6)))) {
+                l.set(at, head + sep + nx);
+                l.remove(at + 1);
             } else {
                 break;
             }
         }
         return l.size() == parts.length ? parts : l.toArray(new String[0]);
+    }
+
+    /** Whether an unquoted {@code xpath@} word is followed by a {@code |} / {@code or} / {@code and} with nothing after it. */
+    public static boolean dangling(String locatorWord, String next) {
+        return locatorWord != null && locatorWord.regionMatches(true, 0, "xpath@", 0, 6) && locatorWord.length() > 6
+                && locatorWord.charAt(6) != '"' && locatorWord.charAt(6) != '\''
+                && (next.equals("|") || next.equalsIgnoreCase("or") || next.equalsIgnoreCase("and"));
+    }
+
+    /** Whether {@code x} has a bracket, parenthesis or quote that is still open at its end. */
+    private static boolean open(String x) {
+        int depth = 0;
+        char q = 0;
+        for (int i = 0; i < x.length(); i++) {
+            char c = x.charAt(i);
+            if (q != 0) {
+                if (c == q) q = 0;
+            } else if (c == '\'' || c == '"') {
+                q = c;
+            } else if (c == '[' || c == '(') {
+                depth++;
+            } else if (c == ']' || c == ')') {
+                depth--;
+            }
+        }
+        return q != 0 || depth > 0;
     }
 
     /** {@code xpath} with every {@code |} outside string literals read as {@code or}: same grammar, no node-set rule. */

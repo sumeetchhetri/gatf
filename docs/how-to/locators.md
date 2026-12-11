@@ -97,6 +97,7 @@ click xpath@"//button[@id='save'] or //button[text()='Save']"
 - `or` and `and` work in any case, `and` binds tighter than `or`, and parentheses group: `(A or B) and C`.
 - Both sides must be absolute paths (`//…` or `(//…)`). A relative side (`.//input`) is reported when the script is compiled.
 - An `or` / `and` inside a predicate (`//a[@x='1' or @y='2']`) is ordinary XPath and is left alone.
+- Quote these locators. Unquoted, a locator with spaces still works when no side starts with `//` after a space (`xpath@(//a)[2] | (//b)[2]`, `xpath@//input[@type='text' and @name='q']`), but ` //` after a space starts a comment, so `xpath@//a or //b` unquoted is reported when the script is compiled.
 - GATF rewrites the locator into plain XPath 1.0 (`A | (B)[not(A)]` for `or`, `(A)[count(. | (B)) = count(B)]` for `and`), so it works on every browser and transport. A locator with `${…}` is rewritten at run time, after substitution.
 - Any other XPath that is not a set of elements (`count(//a)`, `1=1`) fails at once with one line: `Invalid XPath at line N: <locator>: the expression is not a node set`.
 

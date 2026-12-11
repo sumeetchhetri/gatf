@@ -202,6 +202,9 @@ public class FindCommand extends Command {
 	            if(parts.length>=1) {
 	                parts[0] = parts[0].trim();
 	                parts = XpathLocator.joinUnquoted(parts);   // Δ244b: xpath@(A)[2] | (B)[2] click, unquoted with spaces
+	                if(parts.length>1 && XpathLocator.dangling(parts[0], parts[1])) {   // `xpath@//a or //b`: ` //b…` was read as a comment
+	                    throwError(cmdDetails, new RuntimeException("Quote an xpath@ locator that has " + parts[1] + " between paths, e.g. xpath@\"//a " + parts[1] + " //b\": unquoted, the ` //` after it starts a comment"));
+	                }
 	                int nxindx = 2;
 	                if(parts[0].indexOf("@")!=-1) {
 	                    by = parts[0].substring(0, parts[0].indexOf("@")).trim();

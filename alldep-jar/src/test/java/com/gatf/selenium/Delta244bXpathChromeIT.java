@@ -114,6 +114,44 @@ class Delta244bXpathChromeIT {
         assertEquals("p1,p2", find("//p[@class='x' or @id='p9']"), "an or inside a predicate is plain XPath, untouched");
     }
 
+    static final String FORM = "<form><input id='i1' type='text' class='q a' name='user'><input id='i2' type='password' class='q' name='pass'>"
+            + "<button id='b1' class='btn primary'>Save and Close</button><a id='l1' href='/t?a=1&b=2' class='lnk'>Terms and Conditions</a></form>"
+            + "<table><tr><td>x</td><td>y</td><td><input id='t1'></td></tr><tr><td>x</td><td>z</td><td><input id='t2'></td></tr></table>";
+
+    @Test
+    void andOrAndUnionInEveryPlaceFindTheRightElements() throws Exception {
+        // Δ244c: and / or inside predicates are plain XPath; between paths they are rewritten; | is a union
+        page(FORM);
+        String[][] cases = {
+            { "//input[@type='text' and contains(@class,'q')]", "i1" },
+            { "//input[@type='password' and @name='pass']", "i2" },
+            { "//input[@name='user' or @name='pass']", "i1,i2" },
+            { "//input[(@name='user' or @name='nope') and contains(@class,'a')]", "i1" },
+            { "//button[contains(@class,'btn') and contains(@class,'primary')]", "b1" },
+            { "//button[text()='Save and Close']", "b1" },
+            { "//a[@class='lnk' and text()='Terms and Conditions']", "l1" },
+            { "//a[contains(@href,'a=1&b=2')]", "l1" },
+            { "//tr[td[1]='x' and td[2]='y']//input", "t1" },
+            { "//tr[td[1]='x' and td[2]='z']//input or //input[@id='i1']", "t2" },
+            { "//input[@name='nope'] or //tr[td[2]='z']//input", "t2" },
+            { "//input[contains(@class,'q')] and //input[@type='password']", "i2" },
+            { "//input and //*[contains(@class,'a')]", "i1" },
+            { "//input[@name='user'] | //tr[td[2]='y']//input", "i1,t1" },
+            { "(//input[@type='text' and @name='user'])[1] or (//input[@name='pass'])[1]", "i1" },
+            { "(//input[@name='nope'])[1] or (//input[@name='pass' and @type='password'])[1]", "i2" },
+            { "(//td//input)[2] | (//input[@name='pass'])[1]", "i2,t2" },
+            { "//input[@name='nope'] or //input[@name='none'] or //button and //*[contains(@class,'primary')]", "b1" },
+            { "(//input[@name='nope'] or //input[@type='text']) and //*[@class='q a']", "i1" },
+        };
+        for (String[] c : cases) assertEquals(c[1], find(c[0]), c[0]);
+        // the same locators written unquoted (a step's own parser joins them back): found the same way
+        for (String u : new String[] { "//input[@type='password' and @name='pass']", "(//input[@name='nope'])[1] or (//input[@name='pass' and @type='password'])[1]" }) {
+            List<String> ids = new ArrayList<String>();
+            for (WebElement e : SeleniumTest.getElements(d, d, "xpath@" + u, null)) ids.add(e.getAttribute("id"));
+            assertEquals("i2", String.join(",", ids), u);
+        }
+    }
+
     @Test
     void anExpressionThatIsNotANodeSetFailsAtOnceInOneLine() {
         page(AB);

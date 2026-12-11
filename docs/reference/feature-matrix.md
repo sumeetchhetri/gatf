@@ -20,8 +20,8 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | Importers | 7 | 7 | 0 | 100.0 % |
 | Exporters | 2 | 2 | 0 | 100.0 % |
 | Plugins | 9 | 6 | 3 | 66.7 % |
-| Declared by cards | 388 | 388 | 0 | 100.0 % |
-| **Total** | 968 | 802 | 166 | 82.9 % |
+| Declared by cards | 395 | 395 | 0 | 100.0 % |
+| **Total** | 975 | 809 | 166 | 83.0 % |
 
 ## Seleasy commands
 
@@ -1033,8 +1033,15 @@ Every user-facing feature of GATF (seleasy commands, CLI commands and flags, con
 | `console.runner.report-overlay` | `bugfixes243b.test.tsx` |
 | `console.runner.writing-report-and-late-links` | `bugfixes243b.test.tsx` |
 | `console.editor.keeps-line-endings` | `app-bugfixes-243.spec.ts`, `bugfixes243b.test.tsx` |
+| `console.editor.search-count` | `app-bugfixes-244.spec.ts`, `bugfixes244a.test.tsx#the panel shows n of m beside the find field, live on typing, next and the options` |
+| `console.editor.search-panel-theme` | `app-bugfixes-244.spec.ts`, `bugfixes244a.test.tsx#buttons, fields, labels and the count take their colours from the theme, not the CodeMirror light palette` |
+| `console.runner.report-summary-line` | `app-bugfixes-244.spec.ts`, `bugfixes244a.test.tsx#a failed run: status, counts and time, then the failing file:line (a link) with its error` |
+| `console.runner.report-failing-lines` | `app-bugfixes-244.spec.ts`, `bugfixes244a.test.tsx#a failed run shows the 7 lines around the failure, and not the whole script` |
+| `console.testfiles.list-widen-toggle` | `app-bugfixes-163n.spec.ts`, `app-bugfixes-244.spec.ts`, `bugfixes244a.test.tsx#hover and focus do nothing; the toolbar toggle widens and narrows, and is remembered` |
+| `console.runner.failure-opens-line` | `app-bugfixes-244.spec.ts`, `bugfixes244a.test.tsx#Test Files: Run, fail, click the row: back in the editor, at the failing line, lit` |
+| `console.runner.error-type` | `bugfixes244a.test.tsx#the runner row and status show the type first (NumberFormatException: empty String); without a type, the text is unchanged` |
 | `seleasy.xpath-union-save-check` | `Delta244bXpathChromeIT#theTestersUnionSavesAndFindsTheSecondInputForEitherSpelling`, `Delta244bXpathTest#jdkRefusedUnionsOfFilterExpressionsAreValid`, `Delta244bXpathTest#theTestersUnionLocatorParsesInEverySpelling` |
-| `seleasy.xpath-or-and-locators` | `Delta244bXpathChromeIT#orFallsBackAndAndIntersects`, `Delta244bXpathTest#aRelativeSideIsAParseErrorWithAClearMessage`, `Delta244bXpathTest#exportsGetThePlainXpath`, `Delta244bXpathTest#orIsAFallbackAndAndIsAnIntersection`, `Delta244bXpathTest#templatedLocatorsAreRewrittenAtRunTimeAfterSubstitution`, `Delta244bXpathTest#theStepTranspilesToPlainXpathAndKeepsTheWrittenLocatorInMessages` |
+| `seleasy.xpath-or-and-locators` | `Delta244bXpathChromeIT#andOrAndUnionInEveryPlaceFindTheRightElements`, `Delta244bXpathChromeIT#orFallsBackAndAndIntersects`, `Delta244bXpathTest#aRelativeSideIsAParseErrorWithAClearMessage`, `Delta244bXpathTest#anUnquotedOrBeforeASlashSlashPathIsAParseErrorNotAComment`, `Delta244bXpathTest#anUnquotedXpathWithSpacesKeepsItsActionAndValue`, `Delta244bXpathTest#exportsGetThePlainXpath`, `Delta244bXpathTest#orIsAFallbackAndAndIsAnIntersection`, `Delta244bXpathTest#templatedLocatorsAreRewrittenAtRunTimeAfterSubstitution`, `Delta244bXpathTest#theStepTranspilesToPlainXpathAndKeepsTheWrittenLocatorInMessages`, `Delta244cXpathMatrixTest` |
 | `seleasy.xpath-not-a-node-set` | `Delta244bXpathChromeIT#anExpressionThatIsNotANodeSetFailsAtOnceInOneLine`, `Delta244bXpathTest#anInvalidXpathResultIsOneLineOnTheConsoleAndInTheReport`, `Delta244bXpathTest#notANodeSetIsOneLineWithTheLine` |
 | `seleasy.error-type` | `Delta244bErrorTypeTest`, `Delta244bUiTest#playTestErrorJsonHasTheTypeBesideTheErrorAndInTheTuple` |
 | `healer.click-on-fields` | `Delta244bHealerTest#clickOnAnOptionOrADropDownIsNeverAMismatch`, `Delta244bHealerTest#clickingAFilterBoxIsHealedAgain`, `Delta244bHealerTest#everyProposalThePre243aHealerGaveIsStillGivenUnlessAClearMismatch`, `Delta244bHealerTest#onlyTheClearMismatchesAreLeft`, `Delta244bXpathChromeIT#aHealProposalMadeFromChromesPageFindsTheRightElementThere` |
