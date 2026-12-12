@@ -26,6 +26,16 @@ class RunConsoleWorkersRedactedTest {
     @Test
     void blocksStayWholeWhileSecretsAreMasked() throws Exception {
         com.gatf.secret.Redactor.register("rc-workers-s3cr3t-value");
-        for (int i = 0; i < 3; i++) new RunConsoleWorkersTest().parallelWorkersNeverInterleaveABlock();
+        // Δ244e: run the borrowed test with its own @BeforeEach/@AfterEach. Without plain(), gatf.color stayed "auto",
+        // and on GitHub Actions (GITHUB_ACTIONS set) every result line ended in an ANSI reset, so "(3ms)$" never matched.
+        for (int i = 0; i < 3; i++) {
+            RunConsoleWorkersTest t = new RunConsoleWorkersTest();
+            t.plain();
+            try {
+                t.parallelWorkersNeverInterleaveABlock();
+            } finally {
+                t.reset();
+            }
+        }
     }
 }

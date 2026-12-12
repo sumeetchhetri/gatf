@@ -54,6 +54,9 @@ class HttpParityTest {
 
     @BeforeAll
     static void start() throws Exception {
+        // Δ244e: the goldens were recorded in a fresh JVM. Runs that earlier tests in this JVM made stay registered in
+        // ReportHandler and showed up in GET /reports?action=paths (main CI: {"paths":[{"<session>":[…]}]} vs []).
+        com.gatf.executor.report.ReportHandler.clearPaths();
         HttpParityRecorder.fixture(ROOT);
         GatfConfigToolUtil mojo = new GatfConfigToolUtil();
         mojo.setRootDir(ROOT.toAbsolutePath().toString());

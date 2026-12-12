@@ -454,17 +454,37 @@ public class GatfApiHandler implements GatfHttpHandler {
 
     // The single primary report for a run folder: the suite index (an *index*.html that is not a
     // per-run LRun-* summary), else any *index*.html, else the first HTML present.
-    private static File pickPrimaryReport(List<File> htmls) {
-        File suiteIndex = null, anyIndex = null;
+    // Δ244e: decided by name, never by File.listFiles() order. An API run folder holds index.html (the suite report)
+    // and index-ta.html (its timing report); the first *index* file listed won, and that order is up to the file system
+    // (ext4 vs the Docker build's overlayfs), so on some machines the row pointed at the timing report, typed Selenium.
+    // Now: index.html, then a suite index that is not a timing (-ta) report, then any other suite index, then any
+    // *index*.html, then any HTML; ties go to the shortest, then the alphabetically first name.
+    static File pickPrimaryReport(List<File> htmls) {   // package-private for tests
+        File best = null;
+        int bestRank = Integer.MAX_VALUE;
         for (File h : htmls) {
-            String ln = h.getName().toLowerCase();
-            boolean isIndex = ln.contains("index");
-            if (isIndex && !ln.startsWith("lrun") && suiteIndex == null) suiteIndex = h;
-            if (isIndex && anyIndex == null) anyIndex = h;
+            int r = primaryRank(h.getName().toLowerCase(java.util.Locale.ROOT));
+            if (best == null || r < bestRank || (r == bestRank && byName(h, best) < 0)) {
+                best = h;
+                bestRank = r;
+            }
         }
-        if (suiteIndex != null) return suiteIndex;
-        if (anyIndex != null) return anyIndex;
-        return htmls.isEmpty() ? null : htmls.get(0);
+        return best;
+    }
+
+    private static int primaryRank(String ln) {
+        if (ln.equals("index.html")) return 0;
+        boolean isIndex = ln.contains("index");
+        boolean lrun = ln.startsWith("lrun");
+        if (isIndex && !lrun && !ln.endsWith("-ta.html")) return 1;
+        if (isIndex && !lrun) return 2;
+        if (isIndex) return 3;
+        return 4;
+    }
+
+    private static int byName(File a, File b) {
+        int c = Integer.compare(a.getName().length(), b.getName().length());
+        return c != 0 ? c : a.getName().compareTo(b.getName());
     }
 
     // relative URL under /reports for a file anywhere beneath the out dir (forward slashes).

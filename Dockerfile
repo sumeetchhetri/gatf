@@ -44,7 +44,9 @@ RUN rm -rf wrk wrk2
 # Build the CHECKED-OUT sources (the release tag's own tree), with the JDK 21 installed above. This used to
 # git-clone GitHub and build the hard-coded tag 5.0.0 with JDK 11, so every image/release shipped old code.
 # Tests are skipped here: CI runs them (mvn install) before this image is built.
+# Δ244e: -DskipITs too. failsafe 3.6.1 ran all 210 ITs under -DskipTests (6.0 release log: ~8 min, and a failure there
+# failed the release), so the image build skipped the unit tests only.
 COPY . /tmp/gatf
-RUN cd /tmp/gatf && mvn -B -ntp -DskipTests install \
+RUN cd /tmp/gatf && mvn -B -ntp -DskipTests -DskipITs install \
  && cp "$(ls alldep-jar/target/gatf-alldep-jar-*.jar | grep -Ev -- '-(sources|javadoc)\.jar$' | head -1)" /gatf-alldep.jar \
  && cd / && rm -rf /tmp/gatf /root/.m2

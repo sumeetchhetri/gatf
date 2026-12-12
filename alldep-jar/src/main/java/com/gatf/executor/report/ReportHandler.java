@@ -114,6 +114,12 @@ public class ReportHandler {
 		allRuns.put("sel", new ConcurrentHashMap<>());
 	}
 	
+	/** Δ244e: forget every registered run folder (the /reports?action=paths list). For tests that need a fresh JVM's state. */
+	public static void clearPaths() {
+		allRuns.get("api").clear();
+		allRuns.get("sel").clear();
+	}
+	
 	public static void pushPath(Long sessionId, int attempt, String path, String type) {
 		allRuns.get(type).putIfAbsent(sessionId, new ConcurrentHashMap<>());
 		allRuns.get(type).get(sessionId).put(path, new ImmutableTriple<Integer, AtomicInteger, Map<String, Map<String, Integer[]>>>(attempt, new AtomicInteger(), new ConcurrentHashMap<>()));

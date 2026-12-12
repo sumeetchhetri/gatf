@@ -711,6 +711,7 @@ public class AcceptanceTestContext {
 					                return new File(dir, name).isDirectory();
 					            }
 					        });
+							if (dirs == null) { resource.mkdirs(); dirs = new String[0]; }   // Δ244e: no out folder yet (another run is registered): create it, don't fail init
 							for (String name : dirs) {
 								if(name.length()==36 && !paths1.contains(name) && !paths2.contains(name)) {
 									removeFolder(new File(resource, name));
@@ -742,6 +743,7 @@ public class AcceptanceTestContext {
 				                return new File(dir, name).isDirectory();
 				            }
 				        });
+						if (dirs == null) { resource.mkdirs(); dirs = new String[0]; }   // Δ244e: no out folder yet (another run is registered): create it, don't fail init
 						for (String name : dirs) {
 							if(name.length()==36 && !paths1.contains(name) && !paths2.contains(name)) {
 								removeFolder(new File(resource, name));
@@ -779,6 +781,7 @@ public class AcceptanceTestContext {
 		                return new File(dir, name).isDirectory();
 		            }
 		        });
+				if (dirs == null) { resource.mkdirs(); dirs = new String[0]; }   // Δ244e: no out folder yet (another run is registered): create it, don't fail init
 				for (String name : dirs) {
 					if(name.length()==36 && !paths1.contains(name) && !paths2.contains(name)) {
 						removeFolder(new File(resource, name));
