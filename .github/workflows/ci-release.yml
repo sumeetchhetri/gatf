@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     # the resolver comes from the commit that started the run (a re-run of a tag older than the script still works)
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
       with:
         ref: ${{ github.sha }}
         path: .release-tools
@@ -43,7 +43,7 @@ jobs:
         INPUT_TAG: ${{ github.event.inputs.tag }}
       run: bash .release-tools/tools/release/release-tag.sh "$INPUT_TAG" "$GITHUB_REF" >> "$GITHUB_OUTPUT"
 
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
       with:
         ref: ${{ steps.tag.outputs.pushed }}
 
@@ -92,7 +92,7 @@ jobs:
     - name: Build distribution zip + installers
       run: bash dist/build-dist.sh "/tmp/gatf-alldep-${{ steps.tag.outputs.tag }}.jar" "${{ steps.tag.outputs.tag }}" /tmp/gatf-dist
 
-    - uses: actions/setup-node@v5
+    - uses: actions/setup-node@v7
       with:
         node-version: '20'
 
