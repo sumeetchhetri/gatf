@@ -25,7 +25,7 @@
 	<properties>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<manifold.version>2021.1.33</manifold.version>
-		<selenium.version>4.54.0</selenium.version>
+		<selenium.version>4.55.0</selenium.version>
 		<!-- Δ220: the UI server -->
 		<jetty.version>12.1.15</jetty.version>
 		<!-- T0-5: JaCoCo line-coverage floor (bundle). Δ163a: set from the Tier 3 green run (54.07 % lines, so 0.52);
